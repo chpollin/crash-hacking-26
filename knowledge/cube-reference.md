@@ -115,14 +115,34 @@ In the browser, `nearest` took 9.0 ms per pointer event at 223,000 points and 29
 
 These results support the following readings.
 
-- The regesta SVG cube is near its limit at its own size. At 2,000 points one turning frame costs about 25 ms of JavaScript before paint, which is above the budget of a 60 Hz frame. At 10,000 points it costs about 120 ms, about eight frames per second at best. The statement in [architecture.md](architecture.md) that the regesta cube suits about ten thousand points is not supported by this measurement, and a fluid turn ends between one and two thousand points.
+- The regesta SVG cube ends its fluid range at a few thousand points. In the hidden pane one turning frame cost about 25 ms of JavaScript at 2,000 points and about 120 ms at 10,000. The visible run of the addendum below gives lower JavaScript times (8.6 ms and 38.8 ms) and frame intervals of 16.3 ms at 2,000 points (60 fps) and 66.7 ms at 10,000 (15 fps). The statement in [architecture.md](architecture.md) that the regesta cube suits about ten thousand points is not supported by either run.
 - Canvas 2D stays within the frame budget up to about 20,000 marks, which covers build-time bins at any plausible bin count, and it falls far behind from 50,000 marks on. Between 100,000 and 223,000 the `fillRect` path grows faster than the number of points. A deferred raster that lands inside the timed section is a plausible cause, not established.
 - WebGL submits a frame in less than the browser's timer resolution at every size, because a turn changes one uniform. The GPU cost of the frame was not measured (see below), so the claim that 770,000 points turn fluidly needs a run with real frame intervals. The setup time of the WebGL path varied between 36 and 940 ms without a clear trend.
 - The CPU work of the regesta `update` falls by about two orders of magnitude with floor coordinates precomputed per place in typed arrays. At 223,000 points the projection takes 2.3 ms instead of 181 ms.
 - Picking with a linear scan costs several milliseconds per pointer event at the placed share, on top of the frame. A screen grid rebuilt once per drawn frame costs 7 ms at 223,000 points and answers a query in microseconds, which makes picking independent of the number of points.
 - The data-median floor costs nearly a second of sorting at 223,000 points, once per load. A fixed window removes that cost as well.
 
-The browser frame intervals are missing. The in-app browser pane was hidden during the run, `requestAnimationFrame` fired about once per second, and the suite fell back to a message channel, so only JavaScript time per frame was measured. The only frame interval recorded is the SVG cell at 1,000 points, with a median of 24.9 ms. The viewport was 1024 × 768 at a device pixel ratio of 2, smaller than the 1280 × 800 drawing area. Node timings varied between runs on this machine (`mapProjection` at 100,000 took 189 ms in a quick run and 374 ms in the full run). The figures compare paths on one machine. A rerun of `bench.html?suite=1` in a visible foreground tab gives the frame intervals, paint and GPU cost included.
+The browser frame intervals are missing. The in-app browser pane was hidden during the run, `requestAnimationFrame` fired about once per second, and the suite fell back to a message channel, so only JavaScript time per frame was measured. The only frame interval recorded is the SVG cell at 1,000 points, with a median of 24.9 ms. The viewport was 1024 × 768 at a device pixel ratio of 2, smaller than the 1280 × 800 drawing area. Node timings varied between runs on this machine (`mapProjection` at 100,000 took 189 ms in a quick run and 374 ms in the full run). The figures compare paths on one machine. The addendum below adds frame intervals from a visible window.
+
+## Addendum 2026-11-30: frame intervals in a visible window
+
+`bench.html?suite=1` ran again in a visible, focused Chrome 158 window with a separate profile (1387 × 882 at a device pixel ratio of 2, Intel Arc integrated graphics through Direct3D 11). The result is `reference/cube/results/browser-2026-11-30-visible.json`. The laptop ran on battery at 5 % charge during the run. From the 5,000-point cells on, every renderer that was faster than 33 ms per frame reported exactly 33.3 ms, and a later single cell at 2,000 points showed the same value with Chrome's battery saver feature switched off. The frame rate was therefore capped at 30 fps by the power state, so an interval of 33.3 ms means at least 30 fps and nothing more precise. The first cells at 1,000 points ran before the window was ready and have no intervals. Before the cap, the display refreshed every 8.3 ms.
+
+Frame interval while the camera turns, median and 95th percentile of 60 frames in ms, with the JavaScript time per frame in brackets.
+
+| Points | SVG, regesta | Canvas `fillRect` | Canvas `arc` | WebGL `POINTS` |
+|---|---|---|---|---|
+| 2,000 | 16.3 / 17.1 (8.6) | 8.3 / 8.4 (0.4) | 8.3 / 8.4 (0.7) | 8.3 / 8.5 (0.0) |
+| 10,000 | 66.7 / 67.0 (38.8) | capped (2.1) | capped (3.6) | capped (0.1) |
+| 20,000 | 133.3 / 133.7 (80.8) | capped (3.2) | 58.3 / 66.7 (6.9) | capped (0.1) |
+| 50,000 | 308.3 / 350.3 (199.2) | 49.9 / 50.3 (13.1) | 141.8 / 150.3 (18.1) | capped (0.1) |
+| 100,000 | 633.1 / 716.7 (396.2) | 83.1 / 100.0 (24.7) | 300.3 / 508.4 (34.8) | capped (0.1) |
+| 223,000 | not run | 183.0 / 266.8 (184.0) | 720.8 / 757.9 (75.8) | 33.3 / 33.6 (0.1) |
+| 770,000 | not run | 641.7 / 783.6 (648.7) | not run | 33.3 / 33.5 (0.2) |
+
+"Capped" means 33.3 ms median and at most 33.7 ms at the 95th percentile. The WebGL setup, data upload included, took 567 ms at 223,000 points and 197 ms at 770,000. The regesta `nearest` took 3.9 ms per pointer event at 223,000 points and 16.5 ms at 770,000, the typed linear scan 1.9 and 6.4 ms.
+
+The cube can show every record as an individual point at full scale with WebGL. On this laptop, on battery and with an integrated GPU, a turning camera kept the 30 fps cap at 223,000 placed and dated records and at all 770,000 records, with the 95th percentile within 0.3 ms of the cap and less than 0.2 ms of JavaScript per frame. The run cannot say how far above 30 fps WebGL would go, because the power state capped every renderer. Canvas 2D and SVG cannot show individual points at this scale. Canvas reaches about 5 fps at 223,000 points and SVG about 15 fps already at 10,000. Three things stay open for point mode. The first is a rerun on mains power for the uncapped rate. The second is picking, which a linear scan cannot do at full scale within a frame, so it needs the screen grid or an id buffer. The third is the cost of real marks with colour by origin and size instead of uniform 3-pixel points, which this benchmark does not draw.
 
 ## Adopt, adapt, replace
 

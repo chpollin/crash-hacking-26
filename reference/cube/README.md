@@ -11,7 +11,7 @@ A reproducible measurement of what the regesta cube renderer costs as the number
 | `kernels.mjs` | The measured kernels, shared by both benchmarks |
 | `bench-node.mjs` | Pure-JS timings |
 | `bench.html`, `bench-browser.mjs` | Rendering timings in a browser |
-| `results/` | JSON output of the runs |
+| `results/` | JSON output of the runs; `browser-2026-11-30.json` from a hidden pane (no frame intervals), `browser-2026-11-30-visible.json` from a visible window on battery (frame rate capped at 30 fps) |
 
 ## What is measured
 

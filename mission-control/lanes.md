@@ -205,14 +205,14 @@ Proposal: none
 ```
 Lane ID: regesta, Cube Reference Analysis
 State: DONE
-Result: knowledge/cube-reference.md analyses the regesta cube (stack, data contract, projection and camera, rendering, interaction, filters, provenance, design system, accessibility, build) with an adopt/adapt/replace table, scale options and the operator's ui-feedback points; reference/cube/ holds a seeded synthetic benchmark (Node and browser) with results for 1,000 to 770,000 points.
-Evidence: knowledge/cube-reference.md; reference/cube/{synth,regesta-core,kernels,bench-node,bench-browser}.mjs, bench.html, README.md, results/node-2026-11-30.json, results/browser-2026-11-30.json; regesta at 0e9e2cf.
-Verification: 30 code claims checked by a fresh-context subagent (2 imprecise, 1 misleading, all corrected); benchmark numbers cross-read against the result JSON and the spread limit rerun by the operator session; frame intervals not measured (browser pane hidden, rAF throttled).
-Deviation: browser results give JavaScript time per frame only, no paint or GPU frame interval.
-Next action: rerun reference/cube/bench.html?suite=1 in a visible foreground tab to get frame intervals, above all for WebGL at 223,000 and 770,000 points.
-Attention: Richtung, the regesta SVG cube is over the 60 Hz budget already at 2,000 points and breaks above ~125,000 (Math.min spread), so point mode at full scale needs WebGL; bins on canvas stay within budget up to ~20,000 marks.
+Result: knowledge/cube-reference.md analyses the regesta cube with an adopt/adapt/replace table, scale options and the operator's ui-feedback points; reference/cube/ holds a seeded synthetic benchmark. Follow-up REGESTA-01-FOLLOWUP: dated addendum with frame intervals from a visible window. WebGL shows every record as an individual point at full scale, holding the 30 fps cap at 223,000 and 770,000 points (p95 33.6 and 33.5 ms, JS under 0.2 ms per frame); Canvas reaches about 5 fps at 223,000, SVG about 15 fps already at 10,000.
+Evidence: knowledge/cube-reference.md (Measured limits, Addendum 2026-11-30); reference/cube/results/node-2026-11-30.json, browser-2026-11-30.json, browser-2026-11-30-visible.json; regesta at 0e9e2cf.
+Verification: 30 code claims checked by a fresh-context subagent (corrected where imprecise); benchmark numbers cross-read against the result JSON in this session; frame intervals measured in a visible, focused Chrome window.
+Deviation: the laptop ran on battery at 5 % charge and the frame rate was capped at 30 fps for every renderer, so the uncapped WebGL rate is not measured; Claude in Chrome was not connected, so a separate Chrome window with its own profile was used.
+Next action: rerun reference/cube/bench.html?suite=1 on mains power in a visible window for the uncapped rate.
+Attention: Richtung, point mode at full scale is feasible only with WebGL plus grid or id-buffer picking; bins on canvas stay within budget up to about 20,000 marks.
 Blocker: none
-Proposal: architecture.md (Scale) says the regesta cube suits about ten thousand points; the measurement gives ~120 ms of JavaScript per turning frame at 10,000 and ~25 ms at 2,000, so the sentence should read one to two thousand. Orchestrator's file, not changed.
+Proposal: architecture.md (Scale) says the regesta cube suits about ten thousand points; the visible run gives 15 fps at 10,000 and 60 fps at 2,000, so the sentence should say a few thousand. Orchestrator's file, not changed.
 ```
 
 ## DATA-03
