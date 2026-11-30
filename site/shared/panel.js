@@ -49,12 +49,19 @@ function evidence(pl) {
   return { text, title };
 }
 
+/** A date string without spaces and dash variants, so "1889 - 1913" equals "1889–1913". */
+const squash = (t) => String(t).replace(/[\s\-–]/g, "");
+
 function entry(rec, places, target, onRec, showProvider) {
   const pl = rec.placement ?? {};
   const k = originIndex(pl.origin);
   const ev = evidence(pl);
   const parts = [originWord(pl), ev.text, fieldWord(pl.sourceField), pl.verbatim ? `„${pl.verbatim}“` : null];
   if (Array.isArray(pl.span)) parts.push(`Zeichen ${pl.span[0]}–${pl.span[1]}`);
+  // The origin shown is the weakest link (data-model.md); where the source's own place label was
+  // only linked to the authority by a rule or a model, say which link is unchecked.
+  if (pl.statementOrigin === "institution" && (pl.linkOrigin === "rule" || pl.linkOrigin === "llm-agent"))
+    parts.push(`Ortsangabe der Institution, Verknüpfung mit der Normdatei ${pl.linkOrigin === "rule" ? "per Regel" : "durch ein LLM"}, ungeprüft`);
   // A place found in text (LLM or rule) must not hide the place the source itself names
   // (independent check, 2026-11-30): the institution's own place follows in the same line.
   if (k >= 0 && k !== OI.institution) parts.push(sourcePlace(rec.also));
@@ -95,7 +102,8 @@ function entry(rec, places, target, onRec, showProvider) {
       { class: "rec-title" },
       h("button", { type: "button", "aria-pressed": target ? "true" : "false", title: "Datensatz auswählen", onclick: () => onRec(target ? null : rec.id) }, title),
       " ",
-      h("span", { class: "rec-years", text: years(rec.begin, rec.end) }),
+      // The date as the source writes it, where it says more than the normalised years (FR-05).
+      h("span", { class: "rec-years", text: rec.timeOriginal && squash(rec.timeOriginal) !== squash(years(rec.begin, rec.end)) ? `${years(rec.begin, rec.end)} („${rec.timeOriginal}“)` : years(rec.begin, rec.end) }),
     ),
     place,
     proposal,

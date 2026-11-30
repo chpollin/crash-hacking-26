@@ -171,9 +171,10 @@ def test_non_authority_geo_is_refused() -> None:
 def test_unplaced_by_provider() -> None:
     nodes = json.loads(json.dumps(_stub_nodes()))
     recs = [n for n in nodes if n.get("@type") == "schema:CreativeWork"]
-    recs[0][
-        "kp:statements"
-    ] = []  # no place: must not fall back to the institution's seat
+    recs[0]["kp:statements"] = []
+    recs[0].pop(
+        "kp:placedBy", None
+    )  # no place: must not fall back to the institution's seat
     begin = recs[0]["kp:timeSpan"]["kp:begin"]
     del recs[1]["kp:timeSpan"]  # undated: counts in n, not in years
     res, _ = _build(_write(nodes))
@@ -206,50 +207,52 @@ def test_output_is_deterministic() -> None:
         assert ta == tb, f
 
 
-def test_trusted_rule_never_lets_an_agent_move_a_record() -> None:
-    """Default rule: a record whose source names a place with coordinates is drawn there; a
-    finer LLM statement becomes a proposal ring, and every ring points at an agent statement."""
-    out = Path(tempfile.mkdtemp())
-    res = bsd.build(STUB, out, 10, "trusted")
-    assert res["meta"]["placementRule"] == "trusted"
-    stub = {
-        n["schema:identifier"]: n
-        for n in _stub_nodes()
-        if n.get("@type") == "schema:CreativeWork"
-    }
-    rings = 0
-    for r in _bin_records(out):
-        own = [
-            s
-            for s in stub[r["id"]]["kp:statements"]
-            if s["kp:origin"] == "institution"
-            and f"kp:place/{r['placement']['place']}" == s["kp:object"]
-        ]
-        if any(s["kp:origin"] == "institution" for s in stub[r["id"]]["kp:statements"]):
-            assert r["placement"]["origin"] == "institution" and own, r["id"]
-        if r["proposal"]:
-            rings += 1
-            assert any(
-                s["kp:origin"] == "llm-agent"
-                and s["kp:object"] == f"kp:place/{r['proposal']['place']}"
-                and s["kp:verbatim"] == r["proposal"]["verbatim"]
-                for s in stub[r["id"]]["kp:statements"]
-            ), r["id"]
-            assert r["proposal"]["place"] in res["places"]
-    assert rings == sum(p["n"] for p in res["proposals"]) > 0
-
-
-def test_finest_rule_and_composition() -> None:
-    out = Path(tempfile.mkdtemp())
-    res = bsd.build(STUB, out, 10)
-    m = res["meta"]
-    assert m["placementRule"] == "finest"  # default since DECISIONS-02
-    assert len(m["roleOrder"]) == len(res["bins"][0]["r"]) == 5
-    agent = [r for r in _bin_records(out) if r["placement"]["origin"] == "llm-agent"]
-    assert agent and all(
-        r["placement"]["producer"] == r["placement"]["run"] for r in agent
+def test_placement_is_read_from_placed_by() -> None:
+    """The exporter positions a record by the graph's kp:placedBy and never chooses itself."""
+    nodes = _stub_nodes()
+    recs = [n for n in nodes if n.get("@type") == "schema:CreativeWork"]
+    rec = next(r for r in recs if len(r["kp:statements"]) > 1)
+    coarse = next(
+        s for s in rec["kp:statements"] if s["kp:object"] == "kp:place/wd-Q13298"
     )
-    assert m["origins"]["agent"] > 0 and not res["proposals"]
+    rec["kp:placedBy"] = coarse["@id"]  # point at the coarse statement on purpose
+    no_ref = recs[-1]
+    no_ref.pop("kp:placedBy")
+    res, out = _build(_write(nodes))
+    r = next(r for r in _bin_records(out) if r["id"] == rec["schema:identifier"])
+    assert r["placement"]["place"] == "wd-Q13298"
+    assert no_ref["schema:identifier"] not in {r["id"] for r in _bin_records(out)}
+    assert res["meta"]["placementRule"] == "kp:placedBy"
+
+
+def test_current_place_never_places() -> None:
+    nodes = _stub_nodes()
+    rec = next(n for n in nodes if n.get("@type") == "schema:CreativeWork")
+    st = next(s for s in rec["kp:statements"] if s["@id"] == rec["kp:placedBy"])
+    st["kp:predicate"] = "kp:currentPlace"
+    try:
+        _build(_write(nodes))
+    except bsd.Refused as e:
+        assert "kp:currentPlace" in str(e)
+    else:
+        raise AssertionError("a kp:currentPlace placement must be refused")
+
+
+def test_placement_origin_is_the_weakest_link() -> None:
+    """Records whose only place is Graz rest on a label-rule link: origin rule."""
+    res, out = _build(STUB)
+    m = res["meta"]
+    assert m["originOrder"] == ["institution", "authority", "llm-agent", "rule"]
+    for r in _bin_records(out):
+        pl = r["placement"]
+        strength = ["institution", "authority", "rule", "llm-agent"]
+        assert pl["origin"] == max(
+            (pl["statementOrigin"], pl["linkOrigin"], "authority"), key=strength.index
+        )
+        if pl["place"] == "wd-Q13298":
+            assert pl["linkOrigin"] == "rule" and pl["origin"] in ("rule", "llm-agent")
+    assert m["origins"]["rule"] > 0 and m["origins"]["llm-agent"] > 0
+    assert len(m["roleOrder"]) == len(res["bins"][0]["r"]) == 5
     assert sum(m["composition"].values()) == m["records"]
     assert m["composition"]["placeDate"] == m["placed"]
 
@@ -260,8 +263,10 @@ def test_unplaced_parts_do_not_overlap() -> None:
     recs = [n for n in nodes if n.get("@type") == "schema:CreativeWork"]
     del recs[0]["kp:timeSpan"]  # placed, undated
     recs[1]["kp:statements"] = []
+    recs[1].pop("kp:placedBy", None)
     del recs[1]["kp:timeSpan"]  # neither
-    recs[2]["kp:statements"] = []  # dated, no place
+    recs[2]["kp:statements"] = []
+    recs[2].pop("kp:placedBy", None)  # dated, no place
     res, _ = _build(_write(nodes))
     m = res["meta"]
     c = m["composition"]
@@ -282,8 +287,7 @@ def test_rule_origin_is_counted_apart() -> None:
         st["kp:origin"] = "rule"
         st["kp:status"] = "proposal"
     res, out = _build(_write(nodes))
-    assert res["meta"]["origins"]["rule"] == 1
-    assert sum(b["o"][3] for b in res["bins"]) == 1
+    assert sum(b["o"][3] for b in res["bins"]) == res["meta"]["origins"]["rule"]
     r = next(r for r in _bin_records(out) if r["id"] == rec["schema:identifier"])
     assert r["placement"]["origin"] == "rule"
 

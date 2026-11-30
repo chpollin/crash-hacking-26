@@ -22,7 +22,9 @@ const ORIGIN_INFO = {
   institution: { code: "i", label: "Institution", glyph: "inst" },
   authority: { code: "a", label: "Normdatei", glyph: "auth" },
   agent: { code: "l", label: "LLM-Vorschlag", glyph: "llm" },
-  rule: { code: "t", label: "Textregel", glyph: "rule" },
+  // Gazetteer-text placements stay out of the default view until the human operator decides
+  // DATA-03 question 3 (REVIEW-02); the chip brings them in.
+  rule: { code: "t", label: "Textregel", glyph: "rule", off: true },
 };
 const DEFAULT_ORIGIN_ORDER = ["institution", "authority", "agent"];
 /**
@@ -33,8 +35,12 @@ export const ORIGINS = [];
 /** Index of each origin key in ORIGINS, -1 when the export has no such origin. */
 export const OI = { institution: -1, authority: -1, agent: -1, rule: -1 };
 
+/** The origins shown without any filter: all except those marked off (the text rule). */
+export const originDefault = () => ORIGINS.map((o) => !o.off);
+
 export function configureOrigins(meta) {
-  const order = Array.isArray(meta.originOrder) && meta.originOrder.length ? meta.originOrder : DEFAULT_ORIGIN_ORDER;
+  // The export names the model origin `llm-agent` (data-model.md); the interface keys it `agent`.
+  const order = (Array.isArray(meta.originOrder) && meta.originOrder.length ? meta.originOrder : DEFAULT_ORIGIN_ORDER).map((k) => (k === "llm-agent" ? "agent" : k));
   ORIGINS.splice(0, ORIGINS.length, ...order.map((key, i) => ({ key, ...(ORIGIN_INFO[key] ?? { code: `o${i}`, label: key, glyph: "inst" }) })));
   for (const k of Object.keys(OI)) OI[k] = order.indexOf(k);
 }
@@ -130,7 +136,7 @@ export function readState(data, ctx) {
   return {
     view: ctx.views.includes(view) ? view : ctx.views[0],
     teil: PARTS.some((p) => p.code === teil) ? teil : null,
-    origins: flags(q.get("herkunft"), ORIGINS, ORIGINS.map(() => true)),
+    origins: flags(q.get("herkunft"), ORIGINS, originDefault()),
     roles: flags(q.get("rolle"), ctx.roles, defaultRoles(ctx.roles)),
     roleDefault: defaultRoles(ctx.roles),
     roleList: ctx.roles,
@@ -160,7 +166,7 @@ export function writeState(state) {
     const p = {
       ansicht: state.view === state.defaultView ? null : state.view,
       teil: state.teil,
-      herkunft: codes(state.origins, ORIGINS, ORIGINS.map(() => true)),
+      herkunft: codes(state.origins, ORIGINS, originDefault()),
       rolle: codes(state.roles, state.roleList, state.roleDefault),
       von: state.from,
       bis: state.to,
@@ -185,7 +191,7 @@ export function writeState(state) {
 /** Whether any filter narrows the result (view, window, part and opened mark are not filters). */
 export function anyFilter(s) {
   return (
-    !s.origins.every(Boolean) ||
+    !s.origins.every((v, i) => v === originDefault()[i]) ||
     !s.roles.every((v, i) => v === s.roleDefault[i]) ||
     s.from !== null ||
     s.to !== null ||
@@ -196,7 +202,7 @@ export function anyFilter(s) {
 
 /** Reset the filters, keeping view, window, part, the specimen chip and nothing opened. */
 export function resetFilters(s) {
-  s.origins = ORIGINS.map(() => true);
+  s.origins = originDefault();
   s.roles = s.roleDefault.slice();
   s.from = null;
   s.to = null;

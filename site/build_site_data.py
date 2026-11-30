@@ -43,9 +43,13 @@ GRANULARITY = [
     "address",
 ]
 # Order of `o`; `rule` (data-model.md, ORIGIN-RULE of 2026-11-30) is appended so the earlier
-# positions keep their meaning. Ties prefer the source, then the authority, then a rule, then a model.
+# positions keep their meaning.
 ORIGINS = ["institution", "authority", "llm-agent", "rule"]
-TIE_ORDER = ["institution", "authority", "rule", "llm-agent"]
+# Strength, strongest first: the origin of a placement is the weakest along record statement →
+# place link → coordinate (data-model.md, Statement).
+STRENGTH = ["institution", "authority", "rule", "llm-agent"]
+# A place the record is kept at never positions it (pipeline.md; REVIEW-02).
+NEVER_PLACES = "kp:currentPlace"
 ROLES = [
     "kp:depictedPlace",
     "kp:creationPlace",
@@ -136,6 +140,18 @@ def load_context(files: list[Path]) -> tuple[dict, dict, bool]:
                 same[0] if same else None,
             )
             same_uri = same_link["@id"] if same_link else None
+            # The link the coordinate rests on: the sameAs whose target the coordinate was
+            # derived from, else the weakest link; a place without any link counts as authority.
+            derived = geo.get("prov:wasDerivedFrom") if geo else None
+            links = [x for x in same if x.get("kp:origin") in STRENGTH]
+            on = [x for x in links if x.get("@id") == derived]
+            link_origin = (
+                on[0]["kp:origin"]
+                if on
+                else max((x["kp:origin"] for x in links), key=STRENGTH.index)
+                if links
+                else "authority"
+            )
             places[node["@id"]] = {
                 "name": node.get("schema:name"),
                 "granularity": gran,
@@ -145,6 +161,7 @@ def load_context(files: list[Path]) -> tuple[dict, dict, bool]:
                 # A link made by a rule (e.g. exact label) stays a proposal; the panel says so.
                 "sameAsStatus": same_link.get("kp:status") if same_link else None,
                 "geoFrom": geo.get("prov:wasDerivedFrom") if geo else None,
+                "_linkOrigin": link_origin,
                 # Enclosing places (kp:within, data-model.md), for semantic zoom.
                 "_within": [
                     w["@id"] for w in node.get("kp:within") or [] if w.get("@id")
@@ -196,26 +213,34 @@ def place_statements(record: dict) -> Iterator[dict]:
         yield s
 
 
-PLACEMENT_RULES = ("trusted", "finest")
+def placed_by(record: dict, places: dict) -> dict | None:
+    """The statement the graph names in kp:placedBy; the exporter never chooses a placement
+    itself (pipeline.md, stage 7). Every place statement is validated on the way. A record
+    without kp:placedBy is unplaced."""
+    stmts = {s.get("@id"): s for s in place_statements(record)}
+    ref = record.get("kp:placedBy")
+    if not ref:
+        return None
+    s = stmts.get(ref)
+    if s is None:
+        raise Refused(
+            f"{record.get('@id')}: kp:placedBy {ref} is not a place statement"
+        )
+    if s["kp:predicate"] == NEVER_PLACES:
+        raise Refused(f"{record.get('@id')}: kp:placedBy {ref} is a kp:currentPlace")
+    p = places.get(s.get("kp:object"))
+    if p is None or p["lat"] is None:
+        raise Refused(
+            f"{record.get('@id')}: kp:placedBy {ref} has no place with coordinates"
+        )
+    return s
 
 
-def placement(record: dict, places: dict, rule: str = "finest") -> dict | None:
-    """Pick the statement that positions a record, among those whose place has authority
-    coordinates. Rule "finest" (default, the human operator's decision DECISIONS-02 of 2026-11-30):
-    finest granularity first, origin only on ties, so an LLM-proposed street positions a record
-    and the site marks it as a proposal. Rule "trusted": origin first (institution, authority,
-    agent), then granularity; kept for comparison. Statement order breaks the remaining ties."""
-    best, best_rank = None, None
-    for i, s in enumerate(place_statements(record)):
-        p = places.get(s.get("kp:object"))
-        if p is None or p["lat"] is None:
-            continue
-        gran = -GRANULARITY.index(p["granularity"])
-        origin = TIE_ORDER.index(s["kp:origin"])
-        rank = (origin, gran, i) if rule == "trusted" else (gran, origin, i)
-        if best_rank is None or rank < best_rank:
-            best, best_rank = s, rank
-    return best
+def placement_origin(stmt: dict, place: dict) -> str:
+    """Weakest origin along statement → place link → coordinate (always authority)."""
+    return max(
+        (stmt["kp:origin"], place["_linkOrigin"], "authority"), key=STRENGTH.index
+    )
 
 
 def finer_proposal(record: dict, places: dict, stmt: dict) -> dict | None:
@@ -236,7 +261,7 @@ def finer_proposal(record: dict, places: dict, stmt: dict) -> dict | None:
     return best
 
 
-def build(graph: Path, out: Path, bin_years: int, rule: str = "finest") -> dict:
+def build(graph: Path, out: Path, bin_years: int) -> dict:
     files = input_files(graph)
     places, collections, stub = load_context(files)
 
@@ -278,9 +303,7 @@ def build(graph: Path, out: Path, bin_years: int, rule: str = "finest") -> dict:
             )
             prov["records"] += 1
 
-            stmt = placement(
-                node, places, rule
-            )  # validates every place statement, placed or not
+            stmt = placed_by(node, places)
             span = node.get("kp:timeSpan") or {}
             y = span.get("kp:begin")
             if y is None:
@@ -324,7 +347,8 @@ def build(graph: Path, out: Path, bin_years: int, rule: str = "finest") -> dict:
                     "_pid": stmt["kp:object"],
                 },
             )
-            oi = ORIGINS.index(stmt["kp:origin"])
+            origin = placement_origin(stmt, places[stmt["kp:object"]])
+            oi = ORIGINS.index(origin)
             ri = ROLES.index(stmt["kp:predicate"])
             b["n"] += 1
             b["o"][oi] += 1
@@ -353,11 +377,16 @@ def build(graph: Path, out: Path, bin_years: int, rule: str = "finest") -> dict:
                 "end": span.get("kp:end"),
                 "timeOrigin": span.get("kp:origin"),
                 "timeField": span.get("kp:sourceField"),
+                # The date as the source writes it (FR-05), beside the normalised years.
+                "timeOriginal": span.get("kp:original"),
                 "y": y,
                 "placement": {
                     "place": pkey,
                     "predicate": stmt["kp:predicate"],
-                    "origin": stmt["kp:origin"],
+                    # Weakest along statement, place link and coordinate; the parts beside it.
+                    "origin": origin,
+                    "statementOrigin": stmt["kp:origin"],
+                    "linkOrigin": places[stmt["kp:object"]]["_linkOrigin"],
                     "status": stmt.get("kp:status"),
                     "sourceField": stmt.get("kp:sourceField"),
                     "verbatim": stmt.get("kp:verbatim"),
@@ -446,17 +475,17 @@ def build(graph: Path, out: Path, bin_years: int, rule: str = "finest") -> dict:
             "placed": placed,
             "unplaced": total - placed,
             "undated": undated,
-            "placementRule": rule,
+            "placementRule": "kp:placedBy",
             "composition": composition,
             "years": [min(years), max(years)] if years else None,
             "origins": {
                 "institution": origins[0],
                 "authority": origins[1],
-                "agent": origins[2],
+                "llm-agent": origins[2],
                 "rule": origins[3],
             },
             "roles": roles,
-            "originOrder": ["institution", "authority", "agent", "rule"],
+            "originOrder": ORIGINS,
             "roleOrder": [
                 "depicted",
                 "creation",
@@ -510,7 +539,6 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--graph", dest="graph_opt", type=Path, default=None)
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--bin-years", type=int, default=10)
-    ap.add_argument("--placement", choices=PLACEMENT_RULES, default="finest")
     args = ap.parse_args(argv)
     if args.bin_years < 1:
         ap.error("--bin-years must be at least 1")
@@ -519,7 +547,6 @@ def main(argv: list[str] | None = None) -> int:
             args.graph_opt or args.graph or DEFAULT_INPUT,
             args.out,
             args.bin_years,
-            args.placement,
         )
     except Refused as e:
         print(f"refused: {e}", file=sys.stderr)

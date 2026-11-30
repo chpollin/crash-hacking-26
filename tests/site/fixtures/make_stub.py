@@ -426,7 +426,8 @@ def main() -> None:
         "schema:sameAs": [
             {
                 "@id": graz_item,
-                "kp:origin": "authority",
+                # A link made by a matching rule carries origin rule (data-model.md, Statement).
+                "kp:origin": "rule",
                 "kp:status": "proposal",
                 "kp:rule": "exact German label 'Graz', P17 Austria, instance of city",
             }
@@ -649,6 +650,26 @@ def main() -> None:
                 "kp:sourceField": "dateMin/dateMax",
             }
         rec["kp:statements"] = r["stmts"]
+        # kp:placedBy stands in for the pipeline's stage 7: the finest place statement with
+        # coordinates; a kp:currentPlace never places (pipeline.md). The exporter only reads it.
+        order = [
+            "country",
+            "region",
+            "settlement",
+            "district",
+            "street",
+            "building",
+            "address",
+        ]
+        cands = [
+            (order.index(places[st["kp:object"]]["kp:granularity"]), -i, st["@id"])
+            for i, st in enumerate(r["stmts"])
+            if st["kp:predicate"] != "kp:currentPlace"
+            and st["kp:object"] in places
+            and places[st["kp:object"]].get("schema:geo")
+        ]
+        if cands:
+            rec["kp:placedBy"] = max(cands)[2]
         lines.append(rec)
 
     with OUT.open("w", encoding="utf-8", newline="\n") as f:

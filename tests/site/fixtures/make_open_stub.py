@@ -104,7 +104,9 @@ def main() -> None:
                     if isinstance(lo, (int, float)):
                         rec["kp:timeSpan"] = {
                             "kp:begin": year(lo),
-                            "kp:end": year(hi) if isinstance(hi, (int, float)) else year(lo),
+                            "kp:end": year(hi)
+                            if isinstance(hi, (int, float))
+                            else year(lo),
                             "kp:origin": "institution",
                             "kp:sourceField": "dateMin/dateMax",
                         }
