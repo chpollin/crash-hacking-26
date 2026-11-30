@@ -45,3 +45,6 @@ The register of decisions of the human operator. Each entry is dated; the journa
 - Persons, themes and object types as entities in the graph.
 - Image rule by the rights of the digital object (`isShownBy`), and institution-delivered coordinates.
 - External sources: PeriodO, street geocoders, ZOBODAT; a GeoNames account.
+- Whether a matching rule (such as `rule:gnd-exact-unique-label`) is validated and adopted so that its links count as confirmed; until then they are proposals.
+- Which sample the Trust demo on 1 December runs on (S1, S2 or S3), with the LLM step still dry.
+- Who judges the scholarly sample for Trust check 3, and when.

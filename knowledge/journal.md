@@ -14,6 +14,15 @@
 
 ## Entries
 
+### 2026-11-30 Curate review of the whole knowledge base
+
+- Trigger: `curate review` by a fresh-context agent (orchestrator's call).
+- Found, blocking: the site exporter placed records at their holding museum through `kp:currentPlace` (30 MAK records in S1; all 82,077 on S3); rule-made authority links were stored as institution statements and confirmed by the matching rule itself; the site shows gazetteer placements although the human operator has not decided on them.
+- Found, to correct: relation evidence not enforced in stage 7; detail panel lacks relations and original date strings; site still on S1; OPEN count 770,192 (API facet) against 770,175; agent checks called hand checks; contradictions in relations.md.
+- Decided: a rule-made authority link is origin `rule`, status proposal, never self-confirmed; a placement's origin is the weakest along statement, link and coordinate ([data-model.md](data-model.md)).
+- Changed: data-model.md, pipeline.md, testing.md, README.md; fixes routed to cube, spacetime, network and data.
+- Evidence: the review report; `site/build_site_data.py` l.52 lists `kp:currentPlace` as a placing role (checked by the orchestrator).
+
 ### 2026-11-30 Curation and distillation of the whole knowledge base
 
 - Trigger: the human operator's call `curate and distill` for the entire knowledge.
@@ -26,7 +35,7 @@
 - Trigger: profiles of the data (DATA-01, DATA-03), relation measures (NETWORK-01/02) and two fresh-context reviews.
 - Decided: one JSON-LD graph as the single source for cube, network and vault ([pipeline.md](pipeline.md)); origin `rule` for gazetteer text matches after three wrong placements surfaced; `kp:within` for semantic zooming; `kp:sourceValues` as interim evidence for relations on non-place fields; one canonical place for every kind of result (CLAUDE.md).
 - Corrected: relations pointed at ids outside the graph and were rebuilt on spacetime's statement ids; stage descriptions, decisions and the site export contract each moved to a single document.
-- Evidence: stage 7 validation and the relation resolution test on S2; hand check of 100 time spans and 100 placements.
+- Evidence: stage 7 validation and the relation resolution test on S2; agentic review of 100 time spans and 100 placements by a fresh-context agent.
 
 ### 2026-11-30 Data and scope
 
