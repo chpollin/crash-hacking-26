@@ -38,7 +38,8 @@ The register of decisions of the human operator. Each entry is dated; the journa
 - Relation types in the graph (basis: [relations.md](relations.md), Recommendation).
 - Full set of place roles, including event places for concerts and exhibitions.
 - Rendering technology (WebGL points, see [architecture.md](architecture.md), Scale).
-- Time semantics: field order, time roles in date strings, finer dates from descriptions, display of uncertain spans (basis: [data.md](data.md), Time).
+- Time semantics: field order, time roles in date strings, finer dates from descriptions, display of uncertain spans (basis: [data.md](data.md), Time). Three questions from DATA-03: draw only creation time or also design, photograph, edition, sketchbook, depicted and publication times (role list in data.md, Roles inside date strings); for reproductions such as Wien Museum prints, which date places the object (`created` print date against `date` depicted state); whether gazetteer places from titles (about 6 % of unplaced records, 69 % precision without OÖ) appear in the cube as rule proposals or only after LLM or human review.
+- A further cube next to the geographic one, following the parallel space-time cubes of Windhager et al.: a categorial cube (collection, object type or theme as treemap base) that also shows the records without place, and a relational cube for the correspondence network.
 - Place role table per provider, as `spacetime` applies it (basis: [data.md](data.md), Place roles per provider).
 - The open questions of the site design (`site/DESIGN.md`) and of the relations ([relations.md](relations.md), Open questions).
 - Persons, themes and object types as entities in the graph.
