@@ -1,3 +1,23 @@
+---
+title: Journal
+project:
+  name: crash-hacking-26 (Found in Space and Time)
+  repository: https://github.com/chpollin/crash-hacking-26
+status: draft
+language: en
+created: 2026-11-30
+updated: 2026-11-30
+generated-with: Claude Code (Opus 5.5), research coordinator
+method:
+  name: Promptotyping
+  url: https://dhcraft.org/Promptotyping/
+template:
+  name: Journal template
+  version: 0.7
+  url: https://dhcraft.org/Promptotyping/templates/journal.md
+related: [project, specification, plan, data-model, operators]
+---
+
 # Journal
 
 ## Open
@@ -6,7 +26,7 @@
 - Lanes: BACKEND-01 (case catalogue, follow-up round, relations on the new ids, STORE-01, PROV-01 in REFACTOR-01, LLM-01 and BENCH-01) and FRONTEND-01 (new start page, UI-02 with REFACTOR-01 and TILES-01, UI feedback session, LAB-01); state in `mission-control/board.md` and `lanes.md`.
 - Decided in the contract but not yet emitted: `kp:concerns`, sharded storage, PROV-O and Web Annotation ([data-model.md](data-model.md)).
 - Scale at full material (2.66 million records) is not measured; the WebGL benchmark used 770,000 synthetic points.
-- Cleanup candidates waiting for the human operator's approval: entry of 2026-11-30 "Third curate review".
+- Cleanup: done or decided (journal entries of 2026-11-30); the human operator's remaining questions are in [plan.md](plan.md#open).
 
 ## Entries
 

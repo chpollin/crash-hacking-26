@@ -1,3 +1,23 @@
+---
+title: Project
+project:
+  name: crash-hacking-26 (Found in Space and Time)
+  repository: https://github.com/chpollin/crash-hacking-26
+status: draft
+language: en
+created: 2026-11-30
+updated: 2026-11-30
+generated-with: Claude Code (Opus 5.5), research coordinator
+method:
+  name: Promptotyping
+  url: https://dhcraft.org/Promptotyping/
+template:
+  name: Project template
+  version: 0.3
+  url: https://dhcraft.org/Promptotyping/templates/project.md
+related: [plan, specification, data, operators, pipeline, data-model, cube-reference]
+---
+
 # Project
 
 ## Purpose

@@ -1,8 +1,24 @@
+---
+title: Plan
+project:
+  name: crash-hacking-26 (Found in Space and Time)
+  repository: https://github.com/chpollin/crash-hacking-26
+status: draft
+language: en
+created: 2026-11-30
+updated: 2026-11-30
+generated-with: Claude Code (Opus 5.5), research coordinator
+method:
+  name: Promptotyping
+  url: https://dhcraft.org/Promptotyping/
+template:
+  name: Plan template
+  version: 0.3
+  url: https://dhcraft.org/Promptotyping/templates/plan.md
+related: [project, specification, journal, INDEX, pipeline]
+---
+
 # Plan
-
-## Principle
-
-Understand the data before fixing place roles, time semantics and relation types. Every processing step is first developed on a small sample and extended stepwise, in the stage order of [pipeline.md](pipeline.md). S1 is contained in S2 and S2 in S3, so results stay comparable across steps; S0, the whole Graz Museum, stands apart as the dense reference slice (S1 holds only 30 of its records).
 
 ## Principles
 
@@ -14,6 +30,8 @@ Adopted by the human operator on 2026-11-30. Each principle answers a class of d
 4. **Show gaps and uncertainty.** Records without place or date are part of the result and have their own view. Every value is marked by its origin; what the sources state or an authority resolves is visible by default, text-rule and LLM proposals can be switched on. What is hidden is read as absent.
 5. **Use what is allowed, and use it gently.** All metadata are used, images are shown by their own rights (Material, below). The nightly export is the source; the API serves checks only. Open data stay open when they are credited correctly and the infrastructure is not burdened.
 6. **Measure before building.** Relations, rules and new sources enter only after they have been measured on the data. The work grows stepwise from a small checked sample to a large one. A small checked state convinces more than a large unchecked one.
+
+In practice, principle 6 means: understand the data before fixing place roles, time semantics and relation types. Every processing step is first developed on a small sample and extended stepwise, in the stage order of [pipeline.md](pipeline.md), over the sample stages below.
 
 ## Material
 
@@ -34,6 +52,8 @@ The sample stages below are built from OPEN alone so far; `scripts/sample.py --a
 
 ## Sample stages
 
+S1 is contained in S2 and S2 in S3, so results stay comparable across steps; S0, the whole Graz Museum, stands apart as the dense reference slice (S1 holds only 30 of its records).
+
 | Stage | Content | Records | Purpose |
 |---|---|---|---|
 | S0 | Graz Museum, all OPEN records | 315 | end-to-end test on a dense, well-described collection |
@@ -45,35 +65,66 @@ Selection is deterministic: within each provider, records are ordered by the SHA
 
 ## Decisions
 
-The register of decisions of the human operator. Each entry is dated; the journal records how they came about.
+The register of decisions of the human operator. Each entry is dated; the journal records how they came about. Rows are grouped by topic. A row that a later row supersedes or refines stays in the register, and its last column names that row.
 
-| Date | Subject | Decision |
-|---|---|---|
-| 2026-11-30 | Material | Only records with an openly licensed digital object (OPEN: Public Domain, CC0). Superseded by the widening below. |
-| 2026-11-30 | Source | The Kulturpool nightly export is the source; the search API serves checks. |
-| 2026-11-30 | Map | Central Europe, extendable to Europe; places outside are compressed towards the edge. |
-| 2026-11-30 | Records without place | Part of the result, with their own view next to the map and their time distribution. |
-| 2026-11-30 | Placement | The finest place with authority coordinates positions a record, also when an LLM proposed it. Every statement records how it was made (origin, producer, run, verbatim span, status), and the cube marks LLM-made placements visibly. |
-| 2026-11-30 | Time axis | A record stands at the begin year of its span; the span is drawn as a vertical line. |
-| 2026-11-30 | Specimens | OÖ Landes-Kultur specimens stay in the graph and are filtered out of the cube by default. |
-| 2026-11-30 | Publication places | Places a provider uses as publication places (Wienbibliothek) get the role `kp:publicationPlace` and their own switchable layer. Refined by Place roles below (also Franziskanerkloster Graz). |
-| 2026-11-30 | Design | Variant B (map with time band) with C's composition bar and dashed proposal ring. |
-| 2026-11-30 | Cluster | Set up after place cleaning, reconciliation and the gazetteer step run on S1 and S2; until then the LLM step runs dry. |
-| 2026-11-30 | Repository | Public at `chpollin/crash-hacking-26`; pushing stays with the human operator. |
-| 2026-11-30 | Material, widened | Records under CC BY-NC may be used as well. Read by the orchestrator as admitting the Creative Commons licences without a no-derivatives clause (CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA) next to OPEN; `scripts/sample.py --licensed` builds this selection into `data/samples_licensed/`. Superseded by Material, all. |
-| 2026-11-30 | Placement origin | The coordinate counts in the weakest-origin chain (statement, link, coordinate). Since every coordinate comes from an authority record, no placement has origin `institution`; the strongest placement origin is `authority`. Whether the institution delivered the place statement or the authority link stays visible as statement and link origin. |
-| 2026-11-30 | Material, all | Everything that is allowed: every record (metadata CC0), images by the rights of the image per the table under Material; every data point linked to its source and licensed. Supersedes the widening to CC licences without ND. |
-| 2026-11-30 | Principles | The six principles under Principles are adopted; details that follow from them are decided by the orchestrator. |
-| 2026-11-30 | Colours | Origin is encoded by hue in cube, figures and slides: institution dark ink, authority blue `#2a78d6`, rule aqua `#1baf7a` with hatching, LLM orange `#eb6834`, without place light-grey outline, open for LLM orange dashed outline. Licence classes as steps of one green; quantities and ordered classes (completeness, precision, granularity, counts) as steps of one violet, placeholders and missing values in light grey; time and collections without hue (amended the same day: every figure in colour). Light mode validated for colour-vision deficiency (all pairs); dark mode still to validate. Supersedes the grey scheme of FIGURES-02. |
-| 2026-11-30 | LLM benchmark | LLM work is measured against a gold standard the human operator annotates (about 20 records per case group), which is also Trust check 3. One prompt per task (places in text, times in text, the two combined, role of a place field, choice among authority candidates, complex date strings), each compared with its deterministic alternative; models deepseek-v4.1-flash and glm-5.3-flash, thinking off unless the benchmark shows a gain. A view "LLM-Labor" shows the runs and serves the annotation. |
-| 2026-11-30 | What a value concerns | Every place and time value records what it concerns: the object itself, a depicted or described object, a person, or provenance. Only values that concern the object place it in the cube, and the depicted place of what the object shows (the street in a photograph); the others stand in the detail view. |
-| 2026-11-30 | Reproductions | The print or reproduction date places the object; the depicted or original state stands in the detail view. |
-| 2026-11-30 | Place roles | Publication place for Wienbibliothek and Franziskanerkloster Graz; every other place without a documented role is `kp:place` until the benchmark shows that a role can be recognised reliably. |
-| 2026-11-30 | Relations and persons | The relation set follows the Recommendation in [relations.md](relations.md); persons become graph entities, joined through the GND URIs institutions deliver. |
-| 2026-11-30 | Provenance standard | PROV-O and W3C Web Annotation after the pattern of Klawiter-Rescue, with SHACL shapes and a SPARQL check of every quotation ([data-model.md](data-model.md#provenance-in-prov-o-and-web-annotation)). |
-| 2026-11-30 | Storage | The graph in shards per institution with a manifest and an id index; build and checks shard by shard ([data-model.md](data-model.md#storage)); the site export in tiles loaded on demand. |
-| 2026-11-30 | Templates | The Second Brain and Grounded Vault templates stay in `templates/` in the public repository, untouched, with their own licence files. |
-| 2026-11-30 | API load | The Kulturpool API is used sparingly: the export and local data first, API calls only for checks, sequential with pauses, never in parallel bursts. |
+### Material and rights
+
+| Date | Subject | Decision | Later row |
+|---|---|---|---|
+| 2026-11-30 | Material | Only records with an openly licensed digital object (OPEN: Public Domain, CC0). Superseded by the widening below. | superseded by Material, widened |
+| 2026-11-30 | Material, widened | Records under CC BY-NC may be used as well. Read by the orchestrator as admitting the Creative Commons licences without a no-derivatives clause (CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA) next to OPEN; `scripts/sample.py --licensed` builds this selection into `data/samples_licensed/`. Superseded by Material, all. | superseded by Material, all |
+| 2026-11-30 | Material, all | Everything that is allowed: every record (metadata CC0), images by the rights of the image per the table under Material; every data point linked to its source and licensed. Supersedes the widening to CC licences without ND. | |
+| 2026-11-30 | Source | The Kulturpool nightly export is the source; the search API serves checks. | |
+| 2026-11-30 | API load | The Kulturpool API is used sparingly: the export and local data first, API calls only for checks, sequential with pauses, never in parallel bursts. | |
+
+### Data and modelling
+
+| Date | Subject | Decision | Later row |
+|---|---|---|---|
+| 2026-11-30 | Specimens | OÖ Landes-Kultur specimens stay in the graph and are filtered out of the cube by default. | |
+| 2026-11-30 | What a value concerns | Every place and time value records what it concerns: the object itself, a depicted or described object, a person, or provenance. Only values that concern the object place it in the cube, and the depicted place of what the object shows (the street in a photograph); the others stand in the detail view. | |
+| 2026-11-30 | Relations and persons | The relation set follows the Recommendation in [relations.md](relations.md); persons become graph entities, joined through the GND URIs institutions deliver. | |
+| 2026-11-30 | Provenance standard | PROV-O and W3C Web Annotation after the pattern of Klawiter-Rescue, with SHACL shapes and a SPARQL check of every quotation ([data-model.md](data-model.md#provenance-in-prov-o-and-web-annotation)). | |
+| 2026-11-30 | Storage | The graph in shards per institution with a manifest and an id index; build and checks shard by shard ([data-model.md](data-model.md#storage)); the site export in tiles loaded on demand. | |
+
+### Places and time
+
+| Date | Subject | Decision | Later row |
+|---|---|---|---|
+| 2026-11-30 | Placement | The finest place with authority coordinates positions a record, also when an LLM proposed it. Every statement records how it was made (origin, producer, run, verbatim span, status), and the cube marks LLM-made placements visibly. | refined by Placement origin and What a value concerns |
+| 2026-11-30 | Placement origin | The coordinate counts in the weakest-origin chain (statement, link, coordinate). Since every coordinate comes from an authority record, no placement has origin `institution`; the strongest placement origin is `authority`. Whether the institution delivered the place statement or the authority link stays visible as statement and link origin. | |
+| 2026-11-30 | Time axis | A record stands at the begin year of its span; the span is drawn as a vertical line. | |
+| 2026-11-30 | Reproductions | The print or reproduction date places the object; the depicted or original state stands in the detail view. | |
+| 2026-11-30 | Publication places | Places a provider uses as publication places (Wienbibliothek) get the role `kp:publicationPlace` and their own switchable layer. Refined by Place roles below (also Franziskanerkloster Graz). | refined by Place roles |
+| 2026-11-30 | Place roles | Publication place for Wienbibliothek and Franziskanerkloster Graz; every other place without a documented role is `kp:place` until the benchmark shows that a role can be recognised reliably. | |
+| 2026-11-30 | Reconciliation of all places | Every distinct place label of every record is reconciled once, through one fixed cascade (institution authority link, unique GND name, region rule, Wikidata, rest), each label logged with its tier or the reason it stays open; a report per run gives the resolved share by labels and by records, per tier and provider, GND–Wikidata agreement and precision per tier; an LLM only for the rest, measured in the benchmark ([reconciliation.md](reconciliation.md)). | |
+
+### LLM and benchmark
+
+| Date | Subject | Decision | Later row |
+|---|---|---|---|
+| 2026-11-30 | Cluster | Set up after place cleaning, reconciliation and the gazetteer step run on S1 and S2; until then the LLM step runs dry. | |
+| 2026-11-30 | LLM benchmark | LLM work is measured against a gold standard the human operator annotates (about 20 records per case group), which is also Trust check 3. One prompt per task (places in text, times in text, the two combined, role of a place field, choice among authority candidates, complex date strings), each compared with its deterministic alternative; models deepseek-v4.1-flash and glm-5.3-flash, thinking off unless the benchmark shows a gain. A view "LLM-Labor" shows the runs and serves the annotation. | |
+
+### Display and design
+
+| Date | Subject | Decision | Later row |
+|---|---|---|---|
+| 2026-11-30 | Map | Central Europe, extendable to Europe; places outside are compressed towards the edge. | refined by Base map |
+| 2026-11-30 | Records without place | Part of the result, with their own view next to the map and their time distribution. | |
+| 2026-11-30 | Design | Variant B (map with time band) with C's composition bar and dashed proposal ring. | |
+| 2026-11-30 | Colours | Origin is encoded by hue in cube, figures and slides: institution dark ink, authority blue `#2a78d6`, rule aqua `#1baf7a` with hatching, LLM orange `#eb6834`, without place light-grey outline, open for LLM orange dashed outline. Licence classes as steps of one green; quantities and ordered classes (completeness, precision, granularity, counts) as steps of one violet, placeholders and missing values in light grey; time and collections without hue (amended the same day: every figure in colour). Light mode validated for colour-vision deficiency (all pairs); dark mode still to validate. Supersedes the grey scheme of FIGURES-02. | |
+| 2026-11-30 | Time scale | Band and cube share one compressed scale; the cube's height is the range chosen in the band, by default the dense core of the data, older records as "› N früher" stacks. | |
+| 2026-11-30 | Counts | One total "N von M" in the chip line with a tooltip listing what the filters hide; part counts only where their part is (band halves, undated block, facets); chips read "− …" / "+ …" for removed or added origins. | |
+| 2026-11-30 | Base map | The window is limited to the data extent; places outside get edge markers. A world map can follow later; this part is frontend's choice where the human operator did not choose. | |
+
+### Organisation
+
+| Date | Subject | Decision | Later row |
+|---|---|---|---|
+| 2026-11-30 | Repository | Public at `chpollin/crash-hacking-26`; pushing stays with the human operator. | |
+| 2026-11-30 | Principles | The six principles under Principles are adopted; details that follow from them are decided by the orchestrator. | |
+| 2026-11-30 | Templates | The Second Brain and Grounded Vault templates stay in `templates/` in the public repository, untouched, with their own licence files. | |
 
 ## Open
 
@@ -81,4 +132,8 @@ Questions that stay with the human operator after the principles; the details th
 
 - A public demo link through GitHub Pages after the push.
 - The human operator's annotation of the gold standard (Trust check 3), and afterwards whether `rule:gnd-exact-unique-label` is adopted as validated.
-- Content acceptance of `data.md` and `api.md`; personas and user stories in [specification.md](specification.md); cluster access; push.
+- Content acceptance of `data.md` and `api.md`.
+- Personas and user stories in [specification.md](specification.md).
+- Larger LLM runs on the cluster beyond S1 (access is set up).
+- Push.
+- Downloads for the frontend (OpenSeadragon, a Graz floor map): file, source, size and licence to approve when frontend reaches them.

@@ -18,55 +18,69 @@ related: [specification, pipeline, data-model]
 
 # Testing
 
-What the project's checks guarantee about the graph, the knowledge layer and the cube, and what they do not. Three kinds of checking stay apart: executable verification against stated conditions, agentic review by agents with a fresh context, and scholarly validation by people who know the sources. Only the first two exist so far.
+What the project's checks guarantee about the graph, the knowledge layer and the site, where each check reports its current result, and what is not checked. Four kinds of checking stay apart: executable verification against stated conditions, the LLM benchmark against a person's gold standard, agentic review by agents with a fresh context, and scholarly validation by people who know the sources. This document names the checks and their claims; their results stand in the reports they write, not here.
 
 ## Test strategy
 
 | Level | What it catches that the others miss | Where |
 |---|---|---|
-| Stage tests with real fixtures | wrong parsing, cleaning, reconciliation or export logic on small real samples | `tests/pipeline/`, `tests/network/`, `tests/site/`, `tests/data/` |
-| Merge validation over the whole sample | structural errors in the real output: a statement without origin, a coordinate without authority, a non-verbatim value, an unregistered producer, a relation pointing outside the graph, unresolved evidence | stage 7 in `pipeline/build.py` and `network/check_relations.py` over the sample; `tests/network/test_build.py::test_merged_relations_resolve_in_the_graph` checks the same on a small graph |
-| Reproduction of figures | counts in the knowledge documents drifting from the data | scripts in `analysis/` regenerate `data/analysis/*.md` and `knowledge/figures/` |
+| Stage tests with real fixtures | wrong parsing, cleaning, reconciliation, relation or export logic on small real samples | `tests/pipeline/`, `tests/network/`, `tests/site/`, `tests/data/` |
+| Validation over the whole sample | structural errors in the real output that small fixtures do not contain | stage 7 in `pipeline/build.py` per shard, `network/check_relations.py` |
+| Reproduction of figures | counts in the knowledge documents drifting from the data | scripts in `analysis/` regenerate `data/analysis/` and `knowledge/figures/` ([data.md](data.md)) |
+| LLM benchmark | rule and LLM values that are well formed but wrong for the record | gold standard of the human operator ([data-model.md](data-model.md#gold-standard)), method in `knowledge/benchmark.md` (in preparation) |
 | Agentic review | wrong placements and dates that pass all rules, contradictions between documents and code | fresh-context subagents per lane; reports in `mission-control/lanes.md` |
-| Scholarly validation | whether a place or a date is right for the source, whether the cube is adequate to the research purpose | not yet carried out |
+| Scholarly validation | whether a place or a date is right for the source, whether the cube serves the research purpose | not carried out |
 
 ## What is guaranteed
 
-Snapshot of 2026-11-30 for the S2 graph built at commit `c79dccd`, before the contract change of the same day (placement origin, rule origin, time spans); the graph on disk has since been merged with a later network run, and the figures are rechecked after spacetime's fix round.
+Each check states its claim; the result of the last run stands where the check reports it. A result counts as `geprüft` only when an agent that took no part in building ran or re-ran the check (`mission-control/board.md`, Rules).
 
-| Check | Claim | Result |
+| Check | Claim | Current result in |
 |---|---|---|
-| Stage 7 validation on S2 | every statement has an @id, origin, producer and run; no preview or url object; coordinates only with authority origin; institution-delivered coordinates kept in a separate field until the human operator decides | all 7,892 records pass (spacetime, fresh-context check) |
-| Relation resolution on S2 | every `kp:evidence` id is a place statement of the joined records; every place basis is a graph entity; every source value stands in the raw field | 3,537 evidence ids and 18,184 source values resolve (network, fresh-context check) |
-| Agentic review of S2 (fresh-context agent) | time spans and placements match the record | time spans 0 of 100 wrong, 6 imprecise; placements 4 of 100 wrong, 2 uncertain, 8 coarse |
-| OPEN count | the export filter matches the API | 770,175 records from 35 institutions by both routes |
-| Full test suite | `python -m pytest -q` | not green while spacetime's fix round is open: the pipeline fixture `graph-sample.jsonl` predates the contract of 2026-11-30 (curate review); the current result is the last run, not this table |
+| Stage 7 validation, per shard | the graph meets the contract: the conditions listed in [pipeline.md](pipeline.md#merge-and-validation) (origin, registered producer, verbatim values in the raw export line, coordinates only from authorities, relations inside the graph), and every record carries source link, rights statement and, for a CC-licensed image, attribution (`schema/producers.py`, `validate_record`) | stage report on stdout (exit code 1 on any error) and `data/graph/<sample>/summary.json`; the lane report in `mission-control/lanes.md` |
+| Provenance in standard vocabulary, per shard (coming with backend's refactoring) | the checks of [data-model.md](data-model.md#provenance-in-prov-o-and-web-annotation): every term defined in the context, a JSON-LD to RDF round trip keeps every node, the SHACL shapes of `schema/shapes.ttl` hold, a SPARQL constraint confirms every `oa:exact` against its source field; deliberately broken copies fail | stage 7 report, once the checks exist |
+| Relation resolution | every `kp:evidence` id is a place statement on the relation's own records, every place basis is a graph entity, every `kp:sourceValues` entry names one of the relation's records | `network/check_relations.py` counts on stdout (exit code 1 on failure); on a small graph `tests/network/test_build.py::test_merged_relations_resolve_in_the_graph` |
+| Offline rerun byte identity | two offline runs from frozen caches give identical bytes | test run, `tests/pipeline/test_reconcile.py::test_rerun_is_byte_identical` |
+| Site export | the exporter links every record to Kulturpool, refuses an LLM placement without span, a coordinate without authority and a record without source or rights, reads the placement and its origin from the graph, and writes deterministic output | test run, `tests/site/test_build_site_data.py` |
+| Origin palette | the origin colours of `site/shared/tokens.css` keep contrast on the ground and stay apart under simulated colour-vision deficiencies, in light and dark mode | test run, `tests/site/test_palette.py` |
+| Full suite | all stage tests pass | test run, `python -m pytest -q` |
 
 ## Acceptance
 
+One row per Trust check of [specification.md](specification.md#trust-check), plus the cube.
+
 | Goal | Question | Method | Level | Evidence |
 |---|---|---|---|---|
-| Traceability (Trust 1) | does every point lead to its record and statements | merge validation and relation resolution | automatic | stage 7 report, network test |
-| Origin shares (Trust 2) | how much rests on rules and LLMs | stage reports per provider | automatic | `data/spacetime/<sample>/report.md`, [pipeline.md](pipeline.md) |
-| Faithfulness (Trust 3) | are rule and LLM values supported by the record | gold standard per case group ([data-model.md](data-model.md#gold-standard)) | professional | agentic reviews exist; the human operator's annotation is open |
-| Repeatability (Trust 4) | identical output on rerun | offline rerun test | automatic | `tests/pipeline/test_reconcile.py::test_rerun_is_byte_identical` |
-| Cube | does a point open to its record with its provenance | browser walk-through | visual | two fresh-context walk-throughs of design B on S1 |
+| Traceability (Trust 1) | does every point resolve to its record and to the statements that place and date it, with metadata values verbatim in the cited field | stage 7 validation, relation resolution, site export tests | automatic | stage 7 report, `check_relations.py` output, test run |
+| Origin shares (Trust 2) | how many placed records rest on institution, authority, rule and LLM, per provider and stage | stage summaries and the measurement report | automatic | `data/graph/<sample>/summary.json`, `data/spacetime/<sample>/report.md` |
+| Faithfulness (Trust 3) | are rule and LLM values supported by the record, judged by a person | the gold standard per case group ([data-model.md](data-model.md#gold-standard)), scored by the benchmark | professional | benchmark scores per case group (`knowledge/benchmark.md`, in preparation); agentic reviews are proposals and do not count as this measure |
+| Repeatability (Trust 4) | identical output on the same sample | offline rerun test | automatic | test run |
+| Cube | does a point open to its record with its provenance | browser walk-through on the rendered state | visual | `site/DESIGN.md`, Checks; lane report of `frontend` |
+
+## LLM benchmark
+
+The benchmark is a level of its own: it measures, per task and case group, whether a rule or a model finds the values a person found, with verbatim hit rate, precision, recall, agreement between models, and tokens and time per record ([data-model.md](data-model.md#gold-standard), [plan.md](plan.md), LLM benchmark). Its method, case groups and results will stand in `knowledge/benchmark.md` (in preparation). Its scores are Trust check 3 only where the gold standard comes from the human operator's annotation; a model judgement alone is not reported as a measurement.
 
 ## What is deliberately not checked
 
-- Scholarly validation of places and dates: no person with knowledge of the collections has judged a sample yet. The hand checks are agentic review and stay proposals.
-- The LLM step: it runs dry until cluster access is set up, so its output is not checked.
-- S3 as a whole: the graph is built and validated up to S2; S3 follows.
-- The samples take the smallest hashes per provider and favour easier providers, so error rates are probably optimistic for MAK, WIFAR, Volkskundemuseum and Wien Museum.
+- Scholarly validation of places and dates. No person with knowledge of the collections has judged a sample; agentic hand checks stay proposals.
+- Faithfulness as a measure. Until the human operator has annotated the gold standard, Trust check 3 has no result.
+- LLM output in the graph. As long as extract runs dry, there is no LLM value to check; the run nodes record `kp:dryRun`.
+- The provenance checks in standard vocabulary (SHACL, SPARQL, round trip) until backend's refactoring adds them to stage 7.
+- Samples beyond the largest one built and validated, and the full material; stage 7 and `check_relations.py` are written to run at any sample size, but a run counts only where its report exists.
+- Representativeness of the samples. They take the smallest hashes per provider and favour easier providers, so error rates are probably optimistic for MAK, WIFAR, Volkskundemuseum and Wien Museum.
+- Rendering performance on the real export and on machines other than the one in [cube-reference.md](cube-reference.md#measured-limits).
 - Visual quality and accessibility of the site beyond the walk-throughs.
 
 ## How to run
 
 ```
-python -m pytest -q
-python -m pipeline.run --source S1 --stage build,report
-python network/build.py --graph data/graph/S1 --source S1 --out data/network/S1
-python analysis/figures.py
+python -m pytest -q                                                    # all stage tests; target: all pass
+python -m pipeline.run --source S1 --stage build                       # stage 7 over the sample; exit code 1 on any validation error
+python -m pipeline.run --source S1 --stage all --offline               # all stages from frozen caches only, no network
+python network/check_relations.py --graph data/graph/S1 --network data/network/S1   # relation resolution; exit code 1 on failure
+python -m pipeline.run --source S1 --stage report                      # measurement report with origin shares
+python analysis/figures.py                                             # regenerate knowledge/figures/ from data/analysis/
 ```
 
-`pytest.ini` limits collection to `tests/`, because the templates carry test suites of their own repositories.
+The full run order, including the two merges around the network step, is in [pipeline.md](pipeline.md#running); `--source` takes S0 to S3. `pytest.ini` limits collection to `tests/`, because the templates carry test suites of their own repositories.

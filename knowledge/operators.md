@@ -1,3 +1,23 @@
+---
+title: Operators
+project:
+  name: crash-hacking-26 (Found in Space and Time)
+  repository: https://github.com/chpollin/crash-hacking-26
+status: draft
+language: en
+created: 2026-11-30
+updated: 2026-11-30
+generated-with: Claude Code (Opus 5.5), research coordinator
+method:
+  name: Promptotyping
+  url: https://dhcraft.org/Promptotyping/
+template:
+  name: Architecture template
+  version: 0.4
+  url: https://dhcraft.org/Promptotyping/templates/architecture.md
+related: [project, architecture, pipeline, data-model, journal]
+---
+
 # Operators
 
 The project runs as a Research Mission Control on the agentic level. One research coordinator and two AI operators work in parallel, backend and frontend, each operator in its own Claude Code session on Opus 5.5. The board, the lane contracts and the reporting rules are in `mission-control/`. This document fixes who owns what.

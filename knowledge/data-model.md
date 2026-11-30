@@ -1,6 +1,26 @@
+---
+title: Data model
+project:
+  name: crash-hacking-26 (Found in Space and Time)
+  repository: https://github.com/chpollin/crash-hacking-26
+status: draft
+language: en
+created: 2026-11-30
+updated: 2026-11-30
+generated-with: Claude Code (Opus 5.5), research coordinator
+method:
+  name: Promptotyping
+  url: https://dhcraft.org/Promptotyping/
+template:
+  name: Specification template
+  version: 0.3
+  url: https://dhcraft.org/Promptotyping/templates/specification.md
+related: [specification, pipeline, data, relations, testing, plan]
+---
+
 # Data model
 
-The contract between pipeline, knowledge layer and site. Each side codes against this document, so a change here is made by the coordinator and announced to all three.
+The contract between pipeline, knowledge layer and site. Each side codes against this document, so a change here is made by the orchestrator and announced to all three.
 
 ## Record
 
@@ -107,7 +127,7 @@ A relation between two records, or between a record and a group of records that 
 
 `kp:evidence` names statements of the graph. As long as the graph carries statements only for places, a relation built on another field (persons, themes, periods, `isPartOf`) cites the raw values it rests on in `kp:sourceValues` instead; this interim field falls away once persons, themes and periods are statements of the graph.
 
-A relation inherits the weakest origin of the statements it rests on and of the rule that matched the key: two records linked through an LLM-proposed place give a relation with origin `llm-agent`, and a relation that a rule derives from a shared key carries origin `rule` and status `proposal`. Only `kp:references`, a link the institution itself states, keeps origin `institution`. Relation rules are registered as `rule:<id>` in the producer register of `schema/producers.py`, which validates `kp:rule`. The relation set is decided: the Recommendation in `knowledge/relations.md` (plan.md › Decisions).md`. `kp:correspondence` links a writer to an addressee (`kp:person` to `kp:person`) and carries `kp:letters`, the number of letters; the letter records stand in `kp:basis`, since `kp:evidence` names statements only.
+A relation inherits the weakest origin of the statements it rests on and of the rule that matched the key: two records linked through an LLM-proposed place give a relation with origin `llm-agent`, and a relation that a rule derives from a shared key carries origin `rule` and status `proposal`. Only `kp:references`, a link the institution itself states, keeps origin `institution`. Relation rules are registered as `rule:<id>` in the producer register of `schema/producers.py`, which validates `kp:rule`. The relation set is decided: the Recommendation in `knowledge/relations.md` (plan.md › Decisions). `kp:correspondence` links a writer to an addressee (`kp:person` to `kp:person`) and carries `kp:letters`, the number of letters; the letter records stand in `kp:basis`, since `kp:evidence` names statements only.
 
 A key shared by more records than a pair list can carry becomes a group node, and the records point to it with `kp:target`:
 
