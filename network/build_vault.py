@@ -2,7 +2,10 @@
 
 Script pipeline regime: run from the repository root after network/build.py, standard library only.
 
-Reads data/network/records.jsonl, entities.jsonl, correspondence.jsonl, hubs.json and summary.json, and writes
+Reads <network>/records.jsonl with cited.jsonl (statements the graph lacks, cited by field and value; absent in older
+builds), entities.jsonl, correspondence.jsonl, hubs.json and summary.json, and the figure index
+the data operator's figures (knowledge/figures/ for HOME, data/figures/collections/manifest.json per collection,
+interface FIGURES-01) when they exist, and writes
 deterministic, overwritable notes into vault/places, vault/persons, vault/themes, vault/periods and
 vault/collections, one map of content per folder, and vault/HOME.md. The hand-maintained files of the vault
 (CLAUDE.md, Decision Log.md, decisions/) are never touched. A note in a
@@ -18,13 +21,14 @@ note (frontmatter, summary, related) with a statements table in the grounded-vau
 source record, source field, verbatim, origin, status, human verified). Lists are capped at LIST_CAP rows with
 the total stated. No preview image is embedded.
 
-Usage: python network/build_vault.py [--network DIR] [--vault DIR]
+Usage: python network/build_vault.py [--network DIR] [--vault DIR] [--figures DIR] [--collection-figures DIR]
 """
 
 from __future__ import annotations
 
 import argparse
 import collections
+import html
 import json
 import re
 import sys
@@ -32,6 +36,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 NETWORK = Path("data/network")
+FIGURES = Path("knowledge/figures")
+COLLECTION_FIGURES = Path("data/figures/collections")
+# Overview figures for HOME, as agreed with the data operator (FIGURES-01).
+OVERVIEW = (
+    "01-place-and-date.svg",
+    "02-completeness.svg",
+    "04-decades.svg",
+    "05-provider-decade.svg",
+    "08-place-sources.svg",
+)
 VAULT = Path("vault")
 GENERATOR = "network/build_vault.py"
 MARKER = f"generated-by: {GENERATOR}"
@@ -127,6 +141,27 @@ def _read_jsonl(path: Path):
             yield json.loads(line)
 
 
+def _records(network: Path):
+    """Records with the statements of cited.jsonl added; both files are written in the same line order."""
+    cited_path = network / "cited.jsonl"
+    if not cited_path.exists():
+        yield from _read_jsonl(network / "records.jsonl")
+        return
+    for rec, cited in zip(
+        _read_jsonl(network / "records.jsonl"), _read_jsonl(cited_path), strict=True
+    ):
+        if cited["@id"] != rec["@id"]:
+            raise SystemExit(
+                f"cited.jsonl is out of step with records.jsonl at {rec['@id']}"
+            )
+        if cited["kp:statements"]:
+            rec = {
+                **rec,
+                "kp:statements": rec["kp:statements"] + cited["kp:statements"],
+            }
+        yield rec
+
+
 def _select(
     network: Path, entities: dict
 ) -> tuple[dict[str, Note], collections.Counter, dict]:
@@ -144,22 +179,20 @@ def _select(
         corr[sender].append(("sent to", addressee, n))
         corr[addressee].append(("received from", sender, n))
     wanted = {
-        e for e, n in letters.items() if e.startswith(WB_PERSON) and n >= MIN_LETTERS
-    }
+        e for e, n in letters.items() if kind_of(e) == "person" and n >= MIN_LETTERS
+    }  # correspondents, whether their id is a provider string or an authority join
     wanted |= {e for e in entities if kind_of(e) == "collection"}
-    records_path = network / "records.jsonl"
-    seen_graz = False
-    for rec in _read_jsonl(
-        records_path
-    ):  # first pass: entities of the Graz Museum slice, which stands as one block
-        if rec["schema:provider"] != GRAZ:
-            if seen_graz:
-                break
-            continue
-        seen_graz = True
-        wanted |= {s["kp:object"] for s in rec["kp:statements"]}
-    notes = {e: Note(e, kind_of(e), entities[e]["schema:name"]) for e in sorted(wanted)}
-    for rec in _read_jsonl(records_path):
+    for rec in _records(
+        network
+    ):  # first pass: every entity the Graz Museum slice names
+        if rec["schema:provider"] == GRAZ:
+            wanted |= {s["kp:object"] for s in rec["kp:statements"]}
+    notes = {
+        e: Note(e, kind_of(e), entities[e]["schema:name"])
+        for e in sorted(wanted)
+        if e in entities
+    }
+    for rec in _records(network):
         rid, prov = rec["@id"], rec["schema:provider"]
         objs = {s["kp:object"] for s in rec["kp:statements"]}
         touched = [notes[o] for o in sorted(objs | {prov}) if o in notes]
@@ -250,7 +283,7 @@ def _entity_note(
     ]
     if note.kind == "period":
         lines.append(
-            f"Decade bin {entity.get('kp:begin')} to {entity.get('kp:end')}, assigned by the rule `decade-bin` to records whose dateMin and dateMax lie at most ten years apart."
+            f"Decade bin {entity.get('kp:begin')} to {entity.get('kp:end')}, assigned to records whose time span lies within at most ten years (rule `same-period`)."
         )
     for s in entity.get("schema:sameAs", []):
         lines.append(
@@ -266,7 +299,7 @@ def _entity_note(
     for s, rid, title in note.statements:
         claim = f"{title} — {s['kp:predicate']} — {note.name}"
         lines.append(
-            f"| {cell(claim)} | `{rid}` | {s['kp:sourceField']} | `{cell(s['kp:verbatim'])}` | {s['kp:origin']} | {s['kp:status']} | {'yes' if s['kp:humanVerified'] else 'no'} |"
+            f"| {cell(claim)} | `{rid}` | {s['kp:sourceField']} | `{cell(s['kp:verbatim'])}` | {s['kp:origin']} | {s['kp:status']} | {'yes' if s.get('kp:humanVerified') else 'no'} |"
         )
     if note.n_statements > LIST_CAP:
         lines.append(
@@ -317,7 +350,7 @@ def _records_section(note: Note, notes: dict, entities: dict) -> list[str]:
 
 
 def _collection_note(
-    note: Note, notes: dict, entities: dict, summary: dict, hubs: list
+    note: Note, notes: dict, entities: dict, summary: dict, hubs: list, figures: list
 ) -> str:
     entity = entities[note.eid]
     lines = _frontmatter(note, entity, ["collection", "kulturpool"])
@@ -364,8 +397,10 @@ def _collection_note(
         )
     if not own:
         lines.append("- none")
+    lines += [""]
+    if figures:
+        lines += _figure_lines(figures)
     lines += [
-        "",
         *_records_section(note, notes, entities),
         "## Related",
         "",
@@ -396,7 +431,7 @@ def _moc(kind: str, notes: list[Note]) -> str:
     return "\n".join([*lines, "", "## Related", "", "- [[HOME]]", ""])
 
 
-def _home(notes: dict[str, Note], summary: dict) -> str:
+def _home(notes: dict[str, Note], summary: dict, figures: list) -> str:
     collections_ = sorted(
         (n for n in notes.values() if n.kind == "collection"), key=lambda n: n.name
     )
@@ -424,6 +459,8 @@ def _home(notes: dict[str, Note], summary: dict) -> str:
         f"- [[collections/{n.stem}|{alias(n.name)}]], {summary['providers'].get(n.eid, {}).get('records', 0)} records"
         for n in collections_
     ]
+    if figures:
+        lines += ["", *_figure_lines(figures)[:-1]]
     lines += ["", "## Maps of content", ""]
     lines += [
         f"- [[{TITLE[k]} MOC]], {counts[k]} notes"
@@ -440,13 +477,82 @@ def _home(notes: dict[str, Note], summary: dict) -> str:
     return "\n".join(lines)
 
 
+def _caption(svg: Path) -> str:
+    """The question an SVG of the data operator answers, from its aria-label."""
+    m = re.search(
+        r'aria-label="([^"]*)"',
+        svg.read_text(encoding="utf-8", errors="replace")[:4000],
+    )
+    return html.unescape(m.group(1)) if m else svg.stem
+
+
+def _copy(src: Path, dest: Path) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    data = src.read_bytes()
+    if not dest.exists() or dest.read_bytes() != data:
+        dest.write_bytes(data)
+
+
+def _figures(
+    vault: Path, overview_dir: Path, collection_dir: Path
+) -> tuple[list, dict, list]:
+    """Copy the data operator's figures into vault/figures and return (overview, per collection name, missing).
+
+    Interface FIGURES-01: knowledge/figures/<OVERVIEW> for HOME, and data/figures/collections/manifest.json, keyed
+    by dataProvider name with one SVG per figure kind. Obsidian cannot reach files outside the vault root, so the
+    figures are copied (generated, unversioned)."""
+    missing: list[str] = []
+    overview = []
+    for name in OVERVIEW:
+        src = overview_dir / name
+        if not src.exists():
+            missing.append(str(src))
+            continue
+        _copy(src, vault / "figures" / "overview" / name)
+        overview.append({"file": f"overview/{name}", "caption": _caption(src)})
+    per_collection: dict[str, list] = {}
+    manifest = collection_dir / "manifest.json"
+    if manifest.exists():
+        index = json.loads(manifest.read_text(encoding="utf-8"))
+        for provider, entry in sorted(index.get("collections", {}).items()):
+            items = []
+            for _kind, rel in sorted(entry.get("figures", {}).items()):
+                src = collection_dir / rel
+                if not src.exists():
+                    missing.append(str(src))
+                    continue
+                _copy(src, vault / "figures" / "collections" / rel)
+                items.append({"file": f"collections/{rel}", "caption": _caption(src)})
+            per_collection[provider] = items
+    else:
+        missing.append(str(manifest))
+    return overview, per_collection, missing
+
+
+def _figure_lines(items: list) -> list[str]:
+    lines = ["## Figures", ""]
+    for item in items:
+        lines += [
+            f"![[figures/{item['file']}]]",
+            "",
+            item["caption"],
+            "",
+        ]
+    return lines
+
+
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.exists() or path.read_text(encoding="utf-8") != text:
         path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def build_vault(network: Path, vault: Path) -> dict:
+def build_vault(
+    network: Path,
+    vault: Path,
+    figures: Path = FIGURES,
+    collection_figures: Path = COLLECTION_FIGURES,
+) -> dict:
     for name in (
         "records.jsonl",
         "entities.jsonl",
@@ -462,12 +568,15 @@ def build_vault(network: Path, vault: Path) -> dict:
     summary = json.loads((network / "summary.json").read_text(encoding="utf-8"))
     hubs = json.loads((network / "hubs.json").read_text(encoding="utf-8"))["hubs"]
     notes, letters, corr = _select(network, entities)
+    overview, per_collection, missing = _figures(vault, figures, collection_figures)
     _assign_stems(notes)
     written: set[Path] = set()
     for note in notes.values():
         path = vault / FOLDER[note.kind] / f"{note.stem}.md"
         text = (
-            _collection_note(note, notes, entities, summary, hubs)
+            _collection_note(
+                note, notes, entities, summary, hubs, per_collection.get(note.name, [])
+            )
             if note.kind == "collection"
             else _entity_note(note, notes, entities, corr, letters)
         )
@@ -480,7 +589,7 @@ def build_vault(network: Path, vault: Path) -> dict:
         path = vault / FOLDER[kind] / f"{TITLE[kind]} MOC.md"
         _write(path, _moc(kind, by_kind[kind]))
         written.add(path)
-    _write(vault / "HOME.md", _home(notes, summary))
+    _write(vault / "HOME.md", _home(notes, summary, overview))
     removed = 0
     for folder in FOLDER.values():
         for path in sorted((vault / folder).glob("*.md")):
@@ -492,6 +601,11 @@ def build_vault(network: Path, vault: Path) -> dict:
             sorted(collections.Counter(n.kind for n in notes.values()).items())
         ),
         "removed_stale": removed,
+        "figures": {
+            "overview": len(overview),
+            "collections": sum(map(len, per_collection.values())),
+            "missing": missing,
+        },
     }
 
 
@@ -499,8 +613,12 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     ap.add_argument("--network", type=Path, default=NETWORK)
     ap.add_argument("--vault", type=Path, default=VAULT)
+    ap.add_argument("--figures", type=Path, default=FIGURES)
+    ap.add_argument("--collection-figures", type=Path, default=COLLECTION_FIGURES)
     args = ap.parse_args()
-    result = build_vault(args.network, args.vault)
+    result = build_vault(
+        args.network, args.vault, args.figures, args.collection_figures
+    )
     sys.stdout.reconfigure(encoding="utf-8")
     print(json.dumps(result, indent=1))
     return 0

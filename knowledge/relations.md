@@ -48,6 +48,12 @@ The candidates were measured as Metadata Record Graphs (Phillips, Zavalina and T
 
 Deviations from the paper are deliberate and recorded in the script. URIs are compared after unifying http and https and dropping a trailing slash, because the same GND URI occurs in both forms. URIs containing `placeholder`, which the Wien Museum uses as record-local stand-ins, never link. The paper takes standardised entropy from earlier work without a formula, so the script normalises Shannon entropy by the logarithm of the number of value instances, which gives 1 when every value occurs once and 0 for a single value.
 
+The data profile shows the same picture from the identifiers. More than half of the creator and subject identifiers the institutions deliver recur within one collection, while only about one in twenty occurs in two collections (1,457 creator, 705 subject and 81 place identifiers on S3, the same values the creator, subject and place URI graphs count as bridging providers). The authority vocabularies they link to differ by collection.
+
+![How many entity identifiers recur, and how many link collections?](figures/11-linking-identifiers.svg)
+
+![Which authority vocabularies does each collection link to?](figures/03-vocabularies.svg)
+
 ### Excluded values
 
 - Placeholders are values that only say the value is missing: `o.O.`, `[S.l.]`, `[Ohne Ort]`, `unbekannt`, `Unbekannt`, `anonym`, `UNBEKANNT (Person)`, `UNBEKANNT (Organisation)`, `Salinenverwaltung (Jahr unbekannt)` and their variants. In S3 they are frequent enough to dominate a raw graph, above all `anonym` on about 69,000 OÖ Landes-Kultur specimens and `o.O.` on about 33,000 Wienbibliothek records.

@@ -18,7 +18,7 @@ The first two are interim adapters with institution statements only. The spaceti
 owns institution statements (knowledge/pipeline.md stage 1).
 
 `project` is generic over data-model records. It writes records.jsonl (the records it read), entities.jsonl,
-relations.jsonl, groups.jsonl, correspondence.jsonl, hubs.json and summary.json. Relation nodes follow the
+relations.jsonl, groups.jsonl, correspondence.jsonl, cited.jsonl, hubs.json and summary.json. Relation nodes follow the
 section "Relation" of the data model: `kp:basis` is the shared entity id or field value, the statement ids it
 rests on go to `kp:evidence` (proposed addition). A key shared by 2..PAIR_MAX records becomes record-record
 relations, by PAIR_MAX+1..SPECIFIC records one group node (groups.jsonl) and one record-group relation per
@@ -970,9 +970,11 @@ def merged_records(
             {"input": rid, "error": "record of the graph is missing in the sample"}
         )
         yield g, [], []
-    # Place entities the sample adapter minted are not used: places come from the graph.
+    # Place and collection entities the sample adapter minted are not used: both come from the graph.
     for eid in [
-        e for e in ents.nodes if e.startswith("kp:place/") and e not in graph_nodes
+        e
+        for e in ents.nodes
+        if e.startswith(("kp:place/", "kp:collection/")) and e not in graph_nodes
     ]:
         del ents.nodes[eid]
 
@@ -1061,10 +1063,19 @@ def project(
     stmt_predicate: dict[str, str] = {}
     references: list[tuple[str, str]] = []
     target_of: dict[str, str] = {}  # isShownAt or Kulturpool URI -> record
-    with (out / "records.jsonl").open("w", encoding="utf-8", newline="\n") as fh:
+    with (
+        (out / "records.jsonl").open("w", encoding="utf-8", newline="\n") as fh,
+        (out / "cited.jsonl").open("w", encoding="utf-8", newline="\n") as cited_fh,
+    ):
         for rec, links, refs in stream:
             minted = [st for st in rec.get("kp:statements", []) if "@id" in st]
             fh.write(json.dumps({**rec, "kp:statements": minted}, **JSON) + "\n")
+            # Values without a graph statement, cited by record, field and verbatim; same line order as records.jsonl.
+            unminted = [st for st in rec.get("kp:statements", []) if "@id" not in st]
+            cited_fh.write(
+                json.dumps({"@id": rec["@id"], "kp:statements": unminted}, **JSON)
+                + "\n"
+            )
             rid, prov = rec["@id"], rec.get("schema:provider", "")
             provider_of_rec[rid] = prov
             per_provider[prov]["records"] += 1
