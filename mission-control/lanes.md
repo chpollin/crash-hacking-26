@@ -97,7 +97,7 @@ Next action: fix round 2 on the review findings, then:
 Recontest online run still fetching; final figures follow.
 Attention: läuft.
 Blocker: none
-Proposal: none open; the field list went to the orchestrator, and data-model.md now defines it. Decisions with the human operator: role table in pipeline/roles.py and its depictedPlace default for unlisted providers; whether the coordinate counts in the weakest-origin chain; default visibility of institution places linked by a label rule.
+Proposal: none open; the field list went to the orchestrator, and data-model.md now defines it. Decided (plan.md › Decisions): the coordinate counts in the weakest-origin chain (9e6436b); default visibility follows principle 4, link by rule on and place from text off. The default role for unlisted providers becomes kp:place under PRINCIPLES-01; that change is in fix round 2. Open with the human operator: which rules may confirm (ADOPTED_RULES); the cluster keys for the live LLM step; the role table in pipeline/roles.py.
 ```
 
 ## NETWORK-02
