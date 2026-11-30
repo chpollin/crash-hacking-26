@@ -68,16 +68,12 @@ The register of decisions of the human operator. Each entry is dated; the journa
 
 ## Open
 
-- Relation types in the graph (basis: [relations.md](relations.md), Recommendation).
-- Full set of place roles, including event places for concerts and exhibitions.
-- Rendering technology (WebGL points, see [architecture.md](architecture.md), Scale).
-- Time semantics: field order, time roles in date strings, finer dates from descriptions, display of uncertain spans (basis: [data.md](data.md), Time). Three questions from DATA-03: draw only creation time or also design, photograph, edition, sketchbook, depicted and publication times (role list in data.md, Roles inside date strings); for reproductions such as Wien Museum prints, which date places the object (`created` print date against `date` depicted state); whether gazetteer places from titles (about 6 % of unplaced records; the analysis gazetteer of data reached 69 % precision without OÖ, the pipeline rule `rule:gazetteer-text` 81 % before tightening, see [pipeline.md](pipeline.md)) appear in the cube as rule proposals or only after LLM or human review.
-- A further cube next to the geographic one, following the parallel space-time cubes of Windhager et al.: a categorial cube (collection, object type or theme as treemap base) that also shows the records without place, and a relational cube for the correspondence network.
-- Place role table per provider, as `spacetime` applies it (basis: [data.md](data.md), Place roles per provider).
-- The open questions of the site design (`site/DESIGN.md`) and of the relations ([relations.md](relations.md), Open questions).
-- Persons, themes and object types as entities in the graph.
-- Image rule by the rights of the digital object (`isShownBy`), and institution-delivered coordinates.
-- External sources: PeriodO, street geocoders, ZOBODAT; a GeoNames account.
-- Whether a matching rule (such as `rule:gnd-exact-unique-label`) is validated and adopted so that its links count as confirmed; until then they are proposals.
-- Which sample the Trust demo on 1 December runs on (S1, S2 or S3), with the LLM step still dry.
-- Who judges the scholarly sample for Trust check 3, and when.
+Questions that stay with the human operator after the principles; the details the orchestrator derived from them are in the journal entry of 2026-11-30 "Details derived from the principles".
+
+- Colours of the origin: the approved scheme (LLM orange as the only hue, authority mid-grey, rule grey hatching; `site/DESIGN.md`) or the proposal with three hues (authority blue, rule aqua with hatching, LLM orange).
+- Demo on S2 OPEN and a public demo link through GitHub Pages after the push.
+- The human operator's judgement of 20 rule placements for Trust check 3, and afterwards whether `rule:gnd-exact-unique-label` is adopted as validated.
+- Reproductions: the print date places the object (default under principle 3), unless the human operator decides for the depicted state.
+- Place role table per provider: publication place for Wienbibliothek and Franziskanerkloster Graz, neutral `kp:place` elsewhere (default under principle 3).
+- Relation set (default under principle 6: the Recommendation in [relations.md](relations.md)) and persons as graph entities after the demo.
+- Content acceptance of `data.md` and `api.md`; personas and user stories in [specification.md](specification.md); cluster access; push.
