@@ -26,7 +26,7 @@ Every statement row names its record, field and verbatim string. A statement wit
 
 ## Corrections
 
-A correction, confirmation or doubt is a decision note in `decisions/`, never an edit of a generated note. File name `YYYY-MM-DD <entity or statement> <verb>.md`; frontmatter `type: decision`, `decides` (statement or entity id), `verdict` (`confirmed`, `doubted`, `rejected`, `merge-with <id>`), `decided-by` (role), `created`; the body gives the reason with the record evidence. Only a person's decision sets `human-verified`. The build does not yet read decision notes, so a decision is recorded but changes the generated notes only once the pipeline applies it.
+A correction, confirmation or doubt is a decision note in `decisions/`, a folder created with its first note, never an edit of a generated note. File name `YYYY-MM-DD <entity or statement> <verb>.md`; frontmatter `type: decision`, `decides` (statement or entity id), `verdict` (`confirmed`, `doubted`, `rejected`, `merge-with <id>`), `decided-by` (role), `created`; the body gives the reason with the record evidence. Only a person's decision sets `human-verified`. The build does not yet read decision notes, so a decision is recorded but changes the generated notes only once the pipeline applies it.
 
 A curation round rebuilds the layer, reads the notes and the records they cite, and returns findings as a numbered list with note, id and record evidence. The operator decides by number. Accepted findings become decision notes or rule changes in `network/build.py`.
 
