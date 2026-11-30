@@ -166,8 +166,12 @@ async function checkCoincidentCubeRecords(page, expected) {
   await checkDrawer(page, expected);
   const heading = page.locator("#records-title");
   assert.match(await heading.innerText(), /Klein-Pöchlarn/);
-  assert.match(await page.locator("#drawer .rec-meta").innerText(), /292 records, 1901–2000/);
+  assert.equal(await page.locator("#drawer .rec-meta").innerText(), "292 records, 1901–2000");
   await shot(page, "cube-melk-results");
+  const firstRow = page.locator("#drawer .rec-toggle").first();
+  await firstRow.click();
+  await page.locator("#drawer .rec-body").getByText("Schaubetrieb Ofenkachelmanufaktur Erndt", { exact: true }).waitFor();
+  await firstRow.click();
   await page.reload();
   await checkDrawer(page, expected);
   await page.keyboard.press("Escape");

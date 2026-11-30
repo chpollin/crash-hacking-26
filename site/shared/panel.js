@@ -191,7 +191,7 @@ function modelEvidence(items, places) {
   return h("div", { class: "rec-chain" }, sharedModel ? h("p", { text: modelWord(model) }) : null, h("ol", { "aria-label": "Model suggestions" }, rows));
 }
 
-function row(rec, places, selected, onSelect, observePreview, showProvider) {
+function row(rec, places, selected, onSelect, observePreview) {
   const pl = rec.placement ?? {};
   const title = rec.title || "Untitled";
   const id = "rec-detail-" + rec.id;
@@ -212,7 +212,7 @@ function row(rec, places, selected, onSelect, observePreview, showProvider) {
     icon("chevron"),
   );
   const item = h("li", { id: "rec-" + rec.id, class: selected ? "rec-card is-target" : "rec-card" }, toggle);
-  const body = selected ? evidence(rec, places, title, date !== normalized ? date : null, showProvider) : h("div", { hidden: true });
+  const body = selected ? evidence(rec, places, title, date !== normalized ? date : null) : h("div", { hidden: true });
   body.id = id;
   item.append(body);
 
@@ -239,7 +239,7 @@ function row(rec, places, selected, onSelect, observePreview, showProvider) {
   return item;
 }
 
-function evidence(rec, places, title, date, showProvider) {
+function evidence(rec, places, title, date) {
   const pl = rec.placement ?? {};
   const k = placementIndex(pl);
   const modelRecord = Array.isArray(rec.modelEvidence);
@@ -267,7 +267,7 @@ function evidence(rec, places, title, date, showProvider) {
     { class: "rec-body" },
     dates,
     location,
-    showProvider && provider ? h("p", { text: provider }) : null,
+    provider ? h("p", { text: provider }) : null,
     h(
       "p",
       { class: "rec-links" },
@@ -301,7 +301,7 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
     observer.observe(item);
   }
 
-  function head(placeId, count, when, somewhere, incomplete, provider = null) {
+  function head(placeId, count, when, somewhere, incomplete) {
     const p = model.places[placeId] ?? { name: placeId ?? "Model evidence" };
     const link = linkOf(null, p);
     const authority = safeUrl(link?.uri);
@@ -312,7 +312,7 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
       "data-rec-focus": "authority",
       text: p.name,
     }) : p.name;
-    const summary = count === null ? "" : [nRecords(count) + (incomplete ? " loaded" : ""), when, provider].filter(Boolean).join(", ");
+    const summary = count === null ? "" : [nRecords(count) + (incomplete ? " loaded" : ""), when].filter(Boolean).join(", ");
     return h(
       "header",
       { class: "rec-head" },
@@ -361,9 +361,7 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
     if (mine !== token) return;
 
     const incomplete = failedIds.length > 0;
-    const providers = new Set(recs.map((rec) => rec.providerName ?? rec.provider));
-    const provider = providers.size === 1 ? providers.values().next().value : null;
-    const content = [head(placeId, allFailed ? null : recs.length, incomplete && !recs.length ? null : whenOf(recs), somewhere, incomplete, provider)];
+    const content = [head(placeId, allFailed ? null : recs.length, incomplete && !recs.length ? null : whenOf(recs), somewhere, incomplete)];
     if (incomplete) content.push(h(
       "p",
       { class: "rec-message", role: "status" },
@@ -371,7 +369,7 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
       h("button", { type: "button", class: "rec-retry", "data-rec-focus": "retry", onclick: () => fill(placeId, binIds, state, whenOf, filterYear, somewhere, true), text: "Retry" }),
     ));
     observer.disconnect();
-    if (recs.length) content.push(h("ul", { class: "rec-list", role: "list", "aria-labelledby": "records-title" }, recs.map((rec) => row(rec, model.places, rec.id === state.rec, onRec, observePreview, !provider))));
+    if (recs.length) content.push(h("ul", { class: "rec-list", role: "list", "aria-labelledby": "records-title" }, recs.map((rec) => row(rec, model.places, rec.id === state.rec, onRec, observePreview))));
     else if (!incomplete) content.push(h("p", { class: "rec-message", text: "No records match this selection." }));
     const focusStayed = document.activeElement === active || container.contains(document.activeElement) || document.activeElement === document.body;
     render(content);
@@ -412,7 +410,7 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
       container.hidden = false;
       render([
         head(null, null, null, false, false),
-        h("ul", { class: "rec-list", role: "list", "aria-labelledby": "records-title" }, row(record, model.places, true, onRec, observePreview, true)),
+        h("ul", { class: "rec-list", role: "list", "aria-labelledby": "records-title" }, row(record, model.places, true, onRec, observePreview)),
       ]);
       container.scrollTop = 0;
       lastPlace = null;

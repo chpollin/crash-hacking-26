@@ -124,7 +124,11 @@ export function createCube(options) {
   const live = h("p", { class: "visually-hidden", "aria-live": "polite" });
   let outsideSummary = "";
   const selectedCaption = h("p", { class: "map-caption selected-nameplate", hidden: true });
-  const credit = h("small", { class: "map-caption", hidden: true }, h("a", { href: "https://openfreemap.org/", text: "OpenFreeMap" }), " / ", h("a", { href: "https://openmaptiles.org/", text: "© OpenMapTiles" }), " / ", h("a", { href: "https://www.openstreetmap.org/copyright", text: "© OpenStreetMap contributors" }));
+  const credit = h("small", { class: "map-caption map-credit", hidden: true },
+    h("a", { href: "https://openfreemap.org/", text: "OpenFreeMap" }),
+    h("a", { href: "https://openmaptiles.org/", text: "© OpenMapTiles" }),
+    h("a", { href: "https://www.openstreetmap.org/copyright", text: "© OpenStreetMap", "aria-label": "© OpenStreetMap contributors" }),
+  );
   const element = h("div", { class: "scene-wrap" }, host, selectedCaption, credit, tip, live);
   /** Key of the mark stepped to by keyboard; kept across redraws while it exists. */
   let focusKey = null;
