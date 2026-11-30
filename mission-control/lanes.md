@@ -83,7 +83,7 @@ Result, done but unverified (in the working tree, not committed):
   - LLM-01 on S1: pipeline/dhinfra.py, pipeline/llm_bench.py, their tests, tests/fixtures/benchmark/sample.jsonl; stage-5 integration in pipeline/extract.py, build.py, measure.py, run.py, schema/producers.py and tests/pipeline/. The live S1 run was unfinished at handover; state, cache and requests in handover/backend.md › LLM-01 on S1.
 Evidence: the commits above; data/graph/S2/summary.json; data/network/S2/; data/analysis/case_catalogue_A3.*; data/spacetime/recontest/; data/benchmark/ (cache, partial run files).
 Verification: every committed result had a fresh-context agentic review (an agent, not a person) before its commit; pytest and ruff green at 8a5f526 and c36a97c; offline reruns byte-identical unless named. LLM-01 has had no review.
-Deviation: none against the contract in committed work. Open conflict: pipeline/dhinfra.py loads .env, CLAUDE.md › Keys says the pipeline loads none (orchestrator to decide).
+Deviation: none against the contract in committed work. pipeline/dhinfra.py as the one .env loader is allowed by CLAUDE.md › Keys (orchestrator, 2026-11-30).
 Next action, in this order:
   1. finish LLM-01 on S1 (complete run within the ~600-request budget, --offline replay, fixture, S1 rebuild, review incl. REVIEW-C36 B1/B2/B4, separate code commit, site export, tell frontend);
   2. curation round (named changes: gazetteer span offsets, chained and concatenated rights, kp:edmType/kp:dcType per contract 3cf5562, acknowledgement citation; behaviour-preserving deduplication; orchestrator decisions a, b, d);

@@ -57,7 +57,7 @@ At 8a5f526, pytest had 496 tests green and ruff was clean, and the offline rerun
 This work is not verified, and its run had not finished at handover.
 
 - New files:
-  - `pipeline/dhinfra.py`, a standard-library `.env` loader and cluster client. It conflicts with the CLAUDE.md Keys rule, which says the pipeline loads no `.env`; the orchestrator should decide whether the rule names `dhinfra.py` as the exception or the loader goes.
+  - `pipeline/dhinfra.py`, a standard-library `.env` loader and cluster client. Since the orchestrator's decision in CLAUDE.md › Keys (2026-11-30) it is the one loader of the gitignored repo `.env`. The process environment takes precedence, and the other modules get the values through it.
   - `pipeline/llm_bench.py`, with the prompt `p12-v1`, cross-model judges with the prompt `judge-v1`, run, index and judgement files, and the request budget.
   - `tests/pipeline/test_dhinfra.py` and `tests/pipeline/test_llm_bench.py`.
   - `tests/fixtures/benchmark/sample.jsonl`, the candidate pool of 690 S1 records (526 KB).
