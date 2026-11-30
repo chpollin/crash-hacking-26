@@ -24,9 +24,10 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
   "kp:retrieved": "<ISO date of the export or API retrieval>",
   "kp:attribution": "<attribution line (title, creator, institution, licence) for every CC-licensed image, else null>",
   "kp:institutionGeo": "<coordinates the institution delivers without an authority link, kept apart until the human operator decides>",
-  "kp:timeSpan": {"kp:begin": 1889, "kp:end": 1913, "kp:edtf": "1889/1913", "kp:original": "1889 - 1913", "kp:producer": "rule:date-range", "kp:qualifiers": ["um", "nach", "?"], "kp:timeRole": "creation | publication | depicted | collecting | acquisition | birth | death", "kp:origin": "institution", "kp:sourceField": "created"},
+  "kp:timeSpan": {"kp:begin": 1889, "kp:end": 1913, "kp:edtf": "1889/1913", "kp:original": "1889 - 1913", "kp:producer": "rule:date-range", "kp:qualifiers": ["um", "nach", "?"], "kp:timeRole": "creation | publication | depicted | collecting | acquisition | birth | death | lifetime", "kp:origin": "institution", "kp:sourceField": "created"},
   "kp:timeSpans": ["<every span of the record, same shape as kp:timeSpan, each with its kp:timeRole>"],
-  "kp:placedBy": "kp:stmt/<uuid>/<n> (the statement that positions the record in the cube)",
+  "kp:dateGap": "undated-by-institution | unreadable | depicted-only | no-date-given (only when kp:timeSpan is null)",
+  "kp:placedBy": "kp:stmt/<uuid>/<hash> (the statement that positions the record in the cube)",
   "kp:placementLink": "<the schema:sameAs link of the place that supplies the coordinate>",
   "kp:placementOrigin": "institution | authority | rule | llm-agent (weakest along statement, link and coordinate)",
   "kp:placementRuleKind": "text | link (only when kp:placementOrigin is rule: a rule found the place in free text, or a rule linked the institution's place label to an authority record)",
@@ -34,13 +35,13 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
 }
 ```
 
-`kp:timeSpan` is the single primary span for the time axis, chosen creation before publication before collecting and never a depicted time; `kp:timeSpans` lists all spans with their roles (`creation`, `publication`, `depicted`, `collecting`). `kp:preview` is filled only when the rights of the image allow showing it, by the table in [plan.md](plan.md#material). Metadata are CC0 for every record. `schema:url`, `schema:provider`, `kp:objectRightsUri` and `kp:metadataRights` are required on every record, and `kp:attribution` on every record with a CC-licensed image; stage 7 refuses a record without them.
+Statement ids end in a 12-digit hex content hash of predicate, object, source field, producer and verbatim value, so that an id stays the same across rebuilds as long as the statement does. Every time span carries `kp:producer`; spans parsed from a date field by a rule have origin `rule`, like any value a rule derives. The role `lifetime` holds a creator's life span (source field `creator`) and is never the primary span. `kp:timeSpan` is the single primary span for the time axis, chosen creation before publication before collecting and never a depicted time; `kp:timeSpans` lists all spans with their roles (`creation`, `publication`, `depicted`, `collecting`). `kp:preview` is filled only when the rights of the image allow showing it, by the table in [plan.md](plan.md#material). Metadata are CC0 for every record. `schema:url`, `schema:provider`, `kp:objectRightsUri` and `kp:metadataRights` are required on every record, and `kp:attribution` on every record with a CC-licensed image; stage 7 refuses a record without them.
 
 ## Statement
 
 ```json
 {
-  "@id": "kp:stmt/<uuid>/<n>",
+  "@id": "kp:stmt/<uuid>/<hash>",
   "@type": "kp:Statement",
   "kp:predicate": "kp:depictedPlace | kp:creationPlace | kp:publicationPlace | kp:currentPlace | kp:place | kp:person | kp:period | kp:theme",
   "kp:object": "kp:place/<id> | kp:person/<id> | kp:period/<id> | kp:theme/<id>",
