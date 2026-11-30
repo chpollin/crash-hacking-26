@@ -23,9 +23,9 @@ Outside this folder: `site/DESIGN.md` (design and export contract of the cube), 
 
 - **Kulturpool**: the Austrian cultural heritage aggregator; API at `https://api.kulturpool.at`, nightly export of all records.
 - **OPEN**: records whose digital object is Public Domain or CC0; the material of this project. Kulturpool publishes all metadata under CC0.
-- **Sample stages S0 to S3**: nested, deterministic samples from the Graz Museum to the whole OPEN holding.
+- **Sample stages S0 to S3**: deterministic samples; S0 is the whole Graz Museum, S1 ⊂ S2 ⊂ S3 reach from 30 records per provider to the whole OPEN holding.
 - **Statement**: one claim about a record, such as a place in a role, with its source field, verbatim value, origin, producer, run and status.
-- **Origin**: who made a statement, `institution`, `authority` or `llm-agent`; human verified is a separate state set only by a person.
+- **Origin**: who made a statement: `institution`, `authority`, `rule` (a deterministic match in free text) or `llm-agent`; human verified is a separate state set only by a person.
 - **Knowledge layer**: the generated notes in `vault/`, one per place, person, theme, period and collection.
 - **Space-time cube**: the exploration interface, with geography on the ground plane and time on the vertical axis.
 - **Trust**: the CRASH focus area asking whether a user can see why a result is there.

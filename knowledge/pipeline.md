@@ -17,13 +17,13 @@ One JSON-LD graph that brings together every OPEN Kulturpool record with its nor
 |---|---|---|---|---|---|
 | 0 | acquire and sample | `scripts/sample.py` | `data/raw/records_export_full.tar.gz` | `data/samples/S0…S3` | orchestrator |
 | 1 | normalise | `pipeline/normalise.py` | a sample in export form | `data/spacetime/<sample>/records.jsonl`: canonical records with institution statements | spacetime |
-| 2 | clean places | `pipeline/places.py` | distinct place labels of stage 1 | `data/spacetime/places.jsonl`: label, cleaned form, placeholder flag, granularity | spacetime |
+| 2 | clean places | `pipeline/places.py` | distinct place labels of stage 1 | `data/spacetime/<sample>/places.jsonl`: label, cleaned form, placeholder flag, granularity | spacetime |
 | 3 | time | `pipeline/timespan.py` | date strings of stage 1 | time span per record with EDTF form, original string, rule id | spacetime |
 | 4 | reconcile | `pipeline/reconcile.py` | cleaned place labels, person labels | entities with authority id and coordinates, frozen lookups | spacetime |
 | 5 | text places | `pipeline/extract.py` | records without a structured place | proposals from a deterministic gazetteer match, then from the cluster LLM | spacetime |
-| 6 | relations | `network/build.py` | records and entities of stages 1 to 5 | `data/network/relations.jsonl`, groups, hubs | network |
+| 6 | relations | `network/build.py` | records and entities of stages 1 to 5 | `data/network/<sample>/relations.jsonl`, groups, hubs | network |
 | 7 | merge and validate | `pipeline/build.py` | stages 1 to 6 | `data/graph/<sample>/*.jsonld` shards plus `summary.json` | spacetime |
-| 8 | layer | `network/` and `vault/` | graph | entity notes in `vault/` | network |
+| 8 | layer | `network/build_vault.py` | `data/network/` | entity notes in `vault/` | network |
 | 9 | site | `site/build_site_data.py` | graph | `site/data/` bins and per-bin records | cube |
 
 Stages 2 to 5 run in this order because each narrows what the next has to do: cleaning removes placeholders before any lookup, reconciliation resolves what a label already says, and the text step only sees records still without a place.
@@ -56,11 +56,15 @@ Stage 7 writes one record node per line, entity nodes, relation nodes and run no
 
 ## Running
 
+Stage 7 merges the relations, so relations are built from the stage 1 to 5 output before the merge, and the vault and the site follow the merge:
+
 ```
 python scripts/sample.py
-python -m pipeline.run --source S1 --stage all
-python network/build.py --graph data/graph/S1
+python -m pipeline.run --source S1 --stage normalise,places,time,reconcile,extract
+python network/build.py --source S1
+python -m pipeline.run --source S1 --stage build,report
+python network/build_vault.py
 python site/build_site_data.py --graph data/graph/S1
 ```
 
-The `--source` names follow the samples; `graz-museum` stays as an alias of S0 while the readers move to the sample files.
+The `--source` names follow the samples; `graz-museum` stays as an alias of S0. Until `network` reads the stage 1 to 5 records and the statement ids of `spacetime` (lane NETWORK-02), the relations in the merged graph do not resolve against its entities and statements.

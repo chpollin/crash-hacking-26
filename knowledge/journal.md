@@ -4,9 +4,7 @@ Open decisions of the human operator stand in [plan.md](plan.md), section Open; 
 
 ## Open for the human operator
 
-- Set up cluster access after the rule-based stages: `DHINFRA_API_KEY` and `DHINFRA_BASE_URL`, model IDs, rate limit, token budget and JSON schema support from the DHinfra console.
-- Push to `https://github.com/chpollin/crash-hacking-26`.
-- Content acceptance of [data.md](data.md) and [api.md](api.md).
+See [plan.md](plan.md), section Open; content acceptance of [data.md](data.md) and [api.md](api.md) is pending on the board.
 
 ## 2026-11-30
 

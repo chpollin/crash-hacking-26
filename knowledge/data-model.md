@@ -21,7 +21,8 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
   "kp:contentHash": "<hash of the normalised text fields>",
   "kp:retrieved": "<ISO date of the export or API retrieval>",
   "kp:attribution": "<attribution line for CC BY / CC BY-SA previews, else null>",
-  "kp:timeSpan": {"kp:begin": 1889, "kp:end": 1913, "kp:origin": "institution", "kp:sourceField": "dateMin/dateMax"},
+  "kp:timeSpan": {"kp:begin": 1889, "kp:end": 1913, "kp:edtf": "1889/1913", "kp:original": "1889 - 1913", "kp:rule": "rule:date-range", "kp:timeRole": "creation | publication | depicted | collecting | …", "kp:origin": "institution", "kp:sourceField": "created"},
+  "kp:placedBy": "kp:stmt/<uuid>/<n> (the statement that positions the record in the cube)",
   "kp:statements": ["<Statement>", "..."]
 }
 ```
@@ -46,7 +47,7 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
 }
 ```
 
-- `kp:origin` says who made the statement. `institution` for values the record carries, including its EDM entity URIs. `authority` for values taken from GND, GeoNames or Wikidata when the record's own value is resolved against them. `rule` for values a deterministic rule found in free text, such as a gazetteer match in title or description; the authority may supply its coordinates, but the claim that the record concerns this place is the rule's. `llm-agent` for anything a model extracted or linked. Statements with origin `rule` or `llm-agent` start as `proposal`.
+- `kp:origin` says who made the statement. `institution` for values the record carries, including its EDM entity URIs. `authority` for values taken from GND, GeoNames or Wikidata when the record's own value is resolved against them. `rule` for values a deterministic rule found in free text, such as a gazetteer match in title or description; the authority may supply its coordinates, but the claim that the record concerns this place is the rule's. `llm-agent` for anything a model extracted or linked. Statements with origin `institution` start as `stated-by-source`; those with origin `authority`, `rule` or `llm-agent` start as `proposal`.
 - `kp:status` starts as `stated-by-source` for institution statements and `proposal` for agent statements. Only a person or a registered rule sets `confirmed`.
 - `kp:humanVerified` is true only after a person's decision, recorded as a separate decision node.
 - `kp:span` and `kp:run` are required when the origin is `llm-agent`.
@@ -59,7 +60,7 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
   "@type": "schema:Place",
   "schema:name": "Graz",
   "kp:granularity": "country | region | settlement | district | street | building | address",
-  "schema:sameAs": [{"@id": "<authority URI>", "kp:origin": "institution | authority | llm-agent", "kp:status": "..."}],
+  "schema:sameAs": [{"@id": "<authority URI>", "kp:origin": "institution | authority | rule | llm-agent", "kp:status": "..."}],
   "schema:geo": {"schema:latitude": 0.0, "schema:longitude": 0.0, "kp:origin": "authority", "prov:wasDerivedFrom": "<authority URI>"},
   "kp:humanVerified": false
 }

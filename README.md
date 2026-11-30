@@ -16,7 +16,7 @@ Kulturpool, the Austrian cultural heritage aggregator, holds about 770,000 recor
 
 ## How a user can trust it
 
-Every point in the cube leads to its Kulturpool record. Every place and every date records where it comes from: the institution's metadata, an authority file, or a Large Language Model (LLM) that extracted it from the text. A view shows only the points an LLM placed. We report how many points rest on such placements and check a sample of them against the records by hand.
+Every point in the cube leads to its Kulturpool record. Every place and every date records where it comes from: the institution's metadata, an authority file, a rule that found it in the text, or a Large Language Model (LLM) that extracted it. A view shows only the points an LLM placed. We report how many points rest on such placements and check a sample of them against the records by hand.
 
 ## Data and tools
 
@@ -31,7 +31,14 @@ Every point in the cube leads to its Kulturpool record. Every place and every da
 | `CLAUDE.md` | rules for agents working in this repository |
 | `knowledge/` | data, API, architecture, data model, operators, journal; start at `knowledge/INDEX.md` |
 | `mission-control/` | the board and the lane files of the AI operators |
-| `scripts/` | exploration and harvesting scripts for the Kulturpool API |
+| `scripts/` | acquisition, sampling and overview of the Kulturpool export |
+| `analysis/` | field, EDM and API analysis |
+| `pipeline/` | normalisation, place reconciliation, time spans and the merge into the JSON-LD graph |
+| `network/` | relations between records and the build of the knowledge layer |
+| `vault/` | the knowledge layer: one generated note per place, person, theme, period and collection |
+| `site/` | the static web application with the space-time cube |
+| `reference/` | benchmark of the regesta space-time cube |
+| `tests/` | tests per stage with small real fixtures |
 | `schema/` | JSON-LD context and producer register |
 | `pitch/` | the one-pager for the CRASH pitch |
 | `templates/` | Second Brain Vault and Grounded Vault templates, uninstantiated |

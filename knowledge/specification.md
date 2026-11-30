@@ -2,7 +2,7 @@
 
 ## Goal
 
-A space-time cube over all OPEN Kulturpool records in which every point can be followed to its Kulturpool record and shows how its place and date were made: taken from the institution, resolved against an authority file, or proposed by an agent. The cube, the network views and the knowledge layer are built from one JSON-LD graph ([pipeline.md](pipeline.md), [data-model.md](data-model.md)).
+A space-time cube over all OPEN Kulturpool records in which every point can be followed to its Kulturpool record and shows how its place and date were made: taken from the institution, resolved against an authority file, found by a rule in the text, or proposed by an LLM. The cube, the network views and the knowledge layer are built from one JSON-LD graph ([pipeline.md](pipeline.md), [data-model.md](data-model.md)).
 
 ## Graph
 
@@ -24,15 +24,15 @@ Design, interaction and the export contract of `site/data/` are specified in `si
 
 ## Knowledge layer
 
-The vault in `vault/` holds one generated note per place, person, theme, period and collection, built from the graph. Each note lists the statements it rests on with record, source field, verbatim value, origin and status. Notes are never edited by hand; a correction is recorded as a decision and takes effect in the next build.
+The vault in `vault/` holds one generated note per place, person, theme, period and collection, built from the graph. Each note lists the statements it rests on with record, source field, verbatim value, origin and status. Notes are never edited by hand; a correction is recorded as a decision in the vault and takes effect once the pipeline applies it.
 
 ## Trust check
 
 The CRASH page sets the bar for a top score in Trust: every result leads to its record, and a test compares generated statements with the sources. For the cube this means:
 
 1. **Traceability.** Every point resolves to its record and to the statements that place and date it. A script checks that each cited record exists and that each value taken from metadata stands verbatim in the cited field.
-2. **Origin shares.** The share of placed records by origin of their placement (institution, authority, agent), per provider and per pipeline stage.
-3. **Faithfulness.** A sample of authority and agent placements is judged by a person as supported, unsupported or contradicted by the record. A model may pre-judge; a model judgement alone is not reported as a measurement.
+2. **Origin shares.** The share of placed records by origin of their placement (institution, authority, rule, LLM), per provider and per pipeline stage.
+3. **Faithfulness.** A sample of authority, rule and LLM placements is judged by a person as supported, unsupported or contradicted by the record. A model may pre-judge; a model judgement alone is not reported as a measurement.
 4. **Repeatability.** Running the pipeline twice on the same sample gives identical output, with frozen lookups, temperature 0 and logged runs.
 
 ## Limits to show

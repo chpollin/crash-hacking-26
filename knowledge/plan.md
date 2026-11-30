@@ -2,7 +2,7 @@
 
 ## Principle
 
-Understand the data before fixing place roles, time semantics and relation types. Every processing step is first developed on a small sample and extended stepwise, in the stage order of [pipeline.md](pipeline.md). Each larger sample contains the smaller one, so results stay comparable across steps.
+Understand the data before fixing place roles, time semantics and relation types. Every processing step is first developed on a small sample and extended stepwise, in the stage order of [pipeline.md](pipeline.md). S1 is contained in S2 and S2 in S3, so results stay comparable across steps; S0, the whole Graz Museum, stands apart as the dense reference slice (S1 holds only 30 of its records).
 
 ## Sample stages
 
@@ -38,6 +38,9 @@ The register of decisions of the human operator. Each entry is dated; the journa
 - Relation types in the graph (basis: [relations.md](relations.md), Recommendation).
 - Full set of place roles, including event places for concerts and exhibitions.
 - Rendering technology (WebGL points, see [architecture.md](architecture.md), Scale).
+- Time semantics: field order, time roles in date strings, finer dates from descriptions, display of uncertain spans (basis: [data.md](data.md), Time).
+- Place role table per provider, as `spacetime` applies it (basis: [data.md](data.md), Place roles per provider).
+- The open questions of the site design (`site/DESIGN.md`) and of the relations ([relations.md](relations.md), Open questions).
 - Persons, themes and object types as entities in the graph.
 - Image rule by the rights of the digital object (`isShownBy`), and institution-delivered coordinates.
 - External sources: PeriodO, street geocoders, ZOBODAT; a GeoNames account.

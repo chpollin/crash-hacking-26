@@ -1,6 +1,6 @@
 # Operators
 
-The project runs as a Research Mission Control on the agentic level. One research coordinator and four AI operators work in parallel, each operator in its own Claude Code session on Opus 5.5. The board, the lane contracts and the reporting rules are in `mission-control/`. This document fixes who owns what.
+The project runs as a Research Mission Control on the agentic level. One research coordinator and five AI operators work in parallel, each operator in its own Claude Code session on Opus 5.5. The board, the lane contracts and the reporting rules are in `mission-control/`. This document fixes who owns what.
 
 ## Roles
 
@@ -19,7 +19,7 @@ The project runs as a Research Mission Control on the agentic level. One researc
 | `regesta` | Cube Reference Analysis | analyse technology and architecture of the regesta-assertive-edition cube and propose adaptation, optimisation and improvement | `knowledge/cube-reference.md`, `reference/cube/` |
 | `orchestrator` | Research Coordination | contracts, board, integration, journal | `knowledge/` except the files above, `schema/context.jsonld`, `mission-control/`, `README.md`, `CLAUDE.md`, `scripts/`, `pitch/` |
 
-`data/` is shared output: each operator writes only below its own subfolder (`data/analysis/`, `data/spacetime/`, `data/network/`, `data/site/`). The harvests in `data/open/` and `data/graz-museum/` are read by all.
+`data/` is shared and not versioned. The orchestrator writes `data/raw/` (the nightly export) and `data/samples/` (S0 to S3), which all operators read. Each operator writes only below its own subfolders: `data/analysis/` (data), `data/spacetime/` and `data/graph/` (spacetime), `data/network/` (network), `data/site/` (cube). `data/open/` and `data/graz-museum/` are earlier API harvests kept for checks.
 
 ## Interfaces
 
