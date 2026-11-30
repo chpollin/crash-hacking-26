@@ -30,6 +30,7 @@
  * records, their files are loaded so band and counts are exact.
  */
 import { EARLY, NB, bucketOf } from "./timescale.js";
+import { createObjectTypes } from "./object-types.js";
 import { NATURKUNDE_SLUG, OI, ORIGINS, hiddenSlugs, originDefault, placementIndex, roleIndexIn, slugOf } from "./state.js";
 
 export const POINT_MAX = 2000;
@@ -43,6 +44,7 @@ export function createModel(data, roles) {
   const [first, last] = meta.years;
   const binYears = meta.binYears || 10;
   const binById = new Map(bins.map((b) => [b.id, b]));
+  const objectTypes = createObjectTypes(meta, binById, places);
   const hasRoles = bins.some((b) => Array.isArray(b.r));
   const proposals = Array.isArray(data.proposals) ? data.proposals.filter((p) => Object.hasOwn(places, p.place) && Number.isFinite(p.y0) && p.n > 0) : [];
   /** Bin id to its records once loaded; a pending fetch is a Promise. */
@@ -110,7 +112,8 @@ export function createModel(data, roles) {
   const rowOfRec = (rec) => ({ y: rec.y, s: slugOf(rec.provider), o: placementIndex(rec.placement), r: roleIndex(rec.placement?.predicate), v: rec.placement?.humanVerified ? 1 : 0, n: 1 });
   const cellRows = new Map();
   /** The counting rows of a bin: its exported cells, else its loaded records, else null. */
-  function rowsOf(b) {
+  function rowsOf(b, f) {
+    if (f.typeScope) return f.typeScope.bins.get(b.id) ?? [];
     if (Array.isArray(b.cells)) {
       let rows = cellRows.get(b.id);
       if (!rows) {
@@ -154,6 +157,7 @@ export function createModel(data, roles) {
     return {
       ...state,
       axisFrom,
+      typeScope: objectTypes.scope(state.objectType),
       // The cube's starting year limits dated results without discarding undated records.
       from: limitCube ? Math.max(state.from ?? EARLY, EARLY) : state.from,
       hidden: hiddenSlugs(state, meta),
@@ -215,7 +219,7 @@ export function createModel(data, roles) {
   function vector(b, f, ignore = null) {
     const ig = asSet(ignore);
     const zero = { o: zeros(), n: 0, approx: false };
-    const rows = rowsOf(b);
+    const rows = rowsOf(b, f);
     if (rows) {
       const o = zeros();
       for (const row of rows) if (row.o >= 0 && rowOk(row, b, f, ig)) o[row.o] += row.n;
@@ -258,7 +262,8 @@ export function createModel(data, roles) {
     return true;
   }
   /** Whether a record passes the filters, leaving out some dimensions. */
-  const passes = (rec, b, f, ignore = null) => rowOk(rowOfRec(rec), b, f, ignore);
+  const passes = (rec, b, f, ignore = null) =>
+    objectTypes.matches(rec.id, f.objectType) && rowOk(rowOfRec(rec), b, f, ignore);
 
   /** Records of a bin under the filters, optionally of one year only. */
   function recordsUnder(b, f, year = null) {
@@ -311,7 +316,7 @@ export function createModel(data, roles) {
     const providerOk = provTest(f, false);
     if (!part || part === "karte") {
       for (const { b, n, approx } of binVecs) {
-        const rows = rowsOf(b);
+        const rows = rowsOf(b, f);
         if (rows) {
           for (const row of rows) if (row.o >= 0 && rowOk(row, b, f)) add(row.s, b.y0, b.place, row.n, false, b.id);
         } else {
@@ -322,10 +327,10 @@ export function createModel(data, roles) {
       }
     }
     if (!part || part === "ort" || part === "undatiert") {
-      for (const c of placeOnlyCells) if (placeOnlyOk(c, f)) add(c.slug, "undated", c.place, c.n);
+      for (const c of f.typeScope?.placeOnlyCells ?? placeOnlyCells) if (placeOnlyOk(c, f)) add(c.slug, "undated", c.place, c.n);
     }
     if (!f.placedOnly) {
-      for (const u of unplaced) {
+      for (const u of f.typeScope?.unplaced ?? unplaced) {
         if (!providerOk(u.slug)) continue;
         if (!part || part === "datum" || part === "unplaced") {
           for (const [year, n] of u.years) if (timeOk(year, f)) add(u.slug, Math.floor(year / binYears) * binYears, "unplaced", n);
@@ -363,6 +368,7 @@ export function createModel(data, roles) {
     const period = state.exploreDecade;
     const place = state.explorePlace;
     const records = source.filter(record => {
+      if (!objectTypes.matches(record.id, f.objectType)) return false;
       if (!record.placement) {
         if (place !== "unplaced" || f.placedOnly) return false;
         if (period === "undated") return !Number.isFinite(record.y) && !f.timeSet;
@@ -381,6 +387,7 @@ export function createModel(data, roles) {
    */
   function compute(state) {
     const f = filterOf(state);
+    const supplemental = f.typeScope ?? { unplaced, placeOnlyCells };
     const S = [];
     const C = [];
     let totalC = 0;
@@ -397,8 +404,9 @@ export function createModel(data, roles) {
     // (band and composition); a view may ask for more through its own loading (the geographic
     // view's record level).
     // With cells every count is exact already; nothing is loaded for counting.
-    const need = !hasCells && totalC <= POINT_MAX ? C.map((b) => b.id).filter((id) => !settled(id)) : [];
-    const exactC = hasCells || (totalC <= POINT_MAX && C.every((b) => loaded(b.id)));
+    const indexedCounts = hasCells || !!f.typeScope;
+    const need = !indexedCounts && totalC <= POINT_MAX ? C.map((b) => b.id).filter((id) => !settled(id)) : [];
+    const exactC = indexedCounts || (totalC <= POINT_MAX && C.every((b) => loaded(b.id)));
 
     // One entry per shown bin: counts by origin under the filters, exact where the bin file is
     // loaded, and its records then. Views aggregate these into their own units.
@@ -407,7 +415,7 @@ export function createModel(data, roles) {
     let approx = false;
     for (const [b, v] of S) {
       const recs = loaded(b.id) ? recordsUnder(b, f) : null;
-      const rows = rowsOf(b);
+      const rows = rowsOf(b, f);
       let o = v.o;
       let n = v.n;
       let ok = 0;
@@ -429,7 +437,8 @@ export function createModel(data, roles) {
       approx ||= approxB;
     }
     const shownIds = new Set(S.map(([b]) => b.id));
-    const dim = bins.filter((b) => !shownIds.has(b.id) && (f.axisFrom === null || b.y1 >= f.axisFrom));
+    const dim = bins.filter((b) => !shownIds.has(b.id)
+      && (!f.typeScope || f.typeScope.bins.has(b.id)) && (f.axisFrom === null || b.y1 >= f.axisFrom));
 
     // Facet counts, each under every other filter; from records where loaded, else from the
     // marginals, with a flag per value where that is an estimate.
@@ -445,7 +454,7 @@ export function createModel(data, roles) {
       if (est) providerApprox[s] = true;
     };
     for (const b of bins) {
-      const rows = rowsOf(b);
+      const rows = rowsOf(b, f);
       if (rows) {
         for (const row of rows) {
           if (row.o >= 0 && rowOk(row, b, f, "origin")) originCounts[row.o] += row.n;
@@ -471,7 +480,7 @@ export function createModel(data, roles) {
       fp?.v.forEach((x, i) => addP(ps[i][0], x, fp.approx));
     }
     // Placed records without a year (Place only): exact cells, absent once a time range is set.
-    for (const c of placeOnlyCells) {
+    for (const c of supplemental.placeOnlyCells) {
       if (placeOnlyOk(c, f, "origin")) originCounts[c.o] += c.n;
       if (hasRoles && placeOnlyOk(c, f, "role")) roleCounts[c.r] += c.n;
       if (placeOnlyOk(c, f, "providers")) addP(c.slug, c.n);
@@ -487,13 +496,13 @@ export function createModel(data, roles) {
     // What a placed-only filter hides of them: the count that comes back once it is lifted.
     let unplacedHidden = 0;
     if (f.placedOnly)
-      for (const u of unplaced) {
+      for (const u of supplemental.unplaced) {
         if (!provOn(u.slug)) continue;
         for (const [y, c] of u.years) if (timeOk(y, f)) unplacedHidden += c;
         if (!f.timeSet) unplacedHidden += u.undated;
       }
     else
-      for (const u of unplaced) {
+      for (const u of supplemental.unplaced) {
         for (const [y, c] of u.years) if (timeOk(y, f)) addP(u.slug, c);
         if (!f.timeSet) addP(u.slug, u.undated);
         if (!provOn(u.slug)) continue;
@@ -510,7 +519,7 @@ export function createModel(data, roles) {
     const placedHist = Array.from({ length: NB }, zeros);
     let bandApprox = false;
     for (const b of C) {
-      const rows = exactC ? rowsOf(b) : null;
+      const rows = exactC ? rowsOf(b, f) : null;
       if (rows) {
         for (const row of rows) {
           if (row.o < 0 || !rowOk(row, b, f, "time") || !Number.isFinite(row.y)) continue;
@@ -523,7 +532,7 @@ export function createModel(data, roles) {
       }
     }
     let placeOnlyAll = 0;
-    for (const c of placeOnlyCells) if (placeOnlyOk(c, f, "time")) placeOnlyAll += c.n;
+    for (const c of supplemental.placeOnlyCells) if (placeOnlyOk(c, f, "time")) placeOnlyAll += c.n;
     const placeOnly = f.timeSet ? 0 : placeOnlyAll;
 
     const specimenCount = providerCounts[NATURKUNDE_SLUG] ?? 0;
@@ -533,6 +542,17 @@ export function createModel(data, roles) {
     }
     const total = shown + dateOnly + placeOnly + neither;
     const composition = { placeDate: shown, dateOnly, placeOnly, neither, total, approx };
+    const typeProposals = f.typeScope
+      ? binVecs.flatMap(({ b, recs }) => recs ? [] : rowsOf(b, f)
+        .filter(row => row.proposal && rowOk(row, b, f))
+        .map(row => ({ place: row.proposal, y: row.y, n: 1 })))
+      : null;
+    const objectTypeFacet = objectTypes.facet(row => {
+      if (row.place === null) return !f.placedOnly && provOn(row.s)
+        && (row.y === null ? !f.timeSet : timeOk(row.y, f));
+      if (row.y === null) return placeOnlyOk({ ...row, slug: row.s }, f);
+      return rowOk(row, binById.get(row.bin), f);
+    });
 
     return {
       filter: f,
@@ -551,6 +571,8 @@ export function createModel(data, roles) {
       unplacedHidden,
       band: { placed: placedHist, unplaced: unplacedHist, placedUndated: placeOnlyAll, unplacedUndated, approx: bandApprox },
       composition,
+      objectTypes: objectTypeFacet,
+      typeProposals,
     };
   }
 
@@ -595,7 +617,8 @@ export function createModel(data, roles) {
   }
 
   /** A loaded record among these bins: {rec, place, y0} of its bin, or null. */
-  function findRecord(ids, recId) {
+  function findRecord(ids, recId, criterion = null) {
+    if (!objectTypes.matches(recId, criterion)) return null;
     for (const id of ids) {
       const rec = recordsOf(id)?.find((r) => r.id === recId);
       if (rec) return { rec, place: binById.get(id).place, y0: binById.get(id).y0 };
@@ -613,6 +636,9 @@ export function createModel(data, roles) {
     hasRoles,
     roles,
     compute,
+    ensureObjectTypes: objectTypes.ensure,
+    objectTypeMatches: objectTypes.matches,
+    objectTypes: objectTypes.facet,
     explore,
     exploreRecords,
     settled,

@@ -43,13 +43,14 @@ Knowledge base of crash-hacking-26, following the Promptotyping document functio
 | [operators.md](operators.md) | Governance | Which operator owns which package and which paths? |
 | [journal.md](journal.md) | Provenance | What is open, and how did we get here? Read its section Open first. |
 
-Outside this folder: `site/DESIGN.md` (design and export contract of the site, frontend), `mission-control/board.md` and `lanes.md` (lane states, contracts and reports; closed lanes in `lanes-history.md`), `vault/HOME.md` (knowledge layer), `reference/cube/` (scripts and results behind cube-reference.md), `pitch/one-pager.md`, `knowledge/examples/` (ten records for modelling), `knowledge/figures/` (figures of the holding, described in data.md).
+Outside this folder: [site/DESIGN.md](../site/DESIGN.md) (design and export contract of the site), `mission-control/board.md` and `lanes.md` (lane states, contracts and reports; closed lanes in `lanes-history.md`), `vault/HOME.md` (knowledge layer), `reference/cube/` (scripts and results behind cube-reference.md), `pitch/one-pager.md`, `knowledge/examples/` (ten records for modelling), `knowledge/figures/` (figures of the holding, described in data.md).
 
 ## Reading paths
 
 - **Onboarding.** journal.md › Open, project.md, plan.md, specification.md, data-model.md: what is open, what the project is, what is decided, what it must do and in which shape.
 - **Checking a point in the cube.** data-model.md (statement, origin, placement), pipeline.md (which stage made it), reconciliation.md (how its place was linked), testing.md (what is checked): the chain from the point back to its record.
 - **Judging an LLM value.** case-catalogue.md (its case group), benchmark.md (prompt, judges, scores), data-model.md › Judged sample.
+- **Rebuilding the S2 release.** [Pipeline run order](pipeline.md#rebuild-the-expanded-s2-site), [site design](../site/DESIGN.md) and [testing](testing.md) describe construction and verification.
 - **Understanding a decision.** plan.md › Decisions, then the journal entry of its date.
 
 ## Terms
@@ -63,7 +64,7 @@ Outside this folder: `site/DESIGN.md` (design and export contract of the site, f
 - **Material**: every Kulturpool record. Kulturpool publishes all metadata under CC0; images are shown by their own rights ([plan.md](plan.md#material)).
 - **OPEN**: two readings, defined in [data.md](data.md#terms). OPEN by aggregation rights (Public Domain Mark or CC0 in the aggregation's `edmRights`) selects the sample stages S0 to S3 in `data/samples/`, which the pipeline reads; image class OPEN is read from the image's own rights and decides whether an image is shown. The project's material is every record ([plan.md](plan.md#material)).
 - **Origin**: who made a statement, `institution`, `authority`, `rule` or `llm-agent`; a placement takes the weakest origin along statement, link and coordinate ([data-model.md](data-model.md#statement)).
-- **PROV-O and Web Annotation**: the W3C vocabularies in which the graph expresses how each value was made and where it stands in the record, checked by SHACL shapes ([data-model.md](data-model.md#provenance-in-prov-o-and-web-annotation)).
+- **PROV-O and Web Annotation**: the W3C vocabularies chosen for the planned provenance migration and SHACL validation ([data-model.md](data-model.md#provenance-in-prov-o-and-web-annotation)).
 - **Sample stages S0 to S3**: deterministic samples; S0 is the Graz Museum records OPEN by aggregation rights, S1 ⊂ S2 ⊂ S3 reach from 30 records per provider to the whole OPEN holding ([plan.md](plan.md#sample-stages)).
 - **Space-time cube**: the exploration interface, with geography on the ground plane and time on the vertical axis ([cube-reference.md](cube-reference.md), `site/DESIGN.md`).
 - **Statement**: one claim about a record, such as a place in a role, with its source field, verbatim value, origin, producer, run and status ([data-model.md](data-model.md#statement)).

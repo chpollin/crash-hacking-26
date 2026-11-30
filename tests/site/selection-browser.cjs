@@ -140,7 +140,7 @@ async function checkDrawer(page, expected) {
   assert.deepEqual(actual, expected);
 }
 
-async function checkExplore(page, expected) {
+async function checkExplore(page, expected, objectTypes) {
   const oldQuery = "view=list&from=1900&to=1909&bin=gnd-4800774-2-1900&year=1901&window=15.15,48.17,15.28,48.26";
   await page.goto(origin + "/?" + oldQuery);
   await page.waitForURL(url => url.searchParams.get("view") === "explore");
@@ -236,6 +236,7 @@ async function checkExplore(page, expected) {
     const expanded = page.locator(".explore-records details[open]");
     await expanded.getByRole("link", { name: /^Kulturpool:/ }).waitFor();
     assert.equal(await expanded.locator("summary").getAttribute("data-key"), id);
+    if (objectTypes) assert.match(await expanded.locator(".rec-object-type").innerText(), /EDM type (IMAGE|TEXT)/);
   } finally {
     page.off("request", track);
   }
@@ -411,14 +412,84 @@ async function checkSearch(page) {
   assert.equal(await filters.getByRole("option").count(), 0);
 }
 
-async function checkViewport(browser, viewport, melk, burghausen) {
+async function checkObjectTypes(page, file) {
+  let requests = 0;
+  page.on("request", request => {
+    if (file && new URL(request.url()).pathname.endsWith(`/${file}`)) requests++;
+  });
+  const url = origin + "/?view=map";
+  await page.goto(url);
+  const filters = page.locator("#auswahl");
+  await filters.waitFor({ state: "attached" });
+  const facet = filters.locator('[data-group="object-type"]');
+  if (!file) {
+    assert.equal(await facet.count(), 0);
+    return;
+  }
+  assert.equal(requests, 0, "The default view does not fetch the type index");
+  const toggle = page.getByRole("button", { name: "Open filters", exact: true }).filter({ visible: true });
+  if (await toggle.count()) await toggle.click();
+  await facet.locator("summary").click();
+  const image = facet.getByRole("checkbox", { name: /^IMAGE,/ });
+  const words = facet.getByRole("checkbox", { name: /^TEXT,/ });
+  await image.waitFor();
+  assert.ok(await words.isVisible());
+  assert.equal(requests, 1);
+  const recordCount = () => filters.locator(".count-line").innerText();
+  const unfiltered = await recordCount();
+  await image.press("Space");
+  await page.waitForURL(address => address.searchParams.get("edm-type") === "IMAGE");
+  assert.notEqual(await recordCount(), unfiltered);
+
+  const search = facet.getByRole("combobox", { name: "Search original type terms" });
+  const exact = "Andachtsbild, kleines";
+  await search.fill(exact);
+  const option = facet.getByRole("option").filter({ has: page.getByText(exact, { exact: true }) });
+  await option.waitFor();
+  if (page.viewportSize().width < 500) await option.tap();
+  else {
+    await search.press("ArrowDown");
+    await search.press("Enter");
+  }
+  await page.waitForURL(address => address.searchParams.get("object-type") === exact);
+  assert.ok(!(await image.isChecked()));
+  await shot(page, "object-type");
+  await page.reload();
+  if (await toggle.count()) await toggle.click();
+  const chip = filters.locator('[data-key="object-type"]');
+  await chip.waitFor();
+  assert.match(await chip.innerText(), /Andachtsbild, kleines/);
+  await chip.press("Enter");
+  await page.waitForURL(address => !address.searchParams.has("object-type"));
+  await facet.locator("summary").click();
+  const missing = facet.getByRole("checkbox", { name: /^No source type,/ });
+  await missing.waitFor();
+  await missing.press("Space");
+  await page.waitForURL(address => address.searchParams.get("missing-type") === "1");
+
+  // A bookmarked type must never briefly show unfiltered results on a failed read.
+  const sidecar = origin + "/data/" + file;
+  await page.route(sidecar, route => route.fulfill({ status: 503, body: "" }));
+  await page.reload();
+  const recovery = page.locator("#stage-wrap .stage-note").filter({ hasText: "Object types could not be loaded." });
+  await recovery.waitFor();
+  assert.ok(await page.locator("#view").isHidden());
+  assert.ok(await page.locator(".filter-count").isHidden());
+  await page.unroute(sidecar);
+  await recovery.getByRole("button", { name: "Retry" }).click();
+  await recovery.waitFor({ state: "hidden" });
+  await page.locator("#view").waitFor();
+  assert.equal(new URL(page.url()).searchParams.get("missing-type"), "1");
+}
+
+async function checkViewport(browser, viewport, melk, burghausen, objectTypes) {
   const page = await browser.newPage({ viewport, hasTouch: viewport.width < 500, reducedMotion: "reduce" });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.stack));
   page.setDefaultTimeout(10000);
   try {
     await page.route("**/*", localAsset);
-    await checkExplore(page, melk);
+    await checkExplore(page, melk, objectTypes);
     await openMark(page, "view=cube", /Melk.*1900/i);
     if (viewport.width < 500) {
       const tabs = await page.locator("#views button").evaluateAll((buttons) => buttons.map((button) => {
@@ -462,6 +533,7 @@ async function checkViewport(browser, viewport, melk, burghausen) {
     await row.locator(".rec-chain ol li").first().waitFor({ state: "visible" });
     assert.equal(await toggle.getAttribute("aria-expanded"), "true");
     assert.ok(await row.getByRole("link", { name: /^Kulturpool:/ }).isVisible());
+    if (objectTypes) assert.match(await row.locator(".rec-object-type").innerText(), /EDM type (IMAGE|TEXT)/);
     await shot(page, "provenance");
     await toggle.press("Enter");
     await row.locator(".rec-chain").waitFor({ state: "hidden" });
@@ -480,6 +552,7 @@ async function checkViewport(browser, viewport, melk, burghausen) {
     await checkSearch(page);
     await checkPartialRecovery(page, burghausen);
     await checkTime(page);
+    await checkObjectTypes(page, objectTypes);
     console.log(`${viewport.width}×${viewport.height}: Melk ${melk.length} IDs before/after reload, Burghausen ${burghausen.length} IDs, Escape focus restored`);
   } finally {
     await page.close();
@@ -497,7 +570,7 @@ async function main() {
   try {
     await fs.mkdir(screenshots, { recursive: true });
     for (const viewport of [{ width: 1280, height: 800 }, { width: 360, height: 740 }]) {
-      await checkViewport(browser, viewport, melk, burghausen);
+      await checkViewport(browser, viewport, melk, burghausen, data.meta.objectTypes);
     }
   } finally {
     await browser.close();

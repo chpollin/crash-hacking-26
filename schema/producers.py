@@ -686,12 +686,14 @@ RECORD_REQUIRED = ("schema:url", "schema:provider", "kp:objectRightsUri", "kp:me
 METADATA_RIGHTS = "http://creativecommons.org/publicdomain/zero/1.0/"
 CC_LICENCE = re.compile(r"creativecommons\.org/licenses/")
 RULE_KINDS = frozenset({"text", "link"})
+EDM_TYPES = frozenset({"IMAGE", "TEXT", "SOUND", "VIDEO", "3D"})
 
 
 def validate_record(node: dict) -> None:
     """Reject a record node without source link, provider, rights or attribution, or with a wrong rule kind.
 
     `kp:iiifImageApi` stands only beside `kp:iiifService` and is "2" or "3".
+    The object-type fields are optional for graphs built before their introduction.
 
     `kp:attribution` is required for a CC-licensed image. `kp:placementRuleKind`
     stands exactly when `kp:placementOrigin` is rule: "text" when the placing
@@ -708,6 +710,12 @@ def validate_record(node: dict) -> None:
     api = node.get("kp:iiifImageApi")
     if api is not None and (api not in IMAGE_API_VERSIONS or not node.get("kp:iiifService")):
         _fail(f"kp:iiifImageApi {api!r} is not 2 or 3 on a record with kp:iiifService", node)
+    edm_type = node.get("kp:edmType")
+    if edm_type is not None and (not isinstance(edm_type, str) or edm_type not in EDM_TYPES):
+        _fail(f"kp:edmType {edm_type!r} is not an EDM type", node)
+    dc_types = node.get("kp:dcType", [])
+    if not isinstance(dc_types, list) or any(not isinstance(value, str) or not value.strip() for value in dc_types):
+        _fail("kp:dcType must be a list of nonblank source strings", node)
     if (node.get("kp:timeSpan") or {}).get("kp:concerns", "object") != "object":
         _fail("The primary kp:timeSpan does not concern the object", node)
     placing = next((s for s in node.get("kp:statements", []) if s["@id"] == node.get("kp:placedBy")), None)

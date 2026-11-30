@@ -106,7 +106,11 @@ By this definition the Wienbibliothek, Belvedere, Künstlerhaus and Mahler Gesel
 
 ## Search document fields
 
-The S2 source sample contains 6,401 objects with EDM type IMAGE and 1,491 with type TEXT. Of the 7,892 objects, 7,466 have a `dcType`. The 577 distinct source values include “Fotografie”, “photograph” and “Fotografia”. A cross-collection comparison of object types would need to reconcile these terms. Counts by provider reflect the S2 limit of 300 objects per provider.
+S2 contains up to 300 records per provider from the nightly export’s OPEN-by-aggregation-rights subset. Collection counts reflect the cap and the rights filter. See the [sample stages](plan.md#sample-stages).
+
+The S2 source supplies EDM categories for all 7,892 objects. There are 6,401 `IMAGE` and 1,491 `TEXT`, with the same counts in the graph. The source supplies a `dcType` key for 7,466 objects. Of those, 7,105 yield a usable value and 361 yield none. The other 426 omit the key, leaving 787 records with an empty graph array. The graph contains 839 distinct literal strings across its source type arrays, including delivered labels from different languages and concept identifiers. The [record contract](data-model.md#record) defines the flattening and exact string deduplication behind this count. A record with an empty source type array can still have an EDM category.
+
+The [Albertina portfolio](https://kulturpool.at/objekte/854a3efd-93e6-4122-9707-dae17470dec5) supplies German, Spanish, Dutch and English labels alongside the Getty Art & Architecture Thesaurus identifier `http://vocab.getty.edu/aat/300179434`. Each of those strings can be matched exactly. Counts for individual strings can overlap when an object supplies several. Cross-collection comparison by a common object classification would require reconciliation of the source terms.
 
 Fill rates per field and provider are in `data/analysis/field_profile.md` (`analysis/profile_fields.py`). By fill, the fields of the harvested search documents (records OPEN by aggregation rights) fall into four groups.
 
@@ -209,6 +213,10 @@ How these findings enter the graph is set in the journal, [Details derived from 
 ![What do undated records carry, and which routes to a date exist?](figures/12-undated.svg)
 
 ## Place
+
+### S2 placements after enrichment
+
+The expanded S2 graph has 3,090 placed records out of 7,892. A comparison by Kulturpool ID with the preceding five-record pilot graph found 31 additional placements. The qualified institutional labels account for 24 and the DeepSeek extension for seven, with disjoint record sets. All 31 already had an institution-supplied date. Primary dates were identical across the two graphs. These totals describe the graph before the site's origin, role, collection and other filters. The [qualified label evidence](reconciliation.md#qualified-source-labels-in-s2) and [frozen DeepSeek extension](../pipeline/frozen/deepseek-s2-extension/README.md) document the selection and its provenance.
 
 ### Labels and granularity
 

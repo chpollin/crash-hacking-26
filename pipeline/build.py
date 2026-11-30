@@ -730,6 +730,8 @@ def _record(record: dict, mentions: list[dict], spans: dict, resolution: dict, g
     placing = next((st for st in statements if st["@id"] == placed), None)
     origin, link = placement(placing, entities.get(placing["kp:object"]) if placing else None)
     node = record_node(record, spans, statements, placed, origin, link, rule_kind(placing, origin))
+    node["kp:edmType"] = raw_record.get("edmType")
+    node["kp:dcType"] = raw_record.get("dcType", [])
     try:
         validate_record(node)
     except ValueError as exc:

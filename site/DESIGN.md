@@ -161,7 +161,7 @@ The plans for phases 1 to 3 are snapshots in [mission-control/handover/](../miss
 ### Design gaps
 
 - Relations are not built (FR-03, US-08): no relation control, none in the drawer.
-- Objektart has no field yet: contract 3cf5562 adds `kp:edmType` and `kp:dcType`; the facet stays hidden until backend's rebuilt S2 carries them.
+- Object type uses institution-supplied EDM classes and original type terms. Its optional index loads on opening the facet or following a typed link. Users can choose a class, an exact source term or objects without a usable source term. Existing exports without the index keep their original filters.
 - Explore indexes records without a date or place in per-collection files. Exports without this optional index can still show aggregate group counts.
 - A country unit is drawn as a disc at its centroid (UI-REVIEW-01).
 - The cube’s vertical time scale remains linear and the histogram compresses earlier dates.

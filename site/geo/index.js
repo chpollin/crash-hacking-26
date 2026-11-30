@@ -122,7 +122,7 @@ function createGeoFigure(ctx) {
   function linkOf(v) {
     if (!state.rec || !marks) return null;
     const ids = state.openPlace ? selectedBins(model, state.openPlace, state, v) : state.bin ? [state.bin] : [];
-    const hit = model.findRecord(ids, state.rec);
+    const hit = model.findRecord(ids, state.rec, state.objectType);
     const pr = hit?.rec.proposal;
     if (!pr) return null;
     const unitOf = unitMapper(model.places, marks.level);

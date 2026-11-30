@@ -33,8 +33,9 @@ export function collectionYears(model) {
 /** Partition the collection's actual decade groups into the same periods for every row. */
 export function collectionTimeline(collections, { first, last, binYears }, compact = false) {
   const periods = [];
-  if (Number.isFinite(first) && first < EARLY) periods.push(BEFORE);
-  if (Number.isFinite(first) && Number.isFinite(last) && last >= EARLY) {
+  const dated = collections.some(collection => collection.children.some(group => Number.isFinite(group.key)));
+  if (dated && Number.isFinite(first) && first < EARLY) periods.push(BEFORE);
+  if (dated && Number.isFinite(first) && Number.isFinite(last) && last >= EARLY) {
     const start = first < BREAK
       ? (compact ? EARLY : Math.max(EARLY, Math.floor(first / 100) * 100))
       : Math.floor(first / (compact ? 100 : 50)) * (compact ? 100 : 50);
@@ -57,7 +58,8 @@ export function collectionTimeline(collections, { first, last, binYears }, compa
 }
 
 function band(n) {
-  return BANDS.findLastIndex(([minimum]) => (n > 0 ? Math.max(1, Math.round(n)) : 0) >= minimum);
+  const count = n > 0 ? Math.max(1, Math.round(n)) : 0;
+  return BANDS.findLastIndex(([minimum]) => count >= minimum);
 }
 
 export function createAtlas({ years, open }) {

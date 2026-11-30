@@ -11,13 +11,15 @@
  *
  * Every change goes through `set(patch)` (the store), never by writing into the state.
  */
-import { fold, h, icon, num, replaceKeepingFocus } from "./dom.js";
+import { fold, h, icon, nRecords, num, replaceKeepingFocus } from "./dom.js";
 import { NATURKUNDE_SLUG, OI, ORIGINS, PARTS, filterDefaults, originDefault } from "./state.js";
 import { EARLY } from "./timescale.js";
 
 const SEARCH_HITS = 8;
 const COLLECTION_HITS = 6;
 const STORE_KEY = "kulturpool-cube-auswahl";
+const EDM_TYPES = ["IMAGE", "TEXT"];
+const MISSING_TYPE = "No source type";
 const ENGLISH_PLACE_NAMES = {
   "gnd-4066009-6": "Vienna",
 };
@@ -142,9 +144,10 @@ const saveOpen = (open) => {
 
 /**
  * @param {{model: any, state: any, domain: [number, number], phone: MediaQueryList, bandElement: HTMLElement, bandNavigation: HTMLElement, filterSummary: HTMLElement, set: (patch: any) => Promise<void>,
- *   onPickPlace: (id: string) => Promise<void>, onRemoved: (done: Promise<void>) => void}} options
+ *   onPickPlace: (id: string) => Promise<void>, onRemoved: (done: Promise<void>) => void,
+ *   onObjectTypes: (retry?: boolean) => void}} options
  */
-export function createFilterBar({ model, state, domain, phone, bandElement, bandNavigation, filterSummary, set, onPickPlace, onRemoved, onModelRecords }) {
+export function createFilterBar({ model, state, domain, phone, bandElement, bandNavigation, filterSummary, set, onPickPlace, onRemoved, onModelRecords, onObjectTypes }) {
   const { places, meta, roles } = model;
   const [lo, hi] = domain;
   const placeTotals = model.placeTotals();
@@ -225,6 +228,67 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
     },
   });
 
+  const hasObjectTypes = model.objectTypes().status !== "unavailable";
+  const sameType = (kind, value) => state.objectType?.kind === kind && state.objectType.value === value;
+  const pickType = (kind, value) => set({ objectType: sameType(kind, value) ? null : { kind, value } });
+  const edmOptions = EDM_TYPES.map(value => option(value, null, () => pickType("edm", value)));
+  const missingType = option(MISSING_TYPE, null, () => pickType("missing", null));
+  const typeStatus = h("p", { class: "autocomplete-status", role: "status" });
+  const typeRetry = h("button", { type: "button", class: "text-btn", hidden: true, text: "Retry", onclick: () => {
+    typeGroup.querySelector("summary").focus();
+    onObjectTypes(true);
+  } });
+  let sourceTypes = [];
+  const sourceTypeKeys = new Map();
+  const typeSearch = autocomplete({
+    id: "object-type-search",
+    label: "Search original type terms",
+    find(value) {
+      const query = searchKeys(value);
+      return sourceTypes.map(entry => ({ ...entry, rank: rank(entry.keys, query) }))
+        .filter(entry => entry.rank < 3)
+        .sort((a, b) => a.rank - b.rank || b.n - a.n || a.name.localeCompare(b.name, "en"))
+        .slice(0, SEARCH_HITS)
+        .map(entry => ({ ...entry, count: num(entry.n), countLabel: nRecords(entry.n) }));
+    },
+    choose({ id }) {
+      typeSearch.close();
+      typeSearch.input.value = "";
+      if (!sameType("source", id)) pickType("source", id);
+    },
+  });
+  const typeOptions = h("div", { class: "object-type-options", hidden: true },
+    h("div", { class: "opt-list", role: "group", "aria-labelledby": "edm-type-label" },
+      h("p", { id: "edm-type-label", class: "object-type-label", text: "EDM type" }),
+      edmOptions.map(row => row.label),
+    ),
+    typeSearch.element,
+    missingType.label,
+  );
+
+  function updateTypes(v) {
+    if (!hasObjectTypes) return;
+    const facet = v.objectTypes;
+    const status = facet?.status;
+    const ready = status === "ready";
+    typeOptions.hidden = !ready;
+    typeStatus.hidden = ready;
+    typeRetry.hidden = status !== "error";
+    const message = ready ? "" : status === "error" ? "Object types could not be loaded." : "Loading object types…";
+    if (typeStatus.textContent !== message) typeStatus.textContent = message;
+    if (!ready) return;
+    EDM_TYPES.forEach((value, i) => {
+      const count = facet.edm.find(entry => entry.value === value)?.n ?? 0;
+      edmOptions[i].set(sameType("edm", value), count);
+    });
+    missingType.set(sameType("missing", null), facet.missing);
+    sourceTypes = facet.source.map(({ value, n }) => {
+      if (!sourceTypeKeys.has(value)) sourceTypeKeys.set(value, searchKeys(value));
+      return { id: value, name: value, n, keys: sourceTypeKeys.get(value) };
+    });
+    typeSearch.refresh();
+  }
+
   const metaRoles = Array.isArray(meta.roles) ? meta.roles : null;
   // A role no record has stays away, except a layer that is off by default.
   const roleIdx = roles.map((r, i) => i).filter((i) => model.hasRoles && (roles[i].off || !metaRoles || (metaRoles[i] ?? 0) > 0));
@@ -280,16 +344,22 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
   const group = (key, title, body, open, summaryNote = null) =>
     h("details", { class: "facet", "data-group": key, open: open || null },
       h("summary", {}, icon(key), h("span", { text: title }), summaryNote, icon("chevron", 16)), body);
+  const typeGroup = hasObjectTypes ? group("object-type", "Object type", [typeStatus, typeRetry, typeOptions], false) : null;
   const groups = [
     group("herkunft", "Place source", originOptions, true),
     group("zeit", "Time", [bandElement, h("div", { class: "year-fields" }, inFrom.wrap, inTo.wrap), earlierYears, bandNavigation], true),
     group("bestand", "Collection", collectionSearch.element, false, selectedCollections),
+    typeGroup,
     roleOpts.length ? group("rolle", "Place role", h("div", { class: "opt-list", role: "group", "aria-label": "Place role" }, roleOpts.map((o) => o.label)), false) : null,
     specimenOpt ? group("naturkunde", "Natural history", h("div", { class: "opt-list" }, specimenOpt.label), false) : null,
   ].filter(Boolean);
   const collectionGroup = groups.find((g) => g.dataset.group === "bestand");
   collectionGroup.addEventListener("toggle", () => {
     if (!collectionGroup.open) collectionSearch.close();
+  });
+  typeGroup?.addEventListener("toggle", () => {
+    if (typeGroup.open) onObjectTypes();
+    else typeSearch.close();
   });
 
   let open = phone.matches ? false : readOpen();
@@ -392,6 +462,10 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
           return { providers: rest.size ? rest : null };
         }),
       );
+    if (state.objectType) {
+      const label = state.objectType.kind === "missing" ? MISSING_TYPE : state.objectType.value;
+      list.push(chip("object-type", null, label, icon("object-type", 12), () => ({ objectType: null })));
+    }
     if (state.place) list.push(chip("ort", null, `Place: ${places[state.place]?.name ?? state.place}`, icon("rolle", 12), () => ({ place: null })));
     if (state.teil) list.push(chip("teil", null, PARTS.find((p) => p.code === state.teil)?.label ?? state.teil, null, () => ({ teil: null })));
     // One chip removes itself; Reset appears once there are two to remove.
@@ -524,6 +598,7 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
       counts = v.providerCounts;
       estimates = v.providerApprox;
       collectionSearch.refresh();
+      updateTypes(v);
       const selected = state.providers?.size ?? 0;
       selectedCollections.hidden = !selected;
       selectedCollections.textContent = selected ? `${num(selected)} selected` : "";

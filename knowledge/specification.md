@@ -32,7 +32,7 @@ What the artefact is to do for the people who explore the Kulturpool holding wit
 - **FR-04 Map and cube.** The whole of Europe as map and cube floor, places outside Europe as edge markers, time on the vertical axis on one compressed scale shared with the time band; a record stands at its finest place with coordinates and at the begin year of its span, the span as a vertical line (plan.md › Europe map, Time scale, Time axis).
 - **FR-05 Provenance in the interface.** Placements made by a rule or an LLM are visibly marked as proposals, and selecting a record shows how its place and date were made and links the Kulturpool record.
 - **FR-06 Counts and gaps.** Filters shows the number of matching records and the total. Expand the count to inspect exclusions. Explore exposes records without dates or places by collection and retains links to their source records.
-- **FR-07 Filters and layers.** Collection, origin, object type (from `kp:edmType` and `kp:dcType`), place role (publication places as a layer of their own) and time range; specimens of OÖ Landes-Kultur are off by default. The state of selection and filters lives in the URL, so that it survives switching views.
+- **FR-07 Filters and layers.** Collection, origin, object type (EDM category, exact source type string or absence of a usable source type), place role (publication places as a layer of their own) and time range; specimens of OÖ Landes-Kultur are off by default. The state of selection and filters lives in the URL, so that it survives switching views. Applying one object type criterion must yield the same eligible record IDs in Map, Space-time cube and Explore wherever those views represent the same subset. It must also constrain their counts and record details, including applicable undated and unplaced subsets. See the [record contract](data-model.md#record) and [testing](testing.md).
 - **FR-08 Semantic zooming.** Zooming in changes the unit from countries over cities and districts to streets and single records; a record never appears finer than its own place.
 - **FR-09 Knowledge layer.** `vault/` holds one generated note per place, person, theme, period and collection, each listing the statements it rests on; collection notes carry their figures.
 
@@ -171,17 +171,18 @@ Derivation: FR-03, [relations.md](relations.md) (correspondence).
 | Start page (`site/index.html`, `site/shared/start.js`) | entry into the views of the whole holding, without a demo cube (plan.md › No demo) | site export | built |
 | Map with time band (`site/geo/`) | places over time, semantic zooming, list of a selection | `data/graph/<sample>/` via the site export | built; Europe map and shared time scale in UI-02 |
 | Cube view | the same selection with time as vertical axis | site export | the Space-time cube view (`site/geo/cube.js`); the start-page cube was removed with the demo |
-| Explore (`site/explore/`) | collection, decade and place groups including undated and unplaced records, with source details on demand | aggregate export, bin files and optional per-collection files | built |
+| Explore (`site/explore/`) | collection chronology matrix, aligned decade distributions for two collections, and groups of undated and unplaced objects with source details | aggregate export, bin files and per-collection companions | built in S2 |
 | Detail panel | provenance, source and licence of a record | record, statements | built; relations not yet shown |
 | LLM Lab | benchmark runs, single cases and the judges' verdicts | run and judgement files of [benchmark.md](benchmark.md#run-files) | planned (LAB-01) |
 | Categorial cube | all records by category over time | collection, `dcType`, subject | proposed |
 | Relational cube | persons and correspondence over time | relations | proposed |
 
-The current state of each view is in the FRONTEND-01 report of `mission-control/lanes.md`.
+The [site design](../site/DESIGN.md) describes current view and export behavior. The historical frontend handover is in [mission control](../mission-control/handover/).
 
 ## Limits to show
 
+- Collection distributions are calculated within the [S2 sample](data.md#search-document-fields). The selection cap and aggregation rights filter limit comparisons across institutions.
 - A plausible but wrong place, such as a homonym resolved to the wrong town, that the cube shows with confidence.
 - Fields whose meaning differs by provider: a place in `spatial` can be a depicted place, a place of writing, a concert city or an exhibition venue.
 - Dates whose precision differs between field and description.
-- The majority of records without a place, which Kulturpool data alone cannot place.
+- Records that lack an eligible place, usable date or both remain in Explore, with gap reasons where available. A map or cube subset alone does not represent the scope of its collection.

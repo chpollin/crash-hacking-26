@@ -445,6 +445,16 @@ def test_record_with_cc_image_requires_attribution() -> None:
         validate_record(_record(**{"kp:metadataRights": by_nc}))
 
 
+def test_record_accepts_object_types_alongside_legacy_records() -> None:
+    validate_record(_record())
+    validate_record(_record(**{"kp:edmType": None, "kp:dcType": []}))
+    validate_record(_record(**{"kp:edmType": "IMAGE", "kp:dcType": ["Druckgraphik"]}))
+    with pytest.raises(ValueError, match="kp:edmType"):
+        validate_record(_record(**{"kp:edmType": "OTHER"}))
+    with pytest.raises(ValueError, match="kp:dcType"):
+        validate_record(_record(**{"kp:dcType": ["Druckgraphik", " "]}))
+
+
 def test_iiif_image_api_only_beside_a_service() -> None:
     service = "https://www.digital.wienbibliothek.at/i3f/v20/4252677"
     validate_record(_record(**{"kp:iiifService": service, "kp:iiifImageApi": "2"}))

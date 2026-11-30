@@ -7,10 +7,13 @@
  * part, absent = all), origin and role (comma-separated codes), from and to (years), provider
  * (provider slugs, absent = all), specimens=1 (show natural history specimens), place (filter),
  * open (opened unit), decade (first year of its cube cell), bin (opened place-year bin),
- * year (single year of that bin), record (record id), explore=compare (comparison mode),
+ * year (single year of that bin), record (record id), collection (Explore collection),
+ * interval (Explore overview bin), period (exact Explore decade), explore=compare (comparison mode),
  * compare (two provider slugs), units=percent (count by default), compare-part (return scope),
+ * edm-type, object-type or missing-type=1 (one object type criterion),
  * window (lon0,lat0,lon1,lat1, absent = Europe). Read older German query keys as aliases.
  */
+import { objectTypeIndexPath } from "./object-types.js";
 
 const LEGACY_PARAM = {
   view: "ansicht", part: "teil", origin: "herkunft", role: "rolle",
@@ -137,6 +140,15 @@ function readWindow(value) {
   return v;
 }
 
+function readObjectType(q, meta) {
+  if (!objectTypeIndexPath(meta)) return null;
+  const edm = q.get("edm-type");
+  const source = q.get("object-type");
+  if (edm?.trim()) return { kind: "edm", value: edm };
+  if (source?.trim()) return { kind: "source", value: source };
+  return q.get("missing-type") === "1" ? { kind: "missing", value: null } : null;
+}
+
 /**
  * State from the address, checked against the data so a stale link cannot select what does
  * not exist.
@@ -203,6 +215,7 @@ export function readState(data, ctx) {
     from,
     to,
     providers: listed.length && listed.length < known.length ? new Set(listed) : null,
+    objectType: readObjectType(q, data.meta),
     naturkunde: get("specimens") === "1",
     place: Object.hasOwn(data.places, place ?? "") ? place : null,
     // The opened unit of a view: a place key, or `in:<place>` for "somewhere in" (geographic view).
@@ -244,6 +257,9 @@ export function writeState(state) {
       from: state.from,
       to: state.to,
       provider: state.providers ? [...state.providers].join(",") : null,
+      "edm-type": state.objectType?.kind === "edm" ? state.objectType.value : null,
+      "object-type": state.objectType?.kind === "source" ? state.objectType.value : null,
+      "missing-type": state.objectType?.kind === "missing" ? 1 : null,
       specimens: state.naturkunde ? 1 : null,
       place: state.place,
       open: state.openPlace,
@@ -263,7 +279,7 @@ export function writeState(state) {
 }
 
 /** The patch that resets every removable filter (the chips above the map), keeping view, window and what is opened. */
-export const filterDefaults = (s) => ({ teil: null, naturkunde: false, cubeAllYears: false, origins: originDefault(), roles: s.roleDefault.slice(), from: null, to: null, providers: null, place: null });
+export const filterDefaults = (s) => ({ teil: null, naturkunde: false, cubeAllYears: false, origins: originDefault(), roles: s.roleDefault.slice(), from: null, to: null, providers: null, objectType: null, place: null });
 
 /**
  * Slugs hidden under the current state: the specimens unless their chip is pressed. Every count

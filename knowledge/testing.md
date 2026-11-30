@@ -96,6 +96,8 @@ The same browser check removes a Burghausen detail file for one request. It veri
 
 Run `node --test tests/site/*.test.mjs` for the complete JavaScript unit suite. Some of these cases also run through pytest wrappers.
 
+The selection browser test checks that visiting Map leaves the optional object type index unloaded. It opens the facet, switches from an EDM class to a source term containing punctuation, reloads the URL and removes the filter. A simulated failed type request verifies that a bookmarked filter offers Retry and cannot display an unfiltered count while waiting.
+
 Run `node tests/site/comparison-browser.cjs` against the generated S2 site to verify that both collections share a decade scale, percentages use the matching collection total and drill-down links return to the chosen pair and scope. The model browser checks the union of both frozen S2 samples.
 
 Run `node tests/site/geography-browser.cjs` against the same S2 export to search for Bezirk Melk, Wien, Berlin, Hamburg and Burghausen. The test checks named rivers at local zoom, map attribution, an uncovered area and the fallback when a local map file fails. It also checks that cities beyond the Melk window do not acquire a label on the cube floor.

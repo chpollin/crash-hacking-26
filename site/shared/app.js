@@ -126,6 +126,20 @@ export async function start() {
       return schedule();
     },
   };
+  const typeMessage = h("p", { role: "status" });
+  const retryType = h("button", { type: "button", class: "text-btn", text: "Retry", onclick: () => loadTypes(true) });
+  const clearType = h("button", { type: "button", class: "text-btn", text: "Clear object type", onclick: () => store.set({ objectType: null }).then(() => focusFigure()) });
+  const typeNotice = h("div", { class: "stage-note", hidden: true }, h("div", { class: "note-line" }, typeMessage, retryType, clearType));
+  stageWrap.append(typeNotice);
+
+  function loadTypes(retry = false) {
+    const pending = model.ensureObjectTypes({ retry });
+    if (pending) {
+      schedule();
+      pending.then(schedule);
+    }
+    return pending;
+  }
   const ctx = {
     model,
     store,
@@ -172,6 +186,7 @@ export async function start() {
     bandNavigation: band.navigation,
     filterSummary,
     phone,
+    onObjectTypes: loadTypes,
     onModelRecords: () => {
       bar.closeOnPhone();
       setView("explore", { modelList: true, ...collectionOverview() }, true);
@@ -235,10 +250,29 @@ export async function start() {
   let shownSig = null;
   /** Recompute and redraw everything from the state; returns when the drawer is filled. */
   function refresh() {
+    const typeStatus = state.objectType ? model.objectTypes().status : null;
+    const waiting = !!state.objectType && typeStatus !== "ready";
+    const restoreFocus = !waiting && typeNotice.contains(document.activeElement);
+    typeNotice.hidden = !waiting;
+    viewEl.hidden = waiting;
+    filterSummary.hidden = waiting;
+    if (waiting) {
+      if (typeStatus === "idle") loadTypes();
+      const failed = typeStatus === "error" || typeStatus === "unavailable";
+      typeMessage.textContent = failed ? "Object types could not be loaded." : "Loading object types…";
+      retryType.hidden = !failed;
+      shownSig = null;
+      panel.hide();
+      writeState(state);
+      return;
+    }
     const v = model.compute(state);
     if (state.modelList) {
       if (!modelRecords && !modelLoad && !modelError) loadModelRecords();
       v.modelRows = modelRecords ? filterModelRecords(modelRecords, v.filter) : null;
+      if (state.objectType && v.modelRows) {
+        v.modelRows = v.modelRows.filter(record => model.objectTypeMatches(record.id, state.objectType));
+      }
       v.modelError = modelError;
       if (v.modelRows && state.rec && !v.modelRows.some((row) => row.id === state.rec)) state.rec = null;
     }
@@ -247,6 +281,7 @@ export async function start() {
     bar.update(v);
     band.update(v.band, state, state.openDecade ?? (state.bin ? (state.year ?? model.binSpan(state.bin)?.y0 ?? null) : null), v.composition);
     current?.update(state, v);
+    if (restoreFocus) focusFigure();
     writeState(state);
     const set = state.openPlace ? current?.resolveOpen?.(state.openPlace, state, v) : null;
     const modelRecord = v.modelRows?.find((row) => row.id === state.rec);
@@ -260,7 +295,7 @@ export async function start() {
     const collection = state.view === PART_VIEW ? state.exploreCollection : null;
     const detailState = collection ? { ...state, providers: new Set(!state.providers || state.providers.has(collection) ? [collection] : []) } : state;
     const onlyRecord = collection && state.explorePlace && state.bin ? state.rec : null;
-    const sig = JSON.stringify([target, state.rec, state.view, collection, onlyRecord, f.origins, f.roles, f.from, f.to, f.providers && [...f.providers], f.naturkunde, f.place]);
+    const sig = JSON.stringify([target, state.rec, state.view, collection, onlyRecord, state.objectType, f.origins, f.roles, f.from, f.to, f.providers && [...f.providers], f.naturkunde, f.place]);
     if (sig === shownSig) return Promise.resolve();
     shownSig = sig;
     if (modelRecord) return panel.showModelRecord(modelRecord, state);

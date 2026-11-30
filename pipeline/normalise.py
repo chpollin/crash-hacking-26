@@ -60,11 +60,13 @@ from pipeline.values import (
     canonical_authority,
     entity_uris,
     labels_of,
+    literal,
     provider_name,
     resource_id,
     text_of,
     texts,
 )
+from schema.producers import EDM_TYPES
 
 SAMPLES_DIR = REPO / "data" / "samples"
 SAMPLES = ("S0", "S1", "S2", "S3")
@@ -265,13 +267,28 @@ def _place_values(cho: dict) -> tuple[list[dict], Counter]:
     return values, shapes
 
 
-def raw_fields(line: dict) -> dict[str, list[str]]:
-    """The text fields statements cite, read straight from an export line's aggregatedCHO.
+def _object_types(cho: dict) -> tuple[str | None, list[str]]:
+    """Return the EDM category and the ordered, verbatim Dublin Core vocabulary."""
+    edm_values = {value.upper() for value in texts(cho.get("edmType"))} & EDM_TYPES
+    edm_type = next(iter(edm_values)) if len(edm_values) == 1 else None
+    dc_types = []
+    for value in as_list(cho.get("dcType")):
+        if item := literal(value):
+            dc_types.append(item[0])
+        elif isinstance(value, dict):
+            dc_types.extend(label for label, _ in labels_of(value))
+            if identifier := resource_id(value):
+                dc_types.append(identifier)
+    return edm_type, list(dict.fromkeys(value for value in dc_types if value.strip()))
+
+
+def raw_fields(line: dict) -> dict:
+    """Source text fields and object types directly from an export line's aggregatedCHO.
 
     Stage 7 checks every verbatim against these values, so a stage-1 record
-    that drifted from the export cannot carry a statement (REVIEW-02 R3). The
-    values pass through the same value normaliser (`texts`, `text_of`) as in
-    canonical_record.
+    that drifted from the export cannot carry a statement (REVIEW-02 R3).
+    Text values use the same normaliser as canonical_record. Stage 7 takes the
+    two object types directly from this raw join, including for older stage-1 outputs.
     """
     cho = line["content"].get("aggregatedCHO") or {}
     places, _ = _place_values(cho)
@@ -280,6 +297,7 @@ def raw_fields(line: dict) -> dict[str, list[str]]:
         fields[field] = [v["label"] for v in places if v["field"] == field]
     # The date strings, as canonical_record reads them, for the check of each span's kp:original.
     fields["dates"] = {f: [t for item in as_list(cho.get(f)) if (t := _literal_text(item)) is not None] for f in DATE_FIELDS}
+    fields["edmType"], fields["dcType"] = _object_types(cho)
     return fields
 
 

@@ -103,6 +103,20 @@ def key_of(place_id: str) -> str:
     return re.sub(r"[^A-Za-z0-9_-]", "_", place_id.removeprefix("kp:place/"))
 
 
+def object_type_fields(node: dict) -> dict:
+    """Keep source labels verbatim and count repeated labels only once per object."""
+    if "kp:edmType" not in node and "kp:dcType" not in node:
+        return {}
+    edm = node.get("kp:edmType")
+    dc = node.get("kp:dcType", [])
+    if (edm is not None and (not isinstance(edm, str) or not edm.strip())) or (
+        not isinstance(dc, list)
+        or any(not isinstance(label, str) or not label.strip() for label in dc)
+    ):
+        raise Refused(f"{node['@id']}: malformed institution object types")
+    return {"edmType": edm, "dcTypes": list(dict.fromkeys(dc))}
+
+
 def bin_id(place_key: str, y0: int) -> str:
     return f"{place_key}-{y0}" if y0 >= 0 else f"{place_key}-m{-y0}"
 
@@ -430,6 +444,7 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                 continue
             total += 1
             check_source(node)
+            type_fields = object_type_fields(node)
             if node.get("kp:preview"):
                 images[node["kp:preview"]] += 1
             uuid = node["schema:identifier"]
@@ -531,6 +546,7 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
             rec = {
                 "id": uuid,
                 "title": node.get("schema:name"),
+                **type_fields,
                 "provider": slug,
                 "providerName": prov["name"],
                 "url": node.get("schema:url"),

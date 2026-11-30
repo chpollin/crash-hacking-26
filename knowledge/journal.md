@@ -22,14 +22,23 @@ related: [project, specification, plan, data-model, operators]
 
 ## Open
 
-- The collaboration with the AI operators `backend` and `frontend` ended on 2026-11-30 (CLOSE-01). Their final state and the open work are in `mission-control/lanes.md` and `mission-control/handover/` (backend.md, frontend.md, frontend-phase-1.md to -3.md); the shared notes of that day are kept verbatim in `mission-control/handover/notes-2026-11-30/`.
-- frontend closed with everything committed: Phase 0 of FRONTEND-PLAN-01 in bc81448 (exact counts, the record's own placement link, keyboard access, new drawer), the handover in a55ad83; the UI-REVIEW-01 items not in Phase 0 are in `mission-control/handover/frontend-phase-1.md`.
-- Not committed at the close, check the working tree first: backend's LLM-01 on S1 (`pipeline/dhinfra.py`, `pipeline/llm_bench.py`, their tests and `tests/fixtures/benchmark/`) and its curation round (pipeline and register changes, `kp:edmType` emission). The handover files say what of it is verified.
-- Questions with the human operator: [plan.md](plan.md#open) is the only list.
-- Decided in the contract but not yet in a committed graph: `kp:concerns` and the IIIF fields are emitted in S2; `kp:edmType` and `kp:dcType`, sharded storage, PROV-O and Web Annotation with SHACL are not ([data-model.md](data-model.md)).
-- Scale at full material is not measured ([cube-reference.md](cube-reference.md#measured-limits)).
+- The human operator's questions are in the [decision register](plan.md#open).
+- Full-holding storage, provenance migration and scale verification remain open. Current graph storage and provenance are described in the [data model](data-model.md#storage). The [rendering measurements](cube-reference.md#measured-limits) cover specific devices and data.
+- The closed backend and frontend collaboration is recorded in the [handover](../mission-control/handover/) and in the entries below.
 
 ## Entries
+
+### 2026-11-30 Verify the shared object type facet in S2
+
+A recount by Kulturpool ID matched the institutional type values in the graph, the shared facet index and the geographic and Explore details for all 7,892 records. Relative to the preceding graph, only the two type fields changed on record nodes. The [record contract](data-model.md#record) and [source profile](data.md#search-document-fields) describe how literal variants, identifiers and missing values are carried.
+
+An independent Astra 6.2 Chromium review selected the exact source term “Handzeichnung” by keyboard and saw 171 matching records in Map, Space-time cube and Explore in the tested scope. The filter and count survived reloads at 1280 and 360 pixels. The reviewer also inspected a multilingual type in the Cube drawer, a typed postcard on the Map and an undated, unplaced TEXT object without a usable source type in Explore. See the [acceptance criterion](specification.md#functional-requirements) and [tests](testing.md).
+
+
+### 2026-11-30 Reconcile the journal with the expanded S2 release
+
+The committed S2 release at `fd7b939` includes the qualified place matches and both archived DeepSeek runs from `efaf5a5`. The earlier handover records the work pending when coordination closed. Explore now provides a collection-by-period matrix and an aligned two-collection decade view. The released behavior is recorded in the [site design](../site/DESIGN.md), the enrichment counts in the [data profile](data.md#s2-placements-after-enrichment), and the offline build in the [pipeline](pipeline.md#rebuild-the-expanded-s2-site). The local archive `data/site/release/fd7b9393e82f2d1ce68f85545b5a5017fadd61d2/site.zip` matches the adjacent manifest’s SHA-256 `fb70936115086f27227d088d57664f849f406e3c335169400ebe5c2085226ab5`. This curation compared the documents with committed code and the record shards of both graphs.
+
 
 ### 2026-11-30 Verify the readable map for milestone 3
 

@@ -48,7 +48,7 @@ Six working principles guide the project ([knowledge/plan.md](knowledge/plan.md#
 
 ## State
 
-As of 30 November 2026 the pipeline runs on the sample stages of the records OPEN by aggregation rights, and the graph of the stage with 300 records per provider is built and checked. The site shows that graph with exact counts, keyboard access and a detail panel with the provenance chain of each placement. Three independent reviews of interface and design by fresh-context agents found the basis sound and named the next fixes. They are planned in [mission-control/handover/frontend-phase-1.md](mission-control/handover/frontend-phase-1.md) to `-3.md`, together with tiles for the full holding and IIIF deep zoom. The first LLM run, the provenance in PROV-O, the sharded storage and a measurement at full scale are not done ([mission-control/handover/backend.md](mission-control/handover/backend.md)). Open questions with the human operator are listed in [knowledge/plan.md](knowledge/plan.md#open), the open work in [knowledge/journal.md](knowledge/journal.md).
+The current S2 release uses the deterministic sample described in [Sample stages](knowledge/plan.md#sample-stages). Explore presents collection chronologies and gives access to dated, undated, placed and unplaced objects. The map, cube and Explore share filters and record provenance. The release uses both frozen DeepSeek runs alongside qualified institutional place-name matches. [Pipeline and offline rebuild](knowledge/pipeline.md#rebuild-the-expanded-s2-site), [site design](site/DESIGN.md), [open work](knowledge/journal.md#open).
 
 ## Running it
 
@@ -61,11 +61,11 @@ python -m pipeline.run --source S1 --stage build --without-relations
 python network/build.py --graph data/graph/S1 --source S1 --out data/network/S1
 python network/check_relations.py --graph data/graph/S1 --network data/network/S1
 python -m pipeline.run --source S1 --stage build,report
-python site/build_site_data.py data/graph/S1 --out site/data
+python site/build_site_data.py --graph data/graph/S1 --out site/data
 python -m http.server 8772 --bind 127.0.0.1
 ```
 
-Then open `http://127.0.0.1:8772/site/` or go directly to the cube at `http://127.0.0.1:8772/site/?view=cube`. After a rebuild, reload with the browser cache cleared. Tests run with `python -m pytest -q`. The LLM steps read `DHINFRA_API_KEY` and `DHINFRA_BASE_URL` from the environment or from a gitignored `.env`, and run dry without them.
+Then open `http://127.0.0.1:8772/site/` or go directly to the cube at `http://127.0.0.1:8772/site/?view=cube`. After a rebuild, reload with the browser cache cleared. Tests run with `python -m pytest -q`. Live benchmark requests use `DHINFRA_API_KEY` and `DHINFRA_BASE_URL` from the environment or the gitignored `.env`. The expanded S2 release uses the [offline replay](knowledge/pipeline.md#rebuild-the-expanded-s2-site).
 
 ## Data and tools
 

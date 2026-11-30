@@ -164,6 +164,7 @@ const ICONS = {
   chevron: "M9 6l6 6-6 6",
   herkunft: "M12 3 3 8l9 5 9-5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5",
   bestand: "M4 21h16 M6 21V8l6-4 6 4v13 M10 21v-5h4v5",
+  "object-type": "M4 4h7l9 9-7 7-9-9V4z M8 8h.01",
   zeit: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2",
   rolle: "M12 21s-6-6.3-6-11a6 6 0 0 1 12 0c0 4.7-6 11-6 11z M12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
   naturkunde: "M5 19c0-8 5-14 15-14 0 10-6 15-14 15 M5 19l7-7",

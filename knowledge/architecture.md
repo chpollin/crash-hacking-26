@@ -20,7 +20,7 @@ related: [pipeline, data-model, specification, data, api, cube-reference, operat
 
 # Architecture
 
-A static Python pipeline turns the Kulturpool nightly export into one JSON-LD graph, and a static site without server reads a prebuilt export of it. The stages, their order, files and outputs are defined in [pipeline.md](pipeline.md), the contract between them in [data-model.md](data-model.md), the design and export contract of the site in `site/DESIGN.md`. This document holds the components with their owners, the LLM infrastructure, the scale of the interface and the rules carried over from earlier projects. Write paths per owner are fixed in [operators.md](operators.md).
+A static Python pipeline turns the Kulturpool nightly export into one JSON-LD graph, and a static site without server reads a prebuilt export of it. The stages, their order, files and outputs are defined in [pipeline.md](pipeline.md), the contract between them in [data-model.md](data-model.md), the design and export contract of the site in [site/DESIGN.md](../site/DESIGN.md). This document holds the components with their owners, the LLM infrastructure, the scale of the interface and the rules carried over from earlier projects. Write paths per owner are fixed in [operators.md](operators.md).
 
 ## Components
 
@@ -31,7 +31,7 @@ A static Python pipeline turns the Kulturpool nightly export into one JSON-LD gr
 | `pipeline/` | one module per stage, run from `pipeline/run.py`: normalise records, clean places, reconcile them ([reconciliation.md](reconciliation.md)), normalise time, extract places from text (rules, then LLM), probe IIIF services, merge and validate into `data/graph/<sample>/` | backend |
 | `schema/` | `context.jsonld`, the JSON-LD context shared by all stages; `producers.py`, the closed producer register | orchestrator (context), backend (register) |
 | `network/` | relations between records, their check against the graph, and the generated knowledge layer in `vault/` | backend |
-| `site/` | the static web application (start page, map with time band, cube, list, records without place, detail panel) and its export builder `site/build_site_data.py`, which reads only the graph | frontend |
+| `site/` | the static web application and the graph export, with companions for Explore record details and frozen model evidence | frontend |
 | `reference/cube/` | the benchmark of the regesta cube ([cube-reference.md](cube-reference.md)) | orchestrator |
 | `tests/` | checks per stage with small real fixtures ([testing.md](testing.md)) | owner of the tested component |
 
@@ -39,7 +39,7 @@ A static Python pipeline turns the Kulturpool nightly export into one JSON-LD gr
 
 The public pages of DHinfra.at (<https://dhinfra.at/gpu-cluster>, <https://dhinfra.at/policy/technical>, read 2026-11-30) describe an OpenAI-compatible chat and embedding API reached with a project key, behind a gateway that checks key validity, group budget, model access and per-model concurrency; rate limits are set per key. The cluster paper (Atzenhofer-Baumgartner et al., 2026, arXiv:2609.10552, §5.4–5.5) adds that the models are served by vLLM and that each group has daily and weekly token budgets. The named hosted models are Qwen 3.5 (397B, multimodal) and DeepSeek V4.1 Flash; smaller models are mentioned without names. Batch jobs run through Slurm on H200, RTX PRO 6000 and L40S GPUs, and the GPU cluster is reserved for CRASH from 30 November 08:00 to 1 December 18:00, with the model APIs staying available. Endpoint URL, model IDs, numeric limits, token budget and support for JSON schema output are shown only in the console. The console of the CRASH project listed on 2026-11-30 (screenshot of the human operator): `deepseek-v4.1-flash` (text, vision, tools, reasoning, 1,048,576 tokens context), `glm-5.3-flash` (text, vision, tools, reasoning, 524,288), the embedding models `qwen3-embedding-8b`, `qwen3-vl-embedding-8b`, `nemotron-3-embed-1b`, `nemotron-3-embed-8b` and `embeddinggemma-2`, and the reranker `qwen3-reranker-4b`. Default model of the project for extraction: `deepseek-v4.1-flash`; `glm-5.3-flash` serves as a second model for agreement checks. Candidates for reconciliation can be ranked with `qwen3-reranker-4b` against the record's context, always ending in a proposal.
 
-The extract stage reaches the cluster through an OpenAI-compatible client in `pipeline/extract.py`; how it reads key, base URL and model is the rule Keys in `CLAUDE.md`. Without them the stage runs dry and writes only its planned requests.
+The benchmark sends requests through the OpenAI-compatible standard-library client in `pipeline/dhinfra.py`. The Keys rule in [CLAUDE.md](../CLAUDE.md) governs credentials. The extract stage reads frozen benchmark or sample-specific answers. The S2 release can be rebuilt offline from those archives and the frozen authority cache. See the [pipeline run order](pipeline.md#rebuild-the-expanded-s2-site).
 
 Consequences for the pipeline: the LLM returns compact field JSON for several records per request, and code builds the JSON-LD. Which tasks an LLM takes over is measured in the benchmark, against the rule alternative and with LLM judges, before it runs at scale ([benchmark.md](benchmark.md)). The token budget decides how much of the material gets LLM extraction; the institution statements cover every record without an LLM.
 
@@ -47,7 +47,9 @@ Consequences for the pipeline: the LLM returns compact field JSON for several re
 
 Decided under the principles (journal, 2026-11-30, "Details derived from the principles"):
 
-- The site draws build-time aggregates on Canvas 2D: one mark per place and time bin, records fetched per bin, so the number of marks follows the occupied place-time cells and not the number of records. Graph and export are to be stored in shards and in tiles loaded on demand ([data-model.md](data-model.md#storage); delivered with STORE-01 and TILES-01).
+- The site draws build-time aggregates on Canvas 2D: one mark per place and time bin, records fetched per bin, so the number of marks follows the occupied place-time cells and not the number of records. Graph and export are to be stored in shards and in tiles loaded on demand ([data-model.md](data-model.md#storage)). The current S2 site loads per-bin records on demand. Full-holding tiling remains planned.
+- The shared object type facet loads a content-addressed per-record index when the facet opens or a link applies a type. This index supplies exact memberships for aggregate marks and record details. The default view uses the compact aggregate data. See the [site export contract](../site/DESIGN.md).
+
 - WebGL comes in only where single records are drawn as individual points at full scale, with a screen grid or a GPU id buffer for picking.
 
 The measurements behind this, with their conditions and what they do not establish (among it the full material), are in [cube-reference.md](cube-reference.md#measured-limits): SVG ends at a few thousand points, Canvas 2D covers aggregates, and WebGL kept 770,000 synthetic points fluid on one laptop.

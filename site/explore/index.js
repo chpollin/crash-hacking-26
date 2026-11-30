@@ -1,7 +1,7 @@
 import { resolveGeoOpen } from "../geo/index.js";
 import { h, nRecords, replaceKeepingFocus, safeUrl, years } from "../shared/dom.js";
 import { registerView } from "../shared/views.js";
-import { placementEvidence } from "../shared/panel.js";
+import { objectTypeEvidence, placementEvidence } from "../shared/panel.js";
 import { collectionYears, createAtlas, inTimelinePeriod, timelinePeriod } from "./atlas.js";
 import { createComparison } from "./comparison.js";
 import { createModelList } from "./model-list.js";
@@ -122,6 +122,7 @@ function createExplore(ctx) {
         if (!entry.open && store.state.rec === record.id) store.set({ rec: null });
       },
     }, summary,
+      objectTypeEvidence(record),
       record.placement?.link ? placementEvidence(record, model.places) : null,
       record.timeOriginal && record.timeOriginal !== date.textContent ? h("p", { class: "explore-date", text: `Catalogue date: ${record.timeOriginal}` }) : null,
       kulturpool || institution ? h("p", { class: "explore-source" },
@@ -222,7 +223,7 @@ function createExplore(ctx) {
         return;
       }
       pager.element.hidden = true;
-      const key = JSON.stringify([nextPath, selectedCluster.binIds, state.from, state.to, state.origins, state.roles, state.place, state.naturkunde]);
+      const key = JSON.stringify([nextPath, selectedCluster.binIds, state.from, state.to, state.origins, state.roles, state.place, state.naturkunde, state.objectType]);
       if (key !== detailKey) {
         detailKey = key;
         recordPager.reset();

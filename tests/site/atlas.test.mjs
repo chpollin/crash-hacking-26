@@ -30,10 +30,12 @@ test("collection chronologies include real gaps, earlier dates, date-only record
   }
 });
 
-test("a chronology without any dates falls back to only the undated column", () => {
+test("a selection without any dates falls back to only the undated column", () => {
   const undated = { ...source, n: 4, children: source.children.slice(-1) };
-  const { periods, rows } = collectionTimeline([undated], { first: null, last: null, binYears: 10 });
-  assert.deepEqual(periods.map(period => period.key), ["undated"]);
-  assert.equal(rows[0].cells[0].n, 4);
+  for (const years of [collectionYears(model), { first: null, last: null, binYears: 10 }]) {
+    const { periods, rows } = collectionTimeline([undated], years);
+    assert.deepEqual(periods.map(period => period.key), ["undated"]);
+    assert.equal(rows[0].cells[0].n, 4);
+  }
   assert.equal(timelinePeriod("1900-1800"), null);
 });

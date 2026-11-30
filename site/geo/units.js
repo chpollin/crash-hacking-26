@@ -134,7 +134,9 @@ export function geoMarks(model, state, v) {
     acc(cells, `${u.key}@${b.y0}`, { kind: "cell", unitKey: u.key, place: u.place, somewhere: u.somewhere }, b, e, mid);
   }
   // Without loaded records, the export's proposal list stands in (filled under the trusted rule).
-  if (llmOn && !v.binVecs.some((e) => e.recs))
+  if (llmOn && v.typeProposals)
+    for (const proposal of v.typeProposals) ringAt(proposal.place, proposal.y, proposal.n, 0, null);
+  else if (llmOn && !v.binVecs.some((e) => e.recs))
     for (const p of proposals)
       if ((!v.filter.inPlace || v.filter.inPlace.has(p.place)) && (v.filter.to === null || p.y0 <= v.filter.to) && (v.filter.from === null || p.y0 + binYears - 1 >= v.filter.from)) ringAt(p.place, p.y0 + binYears / 2, p.n, 0, null);
 

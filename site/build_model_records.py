@@ -214,6 +214,7 @@ def _record(node: dict, places: dict, collections: dict, models: dict) -> dict:
     return {
         "id": uid,
         "title": node.get("schema:name"),
+        **site.object_type_fields(node),
         "provider": slug,
         "providerName": collections.get(coll) or slug,
         "url": node["schema:url"],

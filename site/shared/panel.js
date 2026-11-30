@@ -241,6 +241,18 @@ function row(rec, places, selected, onSelect, observePreview) {
   return item;
 }
 
+/** Source descriptions and the separate EDM media category, when supplied. */
+export function objectTypeEvidence(rec) {
+  const terms = Array.isArray(rec.dcTypes) ? rec.dcTypes.filter(term => typeof term === "string" && term.trim()) : [];
+  const edm = typeof rec.edmType === "string" && rec.edmType.trim() ? rec.edmType : null;
+  if (!terms.length && !edm) return null;
+  return h("p", { class: "rec-object-type" },
+    terms.length ? [h("strong", { text: terms.length === 1 ? "Object type" : "Object types" }), ` ${terms.map(term => `“${term}”`).join(", ")}`] : null,
+    terms.length && edm ? ". " : null,
+    edm ? [h("strong", { text: "EDM type" }), ` ${edm}`] : null,
+  );
+}
+
 function evidence(rec, places, title, date) {
   const pl = rec.placement ?? {};
   const k = placementIndex(pl);
@@ -268,6 +280,7 @@ function evidence(rec, places, title, date) {
     "div",
     { class: "rec-body" },
     dates,
+    objectTypeEvidence(rec),
     location,
     provider ? h("p", { text: provider }) : null,
     h(
