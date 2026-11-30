@@ -58,7 +58,39 @@ Proposal: kp:retrieved on records; shape for kp:collection nodes; kp:producer on
 
 ### Report
 
-Not started.
+```
+Lane ID: network, Relations and Knowledge Layer (NETWORK-01)
+State: DONE
+Result: knowledge/relations.md lists the candidate relation types with frequency, reliability and Metadata Record Graph
+  measures on S0 to S3. Creator is the only relation that links collections in volume (401 cross-provider components on
+  S3, GND URIs unify name forms); isPartOf stays inside a provider; relation/isRelatedTo/isReferencedBy point only to
+  external resources; cross-provider subjects are generic (Mann, Frau, Pferd); place labels bridge at city and country
+  level and are often publication places. The Wienbibliothek letters give a sender-addressee network (about 31,500
+  directed person pairs). network/build.py emits kp:Relation nodes, groups, hubs and correspondence under a closed
+  rule register for the harvest and for S0 to S2 (data/network/<sample>/); vault/ holds conventions adapted from both
+  templates and generated entity notes for places, persons, themes, periods and collections (generated notes unversioned).
+Evidence: commits 1369c07, 603b062, 1e6f2fc, ffe37c3 and the report commit; network/survey.py, network/record_graph.py,
+  network/build.py, network/build_vault.py; data/network/survey.json, record_graph_S0..S3.json, S0..S2/summary.json;
+  network/figures/record_graph_S3_degree.png; python -m pytest tests/network -q (13 passed); ruff check and format clean.
+Verification: geprüft by a fresh-context subagent on 2026-11-30: 60 S2 and 20 harvest relations and 15 correspondence
+  edges traced to the raw records, all 23,071 S2 statements against their source fields, raw creator and place graphs on
+  S1 re-implemented with identical counts, 10 vault notes against records and summaries, templates unchanged. Its two
+  defects (missing retrieval date in sample builds, ambiguous partOf hub keys) and one wrong count in relations.md were
+  fixed before commit.
+Deviation: relation types and fields follow the Relation section added on 2026-11-30, not the original statement-only
+  contract; the vault was built from the harvest and the samples, since the merged graph does not exist yet; keys of 11 to
+  50 records become group nodes instead of pairs to keep relations.jsonl within a few hundred MB.
+Next action: none for NETWORK-01; continued as NETWORK-02.
+Attention: reden, the human operator chooses the relation set from knowledge/relations.md, and the proposals below need
+  the coordinator's decision.
+Blocker: none
+Proposal: (1) kp:evidence with the statement ids on kp:Relation; (2) candidate types kp:sameCollectingEvent and
+  kp:sameDigitalObject; (3) kp:correspondence as a person-person edge with kp:letters and a list of letter records as
+  basis; (4) a kp:RecordGroup node (relationType, basis, size, rule) for kp:group/...; (5) statement sourceField values
+  dateMin/dateMax, created, date, isPartOf; (6) a record field kp:retrieved; (7) isShownBy and raw dateMin on the record
+  so --graph mode can derive sameDigitalObject and sameCollectingEvent; (8) predicates for contributor and publisher
+  roles; (9) kp:rule on statements typed by a rule (graz-place-subject, decade-bin, letter-subject-person).
+```
 
 ## CUBE-01
 
@@ -102,7 +134,20 @@ Not started.
 
 ### Report
 
-Not started.
+```
+Lane ID: network, Relations and Knowledge Layer (NETWORK-02)
+State: RUN
+Result: Metadata Record Graph measures on S0, S1, S2 and S3 are in knowledge/relations.md (absorbing NETWORK-01-GRAPH);
+  kp:Relation nodes for S0 to S2 are in data/network/<sample>/relations.jsonl in the shape of the Relation section.
+Evidence: network/record_graph.py, network/build.py --source S0|S1|S2, commits 1e6f2fc and ffe37c3.
+Verification: geprüft as part of the NETWORK-01 check (fresh-context subagent, 2026-11-30); behauptet for anything later.
+Deviation: none so far
+Next action: build relations and the vault from data/graph/<sample>/ once spacetime's stage 7 delivers it
+  (python network/build.py --graph data/graph/S1).
+Attention: läuft, waiting for the merged graph and the relation set the human operator chooses.
+Blocker: data/graph/<sample>/ does not exist yet
+Proposal: see NETWORK-01
+```
 
 ## CUBE-02
 
