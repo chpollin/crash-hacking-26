@@ -82,24 +82,30 @@ Proposal: kp:placedBy on Record (the statement that positions the record); kp:ed
 ```
 Lane ID: network, Relations and Knowledge Layer (NETWORK-02)
 State: RUN
-Result: every candidate relation type is measured as a Metadata Record Graph on S2 and S3, with place measures split by
-  role (kp:place, kp:publicationPlace), one table per type, one real example each and a recommendation in
-  knowledge/relations.md section "Measures per relation type". Separating publication places cuts cross-provider place
-  components from 215 to 56 and shared place values from 503 to 118. Recommended for the graph: sameCreator (GND URI
-  across providers), correspondence (person-person), samePlace for role kp:place below country level, partOf as group
-  membership, sameCollectingEvent; sameSubject within providers only; not samePeriod, references, sameDigitalObject.
-  kp:Relation nodes for S0 to S2 in data/network/<sample>/relations.jsonl, place relations joined only within one role.
-Evidence: commits 1e6f2fc, ffe37c3, 359bf22, 4206193; network/record_graph.py, network/build.py; data/network/
-  record_graph_S0..S3.json (unversioned); pytest tests/network 14 passed; ruff clean.
-Verification: geprüft by fresh-context subagents on 2026-11-30: the NETWORK-01 state, then the per-type measures (all 34
-  table rows against the JSON, S2 types re-implemented with identical results, S3 place graphs by role recomputed by
-  streaming all records within 2 to 3 records, all 18 example records traced). One wrong sentence on sameDigitalObject
-  was corrected before commit.
-Deviation: none
-Next action: build relations and the vault from data/graph/<sample>/ once spacetime's stage 7 delivers it.
-Attention: reden, the human operator decides the relation set from the recommendation.
-Blocker: data/graph/<sample>/ does not exist yet
-Proposal: kp:placeRole on kp:samePlace relations; open NETWORK-01 proposals 2 to 9 stand.
+Result: every candidate relation type is measured as a Metadata Record Graph on S2 and S3, with place roles split, one
+  table per type, one real example each and a recommendation in knowledge/relations.md ("Measures per relation type").
+  REL-IDS fixed: `python network/build.py --graph data/graph/<S> --source <S>` builds the relations of S0, S1 and S2 on
+  the stage-7 graph. kp:evidence names only graph statements (place statements, the only kind the graph carries), place
+  bases are graph entities, records.jsonl equals the graph records, and persons, themes, periods (from kp:timeSpan) and
+  isPartOf/isShownBy links are cited in kp:sourceValues (record, source field, verbatim) instead of minted statement ids.
+  S2: 13,952 relations, 200 groups, 204 correspondence edges, no errors.
+Evidence: commits 4206193, ad27f58, a4b6344; network/build.py (merged_records), tests/network/test_build.py
+  test_merged_relations_resolve_in_the_graph on fixtures/graph-mini and S-graph.jsonl; pytest tests/network 16 passed;
+  ruff clean; data/network/S0..S2/ (unversioned).
+Verification: geprüft by a fresh-context subagent on 2026-11-30 against data/graph/S2: all 3,537 evidence ids resolve to
+  place statements of the relation's own records with matching basis and placeRole, all place bases are graph entities,
+  18,184 source values stand in the raw fields, records.jsonl is identical to the graph, origin and status follow the
+  weakest input. Its one finding (partOf without per-record source values) was fixed and is now covered by the test.
+Deviation: persons, themes and periods keep network ids (kp:person/..., kp:theme/..., kp:period/decade-NNNN), and 316
+  sameSubject relations keep a GND URI as basis where it joins several theme entities, because the graph has no such
+  entities yet.
+Next action: rebuild the vault from data/network/<S>/ of the merged mode once the relation set is decided.
+Attention: reden, the human operator decides the relation set; spacetime decides whether to emit person, theme and
+  period statements.
+Blocker: none
+Proposal: spacetime emits kp:person (creator, letter addressee), kp:theme (subject) and kp:period statements and their
+  entities in data/graph/<S>/, so that network can cite statement ids for every relation instead of kp:sourceValues;
+  kp:sourceValues ({kp:record, kp:sourceField, kp:verbatim}) as a relation field until then.
 ```
 
 ## CUBE-02
