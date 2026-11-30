@@ -520,9 +520,17 @@ def _figures(vault: Path, figures: Path) -> tuple[list, dict, list]:
 
 
 def collection_figures(per_collection: dict, note: Note) -> list:
-    """Figures of a collection note: by its graph id, else by the harvest slug of its name."""
-    return per_collection.get(note.eid) or per_collection.get(
-        f"kp:collection/{harvest_slug(note.name)}", []
+    """Figures of a collection note: by its graph id, else by the provider name the index entries carry,
+    else by the harvest slug of its name."""
+    by_name = [
+        items
+        for items in per_collection.values()
+        if items and items[0].get("provider") == note.name
+    ]
+    return (
+        per_collection.get(note.eid)
+        or (by_name[0] if by_name else None)
+        or per_collection.get(f"kp:collection/{harvest_slug(note.name)}", [])
     )
 
 
