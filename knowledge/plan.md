@@ -37,6 +37,7 @@ The register of decisions of the human operator. Each entry is dated; the journa
 | 2026-11-30 | Cluster | Set up after place cleaning, reconciliation and the gazetteer step run on S1 and S2; until then the LLM step runs dry. |
 | 2026-11-30 | Repository | Public at `chpollin/crash-hacking-26`; pushing stays with the human operator. |
 | 2026-11-30 | Material, widened | Records under CC BY-NC may be used as well. Read by the orchestrator as admitting the Creative Commons licences without a no-derivatives clause (CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA) next to OPEN; `scripts/sample.py --licensed` builds this selection into `data/samples_licensed/`. Still outside: ND licences, rightsstatements NoC-NC and InC (open question below). |
+| 2026-11-30 | Placement origin | The coordinate counts in the weakest-origin chain (statement, link, coordinate). Since every coordinate comes from an authority record, no placement has origin `institution`; the strongest placement origin is `authority`. Whether the institution delivered the place statement or the authority link stays visible as statement and link origin. |
 | 2026-11-30 | API load | The Kulturpool API is used sparingly: the export and local data first, API calls only for checks, sequential with pauses, never in parallel bursts. |
 
 ## Open
