@@ -107,27 +107,3 @@ def test_vault_from_merged_graph_cites_values_and_embeds_figures(
         "subject",
         "kp:timeSpan",
     }
-
-
-def test_collection_figures_match_by_graph_id_or_harvest_slug() -> None:
-    from build_vault import Note, collection_figures
-
-    ooe = [{"file": "a", "provider": "OÖ Landes-Kultur GmbH"}]
-    albertina = [{"file": "b"}]
-    per = {
-        "kp:collection/o-landes-kultur-gmbh": ooe,
-        "kp:collection/albertina": albertina,
-    }
-    note = Note(
-        "kp:collection/ooe-landes-kultur-gmbh", "collection", "OÖ Landes-Kultur GmbH"
-    )
-    assert collection_figures(per, note) == ooe  # provider name
-    assert collection_figures(
-        {"kp:collection/o-landes-kultur-gmbh": [{"file": "a"}]}, note
-    ) == [{"file": "a"}]  # harvest slug of the name
-    assert (
-        collection_figures(
-            per, Note("kp:collection/albertina", "collection", "Albertina")
-        )
-        == albertina
-    )

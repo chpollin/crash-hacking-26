@@ -481,12 +481,6 @@ def _copy(src: Path, dest: Path) -> None:
         dest.write_bytes(data)
 
 
-def harvest_slug(name: str) -> str:
-    """Provider slug of scripts/harvest_open.py, which keys the figure index; the graph's collection ids
-    transliterate umlauts and can differ from it."""
-    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-
-
 def _figures(vault: Path, figures: Path) -> tuple[list, dict, list]:
     """Copy the data operator's figures into vault/figures and return (overview, per index key, missing).
 
@@ -517,21 +511,6 @@ def _figures(vault: Path, figures: Path) -> tuple[list, dict, list]:
         key: take(items) for key, items in sorted(index.get("collections", {}).items())
     }
     return overview, per_collection, missing
-
-
-def collection_figures(per_collection: dict, note: Note) -> list:
-    """Figures of a collection note: by its graph id, else by the provider name the index entries carry,
-    else by the harvest slug of its name."""
-    by_name = [
-        items
-        for items in per_collection.values()
-        if items and items[0].get("provider") == note.name
-    ]
-    return (
-        per_collection.get(note.eid)
-        or (by_name[0] if by_name else None)
-        or per_collection.get(f"kp:collection/{harvest_slug(note.name)}", [])
-    )
 
 
 def _figure_lines(items: list) -> list[str]:
@@ -580,7 +559,7 @@ def build_vault(network: Path, vault: Path, figures: Path = FIGURES) -> dict:
                 entities,
                 summary,
                 hubs,
-                collection_figures(per_collection, note),
+                per_collection.get(note.eid, []),
             )
             if note.kind == "collection"
             else _entity_note(note, notes, entities, corr, letters)
