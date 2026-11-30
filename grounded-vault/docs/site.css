@@ -1,0 +1,96 @@
+/* Site layer of the Grounded Vault method page. Tokens and building blocks come from the
+   shared DHCraft files in assets/dhcraft/ (copied from brand-assets/web, unchanged). Layout and
+   look follow the Promptotyping start page, the reference the owner set on 2026-11-10. */
+
+:root {
+  /* The three checks keep one hue each, as in the figure, always with a text label. */
+  --cat-validation: light-dark(#4a7ab8, #85aede);
+  --cat-review: light-dark(#b8701a, #e39a3b);
+  --cat-verification: light-dark(#5c9e4a, #8cc47a);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.icon-set { position: absolute; inline-size: 0; block-size: 0; overflow: hidden; }
+.visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.icon { inline-size: 1.1em; block-size: 1.1em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* Header: the four hues of the mark as a hairline under it. */
+.site-head { position: sticky; inset-block-start: 0; z-index: 10; border-block-end: 0; }
+.site-head::after {
+  content: ""; position: absolute; inset-inline: 0; inset-block-end: -2px; block-size: 2px;
+  background: linear-gradient(90deg, var(--dh-green), var(--dh-blue-deep) 33%, var(--dh-purple) 66%, var(--dh-orange));
+}
+.head-tools { display: flex; align-items: center; gap: var(--dh-space-1); margin-inline-start: auto; }
+.head-lang { padding: var(--dh-space-2) var(--dh-space-3); color: var(--dh-ink-soft); text-decoration: none; }
+.head-lang:hover, .head-lang:focus-visible { color: var(--dh-ink); text-decoration: underline; }
+.icon-button {
+  display: inline-grid; place-items: center; inline-size: var(--dh-tap); block-size: var(--dh-tap);
+  padding: 0; border: 0; border-radius: var(--dh-radius-pill); background: transparent; color: var(--dh-ink-soft); cursor: pointer;
+}
+.icon-button:hover { color: var(--dh-ink); }
+.icon-button svg { inline-size: 1.15rem; block-size: 1.15rem; }
+:root:not(.js) #theme-toggle { display: none; }
+@media (max-width: 47.99rem) {
+  .site-head { position: relative; }
+  .site-head .dh-nav { order: 3; }
+}
+
+.part { padding-block: var(--dh-space-7) 0; scroll-margin-block-start: 5rem; }
+.part > h2 { margin-block: 0 var(--dh-space-4); }
+.intro { padding-block-start: var(--dh-space-6); }
+.intro h1 { margin: 0 0 var(--dh-space-3); }
+.lead { font-size: var(--dh-step-1); line-height: 1.5; margin-block: 0 var(--dh-space-5); }
+.part p { margin-block: 0 var(--dh-space-3); }
+
+/* Main figure: the standalone SVG on its own paper ground, scrolling sideways inside the
+   frame on narrow screens so its text stays legible. */
+.main-figure { margin-block: 0 var(--dh-space-5); }
+.main-figure .dh-figure__canvas { padding: 0; background-color: #fdfcf8; border-color: var(--dh-line); }
+.main-figure img { display: block; inline-size: 100%; min-inline-size: 56rem; block-size: auto; }
+.figure-prose p { margin-block: 0 var(--dh-space-4); }
+
+.cat { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.22em; }
+.cat-validation { text-decoration-color: var(--cat-validation); }
+.cat-review { text-decoration-color: var(--cat-review); }
+.cat-verification { text-decoration-color: var(--cat-verification); }
+
+.rows { padding-inline-start: 1.1rem; }
+.rows li + li { margin-block-start: var(--dh-space-2); }
+
+/* Steps with a circled number, as on the Promptotyping start page. */
+.steps { margin: var(--dh-space-5) 0 0; padding: 0; list-style: none; counter-reset: step; max-inline-size: 62rem; }
+.steps > li { position: relative; counter-increment: step; padding-inline-start: 2.75rem; }
+.steps > li + li { margin-block-start: var(--dh-space-6); }
+.steps > li::before {
+  content: counter(step); position: absolute; inset-inline-start: 0; inset-block-start: 0;
+  display: grid; place-items: center; inline-size: 1.9rem; block-size: 1.9rem;
+  border: 1.5px solid var(--dh-ink-soft); border-radius: 50%;
+  font-size: var(--dh-step--1); font-weight: 600;
+}
+.steps h3 { margin: 0.15rem 0 var(--dh-space-2); font-size: var(--dh-step-1); }
+.steps p { max-inline-size: var(--dh-measure); }
+
+.dh-code { margin-block: var(--dh-space-2) var(--dh-space-3); }
+.dh-code figcaption { display: flex; align-items: center; gap: var(--dh-space-2); }
+.dh-code pre { white-space: pre; }
+/* Prompts are prose for an agent, so they wrap and use the text face on a white card. */
+.dh-code.prompt pre { white-space: pre-wrap; overflow-wrap: anywhere; background-color: var(--dh-surface); }
+.dh-code.prompt code { font-family: var(--dh-font-text); font-size: var(--dh-step-0); line-height: 1.55; }
+.step-result { position: relative; padding-inline-start: 1.4rem; color: var(--dh-ink-soft); font-size: var(--dh-step--1); }
+.step-result::before { content: "→" / ""; position: absolute; inset-inline-start: 0; }
+.step-result code { overflow-wrap: anywhere; }
+
+/* Files to take away: a block of its own, one download control per file and one for all. */
+.downloads {
+  margin-block: var(--dh-space-6) 0; padding: var(--dh-space-5);
+  background-color: var(--dh-surface);
+  border: var(--dh-hairline) solid var(--dh-line-strong); border-radius: var(--dh-radius-m);
+}
+.downloads-title { margin: 0 0 var(--dh-space-3); }
+.download-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 0 var(--dh-space-5); margin: 0 0 var(--dh-space-4); padding: 0; list-style: none; }
+.download-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--dh-space-3); padding-block: var(--dh-space-2); border-block-end: var(--dh-hairline) solid var(--dh-line); }
+.file-get { display: inline-flex; align-items: center; gap: var(--dh-space-2); min-block-size: 2rem; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.file-get:hover, .file-get:focus-visible { text-decoration: underline; }
+.file-what { color: var(--dh-ink-soft); font-size: var(--dh-step--1); }
+.download-all { gap: var(--dh-space-2); }

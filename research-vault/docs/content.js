@@ -1,0 +1,68 @@
+// German text of the method page. The English page stands in index.html, so it reads without
+// JavaScript. German replaces each element marked data-t, data-t-label or data-t-alt with the
+// entry under the same key, and tests/test_page_text.mjs keeps both key sets equal. Terms keep
+// one translation throughout; the term list stands in knowledge/design.md.
+
+// Entries that carry inline markup (a link, code) from this file only, never from data.
+export const HTML_KEYS = new Set(["intro.p1", "intro.p3", "intro.p4", "example.s6.yields", "limits.licence", "limits.data"]);
+
+const GH = "https://github.com/chpollin/second-brain-vault";
+
+export const PAGE_DE = {
+  "skip": "Zum Inhalt",
+  "nav.label": "Hauptnavigation",
+  "nav.reuse": "Nachnutzen",
+  "nav.example": "Beispiel",
+  "nav.spec": "Spezifikation",
+  "head.repo": "Repository auf GitHub",
+  "intro.abstract": "Eine Vorlage für einen Obsidian-Vault, den eine Person gemeinsam mit einem KI-Agenten führt. Geschriebene Regeln sagen, wohin Wissen gehört und wie es sich ändern darf, und die Person entscheidet, was angenommen wird.",
+  "figure.label": "Hauptgrafik",
+  "figure.src": "images/second-brain-figure-de.svg",
+  "figure.alt": "Der Vault hält Wissen, Regeln und Stand, und nur eine Vault-Sitzung schreibt in ihn. Eine Agentensitzung liest aus dem Vault und aus einem Projekt-Repository, arbeitet, indem der Agent mit Gründen vorschlägt, und kuratiert, sobald der Operator angenommen hat. Ein Projekt-Repository hält eigenes Wissen, eigene Regeln, Code und Daten, und das Repo-Verzeichnis verbindet jedes Projekt mit seinem Wissensordner. Eine Sitzung im Repository übergibt einen Befund für den Vault, den eine Vault-Sitzung nach der Annahme einträgt.",
+  "intro.p1": `Der Vault ist ein Ordner verlinkter Markdown-Notizen, den der Operator, die Person, die ihn führt, mit einem KI-Agenten in <a href="https://obsidian.md">Obsidian</a> pflegt. Sein Wissen besteht aus Begriffs-, Literatur- und Projektnotizen, jede Aussage an einem Ort und von HOME.md aus erreichbar. Seine Regeln beginnen mit <a href="${GH}/blob/main/CLAUDE.md">CLAUDE.md</a> und der daraus erzeugten AGENTS.md und setzen sich in Konventionen, <a href="${GH}/tree/main/.claude/skills">Skills</a> für wiederkehrende Arbeit und Prüfungen fort, die einen Commit gegen eine harte Regel ablehnen. Sein Stand ist ACTIVE-WORK.md, der eine Ort für laufende Arbeit und die offenen Fragen an den Operator.`,
+  "intro.p2": "Eine Agentensitzung beginnt im Vault oder in einem Projekt-Repository. Sie liest zuerst die Regeln und dann, was die Aufgabe braucht, und arbeitet, indem der Agent mit Gründen vorschlägt. Der Operator nimmt den Vorschlag an, ändert ihn oder lehnt ihn ab, und danach kuratiert die Sitzung. Kuratieren hält angenommenes Wissen an dem einen Ort fest, an dem es gilt, berichtigt oder entfernt Aussagen, die überholt sind, und lässt, was nur für ein Projekt gilt, in diesem Projekt.",
+  "intro.p3": `Ein Projekt-Repository hält sein eigenes Wissen im Ordner <code>knowledge/</code>, erreichbar über <code>knowledge/INDEX.md</code>, wie <a href="https://github.com/DigitalHumanitiesCraft/Promptotyping">Promptotyping</a> es beschreibt, neben dem Code und den Daten, die eine Sitzung dort baut. Das Repo-Verzeichnis verbindet jede Projektübersicht des Vaults damit. In den Vault schreibt nur eine Sitzung, die im Vault gestartet wurde. Eine Sitzung im Repository liest ihn und übergibt einen Befund für den Vault, den eine Vault-Sitzung nach der Annahme einträgt. Ein Vault ohne Projekt-Repositories lässt diesen Teil weg, und das README nennt unter <a href="${GH}#start-smaller">Start smaller</a>, was sonst entfallen kann.`,
+  "intro.p4": `Die Vorlage abstrahiert die Struktur des eigenen Forschungs-Vaults des Autors und enthält nur synthetische Notizen. Das Manuskript <a href="${GH}/blob/main/knowledge/paper.md">Second Brain as a Personal Research Environment for Working with AI Agents</a> entwickelt den Ansatz, <a href="https://github.com/DigitalHumanitiesCraft/research-mission-control">Research Mission Control</a> koordiniert mehrere solcher Sitzungen, und <a href="https://github.com/DigitalHumanitiesCraft/grounded-vault">Grounded Vault</a> führt Aussagen bis zur genauen Quellstelle zurück.`,
+  "reuse.title": "Nachnutzen",
+  "reuse.needs": "Nötig sind Obsidian, Claude Code oder Codex mit bezahltem Plan oder Konto, Git und Python ab 3.11.",
+  "reuse.takeaway": "Dateien zum Mitnehmen",
+  "reuse.zip": "Vorlage als ZIP",
+  "reuse.skills": "Skills",
+  "reuse.conventions": "Konventionen",
+  "reuse.s1": "Klonen und prüfen. Am Ende steht hard: 0 und measured: 0.",
+  "reuse.s2": "Die Commit-Prüfung einschalten.",
+  "reuse.s3": "Den Ordner in Obsidian als Vault öffnen und den Agenten dort starten.",
+  "reuse.s4": "Gebiet, Projekt und CLAUDE.md anpassen, wie das README beschreibt.",
+  "example.title": "Ein Fotoarchiv in sieben Prompts",
+  "example.text": "Die Prompts laufen im Klon aus Nachnutzen auf den erfundenen Quellen eines Fotoarchivs in docs/example, dessen Notizen die Referenz sind.",
+  "example.s1.name": "Orientieren",
+  "example.s1.prompt": "Lies HOME und CLAUDE und sag mir in zehn Zeilen, wie dieser Vault organisiert ist.",
+  "example.s1.yields": "Eine Karte des Vaults in zehn Zeilen.",
+  "example.s2.name": "Quellen hereinholen",
+  "example.s2.prompt": "Kopiere den Ordner docs/example/Sources als Sources/ in diesen Vault. Es sind umgewandelte Quellen eines erfundenen Fotoarchivs, ändere ihren Text also nicht. Führe dann python scripts/check_vault.py aus und zeig mir die Befunde.",
+  "example.s2.yields": "Vier Quellen und einen Bericht mit zwei nicht registrierten Tags und vier Notizen, die HOME nicht erreicht.",
+  "example.s3.name": "Struktur vereinbaren",
+  "example.s3.prompt": "Dieser Vault soll meine Arbeit an zwei Projekten aufnehmen, Photo Archive und Oral History Collection, und ein Gebiet, Data Management. Stell mir bis zu drei Fragen zu Lücken und schlag dann Ordner, Projektübersichten und die zu registrierenden Tags vor. Leg noch nichts an.",
+  "example.s3.yields": "Fragen und einen Vorschlag zum Annehmen oder Ändern.",
+  "example.s4.name": "Aufbauen",
+  "example.s4.prompt": "Leg die vereinbarte Struktur an, mit dem Ordner Data Management und einer Übersichtsseite, die die Quellen auflistet, den beiden Projektübersichten unter Projects/ mit ihren Einträgen in ACTIVE-WORK und den Tags data-management und source in TAG-TAXONOMY.md. Mach jede neue Notiz von HOME aus erreichbar. Führe die Prüfung erneut aus und committe, wenn sie hard: 0 meldet.",
+  "example.s4.yields": "Die Struktur, eine saubere Prüfung und einen Commit, den die Commit-Prüfung durchlässt.",
+  "example.s5.name": "Notizen schreiben",
+  "example.s5.prompt": "Mach mit dem Skill vault-knowledge aus Sources/Scan Protocol 2025.md und Sources/Project Report Photo Archive 2025.md Begriffsnotizen in Data Management, je Begriff eine, jede mit ihren Quellen und der Übersicht Photo Archive verbunden. Zeig mir die Liste vor dem Schreiben.",
+  "example.s5.yields": "Notizen wie Archival Master. Die Prüfung führt sie mit weniger als drei Quellen, als Arbeitsliste, die nichts blockiert.",
+  "example.s6.name": "Mit Gründen entscheiden",
+  "example.s6.prompt": "In welchem Dateiformat soll das Photo Archive seine Master aufbewahren? Such zuerst, was der Vault dazu schon enthält. Schlag dann eine Entscheidungsnotiz mit Entscheidung, Gründen, verworfener Alternative und Bedingungen vor, nenne die Notizen, auf die sie sich stützt, und markiere jeden Grund, den der Vault nicht stützt. Leg sie nicht ab, bevor ich annehme.",
+  "example.s6.yields": "Einen Vorschlag für unkomprimiertes TIFF mit seinen Gründen, zum Vergleich mit der <a href=\"explorer.html?lang=de\">Entscheidungsansicht</a> der Referenz.",
+  "example.s7.name": "Annehmen und wiederverwenden",
+  "example.s7.prompt": "Ich nehme die Entscheidungsnotiz an. Leg sie in Data Management ab und verlinke sie von der Übersicht Photo Archive. Die Oral History Collection fragt dann, in welchem Format ihre Audiomaster bleiben sollen. Finde die Entscheidung, prüfe, ob ihre Bedingungen gelten, und sag, was sie entscheiden kann und was nicht.",
+  "example.s7.yields": "Die abgelegte Entscheidung und einen Vergleich. Sie gilt nur für Standbilder, Audio braucht eine eigene Entscheidung.",
+  "limits.title": "Grenzen, Lizenz und Zitation",
+  "limits.benefit": "Die Prüfungen zeigen Stimmigkeit. Der Nutzen im Forschungsalltag ist noch nicht untersucht.",
+  "limits.data": "Der Agent schickt Anfragen und gelesene Dateien an seinen Anbieter. Der Pages-Workflow veröffentlicht nur den Ordner <code>docs/</code> und nie die Notizen. Ein persönlicher Vault gehört trotzdem in ein privates Repository, weil ein öffentliches jede Notiz zeigt.",
+  "limits.licence": `Texte, Dokumentation, Seiten und Abbildungen CC BY 4.0, Code MIT, die gemeinsamen DHCraft-Webdateien MIT, das DHCraft-Logo ausgenommen, wie die <a href="${GH}/blob/main/LICENSE.md">Lizenz</a> festhält.`,
+  "footer.by": "Herausgegeben von",
+  "footer.licence": "Texte CC BY 4.0, Code MIT, das DHCraft-Logo ausgenommen",
+  "footer.source": "Quelle im",
+  "footer.repo": "Repository",
+  "footer.imprint": "Impressum:",
+};

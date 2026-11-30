@@ -1,0 +1,56 @@
+name: Build and deploy the method page
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - uses: actions/configure-pages@v5
+      - name: Install check dependencies
+        run: python -m pip install pytest ruff
+      - name: Build site data
+        run: python scripts/build_explorer.py
+      - name: Check template and site
+        run: |
+          python scripts/check_vault.py
+          python scripts/build_explorer.py --check
+          python -m pytest -q
+          python -m ruff check .
+          python -m ruff format --check .
+          node --test tests/test_markdown_links.mjs tests/test_explorer_route.mjs tests/test_page_text.mjs
+          for file in docs/*.js docs/assets/dhcraft/*.js; do node --check "$file"; done
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the site
+        id: deployment
+        uses: actions/deploy-pages@v4

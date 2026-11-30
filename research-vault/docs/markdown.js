@@ -1,0 +1,308 @@
+// The subset of Markdown these vault files actually use, including the Obsidian parts no small
+// library covers anyway: callouts, wikilinks, inline fields and block anchors. A vendored library
+// would need the same extensions plus its own weight.
+
+const RE_FENCE = /^```(\w*)\s*$/;
+const RE_HEADING = /^(#{1,6})\s+(.+?)\s*$/;
+const RE_CALLOUT = /^>\s*\[!(\w+)\]\s*(.*)$/;
+const RE_TABLE_RULE = /^\|[\s:|-]+\|$/;
+const RE_BULLET = /^(\s*)([-*])\s+(.*)$/;
+const RE_NUMBER = /^(\s*)(\d+)\.\s+(.*)$/;
+const RE_FIELD = /^([A-Za-z][\w-]*)::\s*(.*)$/;
+const RE_BLOCK_ID = /^\^([\w-]+)\s*$/;
+const RE_FOOTNOTE_DEF = /^\[\^([\w-]+)\]:\s*(.*)$/;
+const RE_WIKILINK = /\[\[([^\]|#]*)(?:#([^\]|]*))?(?:\|([^\]]*))?\]\]/g;
+const RE_MDLINK = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+const RE_URL = /(^|[\s(])(https?:\/\/[^\s<)]+)/g;
+
+export function slug(text) {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+export function stripFrontmatter(text) {
+  if (!text.startsWith("---\n")) return text;
+  const end = text.indexOf("\n---", 4);
+  return end === -1 ? text : text.slice(end + 4);
+}
+
+function escapeHtml(text) {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+export function markdownLink(target, ctx) {
+  // The synthetic origin resolves document paths without fetching a file or following a host URL.
+  if (/^[a-z][a-z\d+.-]*:/i.test(target)) {
+    try {
+      const url = new URL(target);
+      return /^(https?:)$/.test(url.protocol) ? { href: url.href, external: true } : null;
+    } catch {
+      return null;
+    }
+  }
+  if (target.startsWith("//") || target.includes("\\")) return null;
+  try {
+    const base = new URL(ctx.file.split("/").map(encodeURIComponent).join("/"), "https://vault.invalid/");
+    const url = new URL(target, base);
+    if (url.origin !== base.origin || url.search) return null;
+    return {
+      href: ctx.href(decodeURIComponent(url.pathname.slice(1)), decodeURIComponent(url.hash.slice(1))),
+      external: false,
+    };
+  } catch {
+    return null;
+  }
+}
+
+// Inline pass. Code spans are lifted out first so that their content survives the other rules.
+function inline(text, ctx) {
+  const spans = [];
+  const hold = (html) => {
+    spans.push(html.replace(/<(\d+)>/g, (_, i) => spans[Number(i)]));
+    return `<${spans.length - 1}>`;
+  };
+  const anchor = (label, target) => {
+    const decoded = target.replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+      .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    const destination = markdownLink(decoded, ctx);
+    if (!destination) return label;
+    return hold(`<a href="${escapeHtml(destination.href)}"${destination.external ? ' rel="noreferrer"' : ""}>${label}</a>`);
+  };
+  let out = escapeHtml(text).replace(/`([^`]+)`/g, (_, code) => {
+    spans.push(`<code>${code}</code>`);
+    // The sentinel stays printable ASCII so that the file keeps diffing as text, and the
+    // escaping pass above has already removed every raw angle bracket from the content.
+    return `<${spans.length - 1}>`;
+  });
+
+  out = out.replace(RE_WIKILINK, (_, target, anchor, alias) => {
+    const name = (target || "").trim();
+    const at = (anchor || "").trim();
+    const label = (alias || "").trim() || (at ? `${name} ${at}` : name);
+    const path = ctx.resolve(name);
+    if (!path) return `<span class="dead-link">${label}</span>`;
+    return hold(`<a class="wikilink" href="${escapeHtml(ctx.href(path, at))}">${label}</a>`);
+  });
+  out = out.replace(RE_MDLINK, (_, label, url) => anchor(label, url));
+  out = out.replace(RE_URL, (_, lead, url) => lead + anchor(url, url));
+  out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  out = out.replace(/(^|[\s(])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+  out = out.replace(/\[\^([\w-]+)\]/g, (_, id) =>
+    `<sup class="fn-ref"><a href="${escapeHtml(ctx.href(ctx.file, `fn-${id}`))}">${id}</a></sup>`);
+  return out.replace(/<(\d+)>/g, (_, i) => spans[Number(i)]);
+}
+
+function listBlock(lines, start, ctx) {
+  // One level of nesting is what these files use; deeper indentation joins the item above.
+  const ordered = RE_NUMBER.test(lines[start]);
+  const items = [];
+  let i = start;
+  while (i < lines.length) {
+    const match = lines[i].match(ordered ? RE_NUMBER : RE_BULLET);
+    if (!match) {
+      if (lines[i].trim() && items.length && /^\s{2,}\S/.test(lines[i])) {
+        items[items.length - 1].text += " " + lines[i].trim();
+        i += 1;
+        continue;
+      }
+      break;
+    }
+    items.push({ indent: match[1].length, text: match[3] });
+    i += 1;
+  }
+  let html = "";
+  let open = 0;
+  for (const item of items) {
+    const depth = item.indent >= 2 ? 1 : 0;
+    while (open < depth) {
+      html += ordered ? "<ol>" : "<ul>";
+      open += 1;
+    }
+    while (open > depth) {
+      html += ordered ? "</ol>" : "</ul>";
+      open -= 1;
+    }
+    html += `<li>${inline(item.text, ctx)}</li>`;
+  }
+  while (open > 0) {
+    html += ordered ? "</ol>" : "</ul>";
+    open -= 1;
+  }
+  const tag = ordered ? "ol" : "ul";
+  return [`<${tag}>${html}</${tag}>`, i];
+}
+
+function tableBlock(lines, start, ctx) {
+  const cells = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+  const head = cells(lines[start]);
+  let i = start + 2;
+  let body = "";
+  while (i < lines.length && lines[i].startsWith("|")) {
+    body += "<tr>" + cells(lines[i]).map((c) => `<td>${inline(c, ctx)}</td>`).join("") + "</tr>";
+    i += 1;
+  }
+  const header = head.map((c) => `<th scope="col">${inline(c, ctx)}</th>`).join("");
+  return [`<table><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table>`, i];
+}
+
+export function renderMarkdown(text, ctx) {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const footnotes = [];
+  let html = "";
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    if (!line.trim()) {
+      i += 1;
+      continue;
+    }
+
+    const fence = line.match(RE_FENCE);
+    if (fence) {
+      let code = "";
+      i += 1;
+      while (i < lines.length && !RE_FENCE.test(lines[i])) {
+        code += lines[i] + "\n";
+        i += 1;
+      }
+      i += 1;
+      const lang = fence[1] ? ` data-lang="${escapeHtml(fence[1])}"` : "";
+      html += `<pre${lang}><code>${escapeHtml(code)}</code></pre>`;
+      continue;
+    }
+
+    const heading = line.match(RE_HEADING);
+    if (heading) {
+      const level = Math.min(heading[1].length + 2, 6);
+      const title = `<h${level} id="${slug(heading[2])}">${inline(heading[2], ctx)}</h${level}>`;
+      i += 1;
+      // A heading whose inline fields follow it directly is one entry of the operational board,
+      // so heading, fields and block anchor are shown as one card.
+      if (i < lines.length && RE_FIELD.test(lines[i])) {
+        let rows = "";
+        while (i < lines.length && RE_FIELD.test(lines[i])) {
+          const pair = lines[i].match(RE_FIELD);
+          rows += `<dt>${escapeHtml(pair[1])}</dt><dd>${inline(pair[2], ctx)}</dd>`;
+          i += 1;
+        }
+        let anchor = "";
+        const blockId = i < lines.length ? lines[i].match(RE_BLOCK_ID) : null;
+        if (blockId) {
+          anchor = `<p class="block-id" id="block-${blockId[1]}">^${escapeHtml(blockId[1])}</p>`;
+          i += 1;
+        }
+        html += `<section class="entry">${title}<dl class="inline-fields">${rows}</dl>${anchor}</section>`;
+      } else {
+        html += title;
+      }
+      continue;
+    }
+
+    const callout = line.match(RE_CALLOUT);
+    if (callout) {
+      let body = "";
+      i += 1;
+      while (i < lines.length && lines[i].startsWith(">")) {
+        body += lines[i].replace(/^>\s?/, "") + " ";
+        i += 1;
+      }
+      const kind = escapeHtml(callout[1].toLowerCase());
+      const title = callout[2].trim() || callout[1];
+      html += `<div class="callout" data-callout="${kind}"><p class="callout-title">${inline(title, ctx)}</p>` +
+        (body.trim() ? `<p>${inline(body.trim(), ctx)}</p>` : "") + "</div>";
+      continue;
+    }
+
+    if (line.startsWith(">")) {
+      let body = "";
+      while (i < lines.length && lines[i].startsWith(">")) {
+        body += lines[i].replace(/^>\s?/, "") + " ";
+        i += 1;
+      }
+      html += `<blockquote><p>${inline(body.trim(), ctx)}</p></blockquote>`;
+      continue;
+    }
+
+    if (line.startsWith("|") && i + 1 < lines.length && RE_TABLE_RULE.test(lines[i + 1].trim())) {
+      const [table, next] = tableBlock(lines, i, ctx);
+      html += table;
+      i = next;
+      continue;
+    }
+
+    if (RE_BULLET.test(line) || RE_NUMBER.test(line)) {
+      const [list, next] = listBlock(lines, i, ctx);
+      html += list;
+      i = next;
+      continue;
+    }
+
+    const field = line.match(RE_FIELD);
+    if (field) {
+      let rows = "";
+      while (i < lines.length && lines[i].match(RE_FIELD)) {
+        const pair = lines[i].match(RE_FIELD);
+        rows += `<dt>${escapeHtml(pair[1])}</dt><dd>${inline(pair[2], ctx)}</dd>`;
+        i += 1;
+      }
+      html += `<dl class="inline-fields">${rows}</dl>`;
+      continue;
+    }
+
+    const blockId = line.match(RE_BLOCK_ID);
+    if (blockId) {
+      html += `<p class="block-id" id="block-${blockId[1]}">^${escapeHtml(blockId[1])}</p>`;
+      i += 1;
+      continue;
+    }
+
+    const footnote = line.match(RE_FOOTNOTE_DEF);
+    if (footnote) {
+      footnotes.push({ id: footnote[1], text: footnote[2] });
+      i += 1;
+      continue;
+    }
+
+    // A definition list is a term line followed by lines that open with a colon.
+    if (i + 1 < lines.length && lines[i + 1].startsWith(": ")) {
+      let rows = "";
+      while (i + 1 < lines.length && lines[i + 1].startsWith(": ")) {
+        rows += `<dt>${inline(lines[i], ctx)}</dt>`;
+        i += 1;
+        while (i < lines.length && lines[i].startsWith(": ")) {
+          rows += `<dd>${inline(lines[i].slice(2), ctx)}</dd>`;
+          i += 1;
+        }
+        while (i < lines.length && !lines[i].trim()) i += 1;
+      }
+      html += `<dl class="definitions">${rows}</dl>`;
+      continue;
+    }
+
+    let paragraph = "";
+    while (i < lines.length && lines[i].trim() && !RE_HEADING.test(lines[i]) && !lines[i].startsWith(">") &&
+      !RE_BULLET.test(lines[i]) && !RE_NUMBER.test(lines[i]) && !RE_FENCE.test(lines[i]) &&
+      !lines[i].startsWith("|") && !(i + 1 < lines.length && lines[i + 1].startsWith(": "))) {
+      paragraph += lines[i] + " ";
+      i += 1;
+    }
+    if (!paragraph) {
+      paragraph = lines[i];
+      i += 1;
+    }
+    // The board marks an executable next step with an arrow, which is worth keeping visible.
+    const kind = paragraph.startsWith("→") ? ' class="action"' : "";
+    html += `<p${kind}>${inline(paragraph.trim(), ctx)}</p>`;
+  }
+
+  if (footnotes.length) {
+    html += '<div class="footnotes"><h3>Notes</h3><ol>';
+    for (const note of footnotes) {
+      html += `<li id="fn-${note.id}">${inline(note.text, ctx)}</li>`;
+    }
+    html += "</ol></div>";
+  }
+  return html;
+}

@@ -1,0 +1,16 @@
+#!/bin/sh
+# Hard rules of the vault, see "Rule tiers" in CLAUDE.md. Measured findings never block.
+# Enable once per clone: git config core.hooksPath scripts/hooks
+# It checks the working tree, not the index, so an unstaged faulty note also blocks a commit.
+# The hook resolves the vault from its own location, so it also works when the vault is a
+# subfolder of a larger repository.
+vault="$(cd "$(dirname "$0")/../.." && pwd)"
+python "$vault/scripts/check_vault.py" --hard
+status=$?
+if [ "$status" -eq 1 ]; then
+  echo "Commit rejected by the hard rules of the vault. Fix the findings above." >&2
+  exit 1
+elif [ "$status" -ne 0 ]; then
+  echo "Commit rejected because the vault check could not run (exit $status). See the message above." >&2
+  exit 1
+fi
