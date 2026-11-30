@@ -10,7 +10,7 @@ The project is built at CRASH 2026, the Cultural Heritage Advanced Search Hackat
 
 ## Material
 
-Every Kulturpool record with `edmRightsReusePolicy:=OPEN`, which in Kulturpool means Public Domain or CC0, across all providers. [data.md](data.md) holds the size of this holding, its rights and its coverage of place and time. The Graz Museum photographs are the first slice, because every record there carries place, date, description and subjects with authority links, which makes them a reference for testing the layer before it extends to providers with sparser records.
+The Kulturpool holding across all providers. Its metadata are CC0, and preview images are shown only where the object rights allow it. [data.md](data.md) holds the size of the holding, its rights and its coverage of place and time. The Graz Museum photographs are the first slice, because every record there carries place, date, description and subjects with authority links, which makes them a reference for testing the layer before it extends to providers with sparser records.
 
 ## Architecture
 

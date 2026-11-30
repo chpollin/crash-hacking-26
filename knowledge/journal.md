@@ -2,16 +2,29 @@
 
 ## Open
 
-- Harvest all OPEN search documents, partitioned by provider.
-- Instantiate the knowledge layer from the two templates and record how they are combined.
-- Define the entity note types and the origin field, then test them on the Graz Museum slice.
-- Choose authority files and model for place extraction and resolution.
-- Build the export and a first space-time cube.
+### Coordinator
+- Integrate the three packages once each delivers its first verified output.
+- Decide data model proposals from the operators.
+
+### Pipeline
+- Not started.
+
+### Layer
+- Not started.
+
+### Site
+- Not started.
+
+### Human operator
+- Set `DHINFRA_API_KEY` and `DHINFRA_BASE_URL`; read model IDs, rate limit, token budget and JSON schema support in the DHinfra console.
+- Approve the download of the Kulturpool nightly export (about 676 MB).
+- Create the GitHub repository and push.
 
 ## 2026-11-30
 
 - Repository set up with the Second Brain Vault and Grounded Vault templates under `templates/`, both copied uninstantiated from their `main` branches.
-- Focus area Trust chosen. Only OPEN records (Public Domain, CC0) are used; CC BY and CC BY-SA are left out because every note would need attribution.
-- First exploration of the OPEN holding through the search API facets and a density sample per provider, recorded in [data.md](data.md).
-- Eight candidate providers profiled with spread samples; Graz Museum is complete, rich and small enough to harvest whole. Its OPEN records were harvested with search document and EDM object record by `scripts/harvest.py`.
-- Scope changed by the operator: the material is the whole OPEN holding, and the question is how agentic knowledge is represented in a knowledge layer that organises a space-time cube. The Graz Museum becomes the first slice for testing the layer. Place and time coverage measured across the 25 largest providers.
+- Focus area Trust chosen. First exploration of the holding through the search API facets and a density sample per provider, recorded in [data.md](data.md). Eight candidate providers profiled; the Graz Museum was harvested completely with search document and EDM object record by `scripts/harvest.py`.
+- Scope changed by the operator: the whole holding, and the question how agentic knowledge is represented in a knowledge layer that organises a space-time cube. The Graz Museum is the first slice for testing the layer.
+- Three research subagents reported on the regesta space-time cube, the JSON-LD pipelines of Klawiter-Rescue and Charlemagne, and the DHinfra cluster; their findings, checked against the sources, went into [architecture.md](architecture.md) and [data-model.md](data-model.md).
+- The Kulturpool API page states that metadata are CC0; object rights govern only images. The project therefore uses the metadata of every record and shows images only where the object rights allow it.
+- Work split into three operator packages, recorded in [operators.md](operators.md).

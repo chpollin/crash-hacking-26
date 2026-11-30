@@ -2,7 +2,13 @@
 
 ## Source
 
-Kulturpool search API, `https://api.kulturpool.at/search/`, Typesense syntax. `filter_by=edmRightsReusePolicy:=OPEN` selects the records this project may use. `per_page` accepts 1 to 250. Each hit carries `id`, `title`, `creator`, `description`, `subject`, `medium`, `dcType` (all arrays), `dataProvider`, `edmType`, `edmRightsName`, `dateMin`/`dateMax`, `isShownAt`, `isShownBy` and `previewImage`.
+Two routes lead to the records. The nightly full export at `https://s3.kpool.at/nightly/records_export_full.tar.gz` holds one JSON Lines file per institution with the full EDM records, including the institutions' entity URIs; on 2026-11-30 the file was dated 26 November 2026 and about 676 MB large, without a published checksum. The search API at `https://api.kulturpool.at/search/` uses Typesense syntax, accepts `per_page` from 1 to 250 and allows deep paging (tested to page 739 of the largest provider); `scripts/harvest_open.py` uses it.
+
+## Rights of metadata and objects
+
+The Kulturpool API landing page states that metadata are published as open data under CC0 (read on 2026-11-30). The rights in `edmRights`, `edmRightsName` and `edmRightsReusePolicy` apply to the digital object and its preview image. The metadata of every record may therefore be processed and published. A preview image is shown only where the object rights allow it: OPEN (Public Domain, CC0) without conditions, CC BY and CC BY-SA with the attribution stated in the record. Records with other object rights appear in the cube without an image and link to the institution.
+
+## Search document Each hit carries `id`, `title`, `creator`, `description`, `subject`, `medium`, `dcType` (all arrays), `dataProvider`, `edmType`, `edmRightsName`, `dateMin`/`dateMax`, `isShownAt`, `isShownBy` and `previewImage`.
 
 ## Place and time coverage, 2026-11-30
 
@@ -27,9 +33,9 @@ All OPEN records of the Graz Museum are harvested with `python scripts/harvest.p
 - **Descriptions.** Every description opens with the same sentence about Bude documenting the changing townscape; the record-specific content follows after it. Statements must be cited from the specific part, and a search that quotes the opening sentence proves nothing about the record.
 - **Dates.** The `created` field gives wide ranges such as 1888–1913, while the description usually names month and year of the shot. The two disagree in precision, and a Trust check has to say which one an answer rests on.
 
-## Rights
+## Object rights in the holding
 
-In Kulturpool, OPEN coincides with Public Domain and CC0. CC BY and CC BY-SA records are classed RESTRICTED by the API; they would require attribution in every note and are left out. NC, ND and in-copyright records are excluded.
+In Kulturpool, the object rights OPEN coincide with Public Domain and CC0. CC BY and CC BY-SA objects are classed RESTRICTED by the API, NC, ND and in-copyright objects as RESTRICTED or CLOSED. These classes govern the preview images only; see the section on rights of metadata and objects above.
 
 ## Exploration snapshot, 2026-11-30
 

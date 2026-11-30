@@ -1,0 +1,26 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "kp": "https://chpollin.github.io/crash-hacking-26/vocab/",
+    "schema": "https://schema.org/",
+    "prov": "http://www.w3.org/ns/prov#",
+    "oa": "http://www.w3.org/ns/oa#",
+    "skos": "http://www.w3.org/2004/02/skos/core#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "gnd": "https://d-nb.info/gnd/",
+    "gn": "https://sws.geonames.org/",
+    "wd": "http://www.wikidata.org/entity/",
+    "kp:statements": {"@container": "@set"},
+    "kp:object": {"@type": "@id"},
+    "kp:predicate": {"@type": "@vocab"},
+    "kp:run": {"@type": "@id"},
+    "schema:provider": {"@type": "@id"},
+    "schema:sameAs": {"@container": "@set"},
+    "schema:latitude": {"@type": "xsd:decimal"},
+    "schema:longitude": {"@type": "xsd:decimal"},
+    "kp:begin": {"@type": "xsd:integer"},
+    "kp:end": {"@type": "xsd:integer"},
+    "kp:humanVerified": {"@type": "xsd:boolean"},
+    "prov:wasDerivedFrom": {"@type": "@id"}
+  }
+}

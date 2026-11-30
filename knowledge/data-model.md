@@ -1,0 +1,74 @@
+# Data model
+
+The contract between pipeline, knowledge layer and site. Each side codes against this document, so a change here is made by the coordinator and announced to all three.
+
+## Record
+
+One JSON-LD node per Kulturpool record, written as one line in a shard of `data/graph/`.
+
+```json
+{
+  "@id": "kp:record/<uuid>",
+  "@type": "schema:CreativeWork",
+  "schema:identifier": "<uuid>",
+  "schema:name": "<title>",
+  "schema:provider": "kp:collection/<provider-slug>",
+  "schema:url": "<isShownAt>",
+  "kp:preview": "<previewImage or null>",
+  "kp:objectRights": "<edmRightsName>",
+  "kp:contentHash": "<hash of the normalised text fields>",
+  "kp:timeSpan": {"kp:begin": 1889, "kp:end": 1913, "kp:origin": "institution", "kp:sourceField": "dateMin/dateMax"},
+  "kp:statements": ["<Statement>", "..."]
+}
+```
+
+`kp:preview` is filled only when `kp:objectRights` allows showing the image. Metadata are CC0 for every record.
+
+## Statement
+
+```json
+{
+  "@id": "kp:stmt/<uuid>/<n>",
+  "kp:predicate": "kp:depictedPlace | kp:creationPlace | kp:currentPlace | kp:place | kp:person | kp:period | kp:theme",
+  "kp:object": "kp:place/<id> | kp:person/<id> | kp:period/<id> | kp:theme/<id>",
+  "kp:origin": "institution | authority | llm-agent",
+  "kp:status": "stated-by-source | proposal | doubted | confirmed",
+  "kp:sourceField": "spatial | title | description | subject | creator",
+  "kp:verbatim": "<exact string in the source field>",
+  "kp:span": [112, 116],
+  "kp:run": "kp:run/<id>",
+  "kp:humanVerified": false
+}
+```
+
+- `kp:origin` says who made the statement. `institution` for values the record carries, including its EDM entity URIs. `authority` for values taken from GND, GeoNames or Wikidata. `llm-agent` for anything a model extracted or linked.
+- `kp:status` starts as `stated-by-source` for institution statements and `proposal` for agent statements. Only a person or a registered rule sets `confirmed`.
+- `kp:humanVerified` is true only after a person's decision, recorded as a separate decision node.
+- `kp:span` and `kp:run` are required when the origin is `llm-agent`.
+
+## Entities
+
+```json
+{
+  "@id": "kp:place/<id>",
+  "@type": "schema:Place",
+  "schema:name": "Graz",
+  "kp:granularity": "country | region | settlement | district | street | building | address",
+  "schema:sameAs": [{"@id": "<authority URI>", "kp:origin": "institution | authority | llm-agent", "kp:status": "..."}],
+  "schema:geo": {"schema:latitude": 0.0, "schema:longitude": 0.0, "kp:origin": "authority", "prov:wasDerivedFrom": "<authority URI>"},
+  "kp:humanVerified": false
+}
+```
+
+Persons, periods, themes and collections follow the same pattern with their own types. Coordinates always come from an authority record, never from a model.
+
+## Run
+
+```json
+{"@id": "kp:run/<id>", "@type": "prov:Activity", "kp:model": "<model id>", "kp:promptSha256": "<hash>",
+ "kp:temperature": 0, "kp:seed": 0, "prov:startedAtTime": "<ISO>", "kp:cache": "data/extract/cache/<shard>"}
+```
+
+## Site export
+
+`site/data/bins.json` holds one entry per place and time bin: place id, coordinates, granularity, bin start and end year, record count, and counts by origin of the placement (institution, authority, agent). `site/data/bins/<bin-id>.json` holds the records of one bin with id, title, provider, time span, preview, url and the statements that place it. Every mark in the cube can thus show how many of its records were placed by an agent.
