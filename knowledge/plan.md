@@ -32,6 +32,8 @@ The register of decisions of the human operator. Each entry is dated; the journa
 | 2026-11-30 | Design | Variant B (map with time band) with C's composition bar and dashed proposal ring. |
 | 2026-11-30 | Cluster | Set up after place cleaning, reconciliation and the gazetteer step run on S1 and S2; until then the LLM step runs dry. |
 | 2026-11-30 | Repository | Public at `chpollin/crash-hacking-26`; pushing stays with the human operator. |
+| 2026-11-30 | Material, widened | Records under CC BY-NC may be used as well. Read by the orchestrator as admitting the Creative Commons licences without a no-derivatives clause (CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA) next to OPEN; `scripts/sample.py --licensed` builds this selection into `data/samples_licensed/`. Still outside: ND licences, rightsstatements NoC-NC and InC (open question below). |
+| 2026-11-30 | API load | The Kulturpool API is used sparingly: the export and local data first, API calls only for checks, sequential with pauses, never in parallel bursts. |
 
 ## Open
 
@@ -43,6 +45,7 @@ The register of decisions of the human operator. Each entry is dated; the journa
 - Place role table per provider, as `spacetime` applies it (basis: [data.md](data.md), Place roles per provider).
 - The open questions of the site design (`site/DESIGN.md`) and of the relations ([relations.md](relations.md), Open questions).
 - Persons, themes and object types as entities in the graph.
+- Whether the widened material also takes CC BY-ND, CC BY-NC-ND and rightsstatements NoC-NC (No Copyright, non-commercial use only), and whether the S-stages of the pipeline move to the widened selection or stay OPEN.
 - Image rule by the rights of the digital object (`isShownBy`), and institution-delivered coordinates.
 - External sources: PeriodO, street geocoders, ZOBODAT; a GeoNames account.
 - Whether a matching rule (such as `rule:gnd-exact-unique-label`) is validated and adopted so that its links count as confirmed; until then they are proposals.

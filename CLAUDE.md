@@ -4,7 +4,7 @@ Agent instructions for crash-hacking-26. Read the section Open at the beginning 
 
 ## Rules
 
-- The material is every Kulturpool record whose digital object is OPEN (Public Domain or CC0). Metadata are CC0 for every record. Whether a preview image may be shown is decided by the rights of the digital object; the exact rule (rights of `isShownBy` against the record's `edmRights`) is open with the human operator, see `knowledge/plan.md`. Every record keeps its `id`, `dataProvider`, object rights and retrieval date.
+- The material is every Kulturpool record whose digital object is OPEN (Public Domain or CC0), widened on 2026-11-30 to CC BY, CC BY-SA, CC BY-NC and CC BY-NC-SA (`knowledge/plan.md`). Metadata are CC0 for every record. Whether a preview image may be shown is decided by the rights of the digital object; the exact rule (rights of `isShownBy` against the record's `edmRights`) is open with the human operator, see `knowledge/plan.md`. Every record keeps its `id`, `dataProvider`, object rights and retrieval date.
 - An LLM proposes; only a person or a registered rule confirms. Every LLM value is a verbatim span of the record text and is checked against it. Coordinates that the pipeline adds come from authority records, never from a model; whether institution-delivered coordinates without an authority link are kept is open with the human operator. The full contract is `knowledge/data-model.md`.
 - Every statement records how it was made: origin, producer, run, verbatim value, source field, status.
 - Every LLM run records model, prompt hash, temperature, seed and raw answer, and its results are frozen in a cache so that reruns need no network.
@@ -26,6 +26,7 @@ Agent instructions for crash-hacking-26. Read the section Open at the beginning 
 - Write only inside your package's paths (`knowledge/operators.md`). A change to `knowledge/data-model.md`, `schema/context.jsonld` or this file goes through the orchestrator.
 - The templates under `templates/` stay untouched.
 - Work on `main` and commit each verified unit with an English imperative message, always with a pathspec (`git commit <paths> -m …`), because several operators share one index and a plain `git commit` takes their staged files too. Pushing stays with the human operator.
+- Use the Kulturpool API sparingly, so that the project puts no noticeable load on its servers. Work from the nightly export and local data first; call the API only for checks that the export cannot answer, one request at a time with a pause of at least one second, with `per_page` sized to need, never in parallel, and cache every answer so that a rerun sends nothing. A new harvest over the API needs the orchestrator's go.
 - Harvest and build output goes to the top-level `data/` and is not versioned; fixtures for tests live in `tests/fixtures/` and are small and real.
 - Run `python -m pytest -q` before committing code; the checks and what they guarantee stand in `knowledge/testing.md`. Stage 7 of the pipeline validates the whole graph and must pass.
 - Technical baseline: Python standard library plus the project's pinned tools for the pipeline; a static site without runtime CDN and with vendored libraries (skill `web-style`); the rendering technology is open with the human operator.

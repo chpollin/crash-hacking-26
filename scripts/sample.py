@@ -1,8 +1,10 @@
 """Build the sample stages S0 to S3 from the Kulturpool nightly export.
 
-Streams data/raw/records_export_full.tar.gz without unpacking it. A record counts as OPEN when the edmRights of
+Streams data/raw/records_export_full.tar.gz without unpacking it. By default a record is taken when the edmRights of
 its aggregation is the Public Domain Mark or CC0, which is what the search API calls edmRightsReusePolicy OPEN.
-The count per provider is written to data/samples/stats.json so that it can be compared with the API.
+With --licensed the selection widens to the Creative Commons licences without a no-derivatives clause (CC BY,
+CC BY-SA, CC BY-NC, CC BY-NC-SA), the material the human operator admitted on 2026-11-30 (knowledge/plan.md).
+The count per provider is written to stats.json so that it can be compared with the API.
 
 Outputs in data/samples/:
   S0.jsonl     every OPEN record of the Graz Museum
@@ -13,7 +15,7 @@ Outputs in data/samples/:
 
 Selection is deterministic, so a larger stage always contains the smaller one.
 
-Usage: python scripts/sample.py
+Usage: python scripts/sample.py [output folder] [--licensed]
 """
 
 import gzip
@@ -31,6 +33,12 @@ OPEN_RIGHTS = {
     "creativecommons.org/publicdomain/zero/1.0",
     "creativecommons.org/publicdomain/mark/1.0",
 }
+LICENSED_RIGHTS = OPEN_RIGHTS | {
+    f"creativecommons.org/licenses/{kind}/{version}"
+    for kind in ("by", "by-sa", "by-nc", "by-nc-sa")
+    for version in ("4.0", "3.0/at", "3.0")
+}
+SELECTED = OPEN_RIGHTS
 S0_PROVIDER = "Graz Museum"
 S1_N, S2_N = 30, 300
 
@@ -48,13 +56,13 @@ def rights_key(uri):
     return text(uri).split("://", 1)[-1].rstrip("/")
 
 
-def is_open(uri):
+def is_open(uri, allowed=None):
     # Some providers send malformed statements such as ".../zero/1.0/deed.dehttps%3A//.../zero/1.0/deed.de".
     # Split them into their parts, drop the "deed" suffix, and count the record as OPEN only when every part is
     # an open statement; this reproduces the API's OPEN count for the Akademie der bildenden Künste.
     parts = [p for p in re.split(r"https?(?:%3A|:)//", text(uri)) if p]
     keys = {re.sub(r"/deed\.[a-z-]+$", "", p.rstrip("/")).rstrip("/") for p in parts}
-    return bool(keys) and keys <= OPEN_RIGHTS
+    return bool(keys) and keys <= (allowed or SELECTED)
 
 
 def main():
@@ -98,7 +106,7 @@ def main():
         (OUT / f"{name}.jsonl").write_text("".join(line + "\n" for line in lines), encoding="utf-8")
     stats = {
         "export": str(EXPORT),
-        "open_rights": sorted(OPEN_RIGHTS),
+        "selected_rights": sorted(SELECTED),
         "records": sum(totals.values()),
         "open_records": sum(opens.values()),
         "stages": {"S0": len(s0), "S1": len(s1), "S2": len(s2), "S3": sum(opens.values())},
@@ -122,7 +130,11 @@ def _pos(stored):
 if __name__ == "__main__":
     import sys
 
+    args = sys.argv[1:]
+    if "--licensed" in args:
+        args.remove("--licensed")
+        SELECTED = LICENSED_RIGHTS
     # An optional target folder lets a rebuild run beside the samples other operators are reading.
-    if len(sys.argv) > 1:
-        OUT = Path(sys.argv[1])
+    if args:
+        OUT = Path(args[0])
     main()

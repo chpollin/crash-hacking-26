@@ -22,7 +22,7 @@ Every point in the cube leads to its Kulturpool record. Every place and every da
 
 - Kulturpool API and records, openly licensed objects only. Kulturpool publishes all metadata under CC0; the object rights govern the digital objects and their preview images.
 - LLMs hosted on the DHinfra.at cluster for extracting places and dates from text.
-- Results name Kulturpool and the holding institutions. The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).
+- Results name Kulturpool and the holding institutions. The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at); the GPU cluster is described in Atzenhofer-Baumgartner et al. (2026), Design and Operation of a Federated GPU Cluster for Digital Humanities within DHinfra.at, [arXiv:2609.10552](https://doi.org/10.48550/arXiv.2609.10552).
 
 ## Repository
 
