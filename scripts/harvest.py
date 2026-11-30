@@ -19,7 +19,7 @@ from pathlib import Path
 
 API = "https://api.kulturpool.at"
 PER_PAGE = 250
-PAUSE = 0.2  # seconds between object requests, to stay polite to the public API
+PAUSE = 1.0  # seconds between requests; project rule against load on the public API (CLAUDE.md). The export is the source, a new API harvest needs the orchestrator's go
 
 
 def get_json(url):
