@@ -43,4 +43,21 @@ Share of 100 sampled OPEN records per provider (page 3 of the unordered result) 
 
 ## Reading of the density table
 
-The large providers mostly deliver title, creator and a type, with little or no description text. For a Trust check, which compares generated statements with their sources, a record needs text a statement can rest on. Collections with descriptions and subjects in most records are therefore the stronger candidates: Volkskundemuseum Wien, Salzburg Museum, Graz Museum, Jüdisches Museum Wien, the Gustav Mahler Gesellschaft and the Österreichische Nationalbibliothek. This is an inference from one sample page per provider and needs a second sample before a focus is fixed.
+The large providers mostly deliver title, creator and a type, with little or no description text. For a Trust check, which compares generated statements with their sources, a record needs text a statement can rest on. Collections with descriptions and subjects in most records are therefore the stronger candidates.
+
+## Candidate profiles, 2026-11-30
+
+Produced with `scripts/explore_candidates.py`, which samples up to four pages of 100 OPEN records spread across each provider's result list; Graz Museum is covered completely. Centuries are derived from `dateMin` and approximate.
+
+| Provider | creator | description | subject | median description | Time span | Character |
+|---|---|---|---|---|---|---|
+| Graz Museum | 100 | 100 | 100 | 300 | 19th century, some 20th | photographs of the Graz townscape, many by Leopold Bude from the 1880s and 1890s; subjects name streets, buildings and vanished places |
+| Volkskundemuseum Wien | 57 | 60 | 99 | 146 | 19th and 20th century | small devotional pictures with fine iconographic subjects, studio portraits, correspondence |
+| Salzburg Museum | 100 | 100 | 100 | 162 | Roman, 18th to 20th century | archaeological objects, coins and emergency money, seal stamps |
+| Jüdisches Museum Wien | 39 | 67 | 98 | 80 | 19th and 20th century | photographs, postcards, prints and archival records on Jewish life, synagogues and cemeteries |
+| Gustav Mahler Gesellschaft | 58 | 100 | 100 | 749 | 20th century | concert programmes listing works with Mahler work numbers, performers and dates; long but formulaic |
+| Österreichische Nationalbibliothek | 48 | 100 | 77 | 136 | mainly 18th century | physiognomic drawings and prints, books |
+| Wiener Filmarchiv der Arbeiterbewegung | 36 | 100 | 100 | 106 | mainly 19th and 20th century | city views, graphic novels by Frans Masereel, theatre, Second World War |
+| Keltenmuseum Hallein | 100 | 33 | 100 | 0 | 17th to 20th century | salt-works plans and files; sparse |
+
+Shared subjects in the samples are few and generic (horse, fountain, street), with one exception: Graz Museum and the Wiener Filmarchiv share two dozen townscape subjects (bastion, bridge, monument, inner city, courtyard). Cross-collection links will mostly have to come from places, persons and dates in the descriptions, not from the subject fields.
