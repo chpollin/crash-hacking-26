@@ -62,14 +62,41 @@ Scale: the widened material (data/samples_licensed, 1,538,719 records, 108 provi
 ```
 Lane ID: spacetime, Place and Time (SPACETIME-02), handoff 2026-11-30
 State: RUN
-Result: the pipeline runs on the samples (S0 alias graz-museum, S1, S2 all stages; S3 stages 1-3) into data/spacetime/<S>/ and data/graph/<S>/. Committed base c79dccd: S1 924 records, 374 with authority coordinates (40 %); S2 7,892, 3,237 (41 %); gain in coordinates on S2: institution URI 11.0 %, rule-resolved label 24.0 %, gazetteer 6.0 %; about 59 % remain for the LLM (dry). S3 time spans for 82 % of 770,175 records (18 % of them OÖ collecting dates).
-Evidence: commits 8f3994c, d3e5683 (SPACETIME-01), c79dccd (SPACETIME-02 base); data/spacetime/S1|S2/report.md and report.json; data/graph/S0-S2/summary.json.
-Verification: geprüft for c79dccd by a fresh-context agentic review of data/graph/S2, 2026-11-30: time spans 0 of 100 wrong (Wilson 95 % 0-3.7 %), 6 imprecise; placements 4 of 100 wrong (1.6-9.8 %), 2 uncertain homonyms; gazetteer precision 86 of 106 (false positives 18.9 %, 12.6-27.4 %); all structural stage-7 rules pass on all S2 records. Sample dominated by easy providers, rates probably optimistic for MAK, WIFAR, Volkskundemuseum, Wien Museum.
-Deviation: none open against the contract; the fix round below implements the contract changes ORIGIN-RULE, ZOOM-01 and REVIEW-02.
-Next action: a building subagent is running an uncommitted fix round (item list in the shared side-session notes, spacetime-handoff.md): gazetteer origin rule and tightening with before/after precision on the same 100 records; keyword-based GND label rule; time fixes; kp:within hierarchy; rule-made sameAs as proposal with kp:placementOrigin and kp:placementLink; relation evidence resolution; verbatim check against the raw export; kp:timeSpans; comma-separated --stage; then reruns S0-S2, fixture, full suite. After it: fresh-context review, commit, then A1 (S2 and S3 with stages 1-5, network/build.py, build,report) and notify network and orchestrator. Reconciliation test pipeline/recontest.py (untracked, tests green, lint open) still fetching in the background.
-Attention: läuft, fix round in progress.
+Result: fix round committed in aedd622. Rule-made places and links are proposals with origin rule. Records carry kp:placementOrigin and kp:placementLink. Places carry kp:within. Every parsed span stays in kp:timeSpans, and the primary span is chosen by role. Stage 7 checks verbatim values against the raw export. S2 (before -> after):
+  - gazetteer statements: 511 with origin authority -> 339 rule/proposal;
+  - places with kp:within: 0 of 811 -> 644 of 1,206;
+  - rule-made sameAs: 213 authority/confirmed -> 153 rule/proposal;
+  - kp:subjectTimeSpan: 7,892 -> 0;
+  - records with coordinates: 3,237 -> 2,970. The strict homonym rule drops Salzburg, München, Paris and others; the provider-region rule is approved as the next step.
+S3 stages 1-3: 123 s; 633,221 of 770,175 records with a time span. S3 reconcile (about 25,000 requests, 7-9 h) and the in-memory build are on hold by orchestrator decision: streaming shards come first.
+Evidence: commits 8f3994c, d3e5683, c79dccd, aedd622; data/spacetime/<S>/report.md; data/graph/S0-S2/summary.json; knowledge/pipeline.md.
+Verification: aedd622 geprüft with findings by a fresh-context agentic review, 2026-11-30. Suite 295 passed, ruff clean.
+  - Correct: no confirmed status anywhere; kp:placementLink equals the coordinate's source in all 2,959 placed S2 records; kp:within targets resolve, no cycles; no kp:subjectTimeSpan; primary span never depicted; offline mode makes no HTTP call; no DHINFRA value or Kulturpool call.
+  - Measured: time spans 39 of 40 correct (87-99.6 %); rule-resolved labels' identity 157 of 157 (97.6-100 %), granularity 151 of 157.
+  - Gazetteer: 34 of 42 correct on matches outside the judged sample (81 %, 67-90 %). Unchanged against the base: the tightening fit the judged sample only.
+Deviation: open review findings, in fix round 2:
+  - B1 gazetteer misses imprints, provenance and a Land in brackets after a multi-word place;
+  - B2 positional statement ids let stale relation evidence pass the build;
+  - WIFAR depicted dates leak into the primary span (72 of 121);
+  - kp:within takes the first of several P17 values (Tirol > Italien);
+  - same-name settlement duplicates and wrong granularity of regions;
+  - institution kp:within cites a non-URI source;
+  - the homonym exemptions are looser than their docstring;
+  - validate_relation does not check kp:rule;
+  - a person cannot confirm a sameAs;
+  - tests for the new gazetteer and placement logic are missing.
+  Known gap: LLM-extracted places get no coordinates (knowledge/pipeline.md).
+Next action: fix round 2 on the review findings, then:
+  - the provider-region rule (S2 before/after);
+  - network's nine relation rules in the register;
+  - the rights gate of plan.md Material (kp:objectRightsUri, kp:metadataRights, required kp:attribution, schema:url, schema:provider);
+  - streaming shards in build;
+  - rebuild S0-S2 and the fixture;
+  - network reruns on the rebuilt graphs.
+Recontest online run still fetching; final figures follow.
+Attention: läuft.
 Blocker: none
-Proposal: kp:institutionGeo for institution coordinates without authority link; kp:qualifiers on time spans; kp:sourceField values currentLocation and coverage; deterministic runs as prov:Activity with a configuration hash. Decisions with the human operator: role table in pipeline/roles.py (publication place for Wienbibliothek and Franziskanerkloster Graz; unassigned for Belvedere, Künstlerhaus, Mahler, Volkskundemuseum, Fahrradmuseum Ybbs); provisional image rule in normalise.py.
+Proposal: none open; the field list went to the orchestrator, and data-model.md now defines it. Decisions with the human operator: role table in pipeline/roles.py and its depictedPlace default for unlisted providers; whether the coordinate counts in the weakest-origin chain; default visibility of institution places linked by a label rule.
 ```
 
 ## NETWORK-02
