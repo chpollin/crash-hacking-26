@@ -7,7 +7,7 @@ Research Mission Control of crash-hacking-26. The lane contracts are in [lanes.m
 | Kennung | Operator | Auftrag | Zustand | Wartet auf | Liefert an | Prüfung |
 |---|---|---|---|---|---|---|
 | `BACKEND-01` | `backend` | Data, modelling, pipeline, relations, knowledge layer and benchmark: follow-up round and case catalogue, next pipeline round, RECON-01, STORE-01, PROV-01 within REFACTOR-01, LLM-01 and BENCH-01 with LLM judges | läuft | – | `frontend` | geprüft: agentic review of fix round 2 (`fa2205f`), 2026-11-30; follow-up round, IIIF and case catalogue in review |
-| `FRONTEND-01` | `frontend` | Export, start page, views, design: UI-02 with REFACTOR-01, TILES-01 and IIIF-01, UI feedback session, LAB-01, ABGLEICH-01 | läuft | Human User (downloads: Natural Earth files, OpenSeadragon); `backend` (STORE-01 shards for TILES-01) | Human User | geprüft: fresh-context walk-throughs of UI-01 and of start page and main view on the real S2, 2026-11-30 (later fixes behauptet) |
+| `FRONTEND-01` | `frontend` | Export, start page, views, design; closed by CLOSE-01, handover in [handover/frontend.md](handover/frontend.md) | erledigt | – | Human User (UI feedback session) | geprüft: phase 0 (bc81448) by independent diff review, three-persona walk and browser check on S2, 2026-11-30 |
 
 Closed lanes, merged into the two above on 2026-11-30; contracts and final reports in [lanes-history.md](lanes-history.md):
 
