@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Variante B · Karte und Zeitband</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="b.css">
+  <script type="module" src="b.js"></script>
+</head>
+<body>
+  <header class="top">
+    <span class="logo" aria-hidden="true"></span>
+    <div id="title"></div>
+    <span class="spacer"></span>
+    <div class="toggle" id="views"></div>
+  </header>
+  <nav class="chips" id="chips"></nav>
+  <main class="main" id="main">
+    <section class="map figure"><canvas id="map" aria-hidden="true"></canvas></section>
+    <section class="band figure"><canvas id="band" aria-hidden="true"></canvas></section>
+    <aside class="matrix" id="matrix-wrap">
+      <div class="mh" id="matrix-head"></div>
+      <div class="figure mcanvas"><canvas id="matrix" aria-hidden="true"></canvas></div>
+    </aside>
+    <aside class="drawer" id="drawer" hidden></aside>
+  </main>
+  <footer class="foot">
+    <div id="foot-bars"></div>
+    <span class="spacer"></span>
+    <div class="specimen"><span class="ui">Aa Gg 1890 · 47 %</span><span class="ui"><b>Aa Gg 1890 · 47 %</b></span><span class="mono">Aa Gg 1890 · 47 %</span></div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,49 @@
+/* Shared base of the three text-free design variants. Colour values live in each variant's
+   own stylesheet as custom properties: --t-* text equivalents (4.5:1), --m-* graphic marks
+   (3:1), --g-* grounds, --f-* surfaces and hairlines without information. contrast.cjs reads
+   these prefixes. */
+@layer reset, base, variant;
+
+@layer reset {
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  canvas { display: block; }
+}
+
+@layer base {
+  @font-face { font-family: "Instrument Sans"; src: url("fonts/InstrumentSans-500.woff2") format("woff2"); font-weight: 500; font-display: block; }
+  @font-face { font-family: "Instrument Sans"; src: url("fonts/InstrumentSans-600.woff2") format("woff2"); font-weight: 600; font-display: block; }
+  @font-face { font-family: "Inter"; src: url("fonts/inter-latin.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+  @font-face { font-family: "Junicode"; src: url("fonts/Junicode-Regular.ttf") format("truetype"); font-weight: 400; font-display: block; }
+
+  body { background: var(--g-page); color: var(--t-ink); font-family: var(--font-ui); font-weight: 500; }
+
+  /* A text bar stands in for one word of a label: its height is the cap height (0.7 em) of the
+     type size it replaces, its line box the line height of that size, its width the word's
+     length in average character widths. */
+  .ln { display: flex; flex-wrap: wrap; align-items: center; column-gap: calc(var(--fs) * 0.3); row-gap: calc(var(--fs) * (var(--lh) - 0.7)); min-height: calc(var(--fs) * var(--lh)); --lh: 1.4; }
+  .tb { display: inline-block; height: calc(var(--fs) * 0.7); width: calc(var(--w) * var(--fs)); border-radius: calc(var(--fs) * 0.35); background: currentColor; flex: none; }
+  .fs-display { --fs: 28px; --lh: 1.15; }
+  .fs-title { --fs: 20px; --lh: 1.25; }
+  .fs-head { --fs: 15px; --lh: 1.3; }
+  .fs-body { --fs: 14px; --lh: 1.45; }
+  .fs-small { --fs: 12px; --lh: 1.4; }
+  .fs-micro { --fs: 11px; --lh: 1.3; }
+  .c-ink { color: var(--t-ink); }
+  .c-muted { color: var(--t-muted); }
+  .c-accent { color: var(--t-accent); }
+  .c-faint { color: var(--t-faint); }
+  .c-inverse { color: var(--g-page); }
+
+  /* The only text of a variant: its font specimen. */
+  .specimen { display: flex; align-items: baseline; gap: 18px; color: var(--t-ink); white-space: nowrap; }
+  .specimen .ui { font-family: var(--font-ui); font-size: 15px; font-weight: 500; }
+  .specimen .ui b { font-weight: 600; }
+  .specimen .serif { font-family: "Junicode", serif; font-size: 17px; }
+  .specimen .mono { font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: 12px; color: var(--t-muted); }
+
+  .glyph { display: inline-block; flex: none; vertical-align: middle; }
+  .figure { position: relative; min-width: 0; }
+  .figure canvas { width: 100%; height: 100%; }
+}
