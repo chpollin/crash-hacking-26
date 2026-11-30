@@ -1,0 +1,270 @@
+{
+ "retrieved": "2026-11-30T09:02:43+00:00",
+ "search": {
+  "alternative": [],
+  "collection": "2026-09-04T09:50:34+00:00",
+  "contributor": [],
+  "coverage": [],
+  "created": [
+   "1886 - 1913"
+  ],
+  "creator": [
+   "Bude, Leopold (Fotograf)"
+  ],
+  "dataProvider": "Graz Museum",
+  "date": [],
+  "dateMax": -1767312000,
+  "dateMin": -2650752000,
+  "db": "graz-museum-core",
+  "dcRights": [],
+  "dcType": [
+   "Fotografie"
+  ],
+  "description": [
+   "Leopold Bude dokumentierte in den letzten beiden Jahrzehnten des 19. Jahrhunderts fotografisch die Veränderungen im Grazer Stadtbild. Die Aufnahme zeigt den ehemaligen Häuserblock an der Westfront der Herrengasse, der sich vom alten Rathaus bis zur heutigen Landhausgasse erstreckte und beim Neubau des Rathauses überbaut wurde. In den Häusern befanden sich zahlreiche Geschäftslokale, wie etwa \"Möbel-Lager Leopold Grillitsch\", \"Math. Hofmann Apotheke\", \"Alois Straff\", \"C. Wiesinger\" und \"Alois Assmann\". Die Aufnahme entstand im September 1886."
+  ],
+  "disclaimer": [],
+  "edmRights": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "edmRightsName": "CC0",
+  "edmRightsReusePolicy": "OPEN",
+  "edmType": "IMAGE",
+  "fullViewMetadata": "https://api.kulturpool.at/object/?institution=graz-museum-core&version=2026-09-04T09%3A50%3A34%2B00%3A00&identifier=FOT-00443",
+  "id": "1464f207-0f84-4ab0-a9cb-66c9cb1aa131",
+  "identifier": [
+   "FOT-00443"
+  ],
+  "institution_id": "graz-museum",
+  "intermediateProvider": [],
+  "isPartOf": [
+   "Fotografie"
+  ],
+  "isReferencedBy": [],
+  "isShownAt": "https://sammlung.grazmuseum.at/objekt/FOT-00443/",
+  "isShownBy": "https://sammlung.grazmuseum.at/media/FOT-00443-DIG-001.jpg",
+  "issued": [],
+  "kp_id": "1464f207-0f84-4ab0-a9cb-66c9cb1aa131",
+  "language": [],
+  "medium": [],
+  "object": "https://sammlung.grazmuseum.at/wp-json/trnc-opendata/v1/media?mt=FOT-00443-DIG-001&quality=thumbnail&object_id=2605afb0-50e6-4df9-b5a1-1c7f9859b099",
+  "pipeline_id": "graz-museum-core",
+  "previewImage": "https://static.kulturpool.at/images/sammlung.grazmuseum.at/a26304d3c74aa1318c4e591d274a272e48bfeff9_medium.webp",
+  "publisher": [],
+  "spatial": [
+   "Graz"
+  ],
+  "subject": [
+   "Graz-Innere Stadt",
+   "Herrengasse (Graz)",
+   "Architektur",
+   "Geschäft",
+   "Werbung",
+   "Apotheke",
+   "verschwundene Orte und Bauten"
+  ],
+  "temporal": [],
+  "title": [
+   "Herrengasse: Westfront, 1886"
+  ],
+  "titleSort": "Herrengasse: Westfront, 1886",
+  "triggerWarning": []
+ },
+ "object": {
+  "metadata": {
+   "id": "https://id.kulturpool.at/1464f207-0f84-4ab0-a9cb-66c9cb1aa131/aggregation",
+   "type": "Aggregation",
+   "object": "https://sammlung.grazmuseum.at/wp-json/trnc-opendata/v1/media?mt=FOT-00443-DIG-001&quality=thumbnail&object_id=2605afb0-50e6-4df9-b5a1-1c7f9859b099",
+   "hasView": [
+    {
+     "id": "https://sammlung.grazmuseum.at/media/FOT-00443-DIG-001.jpg",
+     "type": "WebResource",
+     "format": [
+      "image/jpeg"
+     ],
+     "creator": [
+      {
+       "@value": "Graz Museum",
+       "@language": "de"
+      }
+     ],
+     "dcRights": [
+      {
+       "@value": "Graz Museum",
+       "@language": "de"
+      }
+     ],
+     "edmRights": "http://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "@context": "https://api.kulturpool.at/ns/v1/edm.json",
+   "provider": {
+    "@value": "Kulturpool",
+    "@language": "de"
+   },
+   "edmRights": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "isShownAt": "https://sammlung.grazmuseum.at/objekt/FOT-00443/",
+   "isShownBy": {
+    "id": "https://sammlung.grazmuseum.at/media/FOT-00443-DIG-001.jpg",
+    "type": "WebResource",
+    "format": [
+     "image/jpeg"
+    ],
+    "creator": [
+     {
+      "@value": "Graz Museum",
+      "@language": "de"
+     }
+    ],
+    "dcRights": [
+     {
+      "@value": "Graz Museum",
+      "@language": "de"
+     }
+    ],
+    "edmRights": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   "dataProvider": "Graz Museum",
+   "aggregatedCHO": {
+    "id": "https://id.kulturpool.at/1464f207-0f84-4ab0-a9cb-66c9cb1aa131/cho",
+    "type": "ProvidedCHO",
+    "title": [
+     {
+      "@value": "Herrengasse: Westfront, 1886",
+      "@language": "de"
+     }
+    ],
+    "dcType": [
+     "Fotografie"
+    ],
+    "created": [
+     {
+      "@value": "1886 - 1913",
+      "@language": "de"
+     }
+    ],
+    "creator": [
+     {
+      "id": "urn:GrazMuseum5:agent:05311f28-6357-4598-9bab-aada3c0882ba",
+      "type": "Agent",
+      "prefLabel": [
+       {
+        "@value": "Bude, Leopold (Fotograf)",
+        "@language": "de"
+       }
+      ]
+     }
+    ],
+    "edmType": "IMAGE",
+    "spatial": [
+     {
+      "id": "urn:GrazMuseum5:place:3267ed0a-10a3-4225-afd7-7ae8b446361e",
+      "type": "Place",
+      "prefLabel": [
+       {
+        "@value": "Graz",
+        "@language": "de"
+       }
+      ]
+     }
+    ],
+    "subject": [
+     {
+      "id": "urn:GrazMuseum5:concept:4d7d6624-919a-404a-bfbf-863879427879",
+      "type": "Concept",
+      "prefLabel": [
+       {
+        "@value": "Graz-Innere Stadt",
+        "@language": "de"
+       }
+      ],
+      "exactMatch": "https://d-nb.info/gnd/4469674-7"
+     },
+     {
+      "id": "urn:GrazMuseum5:concept:93ec17c7-7b31-473d-adb3-5978ac05b122",
+      "type": "Concept",
+      "prefLabel": [
+       {
+        "@value": "Herrengasse (Graz)",
+        "@language": "de"
+       }
+      ],
+      "exactMatch": "https://d-nb.info/gnd/1075599776"
+     },
+     {
+      "id": "urn:GrazMuseum5:concept:38e6265a-4153-4f58-9f7b-556bbb18bc15",
+      "type": "Concept",
+      "prefLabel": [
+       {
+        "@value": "Architektur",
+        "@language": "de"
+       }
+      ],
+      "exactMatch": "https://d-nb.info/gnd/4002851-3"
+     },
+     {
+      "id": "urn:GrazMuseum5:concept:4288a1cb-a0cf-45d8-9ce8-7f3ebdacdb90",
+      "type": "Concept",
+      "prefLabel": [
+       {
+        "@value": "Geschäft",
+        "@language": "de"
+       }
+      ],
+      "exactMatch": "https://d-nb.info/gnd/4033991-9"
+     },
+     {
+      "id": "urn:GrazMuseum5:concept:d02ee5b9-9ebe-47a5-bebc-189d7bf29bb0",
+      "type": "Concept",
+      "prefLabel": [
+       {
+        "@value": "Werbung",
+        "@language": "de"
+       }
+      ],
+      "exactMatch": "https://d-nb.info/gnd/4065541-6"
+     },
+     {
+      "id": "urn:GrazMuseum5:concept:b61ff93c-7450-4655-9244-784e0dacf5f6",
+      "type": "Concept",
+      "prefLabel": [
+       {
+        "@value": "Apotheke",
+        "@language": "de"
+       }
+      ],
+      "exactMatch": "https://d-nb.info/gnd/4002466-0"
+     },
+     {
+      "id": "urn:GrazMuseum5:concept:198ac2d2-3062-4767-a777-fd7a744f1536",
+      "type": "Concept",
+      "prefLabel": [
+       {
+        "@value": "verschwundene Orte und Bauten",
+        "@language": "de"
+       }
+      ]
+     }
+    ],
+    "isPartOf": [
+     {
+      "@value": "Fotografie",
+      "@language": "de"
+     }
+    ],
+    "identifier": [
+     {
+      "@value": "FOT-00443",
+      "@language": "de"
+     }
+    ],
+    "description": [
+     {
+      "@value": "Leopold Bude dokumentierte in den letzten beiden Jahrzehnten des 19. Jahrhunderts fotografisch die Veränderungen im Grazer Stadtbild. Die Aufnahme zeigt den ehemaligen Häuserblock an der Westfront der Herrengasse, der sich vom alten Rathaus bis zur heutigen Landhausgasse erstreckte und beim Neubau des Rathauses überbaut wurde. In den Häusern befanden sich zahlreiche Geschäftslokale, wie etwa \"Möbel-Lager Leopold Grillitsch\", \"Math. Hofmann Apotheke\", \"Alois Straff\", \"C. Wiesinger\" und \"Alois Assmann\". Die Aufnahme entstand im September 1886.",
+      "@language": "de"
+     }
+    ],
+    "disclaimer": [],
+    "triggerWarning": []
+   }
+  }
+ }
+}

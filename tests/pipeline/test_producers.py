@@ -1,0 +1,164 @@
+"""Producer register and contract validators (schema/producers.py).
+
+The statements and places here are built inline because each case breaks one
+contract rule on purpose; the texts are taken from Graz Museum FOT-00083.
+"""
+
+import pytest
+
+from schema.producers import (
+    initial_status,
+    may_confirm,
+    origin_of,
+    producer_class,
+    validate_place,
+    validate_statement,
+)
+
+DESCRIPTION = (
+    "Leopold Bude dokumentierte in den letzten beiden Jahrzehnten des 19. Jahrhunderts fotografisch "
+    "die Veränderungen im Grazer Stadtbild. Die Aufnahme entstand im Juni 1883 und zeigt die alte "
+    "hölzerne Albrechtsbrücke während des Baus der neuen Brücke (heute: Tegetthoffbrücke), Blick auf den Schlossberg."
+)
+FIELDS = {"spatial": ["Graz"], "subject": ["Schlossberg Graz", "Mur"], "description": [DESCRIPTION], "title": []}
+
+
+def institution_stmt(**changes) -> dict:
+    stmt = {
+        "@id": "kp:stmt/f48ea48a-4db3-46d2-85cd-b37c840de105/1",
+        "kp:predicate": "kp:place",
+        "kp:object": "kp:place/gnd-4021912-4",
+        "kp:origin": "institution",
+        "kp:status": "stated-by-source",
+        "kp:sourceField": "spatial",
+        "kp:verbatim": "Graz",
+        "kp:humanVerified": False,
+    }
+    stmt.update(changes)
+    return stmt
+
+
+def llm_stmt(**changes) -> dict:
+    at = DESCRIPTION.index("Schlossberg")
+    stmt = institution_stmt(
+        **{
+            "kp:predicate": "kp:depictedPlace",
+            "kp:object": "kp:place/label-schlossberg",
+            "kp:origin": "llm-agent",
+            "kp:status": "proposal",
+            "kp:sourceField": "description",
+            "kp:verbatim": "Schlossberg",
+            "kp:span": [at, at + len("Schlossberg")],
+            "kp:run": "kp:run/test",
+        }
+    )
+    stmt.update(changes)
+    return stmt
+
+
+def test_register_classes_and_status() -> None:
+    assert producer_class("kulturpool:edm") == "institution"
+    assert origin_of("rule:gnd-exact-unique-label") == "authority"
+    assert origin_of("rule:dateMinMax-years") == "institution"
+    assert initial_status("kulturpool:search") == "stated-by-source"
+    assert initial_status("llm:dhinfra") == "proposal"
+    assert initial_status("rule:gnd-exact-unique-label") == "confirmed"
+    assert initial_status("authority:gnd") == "proposal"
+    assert may_confirm("rule:gnd-type-granularity") and may_confirm("person:operator")
+    assert not may_confirm("llm:dhinfra")
+
+
+def test_unregistered_producer_raises() -> None:
+    with pytest.raises(ValueError, match="not registered"):
+        producer_class("llm:somewhere-else")
+    with pytest.raises(ValueError, match="not registered"):
+        validate_statement(institution_stmt(), FIELDS, "kulturpool:unknown")
+
+
+def test_valid_statements_pass() -> None:
+    validate_statement(institution_stmt(), FIELDS, "kulturpool:search")
+    validate_statement(llm_stmt(), FIELDS, "llm:dhinfra")
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("kp:origin", "museum"),
+        ("kp:status", "accepted"),
+        ("kp:predicate", "kp:somewhere"),
+        ("kp:sourceField", "coverage"),
+    ],
+)
+def test_unknown_values_rejected(key: str, value: str) -> None:
+    with pytest.raises(ValueError):
+        validate_statement(institution_stmt(**{key: value}), FIELDS)
+
+
+def test_confirmed_by_llm_agent_rejected() -> None:
+    with pytest.raises(ValueError, match="confirming producer"):
+        validate_statement(llm_stmt(**{"kp:status": "confirmed"}), FIELDS, "llm:dhinfra")
+    with pytest.raises(ValueError, match="confirming producer"):
+        validate_statement(institution_stmt(**{"kp:status": "confirmed"}), FIELDS)
+
+
+def test_llm_value_not_at_span_rejected() -> None:
+    with pytest.raises(ValueError, match="kp:span"):
+        validate_statement(llm_stmt(**{"kp:span": [0, 11]}), FIELDS, "llm:dhinfra")
+
+
+def test_llm_statement_needs_span_and_run() -> None:
+    stmt = llm_stmt()
+    del stmt["kp:run"]
+    with pytest.raises(ValueError, match="kp:run"):
+        validate_statement(stmt, FIELDS, "llm:dhinfra")
+    stmt = llm_stmt()
+    del stmt["kp:span"]
+    with pytest.raises(ValueError, match="kp:span"):
+        validate_statement(stmt, FIELDS, "llm:dhinfra")
+
+
+def test_institution_value_not_in_field_rejected() -> None:
+    with pytest.raises(ValueError, match="not in source field"):
+        validate_statement(institution_stmt(**{"kp:verbatim": "Wien"}), FIELDS, "kulturpool:search")
+
+
+def test_origin_must_match_producer() -> None:
+    with pytest.raises(ValueError, match="does not match producer"):
+        validate_statement(institution_stmt(**{"kp:origin": "authority"}), FIELDS, "kulturpool:search")
+
+
+def place(**geo_changes) -> dict:
+    geo = {
+        "schema:latitude": 47.066666,
+        "schema:longitude": 15.45,
+        "kp:origin": "authority",
+        "prov:wasDerivedFrom": "https://d-nb.info/gnd/4021912-4",
+    }
+    geo.update(geo_changes)
+    return {
+        "@id": "kp:place/gnd-4021912-4",
+        "@type": "schema:Place",
+        "schema:name": "Graz",
+        "kp:granularity": "settlement",
+        "schema:sameAs": [
+            {"@id": "https://d-nb.info/gnd/4021912-4", "kp:origin": "authority", "kp:status": "confirmed"}
+        ],
+        "schema:geo": geo,
+        "kp:humanVerified": False,
+    }
+
+
+def test_place_with_authority_geo_passes() -> None:
+    validate_place(place())
+    validate_place(place(**{"prov:wasDerivedFrom": "http://www.wikidata.org/entity/Q13298"}))
+
+
+@pytest.mark.parametrize("origin", ["llm-agent", "institution"])
+def test_coordinates_without_authority_origin_rejected(origin: str) -> None:
+    with pytest.raises(ValueError, match="origin authority"):
+        validate_place(place(**{"kp:origin": origin}))
+
+
+def test_coordinates_without_authority_uri_rejected() -> None:
+    with pytest.raises(ValueError, match="derived"):
+        validate_place(place(**{"prov:wasDerivedFrom": "https://example.org/geo"}))
