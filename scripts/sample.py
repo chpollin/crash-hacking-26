@@ -20,6 +20,7 @@ import gzip
 import hashlib
 import heapq
 import json
+import re
 import tarfile
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -34,8 +35,26 @@ S0_PROVIDER = "Graz Museum"
 S1_N, S2_N = 30, 300
 
 
+def text(value):
+    # EDM values arrive as a string, a language map {"@value": ...}, an entity {"id": ...} or a list of these
+    if isinstance(value, list):
+        return text(value[0]) if value else ""
+    if isinstance(value, dict):
+        return str(value.get("@value") or value.get("id") or value.get("@id") or "")
+    return str(value or "")
+
+
 def rights_key(uri):
-    return (uri or "").split("://", 1)[-1].rstrip("/")
+    return text(uri).split("://", 1)[-1].rstrip("/")
+
+
+def is_open(uri):
+    # Some providers send malformed statements such as ".../zero/1.0/deed.dehttps%3A//.../zero/1.0/deed.de".
+    # Split them into their parts, drop the "deed" suffix, and count the record as OPEN only when every part is
+    # an open statement; this reproduces the API's OPEN count for the Akademie der bildenden Künste.
+    parts = [p for p in re.split(r"https?(?:%3A|:)//", text(uri)) if p]
+    keys = {re.sub(r"/deed\.[a-z-]+$", "", p.rstrip("/")).rstrip("/") for p in parts}
+    return bool(keys) and keys <= OPEN_RIGHTS
 
 
 def main():
@@ -52,11 +71,11 @@ def main():
                 for raw in tar.extractfile(member):
                     record = json.loads(raw)
                     content = record.get("content") or {}
-                    provider = content.get("dataProvider") or record.get("institution_id") or "unknown"
+                    provider = text(content.get("dataProvider")) or record.get("institution_id") or "unknown"
                     key = rights_key(content.get("edmRights"))
                     totals[provider] += 1
                     rights[provider][key] += 1
-                    if key not in OPEN_RIGHTS:
+                    if not is_open(content.get("edmRights")):
                         continue
                     opens[provider] += 1
                     line = json.dumps({**record, "_export_file": member.name}, ensure_ascii=False)
@@ -101,4 +120,9 @@ def _pos(stored):
 
 
 if __name__ == "__main__":
+    import sys
+
+    # An optional target folder lets a rebuild run beside the samples other operators are reading.
+    if len(sys.argv) > 1:
+        OUT = Path(sys.argv[1])
     main()
