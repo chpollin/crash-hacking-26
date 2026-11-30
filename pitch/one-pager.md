@@ -1,4 +1,6 @@
-# Kulturpool in Space and Time
+# Found in Space and Time
+
+*(by a team of AI agents)*
 
 CRASH 2026, focus area Trust
 

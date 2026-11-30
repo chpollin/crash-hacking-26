@@ -1,4 +1,6 @@
-# Found (by AI Agents) in Space and Time
+# Found in Space and Time
+
+*(by a team of AI agents)*
 
 crash-hacking-26 is a project for CRASH 2026, the Cultural Heritage Advanced Search Hackathon in Graz (30 November and 1 December 2026), in the focus area Trust.
 
