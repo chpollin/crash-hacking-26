@@ -93,7 +93,7 @@ A relation inherits the weakest origin of the statements it rests on: two record
 
 ```json
 {"@id": "kp:run/<id>", "@type": "prov:Activity", "kp:model": "<model id>", "kp:promptSha256": "<hash>",
- "kp:temperature": 0, "kp:seed": 0, "prov:startedAtTime": "<ISO>", "kp:cache": "data/extract/cache/<shard>"}
+ "kp:temperature": 0, "kp:seed": 0, "prov:startedAtTime": "<ISO>", "kp:cache": "data/spacetime/cache/<lookup or model>"}
 ```
 
 ## Site export
