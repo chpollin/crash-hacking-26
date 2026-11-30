@@ -1,12 +1,12 @@
 {
- "generated": "2026-11-30T13:11:57+00:00",
+ "generated": "2026-11-30T14:48:23+00:00",
  "stage": "A3",
  "material": "records under every rights statement",
  "overview": [
   {
    "file": "00-holding-by-licence.svg",
    "title": "How many records does each collection hold, by licence class?",
-   "caption": "25 largest of 177 collections. OPEN: Public Domain and CC0. CC BY includes CC BY-SA, CC BY-NC includes CC BY-NC-SA. Other rights: ND licences, In Copyright and No Copyright statements.",
+   "caption": "25 largest of 177 collections, each record classed by the rights of its image (isShownBy, else the thumbnail, else the aggregation). OPEN: Public Domain and CC0. CC BY includes CC BY-SA, CC BY-NC includes CC BY-NC-SA. ND / NoC-NC: CC BY-ND, CC BY-NC-ND and No Copyright - Non-Commercial Use Only, images shown unchanged or non-commercially. Not shown: In Copyright, In Copyright - Educational Use, No Known Copyright, other and missing statements.",
    "source": "analysis/eda.py"
   },
   {

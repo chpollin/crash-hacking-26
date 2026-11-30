@@ -19,16 +19,19 @@ Design decisions:
   (Inter, then system fonts), and every mark carries a <title> that browsers and Obsidian show on hover.
   Interactive filters are out of scope for figures embedded in Markdown.
 - Colour values are read from the site's tokens.css at run time, so the tokens file stays their only source.
-- Origin is encoded as in the cube (site/DESIGN.md): institution in ink, an authority link in muted ink, a rule in
-  a hatched grey, the LLM in its one colour, no place in the light no-place fill. Ordered classes (granularity,
-  interval width) use the single-hue heat ramp, light to ink, so no categorical palette is needed and the figures
-  stay readable without colour vision and in greyscale print.
-- FIGURES-02 scheme approved by the human operator: no explanation or source line inside the image (they stand in
+- Colours follow plan.md, Decisions, Colours (supersedes the grey FIGURES-02 scheme). Origin is encoded by hue
+  from the site tokens, as in the cube: institution in ink, authority in blue (--auth), rule as aqua hatching
+  (--rule), open for LLM as an empty box with a dashed orange outline (--llm), no place in the light no-place fill
+  with its outline. Licence classes are steps of one green (--lic-open, --lic-by, --lic-nc, and a lighter
+  ND / NoC-NC step derived from --lic-nc until the tokens declare --lic-nd); records whose image the site does not
+  show are an empty box with a muted outline. Quantities and ordered classes (completeness, place-and-date
+  quadrants, granularity, interval width, decades, heatmap cells) use one violet ramp (qty-min to qty-max from the
+  tokens, else the plan's values), finest or largest darkest; placeholders and missing values stay light grey.
+- FIGURES-02 layout approved by the human operator: no explanation or source line inside the image (they stand in
   <desc> and in index.json as caption and source), one compact legend in stack order with short terms, composition
-  figures as 100 % bars with the absolute n at the bar end, one semantic colour system shared with the cube
-  (institution ink, authority mid-grey, rule hatched grey, LLM orange as the only hue, no place light grey with an
-  outline; quantities and licence classes on the ink ramp).
-- --slides DIR also writes German, untitled 1920x1080 PNG versions for slides through headless Edge.
+  figures as 100 % bars with the absolute n at the bar end.
+- --slides DIR also writes German, untitled 1920x1080 JPG versions for slides, rendered through headless Edge and
+  converted with Pillow (the one exception to the standard library, only for --slides).
 
 Script pipeline regime (standard library only). Usage:
     python analysis/figures.py [--stage S3] [--out knowledge/figures]
@@ -67,9 +70,11 @@ UNPLACEABLE = frozenset({"OÖ Landes-Kultur GmbH"})
 OPEN_FOR_LLM = "url(#llmopen)"
 # a rule placement: aqua hatching, the hatched form the cube uses for rule origin (plan.md, Decisions, Colours)
 RULE_HATCH = "url(#rulehatch)"
-OTHER_RIGHTS = "url(#otherrights)"
+# records whose image the site does not show: an empty box with a muted outline (pattern id kept from the earlier
+# "other rights" class so that every figure's <defs> stays unchanged)
+NOT_SHOWN = "url(#otherrights)"
 YEAR_RANGE = re.compile(r"^\d{3,4}\s*-\s*\d{3,4}$")
-LICENCE_KEYS = ("OPEN", "CC BY", "CC BY-NC", "other")
+LICENCE_KEYS = ("OPEN", "CC BY", "CC BY-NC", "ND / NoC-NC", "not shown")  # eda.LICENCES
 GRANULARITY = (
     "address",
     "street",
@@ -99,7 +104,8 @@ DE = {
     "year-open-range": "offene Spanne",
     "year-range-abbreviated": "Kurzspanne",
     "decade": "Jahrzehnt",
-    "other rights": "andere Rechte",
+    "ND / NoC-NC": "ND / NoC-NC",
+    "not shown": "nicht gezeigt",
     "CC BY": "CC BY",
     "CC BY-NC": "CC BY-NC",
     "place": "Ort",
@@ -222,7 +228,19 @@ def load_tokens(path: Path) -> dict[str, str]:
         sys.exit(
             f"{path} lacks tokens {sorted(missing)}; the figures read their colours from the site tokens"
         )
+    # the ND / NoC-NC licence class needs a fourth, lightest green step; the site has no token for it yet, so the
+    # figures halve lic-nc towards the ground until tokens.css declares --lic-nd
+    tokens.setdefault("lic-nd", mix(tokens["lic-nc"], tokens["ground"], 0.5))
     return tokens
+
+
+def mix(a: str, b: str, t: float) -> str:
+    """Point t in [0, 1] between two hex colours (sRGB interpolation)."""
+    ca = [int(a[i : i + 2], 16) for i in (1, 3, 5)]
+    cb = [int(b[i : i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(
+        f"{round(x + (y - x) * t):02x}" for x, y in zip(ca, cb, strict=True)
+    )
 
 
 # plan.md, Colours, fixes the violet for figures; the site keeps its own matrix ramp (heat-min/heat-max), so the
@@ -232,12 +250,7 @@ QTY_MIN, QTY_MAX = "#e6e2fb", "#3b2fa0"
 
 def ramp(tokens: dict[str, str], t: float) -> str:
     """Point t in [0, 1] on the violet quantity ramp, light to dark (sRGB interpolation)."""
-    a, b = tokens.get("qty-min", QTY_MIN), tokens.get("qty-max", QTY_MAX)
-    ca = [int(a[i : i + 2], 16) for i in (1, 3, 5)]
-    cb = [int(b[i : i + 2], 16) for i in (1, 3, 5)]
-    return "#" + "".join(
-        f"{round(x + (y - x) * t):02x}" for x, y in zip(ca, cb, strict=True)
-    )
+    return mix(tokens.get("qty-min", QTY_MIN), tokens.get("qty-max", QTY_MAX), t)
 
 
 def violet(tokens: dict[str, str]) -> str:
@@ -335,11 +348,11 @@ class Svg:
         st = f' stroke="{stroke}" stroke-width="1"' if stroke else ""
         if fill == OPEN_FOR_LLM:
             st = f' stroke="{self.t["llm"]}" stroke-width="1.2" stroke-dasharray="3 2"'
-        elif fill == OTHER_RIGHTS:
+        elif fill == NOT_SHOWN:
             st = f' stroke="{self.t["muted"]}" stroke-width="1"'
         elif fill == RULE_HATCH:
             st = f' stroke="{self.t["rule"]}" stroke-width="1"'
-        elif fill == self.t["lic-nc"]:
+        elif fill in (self.t["lic-nc"], self.t["lic-nd"]):
             st = f' stroke="{self.t["lic-by"]}" stroke-width="1"'
         title = f"<title>{escape(tip)}</title>" if tip else ""
         self.parts.append(
@@ -660,7 +673,7 @@ def holding_figures(
     providers = eda["providers"][:TOP_PROVIDERS]
     recs = eda["records_per_provider"]
     src = _source("analysis/eda.py", stage, n)
-    lic_fills = [t["lic-open"], t["lic-by"], t["lic-nc"], OTHER_RIGHTS]
+    lic_fills = [t["lic-open"], t["lic-by"], t["lic-nc"], t["lic-nd"], NOT_SHOWN]
     quad_fills = [ramp(t, 1), ramp(t, 0.6), ramp(t, 0.25), t["noplace-fill"]]
     origin = {
         "Institution": t["ink"],
@@ -677,18 +690,18 @@ def holding_figures(
             "How many records does each collection hold, by licence class?",
             src,
             providers,
-            ["OPEN", "CC BY", "CC BY-NC", "other rights"],
+            list(LICENCE_KEYS),
             lic_fills,
             [[eda["licence"][p].get(k, 0) for k in LICENCE_KEYS] for p in providers],
             absolute=True,
-            note=f"{TOP_PROVIDERS} largest of {len(eda['providers'])} collections. OPEN: Public Domain and CC0. CC BY includes CC BY-SA, CC BY-NC includes CC BY-NC-SA. Other rights: ND licences, In Copyright and No Copyright statements.",
+            note=f"{TOP_PROVIDERS} largest of {len(eda['providers'])} collections, each record classed by the rights of its image (isShownBy, else the thumbnail, else the aggregation). OPEN: Public Domain and CC0. CC BY includes CC BY-SA, CC BY-NC includes CC BY-NC-SA. ND / NoC-NC: CC BY-ND, CC BY-NC-ND and No Copyright - Non-Commercial Use Only, images shown unchanged or non-commercially. Not shown: In Copyright, In Copyright - Educational Use, No Known Copyright, other and missing statements.",
         )
         lq = eda["licence_quadrants"]
         out["01b-place-and-date-by-licence.svg"] = stacked(
             t,
             "Do licensed records carry places and dates as often as OPEN ones?",
             src,
-            ["other rights" if k == "other" else k for k in LICENCE_KEYS if k in lq],
+            [k for k in LICENCE_KEYS if k in lq],
             ["place and date", "only a date", "only a place", "neither"],
             quad_fills,
             [
@@ -1176,7 +1189,10 @@ def main(argv: list[str]) -> int:
     licensed = any(
         c.get("CC BY") or c.get("CC BY-NC") for c in eda.get("licence", {}).values()
     )
-    every = any(c.get("other") for c in eda.get("licence", {}).values())
+    every = any(
+        c.get("ND / NoC-NC") or c.get("not shown")
+        for c in eda.get("licence", {}).values()
+    )
     MATERIAL["label"] = (
         "records under every rights statement"
         if every

@@ -32,6 +32,9 @@ def test_origin_and_licence_tokens_come_from_declarations() -> None:
     assert t["auth"] == "#2a78d6"
     assert t["lic-nc"] == "#8fca9f"
     assert t["noplace-line"] == "#7b8794"
+    # the ND / NoC-NC step lies halfway from lic-nc to the ground until tokens.css declares --lic-nd
+    if "--lic-nd" not in (ROOT / "site/shared/tokens.css").read_text(encoding="utf-8"):
+        assert t["lic-nd"] == "#c7e4cf"
 
 
 def test_slug_matches_the_graph_collection_key() -> None:

@@ -1,6 +1,26 @@
+---
+title: Kulturpool API
+project:
+  name: crash-hacking-26 (Found in Space and Time)
+  repository: https://github.com/chpollin/crash-hacking-26
+status: draft
+language: en
+created: 2026-11-30
+updated: 2026-11-30
+generated-with: Claude Code (Opus 5.5), backend operator
+method:
+  name: Promptotyping
+  url: https://dhcraft.org/Promptotyping/
+template:
+  name: Architecture template
+  version: 0.4
+  url: https://dhcraft.org/Promptotyping/templates/architecture.md
+related: [data, pipeline, plan]
+---
+
 # Kulturpool API
 
-How the public Kulturpool API at `https://api.kulturpool.at` behaves, for the developers of the harvest and knowledge pipeline. State of 2026-11-30; the field-level content of the records is in [data.md](data.md).
+How the public Kulturpool API at `https://api.kulturpool.at` and its nightly export behave, for the developers of the harvest and knowledge pipeline. State of 2026-11-30; the field-level content of the records is in [data.md](data.md). The nightly export is the project's source, and the API serves checks only, sequentially with pauses and never in parallel ([plan.md](plan.md#decisions), Source and API load); a new harvest over the API needs the orchestrator's go.
 
 ## Sources and evidence marks
 
@@ -16,7 +36,7 @@ How the public Kulturpool API at `https://api.kulturpool.at` behaves, for the de
 3. **`dateMin`/`dateMax` are Unix epoch seconds (UTC).** For CE dates, `dateMin` is 1 January 00:00 UTC of the first year and `dateMax` is **31 December 00:00 UTC of the last year**, the start of the last day, neither the end of that year nor the start of the next. Details and BCE caveats under Date convention.
 4. **Unordered paging was stable in the test.** Two identical requests for page 400 of the OPEN set with `use_cache=false` returned the same 100 ids in the same order (`search_v2.unordered_stability`). One test, not a guarantee; harvests should still deduplicate by `uuid` and compare the count with `found`.
 5. **Bulk EDM comes with the search hits.** `include_fields=uuid,sourceRecord` on `/v2/search` returns the full EDM record of every hit as a JSON string, 250 records per request instead of one `/object/` request per record (*observed*, `analysis/sample_edm.py`). For 30 Graz Museum records the parsed `sourceRecord` equals the object record harvested through the legacy `/object/` endpoint, apart from the two empty arrays `triggerWarning` and `disclaimer`. The docs name the nightly export and OAI-PMH as the routes for large pulls; OAI-PMH covers only the institutions intended for Europeana, and Graz Museum, Wien Museum, MAK and OÖ Landes-Kultur have no set (see OAI-PMH).
-6. **The OPEN flag does not license the preview image.** A record can carry several rights statements. For OÖ Landes-Kultur the aggregation is CC0 while `isShownBy`, the image, is CC BY-NC (*observed* in all 30 sampled records, `data/analysis/edm_profile_edm_sample.json`). The image rule has to read the rights of `isShownBy`, not `edmRightsReusePolicy`.
+6. **The OPEN flag does not license the preview image.** A record can carry several rights statements, and the image (`isShownBy`) can carry other rights than the aggregation; the observed cases are in [data.md](data.md#rights). The image rule therefore reads the rights of `isShownBy`, else the aggregation, and never `edmRightsReusePolicy` (decided in [plan.md](plan.md#material)).
 
 ## Endpoints
 
@@ -156,8 +176,8 @@ Tested expressions (`search_v2.filter_syntax`, `search_v2.sort`, all with `q=*`)
 | VIDEO | 4,184 | – |
 | SOUND | 86 | – |
 
-- 36 data providers hold OPEN records in v2 (`search_v2.open_facets.open_provider_count`, `max_facet_values=1000`). The legacy search, which the harvest uses, finds 35 and 17 records fewer, because it matches only the first rights statement; [data.md](data.md), Holding overview, names the records. The five largest: OÖ Landes-Kultur GmbH 184,713; Wienbibliothek im Rathaus 166,012; Albertina 137,747; Wien Museum 105,923; MAK 82,077. Graz Museum: 315.
-- **OPEN is not the same as "Public Domain or CC0".** Within OPEN, 184,713 records also carry CC BY-NC, exactly the OÖ Landes-Kultur count, and 874 carry InC (*observed*). *Docs*: a record can carry several rights statements, and `edmRightsReusePolicy:=OPEN` matches a record where at least one statement allows free reuse. For OÖ Landes-Kultur the EDM sample shows where the second statement sits: the aggregation is CC0, the image in `isShownBy` is CC BY-NC (*observed*, 30 of 30 sampled records). Where the 874 InC statements sit is not yet checked. OPEN therefore does not coincide with Public Domain and CC0 ([data.md](data.md), Rights), and the preview-image rule should test the rights statement of the image as well as the reuse policy.
+- 36 data providers hold OPEN records in v2 (`search_v2.open_facets.open_provider_count`, `max_facet_values=1000`). The legacy search, which the harvest uses, finds 35 providers and 17 records fewer, because its `edmRightsReusePolicy` holds only the first rights statement. The 17 are 10 records of the Internationale Gustav Mahler Gesellschaft and all 7 of the Österreichische UNESCO-Kommission, whose first statement is not open (for example CC BY, InC and CC0 in that order; checked by query on 2026-11-30). The five largest: OÖ Landes-Kultur GmbH 184,713; Wienbibliothek im Rathaus 166,012; Albertina 137,747; Wien Museum 105,923; MAK 82,077. Graz Museum: 315.
+- **OPEN is not the same as "Public Domain or CC0".** Within OPEN, 184,713 records also carry CC BY-NC, exactly the OÖ Landes-Kultur count, and 874 carry InC (*observed*). *Docs*: a record can carry several rights statements, and `edmRightsReusePolicy:=OPEN` matches a record where at least one statement allows free reuse. For OÖ Landes-Kultur the EDM sample shows where the second statement sits: the aggregation is CC0, the image in `isShownBy` is CC BY-NC (*observed*, 30 of 30 sampled records). Where the 874 InC statements sit is not yet checked. OPEN therefore does not coincide with Public Domain and CC0, and the image rule of [plan.md](plan.md#material) reads the rights statement of the image itself.
 
 ## Date convention
 
@@ -253,13 +273,18 @@ The full list of terms and mappings is in `object.context.summary` of the probe 
 
 ## Open questions
 
-1. Is the one-million offset cap intentional (a Typesense or proxy setting) and stable? Not documented; only observed.
-2. Is unordered paging stable over time and across index updates? One repeated request agreed; behaviour during a re-ingest of a provider is unknown.
-3. What does `out_of` count beyond `found` (614,326 more documents)? Preview-only documents are a guess.
-4. Where do the 874 InC statements within OPEN sit? (The OÖ CC BY-NC statement sits on `isShownBy`, see Facet counts.)
-5. Is the BCE and "18. - 19. Jh." date handling a known indexer bug? What calendar is used for BCE?
-6. Is the export regenerated every night? Last-Modified on 2026-11-30 was 2026-11-26.
-7. Do per-institution exports or checksums exist on `s3.kpool.at`? The directory listing is denied.
+Questions about the service that bear on the pipeline:
+
+1. Is the export regenerated every night? Last-Modified on 2026-11-30 was 2026-11-26.
+2. Do per-institution exports or checksums exist on `s3.kpool.at`? The directory listing is denied.
+3. Is the BCE and "18. - 19. Jh." date handling a known indexer bug? What calendar is used for BCE? It matters only where the pipeline reads `dateMin`/`dateMax` instead of its own parse of the date fields.
+
+Questions that no longer decide anything for the project, because the export is the source and the API serves checks only ([plan.md](plan.md#decisions), Source), or because the image rule reads the image's own rights ([plan.md](plan.md#material)). They stay as facts about the service:
+
+4. Is the one-million offset cap intentional (a Typesense or proxy setting) and stable? Not documented; only observed.
+5. Is unordered paging stable over time and across index updates? One repeated request agreed; behaviour during a re-ingest of a provider is unknown.
+6. What does `out_of` count beyond `found` (614,326 more documents)? Preview-only documents are a guess.
+7. Where do the 874 InC statements within OPEN sit? (The OÖ CC BY-NC statement sits on `isShownBy`, see Facet counts.)
 8. Does `sourceRecord` equal the object record beyond the 30 Graz Museum records compared?
 9. `max_facet_values` above 1000: rejected or clamped? Not tested.
 10. OAI-PMH completeness: which providers are excluded and why, and whether `from`/`until` harvesting works incrementally. Not tested beyond two ListIdentifiers pages.

@@ -115,9 +115,59 @@ def test_licence_class_takes_the_most_restrictive_part() -> None:
         )
         == "OPEN"
     )
+    # CC0 chained with BY-ND: the ND part decides
     assert (
         eda.licence_class(
-            {"edmRights": "http://creativecommons.org/licenses/by-nc-nd/4.0/"}
+            {
+                "edmRights": "https://creativecommons.org/publicdomain/zero/1.0/deed.dehttps%3A//creativecommons.org/licenses/by-nd/4.0/"
+            }
         )
-        == "other"
+        == "ND / NoC-NC"
+    )
+
+
+def test_licence_classes_follow_shown_and_not_shown() -> None:
+    # rights URIs as they occur in data/samples_all/stats.json; classes per plan.md, Material
+    cases = {
+        "http://creativecommons.org/publicdomain/zero/1.0/": "OPEN",
+        "http://creativecommons.org/licenses/by/4.0/": "CC BY",
+        "http://creativecommons.org/licenses/by-sa/3.0/at/": "CC BY",
+        "http://creativecommons.org/licenses/by-nc/4.0/": "CC BY-NC",
+        "http://creativecommons.org/licenses/by-nc-sa/4.0/": "CC BY-NC",
+        "http://creativecommons.org/licenses/by-nd/4.0/": "ND / NoC-NC",
+        "http://creativecommons.org/licenses/by-nc-nd/3.0/at/": "ND / NoC-NC",
+        "http://rightsstatements.org/vocab/NoC-NC/1.0/": "ND / NoC-NC",
+        "http://rightsstatements.org/vocab/InC/1.0/": "not shown",
+        "http://rightsstatements.org/vocab/InC-EDU/1.0/": "not shown",
+        "http://rightsstatements.org/page/InC-EDU/1.0/": "not shown",
+        "http://rightsstatements.org/vocab/NKC/1.0/": "not shown",
+        "placeholder": "not shown",
+        "": "not shown",
+    }
+    for rights, expected in cases.items():
+        assert eda.licence_class({"edmRights": rights}) == expected, rights
+    assert eda.licence_class({}) == "not shown"
+
+
+def test_licence_class_reads_the_image_rights_first() -> None:
+    # OÖ Landes-Kultur: the aggregation is CC0, every isShownBy image CC BY-NC (knowledge/data.md, Rights)
+    agg = "http://creativecommons.org/publicdomain/zero/1.0/"
+    image = {
+        "id": "https://example.org/image.jpg",
+        "edmRights": "http://creativecommons.org/licenses/by-nc/4.0/",
+    }
+    assert eda.licence_class({"edmRights": agg, "isShownBy": image}) == "CC BY-NC"
+    # no rights on isShownBy: the object thumbnail's, else the aggregation's
+    thumb = {
+        "id": "https://example.org/thumb.jpg",
+        "edmRights": "http://rightsstatements.org/vocab/InC/1.0/",
+    }
+    bare = {"id": "https://example.org/image.jpg"}
+    assert (
+        eda.licence_class({"edmRights": agg, "isShownBy": bare, "object": thumb})
+        == "not shown"
+    )
+    assert (
+        eda.licence_class({"edmRights": agg, "isShownBy": "https://example.org/i.jpg"})
+        == "OPEN"
     )

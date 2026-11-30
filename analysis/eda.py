@@ -29,7 +29,8 @@ Design decisions:
 - Place labels are counted over all values of a field, not only the first, because a record may carry the URI
   in a later value.
 
-Single-file script regime. Usage:
+Single-file script regime, except that the image rights are read with pipeline/normalise.py, so that the licence
+classes and the graph's kp:objectRightsUri cannot drift apart. Usage:
     python analysis/eda.py [--stage S3] [--samples data/samples] [--open-dir data/open] [--out-dir data/analysis]
 """
 
@@ -42,6 +43,9 @@ from collections import Counter, defaultdict
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pipeline.normalise import _web_resources
 
 PLACE_PROPS = ("spatial", "coverage", "currentLocation")
 DATE_PROPS = ("created", "date", "issued", "temporal", "coverage")
@@ -467,26 +471,34 @@ def width_class(lo: int, hi: int) -> str:
 
 
 TEXT_YEAR = re.compile(r"(?<![\d,])(1\d{3}|20[0-2]\d)(?!\d)")
-LICENCES = ("OPEN", "CC BY", "CC BY-NC", "other")
+# Licence classes from least to most restrictive, following plan.md, Material: the first four are shown in the
+# site (ND / NoC-NC only unchanged or non-commercially), "not shown" covers InC, InC-EDU, NKC, other and missing.
+LICENCES = ("OPEN", "CC BY", "CC BY-NC", "ND / NoC-NC", "not shown")
 
 
 def _licence_part(rights: str) -> str:
+    # rights is lower-cased; CC licence paths like by-nd/4.0 or by-nc-nd/3.0/at carry the ND clause as "-nd"
     if "publicdomain" in rights:
         return "OPEN"
-    if "/licenses/by-nc" in rights and "-nd" not in rights:
+    if "/licenses/by" in rights and "-nd" in rights:
+        return "ND / NoC-NC"
+    if "/licenses/by-nc" in rights:
         return "CC BY-NC"
-    if "/licenses/by" in rights and "-nd" not in rights:
+    if "/licenses/by" in rights:
         return "CC BY"
-    return "other"
+    if "rightsstatements.org/vocab/noc-nc/" in rights:
+        return "ND / NoC-NC"
+    return "not shown"
 
 
 def licence_class(aggregation: dict) -> str:
-    """Licence class of a record from the aggregation's edmRights (plan.md admits CC BY, BY-SA, BY-NC, BY-NC-SA).
+    """Licence class of a record's image, one of LICENCES (plan.md, Material).
 
-    The Akademie sends concatenated statements such as ".../zero/1.0/deed.dehttps%3A//.../licenses/by/4.0/deed.de";
+    The image rights decide as in the pipeline: those the isShownBy resource states, else those of the object
+    thumbnail, else the aggregation's edmRights (pipeline/normalise.py, _web_resources). The Akademie sends concatenated statements such as ".../zero/1.0/deed.dehttps%3A//.../licenses/by/4.0/deed.de";
     the most restrictive part decides, as in scripts/sample.py, which counts such a record OPEN only when every part
     is open. Reading only the first part counted 21 Akademie records as OPEN that are CC BY."""
-    rights = plain(aggregation.get("edmRights")).lower()
+    rights = (_web_resources(aggregation)["rights"] or "").lower()
     parts = [p for p in re.split(r"https?(?:%3a|:)//", rights) if p] or [rights]
     return max((_licence_part(p) for p in parts), key=LICENCES.index)
 
