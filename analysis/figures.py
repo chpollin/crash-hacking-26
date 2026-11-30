@@ -219,16 +219,41 @@ def heatmap(
     values: list[list[float]],
     unit: str,
     log: bool = False,
+    groups: list[tuple[str, int]] | None = None,
+    note: str = "",
 ) -> str:
-    """Rows by columns of shares (0-100) or counts (log scale), every cell labelled and titled."""
+    """Rows by columns of shares (0-100) or counts (log scale), every cell labelled and titled.
+
+    Column labels that do not fit their cell are set at an angle; `groups` names runs of columns above them."""
     cell_w = (WIDTH - LABEL_W - 24) / len(cols)
-    top = 74
-    svg = Svg(tokens, title, source, top + ROW * len(rows) + 44)
+    longest = max((len(c) for c in cols), default=0)
+    rotate = longest * 5.6 > cell_w
+    top = (
+        (60 + longest * 4.2 if rotate else 74)
+        + (16 if groups else 0)
+        + (12 if note else 0)
+    )
+    svg = Svg(tokens, title, source, int(top + ROW * len(rows) + 44))
+    if note:
+        svg.text(16, 44, note, 10, tokens["faint"])
     vmax = max((v for row in values for v in row), default=1) or 1
     for j, c in enumerate(cols):
-        svg.text(
-            LABEL_W + j * cell_w + cell_w / 2, top - 8, c, 10, tokens["muted"], "middle"
-        )
+        x = LABEL_W + j * cell_w + cell_w / 2
+        if rotate:
+            svg.parts.append(
+                f'<text x="{x:.1f}" y="{top - 6:.1f}" font-size="10" fill="{tokens["muted"]}" '
+                f'transform="rotate(-40 {x:.1f} {top - 6:.1f})">{escape(c)}</text>'
+            )
+        else:
+            svg.text(x, top - 8, c, 10, tokens["muted"], "middle")
+    if groups:
+        start = 0
+        gy = 60 + (12 if note else 0)
+        for label, span in groups:
+            x0, x1 = LABEL_W + start * cell_w + 2, LABEL_W + (start + span) * cell_w - 2
+            svg.line(x0, gy + 4, x1, gy + 4, tokens["noplace-line"])
+            svg.text(x0, gy, label, 10, tokens["ink"], weight=600)
+            start += span
     for i, (r, row) in enumerate(zip(rows, values, strict=True)):
         y = top + i * ROW
         svg.text(LABEL_W - 8, y + 13, short(r), 11, tokens["ink"], "end")
@@ -415,7 +440,11 @@ def _source(script: str, stage: str, records: int) -> str:
 
 
 def holding_figures(
-    tokens: dict[str, str], eda: dict, detail: dict, stage: str
+    tokens: dict[str, str],
+    eda: dict,
+    detail: dict,
+    stage: str,
+    undated: dict | None = None,
 ) -> dict[str, str]:
     """The curated set for knowledge/figures/, keyed by file name."""
     t = tokens
@@ -473,13 +502,25 @@ def holding_figures(
         for k, v in eda["decades"][p].items():
             totals[k] = totals.get(k, 0) + v
     keys = ["<1400", *decades, "undated"]
+    values = [totals.get(k, 0) for k in keys]
+    special = {"<1400": t["muted"], "undated": t["noplace-fill"]}
+    if undated:
+        # the records without dateMin split into dates Kulturpool did not derive and records without any date
+        not_derived = undated["groups"].get("date not derived", 0)
+        keys = [*keys[:-1], "date not derived", "no date"]
+        values = [*values[:-1], not_derived, undated["truly_undated"]]
+        special = {
+            "<1400": t["muted"],
+            "date not derived": "url(#hatch)",
+            "no date": t["noplace-fill"],
+        }
     out["04-decades.svg"] = histogram(
         t,
         "In which decade does the derived time span of each record begin?",
-        src,
+        src + (" Records without dateMin: analysis/undated.py." if undated else ""),
         keys,
-        [totals.get(k, 0) for k in keys],
-        {"<1400": t["muted"], "undated": t["noplace-fill"]},
+        values,
+        special,
     )
     heat_keys = [str(d) for d in range(1500, 2030, 10)]
     out["05-provider-decade.svg"] = heatmap(
@@ -626,7 +667,61 @@ def holding_figures(
         absolute=True,
         note="Distinct entity ids per property, GND ids normalised for http and https.",
     )
+    if undated:
+        out["12-undated.svg"] = undated_figure(t, undated, stage)
     return out
+
+
+UNDATED_CARRIED = (
+    "title",
+    "creator",
+    "isPartOf",
+    "description",
+    "subject",
+    "identifier",
+)
+UNDATED_ROUTES = (
+    ("year or century in title", "year in title"),
+    ("year or century in description", "year in description"),
+    ("creator life dates in the record", "creator life dates"),
+    ("creator with authority id", "creator authority id"),
+    ("dated series siblings", "dated siblings"),
+    ("year in inventory number", "inventory no. year"),
+    ("any route except inventory number", "any route but inv. no."),
+)
+
+
+def undated_figure(t: dict[str, str], u: dict, stage: str) -> str:
+    """Share of the truly undated records of each collection that carry a field or have a route to a date."""
+    rows = []
+    for p in u["providers"]:
+        d = u["per_provider"][p]
+        n = sum(
+            d["groups"].get(g, 0)
+            for g in ("period name only", "placeholder only", "no date field")
+        )
+        if n >= 50:
+            rows.append((p, n, d))
+    labels = [f"{short(p, 24)} ({fmt(n)})" for p, n, _ in rows]
+    values = [
+        [100 * d["carried"].get(c, 0) / n for c in UNDATED_CARRIED]
+        + [100 * d["routes"].get(r, 0) / n for r, _ in UNDATED_ROUTES]
+        for _, n, d in rows
+    ]
+    return heatmap(
+        t,
+        "What do undated records carry, and which routes to a date exist?",
+        f"Source: analysis/undated.py, {stage}, {fmt(u['truly_undated'])} of {fmt(u['records'])} OPEN records without any date, Kulturpool export 26 Nov 2026, CC0.",
+        labels,
+        [*UNDATED_CARRIED, *(label for _, label in UNDATED_ROUTES)],
+        values,
+        " % of the undated records",
+        groups=[
+            ("fields carried", len(UNDATED_CARRIED)),
+            ("routes to a date (overlapping)", len(UNDATED_ROUTES)),
+        ],
+        note="Collections with at least 50 records without any date; the number of such records in brackets. Inventory years mostly date the acquisition.",
+    )
 
 
 def collection_figures(
@@ -750,7 +845,13 @@ def main(argv: list[str]) -> int:
         "overview": [],
         "collections": {},
     }
-    for name, svg in holding_figures(tokens, eda, detail, args.stage).items():
+    undated_path = args.analysis / f"undated_{args.stage}.json"
+    undated = (
+        json.loads(undated_path.read_text(encoding="utf-8"))
+        if undated_path.exists()
+        else None
+    )
+    for name, svg in holding_figures(tokens, eda, detail, args.stage, undated).items():
         (args.out / name).write_text(svg, encoding="utf-8")
         index["overview"].append(
             {

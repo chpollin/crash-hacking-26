@@ -214,7 +214,33 @@ Recommendation: refine a time span from the description only where a provider's 
 
 ### Records without a date
 
-235,115 records (31 %) have no `dateMin`, and 129,372 (17 %) no date in any field (`eda_S3.json`, undated bin in the decade figure above). The largest groups without `dateMin` are MAK (all 82,077, dated only in `coverage`), OÖ Landes-Kultur (39 %), the Nationalbibliothek (40 %) and Albertina (21 %). Museum der Moderne Salzburg, Universität Wien, Musealverein Waidhofen/Ybbs, Otto Berger Heimatmuseum, Museum für Dorfkultur Großengersdorf and Museum Horn deliver no date at all.
+235,115 records (31 %) have no `dateMin` (`analysis/undated.py`, `data/analysis/undated_S3.md`). Their date fields put each of them into one of four groups.
+
+| Group | Records | Main providers | Example |
+|---|---|---|---|
+| a field holds a date Kulturpool did not derive | 103,288 | MAK 81,771, Albertina 9,160, Nationalbibliothek 4,889, Wienbibliothek 4,235, Volkskundemuseum 1,193, Akademie 1,128 | `coverage` "1701-1800" (MAK), `created` "16. - 17. Jahrhundert" (Albertina), "01.01.1900 - 31.12.1900" (Musealverein Waidhofen/Ybbs), the impossible "31.04.1938" (Künstlerhaus-Archiv) |
+| only a placeholder | 19,279 | Wienbibliothek 16,155, Salzburg Museum 1,685, Keltenmuseum 714, Akademie 339 | "[ohne Jahresangabe]", "undatiert", an empty string |
+| only a period name | 2,180 | Salzburg Museum 2,137 | "Hallstattzeit" |
+| no date field | 110,368 | OÖ Landes-Kultur 71,170, Albertina 19,939, Nationalbibliothek 4,005, Museum der Moderne Salzburg 3,397, Wienbibliothek 2,705, Richard Simoncic-Museum 2,601, museumOrth 2,381, Universität Wien 1,355 | |
+
+The first group needs no new source, only a parser that reads the fields Kulturpool's derivation skips. The other three groups, 131,827 records (17 %), carry no date in any field. The completeness count above gives 129,372, because it counts period names and notes such as "(Aufnahmedatum, unbekannt)" as dates.
+
+What these 131,827 records carry: every one a title and an identifier, nearly every one an object type, 89 % a creator, 78 % a collection name (`isPartOf`), 67 % a description, 20 % subjects and 14 % a `spatial` value, placeholders included. The routes to a date differ by provider, and one record can have several.
+
+| Route | Records | Where | Caveat |
+|---|---|---|---|
+| creator with an authority id, whose life dates a lookup could add | 36,995 | Albertina 17,097, Wienbibliothek 15,445, Museum der Moderne Salzburg 3,353 (ULAN), Nationalbibliothek 903 | a lifetime spans decades and is a coarse proposal at best |
+| creator life dates delivered in the record | 18,535 | Albertina (`biographicalInformation` such as "Laibach 1745 - 1800 Wien") | same, without a lookup |
+| year or century in the title | 2,916 | Wienbibliothek 2,560 | the year may name the depicted event |
+| year or century in the description | 1,630 | Universität Wien 644 (medals), Richard Simoncic-Museum 284, museumOrth 246, Musealverein 133, Jüdisches Museum 108 | in the DATA-03 sample most description dates named another event |
+| dated siblings in a narrow series | 65 | Museum Kaumberg, museumOrth | `isPartOf` names broad collections ("Graphische Sammlung"), so series inheritance hardly applies |
+| year in the inventory number | 5,096 | Albertina 2,695, Richard Simoncic-Museum 800, Keltenmuseum 715, Salzburg Museum 649 | dates the acquisition or registration ("HI 2024 0935", "Foto2013/171/96"), not the creation |
+
+Without inventory numbers, 42,875 of the 131,827 records (33 %) have at least one route, most of them through the creator. OÖ Landes-Kultur's 71,170 undated specimens have none: their titles name only the taxon, and the year in "Phalium glaucum (Linnaeus, 1758)" dates the first description of the species, which the script leaves out for specimens.
+
+![What do undated records carry, and which routes to a date exist?](figures/12-undated.svg)
+
+Recommendation: parse the date fields in `pipeline/timespan.py` instead of relying on `dateMin`, which places the 103,288 records of the first group; keep "undated by the institution" (placeholder) apart from "no date given" in the undated view; offer creator life spans only as coarse proposals with origin `authority` or `institution` and a visible span; leave inventory years out.
 
 ## Place
 
@@ -385,6 +411,7 @@ python analysis/profile_fields.py                  # data/analysis/field_profile
 python analysis/eda.py --stage S3                  # data/analysis/eda_S3.{json,md}
 python analysis/profile_edm.py --export data/samples/S3/<file>.jsonl.gz ... --name S3
 python analysis/profile_edm.py --slice data/graz-museum
+python analysis/undated.py --stage S3              # data/analysis/undated_S3.{json,md}
 python analysis/time_place_detail.py --stage S3      # data/analysis/detail_S3.{json,md}
 python analysis/figures.py                         # knowledge/figures/*.svg, collections/<slug>/*.svg, index.json
 python analysis/probe_api.py                       # data/analysis/api_probe.json

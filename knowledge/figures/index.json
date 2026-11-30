@@ -67,6 +67,12 @@
    "title": "How many entity identifiers recur, and how many link collections?",
    "caption": "OPEN records of all 35 collections in Kulturpool, export of 26 November 2026, metadata CC0.",
    "source": "analysis/eda.py"
+  },
+  {
+   "file": "12-undated.svg",
+   "title": "What do undated records carry, and which routes to a date exist?",
+   "caption": "OPEN records without any date, of all 35 collections in Kulturpool, export of 26 November 2026, metadata CC0.",
+   "source": "analysis/undated.py"
   }
  ],
  "collections": {
