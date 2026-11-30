@@ -88,10 +88,13 @@ A relation between two records, or between a record and a group of records that 
   "kp:origin": "institution | authority | rule | llm-agent",
   "kp:rule": "<rule id from the network rule register>",
   "kp:evidence": ["kp:stmt/<uuid>/<n>", "..."],
+  "kp:sourceValues": [{"kp:record": "kp:record/<uuid>", "kp:sourceField": "creator | subject | isPartOf | …", "kp:verbatim": "<value>"}],
   "kp:status": "stated-by-source | proposal | confirmed",
   "kp:humanVerified": false
 }
 ```
+
+`kp:evidence` names statements of the graph. As long as the graph carries statements only for places, a relation built on another field (persons, themes, periods, `isPartOf`) cites the raw values it rests on in `kp:sourceValues` instead; this interim field falls away once persons, themes and periods are statements of the graph.
 
 A relation inherits the weakest origin of the statements it rests on: two records linked through an LLM-proposed place give a relation with origin `llm-agent`. The relation types are candidates until the human operator fixes the set from `knowledge/relations.md`. `kp:correspondence` links a writer to an addressee (`kp:person` to `kp:person`) and carries `kp:letters`, the number of letters, with the letter records as evidence.
 
