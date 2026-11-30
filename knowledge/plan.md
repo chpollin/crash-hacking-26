@@ -72,6 +72,7 @@ The register of decisions of the human operator. Each entry is dated; the journa
 | 2026-11-30 | Relations and persons | The relation set follows the Recommendation in [relations.md](relations.md); persons become graph entities, joined through the GND URIs institutions deliver. |
 | 2026-11-30 | Provenance standard | PROV-O and W3C Web Annotation after the pattern of Klawiter-Rescue, with SHACL shapes and a SPARQL check of every quotation ([data-model.md](data-model.md#provenance-in-prov-o-and-web-annotation)). |
 | 2026-11-30 | Storage | The graph in shards per institution with a manifest and an id index; build and checks shard by shard ([data-model.md](data-model.md#storage)); the site export in tiles loaded on demand. |
+| 2026-11-30 | Templates | The Second Brain and Grounded Vault templates stay in `templates/` in the public repository, untouched, with their own licence files. |
 | 2026-11-30 | API load | The Kulturpool API is used sparingly: the export and local data first, API calls only for checks, sequential with pauses, never in parallel bursts. |
 
 ## Open
