@@ -55,16 +55,16 @@ Proposal: none
 ### Report
 
 ```
-Lane ID: spacetime, Place and Time (SPACETIME-02), interim report 2026-11-30 on request REPORT-NOW
+Lane ID: spacetime, Place and Time (SPACETIME-02), handoff 2026-11-30
 State: RUN
-Result: the pipeline reads the sample files (S0 as alias graz-museum) and runs stages 1 to 5 and 7 into data/spacetime/<sample>/ and data/graph/<sample>/ for S0, S1 and S2. S1: 924 records, 417 with a place (45 %), 374 with authority coordinates (40 %), 507 without place, 552 with a creation or collecting time span (60 %). S2: 7,892 records, 3,675 with a place (47 %), 3,224 with coordinates (41 %), 4,217 without place, 5,234 with a time span (66 %). Gain in place with coordinates per step on S2: institution URI 11.0 %, resolved label 24.0 %, gazetteer 5.9 %; the gazetteer places 9.2 % of the records without a structured place.
-Evidence: data/spacetime/S0|S1|S2/report.md and report.json, data/graph/S0|S1|S2/; nothing of SPACETIME-02 is committed yet (last pipeline commit d3e5683 is SPACETIME-01).
-Verification: claimed only. The S1 output on disk passes GRAPH-S1-FIX (previews and urls are strings, every statement has an @id and kp:producer, 3 run nodes); the S2 output on disk is older and still has 913 preview objects, 1,822 url objects, no kp:producer and no run nodes, so it must be rebuilt. No independent check yet; the hand check of 100 time spans and 100 places is planned after the build.
-Deviation: none against the contract so far; additional fields are listed below as proposals.
-Next action: the building subagent finishes the extension items (coordinate carry-over for Freud, Mahler, Franziskanerkloster and ACDH; time classes; MAK dates from coverage; OÖ collecting role; gazetteer sample), rebuilds S2 and runs the tests; a separate subagent runs the reconciliation test of frequent labels and ambiguous names (pipeline/recontest.py).
-Attention: reden, the role table needs a decision (below).
+Result: the pipeline runs on the samples (S0 alias graz-museum, S1, S2 all stages; S3 stages 1-3) into data/spacetime/<S>/ and data/graph/<S>/. Committed base c79dccd: S1 924 records, 374 with authority coordinates (40 %); S2 7,892, 3,237 (41 %); gain in coordinates on S2: institution URI 11.0 %, rule-resolved label 24.0 %, gazetteer 6.0 %; about 59 % remain for the LLM (dry). S3 time spans for 82 % of 770,175 records (18 % of them OÖ collecting dates).
+Evidence: commits 8f3994c, d3e5683 (SPACETIME-01), c79dccd (SPACETIME-02 base); data/spacetime/S1|S2/report.md and report.json; data/graph/S0-S2/summary.json.
+Verification: geprüft for c79dccd by a fresh-context agentic review of data/graph/S2, 2026-11-30: time spans 0 of 100 wrong (Wilson 95 % 0-3.7 %), 6 imprecise; placements 4 of 100 wrong (1.6-9.8 %), 2 uncertain homonyms; gazetteer precision 86 of 106 (false positives 18.9 %, 12.6-27.4 %); all structural stage-7 rules pass on all S2 records. Sample dominated by easy providers, rates probably optimistic for MAK, WIFAR, Volkskundemuseum, Wien Museum.
+Deviation: none open against the contract; the fix round below implements the contract changes ORIGIN-RULE, ZOOM-01 and REVIEW-02.
+Next action: a building subagent is running an uncommitted fix round (item list in the shared side-session notes, spacetime-handoff.md): gazetteer origin rule and tightening with before/after precision on the same 100 records; keyword-based GND label rule; time fixes; kp:within hierarchy; rule-made sameAs as proposal with kp:placementOrigin and kp:placementLink; relation evidence resolution; verbatim check against the raw export; kp:timeSpans; comma-separated --stage; then reruns S0-S2, fixture, full suite. After it: fresh-context review, commit, then A1 (S2 and S3 with stages 1-5, network/build.py, build,report) and notify network and orchestrator. Reconciliation test pipeline/recontest.py (untracked, tests green, lint open) still fetching in the background.
+Attention: läuft, fix round in progress.
 Blocker: none
-Proposal: kp:placedBy on Record (the statement that positions the record); kp:edtf, kp:original, kp:rule and kp:timeRole (collecting) on kp:timeSpan; kp:institutionGeo for institution coordinates without an authority link.
+Proposal: kp:institutionGeo for institution coordinates without authority link; kp:qualifiers on time spans; kp:sourceField values currentLocation and coverage; deterministic runs as prov:Activity with a configuration hash. Decisions with the human operator: role table in pipeline/roles.py (publication place for Wienbibliothek and Franziskanerkloster Graz; unassigned for Belvedere, Künstlerhaus, Mahler, Volkskundemuseum, Fahrradmuseum Ybbs); provisional image rule in normalise.py.
 ```
 
 ## NETWORK-02
