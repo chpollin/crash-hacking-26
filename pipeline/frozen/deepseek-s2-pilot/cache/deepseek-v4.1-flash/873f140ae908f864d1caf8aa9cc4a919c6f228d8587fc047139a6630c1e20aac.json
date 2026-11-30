@@ -1,0 +1,71 @@
+{
+  "recordId": "ce6c7f59-7da3-4128-9310-87c15ec1d6d4",
+  "contentHash": "37e6d2b92fb0e73ff7d6d5e7424d2255be0a5f9b94cb0d88011200e8ea306b16",
+  "promptVersion": "p12-v1",
+  "promptSha256": "f8c434af2dbfb0b43daf0ce4b8ff1da2a954a0d5434d2e67cf606aba4a93da76",
+  "model": "deepseek-v4.1-flash",
+  "temperature": 0,
+  "seed": 0,
+  "thinking": false,
+  "settings": {},
+  "maxTokens": 8192,
+  "batch": "aadaf82e834a",
+  "batchSize": 5,
+  "localId": "r2",
+  "raw": "{\"records\":[{\"id\":\"r1\",\"values\":[{\"kind\":\"time\",\"verbatim\":\"1904–1905\",\"field\":\"description\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"place\",\"verbatim\":\"Berlin\",\"field\":\"description\",\"name\":\"Berlin\",\"concerns\":\"object\",\"role\":\"kp:publicationPlace\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"26.3.87\",\"field\":\"description\",\"concerns\":\"provenance\",\"role\":\"acquisition\"},{\"kind\":\"time\",\"verbatim\":\"1977\",\"field\":\"description\",\"concerns\":\"object\",\"role\":\"publication\"},{\"kind\":\"time\",\"verbatim\":\"1960/1960\",\"field\":\"created\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"1960\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"1977\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"publication\"},{\"kind\":\"time\",\"verbatim\":\"1987\",\"field\":\"temporal\",\"concerns\":\"provenance\",\"role\":\"acquisition\"}]},{\"id\":\"r2\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Prag\",\"field\":\"description\",\"name\":\"Prag\",\"concerns\":\"person\",\"role\":\"kp:place\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"MDCLXXXIX (=1689)\",\"field\":\"description\",\"concerns\":\"person\",\"role\":\"birth\"},{\"kind\":\"place\",\"verbatim\":\"Maintz\",\"field\":\"description\",\"name\":\"Mainz\",\"concerns\":\"person\",\"role\":\"kp:place\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"XI. April MDCCXIV (= 11. April 1714)\",\"field\":\"description\",\"concerns\":\"person\",\"role\":\"lifetime\"},{\"kind\":\"time\",\"verbatim\":\"November 1912\",\"field\":\"description\",\"concerns\":\"provenance\",\"role\":\"acquisition\"},{\"kind\":\"time\",\"verbatim\":\"1900\",\"field\":\"created\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r3\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Hamburg\",\"field\":\"description\",\"name\":\"Hamburg\",\"concerns\":\"object\",\"role\":\"kp:publicationPlace\",\"granularity\":\"settlement\"},{\"kind\":\"place\",\"verbatim\":\"Berlin\",\"field\":\"description\",\"name\":\"Berlin\",\"concerns\":\"object\",\"role\":\"kp:publicationPlace\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"1974\",\"field\":\"description\",\"concerns\":\"object\",\"role\":\"publication\"},{\"kind\":\"time\",\"verbatim\":\"1974\",\"field\":\"created\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r4\",\"values\":[{\"kind\":\"time\",\"verbatim\":\"1965\",\"field\":\"title\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"place\",\"verbatim\":\"Wien\",\"field\":\"description\",\"name\":\"Wien\",\"concerns\":\"object\",\"role\":\"kp:publicationPlace\",\"granularity\":\"settlement\"},{\"kind\":\"place\",\"verbatim\":\"Bankgasse 3\",\"field\":\"description\",\"name\":\"Bankgasse 3, Wien\",\"concerns\":\"object\",\"role\":\"kp:publicationPlace\",\"granularity\":\"address\"}]},{\"id\":\"r5\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Wien\",\"field\":\"title\",\"name\":\"Wien\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"October 1848\",\"field\":\"title\",\"concerns\":\"depicted_object\",\"role\":\"depicted\"},{\"kind\":\"time\",\"verbatim\":\"1848\",\"field\":\"date\",\"concerns\":\"object\",\"role\":\"creation\"}]}]}",
+  "finishReason": "stop",
+  "promptTokens": 2874,
+  "completionTokens": 811,
+  "reasoningTokens": 0,
+  "seconds": 5.233,
+  "answeredAt": "2026-11-30T16:50:28+00:00",
+  "values": [
+    {
+      "kind": "place",
+      "verbatim": "Prag",
+      "field": "description",
+      "name": "Prag",
+      "concerns": "person",
+      "role": "kp:place",
+      "granularity": "settlement"
+    },
+    {
+      "kind": "time",
+      "verbatim": "MDCLXXXIX (=1689)",
+      "field": "description",
+      "concerns": "person",
+      "role": "birth"
+    },
+    {
+      "kind": "place",
+      "verbatim": "Maintz",
+      "field": "description",
+      "name": "Mainz",
+      "concerns": "person",
+      "role": "kp:place",
+      "granularity": "settlement"
+    },
+    {
+      "kind": "time",
+      "verbatim": "XI. April MDCCXIV (= 11. April 1714)",
+      "field": "description",
+      "concerns": "person",
+      "role": "lifetime"
+    },
+    {
+      "kind": "time",
+      "verbatim": "November 1912",
+      "field": "description",
+      "concerns": "provenance",
+      "role": "acquisition"
+    },
+    {
+      "kind": "time",
+      "verbatim": "1900",
+      "field": "created",
+      "concerns": "object",
+      "role": "creation"
+    }
+  ],
+  "parseError": null
+}

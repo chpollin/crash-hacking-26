@@ -64,9 +64,9 @@ never confirms.
 
 LLM values (`llm_values`): the frozen answers of the P1+2 benchmark run of
 LLM_MODEL (`pipeline/llm_bench.py`, cache `data/benchmark/cache/`) are replayed
-for the sample's benchmark pool, offline; stage 5 sends no LLM request. Only a
-sample of LLM_SAMPLES (S1) gets LLM values: the answers are keyed by record, and
-S2 holds the S1 records. Only values that passed
+for the sample's benchmark pool, offline; stage 5 sends no LLM request. S1
+uses its standard pool. Other samples can name a frozen run and its pool
+explicitly through `pipeline.run --llm-replay`. Only values that passed
 the verbatim check become statements or spans: origin `llm-agent`, status
 `proposal`, `kp:producer` `llm:<model>`, `kp:verbatim`, `kp:span`,
 `kp:sourceField`, the model's `kp:concerns` and the run id. Whether the second
@@ -657,17 +657,39 @@ PRIMARY_TIME_ROLES = ("creation", "publication", "collecting")
 DATE_FIELDS = ("created", "issued", "date", "temporal")
 
 
-def llm_runs(sample: str, cache: Path | None = None) -> tuple[list[dict], dict[str, dict]]:
+def llm_runs(
+    sample: str, cache: Path | None = None, replay: Path | None = None
+) -> tuple[list[dict], dict[str, dict]]:
     """(benchmark pool rows, run per model) replayed from the frozen answers in cache; sends nothing."""
     from pipeline import llm_bench  # lazy: llm_bench imports this module
 
+    if replay is not None:
+        manifest = json.loads((replay / "run.json").read_text(encoding="utf-8"))
+        manifest_sample = manifest["sample"]
+        if manifest_sample != sample and not manifest_sample.startswith(f"{sample}-"):
+            raise ValueError(
+                f"{replay}: frozen run belongs to {manifest_sample}, expected {sample}"
+            )
+        canonical = {row["record"]: row for row in llm_bench.draw_sample(sample)}
+        rows = list(read_jsonl(replay / "sample.jsonl"))
+        if any(canonical.get(row["record"]) != row for row in rows):
+            raise ValueError(
+                f"{replay}: frozen sample rows differ from the current {sample} benchmark pool"
+            )
+        run = llm_bench.assemble_run(rows, LLM_MODEL, manifest_sample, replay / "cache")
+        replay_fields = (
+            "runId", "model", "promptSha256", "records", "missing", "perRecord", "items", "rejected"
+        )
+        if any(run[key] != manifest[key] for key in replay_fields):
+            raise ValueError(f"{replay}: cached answers differ from the frozen run manifest")
+        return rows, {LLM_MODEL: run}
     rows = llm_bench.draw_sample(sample)
     cache = llm_bench.BENCH / "cache" if cache is None else cache
     runs = {m: llm_bench.assemble_run(rows, m, sample, cache) for m in llm_bench.MODELS}
     return rows, runs
 
 
-def llm_run_node(run: dict) -> dict:
+def llm_run_node(run: dict, replay: Path | None = None) -> dict:
     """Run node of a replayed LLM run; its id is the prompt version, model, sample and prompt hash."""
     return {
         "@id": f"kp:run/{run['runId']}",
@@ -678,7 +700,11 @@ def llm_run_node(run: dict) -> dict:
         "kp:temperature": run["setting"]["temperature"],
         "kp:seed": run["setting"]["seed"],
         "prov:startedAtTime": None,
-        "kp:cache": f"data/benchmark/cache/{run['model']}",
+        "kp:cache": (
+            display_path(replay / "cache" / run["model"])
+            if replay is not None
+            else f"data/benchmark/cache/{run['model']}"
+        ),
     }
 
 
@@ -756,7 +782,7 @@ def llm_places(items: list[dict], index: dict[str, str], resolved: dict[str, str
         sample_place = index.get(name) or index.get(item["verbatim"])
         via = "sample-place" if sample_place else "label-cascade" if name in resolved else None
         place_id = sample_place or resolved.get(name) or f"kp:place/label-{slugify(name)}"
-        key = (item["role"], place_id, item["sourceField"], item["verbatim"])
+        key = (item["record"], item["role"], place_id, item["sourceField"], item["verbatim"])
         if key in seen:
             continue
         seen.add(key)
@@ -779,7 +805,9 @@ def llm_span(item: dict) -> dict:
     }  # fmt: skip
 
 
-def llm_times(items: list[dict], spans_row: dict) -> dict | None:
+def llm_times(
+    items: list[dict], spans_row: dict, withheld: frozenset[str] = frozenset()
+) -> dict | None:
     """The LLM spans of a record without a primary span, the primary one first, or None when none is usable.
 
     Values the existing spans already quote (same field, verbatim inside kp:original) are left out.
@@ -801,7 +829,8 @@ def llm_times(items: list[dict], spans_row: dict) -> dict | None:
         usable.append(item)
     if not usable:
         return None
-    eligible = [i for i in usable if i["concerns"] == "object" and i["role"] in PRIMARY_TIME_ROLES]
+    eligible = [i for i in usable if i["concerns"] == "object" and i["role"] in PRIMARY_TIME_ROLES
+                and i.get("itemId") not in withheld]  # fmt: skip
     primary = min(eligible, key=lambda i: (PRIMARY_TIME_ROLES.index(i["role"]), i["end"] - i["begin"],
                                            FIELD_ORDER.index(i["sourceField"]), i["span"][0]), default=None)  # fmt: skip
     ordered = ([primary] if primary else []) + [i for i in usable if i is not primary]
@@ -813,12 +842,31 @@ def llm_times(items: list[dict], spans_row: dict) -> dict | None:
 FIELD_ORDER = (*DATE_FIELDS, "title", "description", "subject", "spatial", "coverage", "currentLocation")
 
 
-def llm_values(sample: str, placed: set[str], offline: bool, fetcher=None, cache: Path | None = None) -> dict:
+def llm_values(
+    sample: str,
+    placed: set[str],
+    offline: bool,
+    fetcher=None,
+    cache: Path | None = None,
+    replay: Path | None = None,
+) -> dict:
     """Place statement rows, time span rows, new entities, run nodes and the report of the LLM values."""
     out = sample_out(sample)
-    rows, runs = llm_runs(sample, cache)
+    rows, runs = llm_runs(sample, cache, replay)
     run = runs[LLM_MODEL]
     items = run["items"]
+    review_path = replay / "review.json" if replay is not None else None
+    reviews = (
+        json.loads(review_path.read_text(encoding="utf-8"))
+        if review_path is not None and review_path.exists()
+        else []
+    )
+    time_ids = {item["itemId"] for item in items if item["kind"] == "time"}
+    withheld = frozenset(review["itemId"] for review in reviews)
+    if withheld - time_ids or any(not review["reason"].strip() for review in reviews):
+        raise ValueError(
+            f"{review_path}: each withholding decision needs a known time claim and a reason"
+        )
     others = {(i["record"], i["kind"], i["sourceField"], i["verbatim"]) for m, r in runs.items() if m != LLM_MODEL
               for i in r["items"]}  # fmt: skip
     places = [i for i in items if i["kind"] == "place" and i["record"] not in placed
@@ -846,7 +894,9 @@ def llm_values(sample: str, placed: set[str], offline: bool, fetcher=None, cache
             times_by_record[item["record"]].append(item)
     time_rows = []
     for spans_row in read_jsonl(out / "timespans.jsonl"):
-        if spans_row["id"] in times_by_record and (found := llm_times(times_by_record[spans_row["id"]], spans_row)):
+        if spans_row["id"] in times_by_record and (
+            found := llm_times(times_by_record[spans_row["id"]], spans_row, withheld)
+        ):
             time_rows.append(found)
     placing = [r for r in place_rows if r["hasGeo"] and r["predicate"] != "kp:currentPlace"
                and (r["concerns"] == "object" or (r["concerns"] == "depicted_object" and r["predicate"] == "kp:depictedPlace"))]  # fmt: skip
@@ -864,14 +914,24 @@ def llm_values(sample: str, placed: set[str], offline: bool, fetcher=None, cache
                                                   for t in time_rows for s in t["spans"])},
         "labelCascade": cascade,
     }  # fmt: skip
-    nodes = [llm_run_node(run)] if place_rows or time_rows else []
+    if len(runs) == 1:
+        report["secondModelSameValue"] = None
+    if reviews:
+        report["withheldFromPrimaryTime"] = reviews
+    nodes = [llm_run_node(run, replay)] if place_rows or time_rows else []
     return {"places": place_rows, "times": time_rows, "entities": list(new.values()), "runs": nodes, "report": report}
 
 
 NO_LLM = {"places": [], "times": [], "entities": [], "runs": [], "report": {"note": "no benchmark run for this sample"}}
 
 
-def run(sample: str, offline: bool = False, llm_cache: Path | None = None, fetcher=None) -> dict:
+def run(
+    sample: str,
+    offline: bool = False,
+    llm_cache: Path | None = None,
+    fetcher=None,
+    llm_replay: Path | None = None,
+) -> dict:
     """Gazetteer, then the frozen LLM values, for a sample.
 
     `llm_cache` (default data/benchmark/cache/) and `fetcher` (the label cascade's authority
@@ -880,6 +940,11 @@ def run(sample: str, offline: bool = False, llm_cache: Path | None = None, fetch
     out = sample_out(sample)
     extract_out = out / "extract"
     placed, structured = placed_records(sample)
+    llm = (
+        llm_values(sample, placed, offline, fetcher, llm_cache, llm_replay)
+        if llm_replay is not None or sample in LLM_SAMPLES
+        else NO_LLM
+    )
     names, skipped = gazetteer_names(sample)
     known = known_place_names(sample)
     pattern = name_pattern(names)
@@ -898,7 +963,6 @@ def run(sample: str, offline: bool = False, llm_cache: Path | None = None, fetch
         proposal["run"] = run_node["@id"]
     write_jsonl(out / "gazetteer.jsonl", proposals)
     write_jsonl(out / "gazetteer-sample.jsonl", gazetteer_sample(sample, proposals))
-    llm = llm_values(sample, placed, offline, fetcher, llm_cache) if sample in LLM_SAMPLES else NO_LLM
     write_jsonl(extract_out / "llm.jsonl", llm["places"])
     write_jsonl(extract_out / "llm-times.jsonl", llm["times"])
     write_jsonl(extract_out / "llm-entities.jsonl", llm["entities"])

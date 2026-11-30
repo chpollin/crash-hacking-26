@@ -112,9 +112,10 @@ def norm_uri(uri: str) -> str:
     return uri.rstrip("/")
 
 
-def load_context(files: list[Path]) -> tuple[dict, dict, bool]:
+def load_context(files: list[Path]) -> tuple[dict, dict, dict, bool]:
     places: dict[str, dict] = {}
     collections: dict[str, str] = {}
+    models: dict[str, str] = {}
     stub = False
     for node in nodes(files):
         t = types(node)
@@ -174,10 +175,12 @@ def load_context(files: list[Path]) -> tuple[dict, dict, bool]:
             }
         elif "schema:Collection" in t:
             collections[node["@id"]] = node.get("schema:name")
+        elif "prov:Activity" in t and node.get("kp:model"):
+            models[node["@id"]] = node["kp:model"]
         elif "kp:StubMarker" in t:
             stub = True
     resolve_within(places)
-    return places, collections, stub
+    return places, collections, models, stub
 
 
 def resolve_within(places: dict) -> None:
@@ -334,9 +337,25 @@ def finer_proposal(record: dict, places: dict, stmt: dict) -> dict | None:
     return best
 
 
+def llm_evidence(statement: dict, models: dict[str, str]) -> dict:
+    """The record-local evidence and model attribution of a proposal in the graph."""
+    run = statement.get("kp:run")
+    return {
+        "sourceField": statement.get("kp:sourceField"),
+        "verbatim": statement.get("kp:verbatim", statement.get("kp:original")),
+        "span": statement.get("kp:span"),
+        "run": run,
+        "model": models.get(run),
+        "producer": statement.get("kp:producer"),
+        "status": statement.get("kp:status", "proposal"),
+        "humanVerified": bool(statement.get("kp:humanVerified")),
+        "concerns": statement.get("kp:concerns"),
+    }
+
+
 def build(graph: Path, out: Path, bin_years: int) -> dict:
     files = input_files(graph)
-    places, collections, stub = load_context(files)
+    places, collections, models, stub = load_context(files)
 
     bins: dict[str, dict] = {}
     providers: dict[str, dict] = {}
@@ -468,6 +487,15 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                 proposals[(key_of(prop["kp:object"]), y0)] += 1
                 proposal_pids.add(prop["kp:object"])
             rights = node.get("kp:objectRights")
+            time_evidence = [
+                {
+                    **llm_evidence(s, models),
+                    "primary": s == span,
+                    "role": s.get("kp:timeRole"),
+                }
+                for s in node.get("kp:timeSpans", [])
+                if s.get("kp:origin") == "llm-agent"
+            ]
             rec = {
                 "id": uuid,
                 "title": node.get("schema:name"),
@@ -492,6 +520,7 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                 "timeField": span.get("kp:sourceField"),
                 # The date as the source writes it (FR-05), beside the normalised years.
                 "timeOriginal": span.get("kp:original"),
+                **({"timeEvidence": time_evidence} if time_evidence else {}),
                 "y": y,
                 "placement": {
                     "place": pkey,
@@ -512,16 +541,21 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                     "run": stmt.get("kp:run"),
                     "producer": stmt.get("kp:producer"),
                     "humanVerified": bool(stmt.get("kp:humanVerified")),
+                    **(
+                        {
+                            "model": models.get(stmt.get("kp:run")),
+                            "concerns": stmt.get("kp:concerns"),
+                            "linkScope": "record" if stmt.get("kp:reconciliationLink") else "place",
+                        }
+                        if stmt["kp:origin"] == "llm-agent"
+                        else {}
+                    ),
                 },
                 "proposal": None
                 if prop is None
                 else {
                     "place": key_of(prop["kp:object"]),
-                    "sourceField": prop.get("kp:sourceField"),
-                    "verbatim": prop.get("kp:verbatim"),
-                    "span": prop.get("kp:span"),
-                    "status": prop.get("kp:status"),
-                    "humanVerified": bool(prop.get("kp:humanVerified")),
+                    **llm_evidence(prop, models),
                 },
                 # The record's other place statements, so a finer LLM proposal never hides
                 # the institution's own place (independent check of CUBE-01, 2026-11-30).
@@ -533,6 +567,9 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                         "status": o.get("kp:status"),
                         "sourceField": o.get("kp:sourceField"),
                         "verbatim": o.get("kp:verbatim"),
+                        **(
+                            llm_evidence(o, models) if o["kp:origin"] == "llm-agent" else {}
+                        ),
                     }
                     for o in place_statements(node)
                     if o is not stmt

@@ -83,6 +83,8 @@ A run is one prompt version with one model and one setting.
 
 `data/benchmark/` is build output and not versioned. The shapes were agreed with the frontend lane for LLM Lab (LAB-01).
 
+The [S2 pilot archive](../pipeline/frozen/deepseek-s2-pilot/README.md) preserves one further DeepSeek V4.1 Flash request for five Kulturpool records. All 24 proposed values match passages in the source text. Three records gain a dated map placement and one gains a place only. The list shows all five records, including a portrait whose place names refer to the person. These five examples demonstrate how proposals reach the interface. The sample provides no estimate of extraction accuracy.
+
 ## Results
 
 One row per run and case group, filled from `scores` and `comparisons` (S1, runs of 2026-11-30, prompt `p12-v1`, prompt hash `f8c434af`). n is the records of the case group in the candidate pool / the values judged; supported and contradicted are the shares of the other model's verdicts on this run's single-producer values; model agreement is the Jaccard index over (record, kind, field, verbatim), in brackets with concerns and role. A value both models produced is not judged. Tokens are input / output per record; glm-5.3-flash ran with `reasoning_effort` low and five records per request, deepseek-v4.1-flash with ten.

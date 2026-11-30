@@ -1,0 +1,19 @@
+{
+  "httpRequests": 1,
+  "cachedBeforeRun": 0,
+  "requests": [
+    {
+      "model": "deepseek-v4.1-flash",
+      "batch": "aadaf82e834a",
+      "records": 5,
+      "missing": 0,
+      "promptTokens": 2874,
+      "completionTokens": 811,
+      "reasoningTokens": 0,
+      "seconds": 5.233,
+      "finishReason": "stop",
+      "raw": null
+    }
+  ],
+  "errors": []
+}

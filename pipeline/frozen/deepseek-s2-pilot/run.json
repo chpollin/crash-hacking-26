@@ -1,0 +1,653 @@
+{
+  "runId": "p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+  "promptVersion": "p12-v1",
+  "promptSha256": "f8c434af2dbfb0b43daf0ce4b8ff1da2a954a0d5434d2e67cf606aba4a93da76",
+  "model": "deepseek-v4.1-flash",
+  "sample": "S2-demo",
+  "setting": {
+    "temperature": 0,
+    "seed": 0,
+    "thinking": false,
+    "batchSize": 5,
+    "maxTokens": 8192,
+    "responseFormat": "json_object"
+  },
+  "created": "2026-11-30T16:50:28+00:00",
+  "records": 5,
+  "missing": [],
+  "requests": 1,
+  "tokens": {
+    "in": 2874,
+    "out": 811,
+    "reasoning": 0,
+    "seconds": 5.2
+  },
+  "items": [
+    {
+      "record": "66982f42-91b1-4a7e-9a1c-c148fa919cc3",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "1904–1905",
+      "sourceField": "description",
+      "span": [
+        42,
+        51
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1904/1905",
+      "begin": 1904,
+      "end": 1905,
+      "edtfRule": "rule:date-range",
+      "itemId": "224fe427b46c3111"
+    },
+    {
+      "record": "66982f42-91b1-4a7e-9a1c-c148fa919cc3",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Berlin",
+      "sourceField": "description",
+      "span": [
+        249,
+        255
+      ],
+      "concerns": "object",
+      "role": "kp:publicationPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Berlin",
+      "granularity": "settlement",
+      "itemId": "4025ead8296dd170"
+    },
+    {
+      "record": "66982f42-91b1-4a7e-9a1c-c148fa919cc3",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "26.3.87",
+      "sourceField": "description",
+      "span": [
+        491,
+        498
+      ],
+      "concerns": "provenance",
+      "role": "acquisition",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": null,
+      "edtfReason": "unparsed",
+      "itemId": "2c3a994853cdaae8"
+    },
+    {
+      "record": "66982f42-91b1-4a7e-9a1c-c148fa919cc3",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "1977",
+      "sourceField": "description",
+      "span": [
+        512,
+        516
+      ],
+      "concerns": "object",
+      "role": "publication",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1977",
+      "begin": 1977,
+      "end": 1977,
+      "edtfRule": "rule:date-year",
+      "itemId": "639a217e60098ced"
+    },
+    {
+      "record": "66982f42-91b1-4a7e-9a1c-c148fa919cc3",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "1960/1960",
+      "sourceField": "created",
+      "span": [
+        0,
+        9
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1960/1960",
+      "begin": 1960,
+      "end": 1960,
+      "edtfRule": "rule:date-range",
+      "itemId": "d8d3b01d6ee29b2e"
+    },
+    {
+      "record": "66982f42-91b1-4a7e-9a1c-c148fa919cc3",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "1960",
+      "sourceField": "temporal",
+      "span": [
+        0,
+        4
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1960",
+      "begin": 1960,
+      "end": 1960,
+      "edtfRule": "rule:date-year",
+      "itemId": "f78872a791cc1853"
+    },
+    {
+      "record": "66982f42-91b1-4a7e-9a1c-c148fa919cc3",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "1977",
+      "sourceField": "temporal",
+      "span": [
+        6,
+        10
+      ],
+      "concerns": "object",
+      "role": "publication",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1977",
+      "begin": 1977,
+      "end": 1977,
+      "edtfRule": "rule:date-year",
+      "itemId": "fcdcaaae028f7b5b"
+    },
+    {
+      "record": "66982f42-91b1-4a7e-9a1c-c148fa919cc3",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "1987",
+      "sourceField": "temporal",
+      "span": [
+        12,
+        16
+      ],
+      "concerns": "provenance",
+      "role": "acquisition",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1987",
+      "begin": 1987,
+      "end": 1987,
+      "edtfRule": "rule:date-year",
+      "itemId": "2fb04878337bc270"
+    },
+    {
+      "record": "ce6c7f59-7da3-4128-9310-87c15ec1d6d4",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Prag",
+      "sourceField": "description",
+      "span": [
+        111,
+        115
+      ],
+      "concerns": "person",
+      "role": "kp:place",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Prag",
+      "granularity": "settlement",
+      "itemId": "936a56be552b9ea5"
+    },
+    {
+      "record": "ce6c7f59-7da3-4128-9310-87c15ec1d6d4",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "MDCLXXXIX (=1689)",
+      "sourceField": "description",
+      "span": [
+        116,
+        133
+      ],
+      "concerns": "person",
+      "role": "birth",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1689",
+      "begin": 1689,
+      "end": 1689,
+      "edtfRule": "rule:date-roman",
+      "itemId": "b057b3cf14cb050a"
+    },
+    {
+      "record": "ce6c7f59-7da3-4128-9310-87c15ec1d6d4",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Maintz",
+      "sourceField": "description",
+      "span": [
+        173,
+        179
+      ],
+      "concerns": "person",
+      "role": "kp:place",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Mainz",
+      "granularity": "settlement",
+      "itemId": "e4a3d0c621739360"
+    },
+    {
+      "record": "ce6c7f59-7da3-4128-9310-87c15ec1d6d4",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "XI. April MDCCXIV (= 11. April 1714)",
+      "sourceField": "description",
+      "span": [
+        184,
+        220
+      ],
+      "concerns": "person",
+      "role": "lifetime",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": null,
+      "edtfReason": "period-name",
+      "itemId": "312e2ff962a9b9cc"
+    },
+    {
+      "record": "ce6c7f59-7da3-4128-9310-87c15ec1d6d4",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "November 1912",
+      "sourceField": "description",
+      "span": [
+        663,
+        676
+      ],
+      "concerns": "provenance",
+      "role": "acquisition",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1912-11",
+      "begin": 1912,
+      "end": 1912,
+      "edtfRule": "rule:date-month-name",
+      "itemId": "332e31a78b0ab23f"
+    },
+    {
+      "record": "ce6c7f59-7da3-4128-9310-87c15ec1d6d4",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "1900",
+      "sourceField": "created",
+      "span": [
+        0,
+        4
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1900",
+      "begin": 1900,
+      "end": 1900,
+      "edtfRule": "rule:date-year",
+      "itemId": "ab31226fef41b3f5"
+    },
+    {
+      "record": "387bbd33-9f8d-41c7-ae93-0c3bd8add2ae",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Hamburg",
+      "sourceField": "description",
+      "span": [
+        173,
+        180
+      ],
+      "concerns": "object",
+      "role": "kp:publicationPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Hamburg",
+      "granularity": "settlement",
+      "itemId": "eb3578d883626186"
+    },
+    {
+      "record": "387bbd33-9f8d-41c7-ae93-0c3bd8add2ae",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Berlin",
+      "sourceField": "description",
+      "span": [
+        185,
+        191
+      ],
+      "concerns": "object",
+      "role": "kp:publicationPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Berlin",
+      "granularity": "settlement",
+      "itemId": "d55bb5cd9d8c8915"
+    },
+    {
+      "record": "387bbd33-9f8d-41c7-ae93-0c3bd8add2ae",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "1974",
+      "sourceField": "description",
+      "span": [
+        192,
+        196
+      ],
+      "concerns": "object",
+      "role": "publication",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1974",
+      "begin": 1974,
+      "end": 1974,
+      "edtfRule": "rule:date-year",
+      "itemId": "63ea33e9aa7bec4c"
+    },
+    {
+      "record": "387bbd33-9f8d-41c7-ae93-0c3bd8add2ae",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "1974",
+      "sourceField": "created",
+      "span": [
+        0,
+        4
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1974",
+      "begin": 1974,
+      "end": 1974,
+      "edtfRule": "rule:date-year",
+      "itemId": "bf70c3b7a6057c14"
+    },
+    {
+      "record": "867b5013-614e-4f5a-8313-bdf00d5634b2",
+      "caseGroup": "P1+P2",
+      "kind": "time",
+      "verbatim": "1965",
+      "sourceField": "title",
+      "span": [
+        20,
+        24
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1965",
+      "begin": 1965,
+      "end": 1965,
+      "edtfRule": "rule:date-year",
+      "itemId": "1803bb8b82fcf17e"
+    },
+    {
+      "record": "867b5013-614e-4f5a-8313-bdf00d5634b2",
+      "caseGroup": "P1+P2",
+      "kind": "place",
+      "verbatim": "Wien",
+      "sourceField": "description",
+      "span": [
+        178,
+        182
+      ],
+      "concerns": "object",
+      "role": "kp:publicationPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Wien",
+      "granularity": "settlement",
+      "itemId": "856e7ba2356cc173"
+    },
+    {
+      "record": "867b5013-614e-4f5a-8313-bdf00d5634b2",
+      "caseGroup": "P1+P2",
+      "kind": "place",
+      "verbatim": "Bankgasse 3",
+      "sourceField": "description",
+      "span": [
+        184,
+        195
+      ],
+      "concerns": "object",
+      "role": "kp:publicationPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Bankgasse 3, Wien",
+      "granularity": "address",
+      "itemId": "5b178bf23abac24d"
+    },
+    {
+      "record": "b6b727c6-f767-4a17-aaec-ab3ddea5d464",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Wien",
+      "sourceField": "title",
+      "span": [
+        46,
+        50
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Wien",
+      "granularity": "settlement",
+      "itemId": "6d5b4fb3cf2efc45"
+    },
+    {
+      "record": "b6b727c6-f767-4a17-aaec-ab3ddea5d464",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "October 1848",
+      "sourceField": "title",
+      "span": [
+        54,
+        66
+      ],
+      "concerns": "depicted_object",
+      "role": "depicted",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": null,
+      "edtfReason": "unparsed",
+      "itemId": "80f405d64cd54de5"
+    },
+    {
+      "record": "b6b727c6-f767-4a17-aaec-ab3ddea5d464",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "1848",
+      "sourceField": "date",
+      "span": [
+        0,
+        4
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1848",
+      "begin": 1848,
+      "end": 1848,
+      "edtfRule": "rule:date-year",
+      "itemId": "6977e674c80c4186"
+    }
+  ],
+  "rejected": [],
+  "perRecord": {
+    "66982f42-91b1-4a7e-9a1c-c148fa919cc3": {
+      "tokensIn": 574.8,
+      "tokensOut": 162.2,
+      "seconds": 1.05,
+      "batch": "aadaf82e834a",
+      "parseError": null
+    },
+    "ce6c7f59-7da3-4128-9310-87c15ec1d6d4": {
+      "tokensIn": 574.8,
+      "tokensOut": 162.2,
+      "seconds": 1.05,
+      "batch": "aadaf82e834a",
+      "parseError": null
+    },
+    "387bbd33-9f8d-41c7-ae93-0c3bd8add2ae": {
+      "tokensIn": 574.8,
+      "tokensOut": 162.2,
+      "seconds": 1.05,
+      "batch": "aadaf82e834a",
+      "parseError": null
+    },
+    "867b5013-614e-4f5a-8313-bdf00d5634b2": {
+      "tokensIn": 574.8,
+      "tokensOut": 162.2,
+      "seconds": 1.05,
+      "batch": "aadaf82e834a",
+      "parseError": null
+    },
+    "b6b727c6-f767-4a17-aaec-ab3ddea5d464": {
+      "tokensIn": 574.8,
+      "tokensOut": 162.2,
+      "seconds": 1.05,
+      "batch": "aadaf82e834a",
+      "parseError": null
+    }
+  },
+  "scores": {
+    "P1": {
+      "records": 5,
+      "recordsAnswered": 5,
+      "proposed": 24,
+      "kept": 24,
+      "verbatimFailures": 0,
+      "otherRejections": {},
+      "verbatimHitRate": 1.0,
+      "places": 8,
+      "times": 16,
+      "concerns": {
+        "object": 15,
+        "person": 4,
+        "provenance": 3,
+        "depicted_object": 2
+      },
+      "roles": {
+        "creation": 7,
+        "kp:publicationPlace": 5,
+        "acquisition": 3,
+        "publication": 3,
+        "kp:place": 2,
+        "birth": 1,
+        "lifetime": 1,
+        "kp:depictedPlace": 1,
+        "depicted": 1
+      },
+      "timesWithEdtf": 13,
+      "tokensInPerRecord": 574.8,
+      "tokensOutPerRecord": 162.2,
+      "precision": null,
+      "recall": null
+    },
+    "P2": {
+      "records": 1,
+      "recordsAnswered": 1,
+      "proposed": 3,
+      "kept": 3,
+      "verbatimFailures": 0,
+      "otherRejections": {},
+      "verbatimHitRate": 1.0,
+      "places": 2,
+      "times": 1,
+      "concerns": {
+        "object": 3
+      },
+      "roles": {
+        "kp:publicationPlace": 2,
+        "creation": 1
+      },
+      "timesWithEdtf": 1,
+      "tokensInPerRecord": 574.8,
+      "tokensOutPerRecord": 162.2,
+      "precision": null,
+      "recall": null
+    }
+  }
+}

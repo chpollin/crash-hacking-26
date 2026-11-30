@@ -548,6 +548,7 @@ def test_placement_link_is_the_records_own() -> None:
 
 
 S2 = REPO / "data" / "graph" / "S2"
+PILOT_RUN = "kp:run/p12-v1-deepseek-v4.1-flash-S2-demo-f8c434af"
 
 
 def test_s2_placement_link_producers() -> None:
@@ -558,8 +559,9 @@ def test_s2_placement_link_producers() -> None:
     if not S2.is_dir():
         pytest.skip("data/graph/S2 not present")
     res, out = _build(S2)
+    has_pilot = any(node.get("@id") == PILOT_RUN for node in bsd.nodes(bsd.input_files(S2)))
     assert res["meta"]["linkProducers"] == {
-        "kulturpool:edm": 1027,
+        "kulturpool:edm": 1031 if has_pilot else 1027,
         "rule:gnd-exact-unique-label": 1668,
         "rule:gnd-provider-region": 130,
         "rule:gnd-sameas-wikidata": 2,
@@ -567,6 +569,17 @@ def test_s2_placement_link_producers() -> None:
         "rule:vienna-district-gnd": 118,
     }
     placements = {r["id"]: r["placement"] for r in _bin_records(out)}
+    if has_pilot:
+        pilot_placements = [p for p in placements.values() if p["run"] == PILOT_RUN]
+        assert {p["verbatim"] for p in pilot_placements} == {"Berlin", "Hamburg", "Wien"}
+        assert all(
+            p["origin"] == "llm-agent"
+            and p["model"] == "deepseek-v4.1-flash"
+            and p["status"] == "proposal"
+            and not p["humanVerified"]
+            and p["linkScope"] == "place"
+            for p in pilot_placements
+        )
     austria = placements["c8610e0e-42bb-403c-bd39-fa88cc5f6174"]
     assert austria["originKey"] == "rule-link"
     assert austria["link"] == {

@@ -12,6 +12,29 @@ from pipeline._common import read_jsonl, write_json, write_jsonl
 from pipeline.extract import BOILERPLATE
 
 RUNS = bench.FIXTURE / "runs"
+PILOT = _common.REPO / "pipeline" / "frozen" / "deepseek-s2-pilot"
+
+
+def test_frozen_s2_replay_rejects_source_and_claim_drift(monkeypatch: pytest.MonkeyPatch) -> None:
+    rows = list(read_jsonl(PILOT / "sample.jsonl"))
+    monkeypatch.setattr(bench, "draw_sample", lambda sample: rows)
+    _, runs = extract.llm_runs("S2", replay=PILOT)
+    assert len(rows) == 5
+    assert len(runs[extract.LLM_MODEL]["items"]) == 24
+
+    with pytest.raises(ValueError, match="belongs to S2-demo, expected S1"):
+        extract.llm_runs("S1", replay=PILOT)
+
+    rows[0]["contentHash"] = "different-source-hash"
+    with pytest.raises(ValueError, match="frozen sample rows differ"):
+        extract.llm_runs("S2", replay=PILOT)
+    rows = list(read_jsonl(PILOT / "sample.jsonl"))
+
+    run = runs[extract.LLM_MODEL]
+    run["items"][0]["verbatim"] = "different-claim"
+    monkeypatch.setattr(bench, "assemble_run", lambda *args: run)
+    with pytest.raises(ValueError, match="cached answers differ"):
+        extract.llm_runs("S2", replay=PILOT)
 
 
 def _row(fields: dict, slug: str = "test") -> dict:

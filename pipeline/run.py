@@ -3,6 +3,7 @@
 Usage, from the repository root:
     python -m pipeline.run --source S1 --stage all
     python -m pipeline.run --source S2 --stage all --offline
+    python -m pipeline.run --source S2 --stage extract --offline --llm-replay pipeline/frozen/deepseek-s2-pilot
     python -m pipeline.run --source S3 --stage normalise,places,time
     python -m pipeline.run --source S0 --stage fixture
 
@@ -76,12 +77,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--stage", type=_stages, default=STAGES)
     parser.add_argument("--offline", action="store_true", help="use only the frozen caches, no network")
     parser.add_argument(
+        "--llm-replay",
+        type=Path,
+        help="directory containing sample.jsonl, run.json and the frozen LLM cache for stage extract",
+    )
+    parser.add_argument(
         "--without-relations",
         action="store_true",
         help="build without reading data/network/<sample>/ (first merge, before the network step)",
     )
     args = parser.parse_args(argv)
     sample = normalise.canonical_sample(args.source)
+    replay = args.llm_replay.resolve() if args.llm_replay is not None else None
 
     failed = False
     for stage in args.stage:
@@ -96,7 +103,12 @@ def main(argv: list[str] | None = None) -> int:
             report = reconcile.run(sample, offline=args.offline)
             failed |= bool(report["httpErrors"])
         elif stage == "extract":
-            report = extract.run(sample, offline=args.offline)
+            try:
+                report = extract.run(sample, offline=args.offline, llm_replay=replay)
+            except (OSError, ValueError, KeyError) as exc:
+                if replay is None:
+                    raise
+                parser.error(f"cannot replay frozen LLM run: {exc}")
             failed |= bool(report["llm"].get("labelCascade", {}).get("httpErrors"))
         elif stage == "build":
             report = build.run(sample, with_relations=not args.without_relations)
