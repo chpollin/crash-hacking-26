@@ -34,7 +34,7 @@ Places take the first source that applies, and the statement records which one:
 
 1. An authority URI the institution delivers in the place field (origin `institution`).
 2. A cleaned place label resolved against GeoNames, GND or Wikidata (origin `authority`, status `proposal` until a rule or a person confirms it).
-3. A place name found in title or description by a deterministic gazetteer match against the resolved places (origin `authority`, rule id `gazetteer-text`, status `proposal`).
+3. A place name found in title or description by a deterministic gazetteer match against the resolved places (origin `rule`, rule id `gazetteer-text`, status `proposal`; the authority supplies only the coordinates).
 4. A place proposed by the cluster LLM from title or description, as a verbatim span (origin `llm-agent`, status `proposal`).
 
 Time spans take the date fields in the order the data profile fixes (`created` before `date`, `issued`, `temporal`, `coverage` unless the profile shows otherwise), parse them with documented rules, keep the original string, and mark spans derived from centuries or vague expressions with their rule id.

@@ -35,7 +35,7 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
   "@id": "kp:stmt/<uuid>/<n>",
   "kp:predicate": "kp:depictedPlace | kp:creationPlace | kp:publicationPlace | kp:currentPlace | kp:place | kp:person | kp:period | kp:theme",
   "kp:object": "kp:place/<id> | kp:person/<id> | kp:period/<id> | kp:theme/<id>",
-  "kp:origin": "institution | authority | llm-agent",
+  "kp:origin": "institution | authority | rule | llm-agent",
   "kp:status": "stated-by-source | proposal | doubted | confirmed",
   "kp:sourceField": "spatial | title | description | subject | creator",
   "kp:verbatim": "<exact string in the source field>",
@@ -46,7 +46,7 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
 }
 ```
 
-- `kp:origin` says who made the statement. `institution` for values the record carries, including its EDM entity URIs. `authority` for values taken from GND, GeoNames or Wikidata. `llm-agent` for anything a model extracted or linked.
+- `kp:origin` says who made the statement. `institution` for values the record carries, including its EDM entity URIs. `authority` for values taken from GND, GeoNames or Wikidata when the record's own value is resolved against them. `rule` for values a deterministic rule found in free text, such as a gazetteer match in title or description; the authority may supply its coordinates, but the claim that the record concerns this place is the rule's. `llm-agent` for anything a model extracted or linked. Statements with origin `rule` or `llm-agent` start as `proposal`.
 - `kp:status` starts as `stated-by-source` for institution statements and `proposal` for agent statements. Only a person or a registered rule sets `confirmed`.
 - `kp:humanVerified` is true only after a person's decision, recorded as a separate decision node.
 - `kp:span` and `kp:run` are required when the origin is `llm-agent`.
