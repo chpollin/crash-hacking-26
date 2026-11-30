@@ -106,6 +106,127 @@ The degree plots (log-log, grey raw, blue filtered) show for creator, subject an
 - Place labels bridge providers mostly at the level of cities and countries (Dresden, Deutschland, Venedig, Prag, Österreich). The orchestrator's overview indicates that the Wienbibliothek's places are publication places, so a shared place label often means a shared place of printing or writing and says little about what the objects show. Place URIs are rare, with about 11,000 records, and would bridge more once the spacetime stage resolves the labels to authorities. A place relation needs the place role and the granularity before it is drawn.
 - After filtering, about a third of all records has no creator link, two thirds no subject link and four fifths no place link. Any network of the whole holding leaves most records isolated on at least one edge type, and only creator connects a majority.
 
+## Measures per relation type
+
+One table per candidate relation type, from `network/record_graph.py` on S2 and on S3 (all 770,175 OPEN records), filtered variant. Unconnected nodes count all records of the sample, so a record without the element is unconnected. A component spans providers when its records come from more than one institution, and a value counts as shared across providers when records of at least two institutions carry it. Each table closes with one real example from S3, the value that joins the most providers where one exists. URIs in the examples appear in their normalised form, with `http` where the records write `https`. The derived types follow the rules of `network/build.py`. Place roles follow the decision in [plan.md](plan.md): spatial values of the Wienbibliothek im Rathaus are publication places (`kp:publicationPlace`), all others carry the general role `kp:place` until the spacetime stage assigns depicted, creation and current place. Periods take the decade of the first date field whose years lie at most ten years apart. Correspondence joins letters with the same sender and addressee, and a collecting event is one collector on one date in a Preserved Specimen record.
+
+### `kp:sameCreator`
+
+| Edge | Sample | Records with value | Unconnected | Largest component | Components across providers | Values across providers |
+|---|---|---|---|---|---|---|
+| creator label | S2 | 2,357 | 6,441 (82%) | 46 | 35 | 37 |
+| creator label | S3 | 526,297 | 259,717 (34%) | 208,169 | 401 | 1,551 |
+| creator URI | S2 | 1,683 | 6,849 (87%) | 46 | 38 | 45 |
+| creator URI | S3 | 308,640 | 469,491 (61%) | 133,993 | 323 | 1,457 |
+
+Example (S3, creator label): `August Stauda` joins 3277 records from 4 provider(s), e.g. „Caritas“ (Kunstsammlungen der Akademie der bildenden Künste Wien, `f21a7f3f-9eba-4eb1-9efe-000bccd3a472`); „Wien, I. Ballhausplatz, Hofburg Kaiserspitalstrakt“ (Albertina, `af498950-a506-4652-a8ec-fb8647d19fe8`).
+
+### `kp:sameSubject`
+
+| Edge | Sample | Records with value | Unconnected | Largest component | Components across providers | Values across providers |
+|---|---|---|---|---|---|---|
+| subject label | S2 | 2,353 | 5,818 (74%) | 1,560 | 10 | 140 |
+| subject label | S3 | 288,102 | 486,154 (63%) | 158,390 | 11 | 1,486 |
+| subject URI | S2 | 1,443 | 6,626 (84%) | 510 | 2 | 34 |
+| subject URI | S3 | 257,804 | 514,381 (67%) | 103,126 | 4 | 705 |
+| subject authority URI | S2 | 853 | 7,160 (91%) | 563 | 1 | 21 |
+| subject authority URI | S3 | 154,223 | 617,792 (80%) | 31,017 | 5 | 495 |
+
+Example (S3, subject label): `Militär` joins 6067 records from 7 provider(s), e.g. „Schörgelgasse 29 und 31, 1901“ (Graz Museum, `6cd8cb87-0f88-4160-8fdb-666150233f2d`); „Drehgriff“ (Musealverein Waidhofen/Ybbs, `f6b97846-2c65-4dd6-801e-8ac2ce65dcc5`).
+
+### `kp:samePlace`
+
+| Edge | Sample | Records with value | Unconnected | Largest component | Components across providers | Values across providers |
+|---|---|---|---|---|---|---|
+| place label, all roles | S2 | 1,477 | 6,889 (87%) | 60 | 31 | 34 |
+| place label, all roles | S3 | 146,921 | 626,601 (81%) | 60,255 | 215 | 503 |
+| place label, role kp:place | S2 | 1,319 | 6,985 (89%) | 56 | 18 | 20 |
+| place label, role kp:place | S3 | 69,245 | 701,984 (91%) | 18,593 | 56 | 118 |
+| place label, role kp:publicationPlace | S2 | 168 | 7,803 (99%) | 16 | 0 | 0 |
+| place label, role kp:publicationPlace | S3 | 81,698 | 690,962 (90%) | 44,020 | 0 | 0 |
+| place URI, all roles | S2 | 393 | 7,587 (96%) | 23 | 2 | 2 |
+| place URI, all roles | S3 | 11,298 | 759,496 (99%) | 7,075 | 24 | 81 |
+| place URI, role kp:place | S2 | 382 | 7,599 (96%) | 23 | 1 | 1 |
+| place URI, role kp:place | S3 | 5,175 | 765,503 (99%) | 909 | 4 | 4 |
+| place URI, role kp:publicationPlace | S2 | 11 | 7,881 (100%) | 9 | 0 | 0 |
+| place URI, role kp:publicationPlace | S3 | 6,123 | 764,209 (99%) | 5,849 | 0 | 0 |
+
+Example (S3, role kp:place): `Deutschland` joins 1184 records from 5 provider(s), e.g. „Roller“ (Fahrradmuseum Ybbs, `44c6ee5c-7afd-4005-9f98-8d5aeb9b8822`); „Kinderbuch“ (Richard Simoncic-Museum, `53ed6bf0-1f99-4bea-a8b3-535110809882`).
+
+### `kp:samePeriod`
+
+| Edge | Sample | Records with value | Unconnected | Largest component | Components across providers | Values across providers |
+|---|---|---|---|---|---|---|
+| decade of a span of at most ten years | S2 | 2,998 | 4,904 (62%) | 358 | 50 | 50 |
+| decade of a span of at most ten years | S3 | 440,872 | 329,333 (43%) | 44,643 | 62 | 62 |
+
+Example (S3, decade of a span of at most ten years): `1900s` joins 44643 records from 22 provider(s), e.g. „"Abend"“ (Kunstsammlungen der Akademie der bildenden Künste Wien, `a061d308-eebc-45d0-bf69-e0763416db33`); „Briefkuvert für das Manifest von Egon Schiele für die Neukunstgruppe 1909“ (Albertina, `ffe88536-959f-4db5-990f-35c6242f808b`).
+
+### `kp:partOf`
+
+| Edge | Sample | Records with value | Unconnected | Largest component | Components across providers | Values across providers |
+|---|---|---|---|---|---|---|
+| isPartOf label | S2 | 869 | 7,032 (89%) | 77 | 0 | 0 |
+| isPartOf label | S3 | 102,314 | 667,867 (87%) | 73,784 | 0 | 0 |
+
+Example (S3, isPartOf label): `Sammlung Slunecko` joins 3 records from 1 provider(s), e.g. „Weinfläschchen“ (MAK - Museum für angewandte Kunst, Wien, `5c0ff265-da53-441b-ae45-2498a78117cc`); „Bottle“ (MAK - Museum für angewandte Kunst, Wien, `7c82137d-dbfd-4e3b-a1b0-9b90344f91d4`).
+
+### `kp:references`
+
+| Edge | Sample | Records with value | Unconnected | Largest component | Components across providers | Values across providers |
+|---|---|---|---|---|---|---|
+| relation, isRelatedTo, isReferencedBy | S2 | 306 | 7,877 (100%) | 5 | 0 | 0 |
+| relation, isRelatedTo, isReferencedBy | S3 | 1,760 | 769,941 (100%) | 5 | 0 | 0 |
+
+Example (S3, relation, isRelatedTo, isReferencedBy): `http://www.gustav-mahler.org/libraryid/10471` joins 3 records from 1 provider(s), e.g. „Wiener Philharmoniker 1962/63, Sonderkonzert“ (Internationale Gustav Mahler Gesellschaft, `b85fdabe-4b67-4392-8f34-c26831a1c291`); „Wiener Philharmoniker 1962/63, Sonderkonzert“ (Internationale Gustav Mahler Gesellschaft, `8fe19243-422d-46d5-b3b4-684901e8d339`).
+
+### `kp:correspondence`
+
+| Edge | Sample | Records with value | Unconnected | Largest component | Components across providers | Values across providers |
+|---|---|---|---|---|---|---|
+| same sender and addressee | S2 | 213 | 7,872 (100%) | 3 | 0 | 0 |
+| same sender and addressee | S3 | 121,338 | 668,021 (87%) | 2,269 | 0 | 0 |
+
+Example (S3, same sender and addressee): `A. Pichler's Witwe & Sohn -> Frankl, Ludwig August` joins 3 records from 1 provider(s), e.g. „Brief an Ludwig August Frankl von Hochwart“ (Wienbibliothek im Rathaus, `768366e8-1650-414b-951c-54edc210c061`); „Brief an Ludwig August Frankl von Hochwart“ (Wienbibliothek im Rathaus, `66865940-eba6-40f6-a83b-4a2cc2fec769`).
+
+### `kp:sameCollectingEvent`
+
+| Edge | Sample | Records with value | Unconnected | Largest component | Components across providers | Values across providers |
+|---|---|---|---|---|---|---|
+| same collector and day | S2 | 180 | 7,886 (100%) | 2 | 0 | 0 |
+| same collector and day | S3 | 110,867 | 678,470 (88%) | 123 | 0 | 0 |
+
+Example (S3, same collector and day): `Aichinger I. | 2010-07` joins 3 records from 1 provider(s), e.g. „Selaginella P.Beauv.“ (OÖ Landes-Kultur GmbH, `63b9d233-82a5-483f-992e-49b334574069`); „Selaginella P.Beauv.“ (OÖ Landes-Kultur GmbH, `e2694023-edbb-4340-a61d-80330d003f72`).
+
+### `kp:sameDigitalObject`
+
+| Edge | Sample | Records with value | Unconnected | Largest component | Components across providers | Values across providers |
+|---|---|---|---|---|---|---|
+| same isShownBy | S2 | 7,892 | 7,892 (100%) | 0 | 0 | 0 |
+| same isShownBy | S3 | 770,175 | 768,846 (100%) | 13 | 0 | 0 |
+
+Example (S3, same isShownBy): `http://mak-media.azureedge.net/l/1fceee91a08ff0cc6a83ecc807549a6d.jpg` joins 3 records from 1 provider(s), e.g. „Entwürfe zu Monogrammen“ (MAK - Museum für angewandte Kunst, Wien, `35b6a252-5ab6-4e16-9ef4-633b357aab74`); „Entwürfe zu Monogrammen“ (MAK - Museum für angewandte Kunst, Wien, `93c16f8e-d40c-4a54-9f6d-c8cd8195b70c`).
+
+### Effect of the publication place role
+
+Separating the roles removes most of what looked like cross-collection place links. With all roles together, place labels join 215 components across providers through 503 shared values. With the role `kp:place` alone, 56 components and 118 values remain, and the largest component shrinks from about 60,000 to about 18,600 records. The publication places of the Wienbibliothek form their own large component of about 44,000 records after Wien is removed as generic, and by definition none of it crosses a provider. A typical case is `Abazzia` (Opatija), which joins letters to Alfred Grünfeld and Bartholomäus von Carneri because they were written there. The remaining cross-provider place values are mostly countries and large cities (Deutschland, Dresden, Venedig, Österreich, Linz, Prag), so a place relation that joins collections needs a reconciled place at settlement level or finer and the specific roles of the spacetime stage.
+
+### Recommendation
+
+The recommendation rests on the measures above and leaves the decision to the human operator.
+
+| Relation type | Into the graph | Reason |
+|---|---|---|
+| `kp:sameCreator` | yes | The only type that joins collections in volume. Across providers it should rest on the GND URI or a reconciled person, within a provider the label is enough. |
+| `kp:correspondence` | yes, as a person-person edge | A directed, title-confirmed relation of about 31,500 person pairs in the Wienbibliothek, and the clearest network the holding offers. |
+| `kp:samePlace` | yes, for the role `kp:place` and below country or region level | Mixing in publication places inflates the cross-collection links about fourfold. Publication places stay a separate layer that never joins depicted places. |
+| `kp:partOf` | yes, as membership of a record in a group | It never crosses a provider and is a collection structure. Record pairs would only repeat the group. |
+| `kp:sameCollectingEvent` | yes, for the specimens | It links about half of the OÖ Landes-Kultur specimens in small groups that have a clear meaning in the domain. |
+| `kp:sameSubject` | within a provider only | Inside a provider specific subjects form the network, as the Graz Museum's streets and buildings show. Across providers the shared values are generic (Militär, Mann, Frau, Pferd), so a cross-collection subject link needs a rule that keeps only specific headings. |
+| `kp:samePeriod` | no, as a network edge | A decade joins tens of thousands of records across up to 22 providers. The time axis of the cube shows this without edges. |
+| `kp:references` | no | No reference points to another record of the holding. |
+| `kp:sameDigitalObject` | no, as a relation | About 1,300 records from eight providers share an image with another record of the same provider, and no shared image crosses providers. It is better reported as a duplicate signal to the data profile. |
+
 ## Provisional model
 
 Whatever set of relation types is chosen, relations are modelled on top of the statements of `knowledge/data-model.md` and follow its Relation section, which the coordinator added on 2026-11-30.

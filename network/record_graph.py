@@ -62,6 +62,23 @@ EDGE_TYPES = {
     "isPartOf_label": (("isPartOf",), "label"),
     "relation_value": (("isRelatedTo", "relation", "isReferencedBy"), "value"),
 }
+# Edge types derived from more than one element, matching the candidates of network/build.py.
+DERIVED_TYPES = (
+    "place_label_place",
+    "place_label_publication",
+    "place_uri_place",
+    "place_uri_publication",
+    "decade",
+    "digital_object",
+    "collecting_event",
+    "correspondence",
+)
+# Providers whose spatial field names the place of publication or writing; their places get the role
+# kp:publicationPlace (knowledge/plan.md, decision of 2026-11-30). Same set as build.PUBLICATION_PLACE_PROVIDERS.
+PUBLICATION_PLACE_PROVIDERS = frozenset({"Wienbibliothek im Rathaus"})
+LETTER_PROVIDERS = frozenset({"Wienbibliothek im Rathaus"})
+DATE_FIELDS = ("created", "date", "issued", "temporal")
+YEAR = re.compile(r"(?<!\d)(\d{4})(?!\d)")
 AUTHORITY_HOSTS = (
     "d-nb.info/gnd/",
     "sws.geonames.org/",
@@ -137,6 +154,86 @@ def provider_of(content):
     if isinstance(p, dict):
         p = label_of(p) or p.get("id")
     return str(p)
+
+
+def derived_values(content, cho, provider):
+    """Values of the derived edge types for one record."""
+    out = {}
+    role = "publication" if provider in PUBLICATION_PLACE_PROVIDERS else "place"
+    out[f"place_label_{role}"] = values(cho, ("spatial",), "label")
+    out[f"place_uri_{role}"] = values(cho, ("spatial",), "uri")
+    for field in DATE_FIELDS:
+        labels = [label_of(x) for x in _as_list(cho.get(field))]
+        years = [int(y) for v in labels if v for y in YEAR.findall(v)]
+        if years:
+            if max(years) - min(years) <= 10:
+                out["decade"] = {f"{min(years) // 10 * 10}s"}
+            break
+    shown_by = content.get("isShownBy")
+    shown_by = shown_by.get("id") if isinstance(shown_by, dict) else shown_by
+    if isinstance(shown_by, str) and shown_by:
+        out["digital_object"] = {norm_uri(shown_by)}
+    types = {label_of(x) for x in _as_list(cho.get("dcType"))}
+    if "Preserved Specimen" in types:
+        day = next(
+            (label_of(x) for x in _as_list(cho.get("date")) if label_of(x)), None
+        )
+        if day:
+            out["collecting_event"] = {
+                f"{c} | {day}"
+                for c in values(cho, ("creator",), "label")
+                if not PLACEHOLDER.match(c)
+            }
+    title = next((label_of(x) for x in _as_list(cho.get("title")) if label_of(x)), "")
+    if provider in LETTER_PROVIDERS:
+        from survey import (
+            letter_edges,
+        )  # survey's rule: sender in creator, addressee in subject and title
+
+        doc = {
+            "title": [title],
+            "creator": sorted(values(cho, ("creator",), "label")),
+            "subject": sorted(values(cho, ("subject",), "label")),
+        }
+        out["correspondence"] = {f"{a} -> {b}" for a, b in letter_edges(doc)}
+    return out, title
+
+
+def _as_list(raw):
+    if raw is None:
+        return []
+    return raw if isinstance(raw, list) else [raw]
+
+
+def example(kept, by_prov, node_id, node_title, node_provider):
+    """One real example for an edge type: the value bridging most providers if there is one, else a small shared value."""
+    kept = {v: g for v, g in kept.items() if len(g) >= 2}
+    bridging = sorted(
+        (v for v in kept if len(by_prov[v]) > 1),
+        key=lambda v: (-len(by_prov[v]), -len(kept[v]), v),  # the widest bridge first
+    )
+    small = sorted(
+        (v for v in kept if 3 <= len(kept[v]) <= 10), key=lambda v: (len(kept[v]), v)
+    )
+    pick = (
+        bridging or small or sorted(kept, key=lambda v: (len(kept[v]), v)) or [None]
+    )[0]
+    if pick is None:
+        return None
+    members, seen = [], set()
+    for i in kept[
+        pick
+    ]:  # one record per provider first, so a bridging example shows the bridge
+        if node_provider[i] not in seen:
+            seen.add(node_provider[i])
+            members.append(i)
+    members += [i for i in kept[pick] if i not in members]
+    return {
+        "value": pick,
+        "records": len(kept[pick]),
+        "providers": len(by_prov[pick]),
+        "members": [[node_id[i], node_title[i], node_provider[i]] for i in members[:3]],
+    }
 
 
 def read_stage(stage):
@@ -228,15 +325,21 @@ def graph_metrics(groups, n_nodes, node_provider, nodes_with_element):
 
 
 def run(stage):
-    node_provider, per_type = [], {t: [] for t in EDGE_TYPES}
+    node_provider, node_id, node_title = [], [], []
+    per_type = {t: [] for t in (*EDGE_TYPES, *DERIVED_TYPES)}
     for rec in read_stage(stage):
         content = rec["content"]
         cho = content.get("aggregatedCHO", {})
-        node_provider.append(provider_of(content))
+        provider = provider_of(content)
+        node_provider.append(provider)
+        node_id.append(rec.get("kp_id"))
         for t, (els, part) in EDGE_TYPES.items():
-            per_type[t].append(
-                values(cho, els, part) or ()
-            )  # shared empty tuple keeps S3 in memory
+            # the shared empty tuple keeps S3 in memory
+            per_type[t].append(values(cho, els, part) or ())
+        derived, title = derived_values(content, cho, provider)
+        node_title.append(title[:120])
+        for t in DERIVED_TYPES:
+            per_type[t].append(derived.get(t) or ())
     n = len(node_provider)
     prov_size = collections.Counter(node_provider)
     result = {
@@ -299,6 +402,7 @@ def run(stage):
                 key=lambda x: (-x[1], -x[2], x[0]),
             )[:25],
             "bridging_value_count": sum(1 for v in kept if len(by_prov[v]) > 1),
+            "example": example(kept, by_prov, node_id, node_title, node_provider),
             "excluded_placeholders": sorted((v, len(groups[v])) for v in placeholders),
             "excluded_generic": dict(
                 sorted(generic.items(), key=lambda kv: -kv[1]["records"])
