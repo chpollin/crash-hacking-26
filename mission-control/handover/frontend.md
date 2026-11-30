@@ -39,7 +39,6 @@ Checks at the commit: `pytest tests/site` 34 passed; `node --check` clean; ruff 
 - A stale `rec=` can stay in the URL; the drawer's years follow `created`, which can contradict a year in the title; three Graz Museum records carry 2017 from `created` (digitisation), which backend replaces.
 - Band bars and the o. J. bar have no value tooltip; on a phone + and − are hidden and the band leaves a blank strip; the first PageUp from "Anfang" jumps to the first record year; band touch targets are below 32 px.
 - The Ohne Ort view shows no count of its own; its matrix axis does not align with the band.
-- `knowledge/specification.md` still names `site/shared/showcube.js` as the source of the Cube view (orchestrator's document).
 
 ## Next steps, in order
 

@@ -43,7 +43,7 @@ LAB-01 input shapes, agreed with backend 2026-11-30, changed by the human operat
 Notes for the real graph: every time span has origin rule (no time-origin filter, nothing hidden); kp:dateGap feeds the undated groups of band and list; creator life spans never place, drawer only; statement ids are content hashes. Exporter cut agreed with backend: the exporter stays frontend; linkOrigin, finer_proposal and resolve_within stay derived here.
 Attention: open with the human operator (site/DESIGN.md › Open points › For the human operator's review): place search as chip or open, the fourth place status "Ort ohne Jahr", the widening rule, how to show proposed authority links, "dargestellt" by default, the map legend, glossary terms; hosting of the full export (phase 2 plan). Open with backend: kp:edmType/kp:dcType in S2 (contract 3cf5562), the STORE-01 manifest schema, Wien counted twice. The browser caches the ES modules of the local server: reload with the cache cleared after a rebuild.
 Blocker: none.
-Proposal: knowledge/specification.md still names site/shared/showcube.js as the source of the Cube view; it was deleted in bc81448.
+Proposal: none
 ```
 
 ## BACKEND-01
