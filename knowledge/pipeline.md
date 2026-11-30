@@ -39,6 +39,17 @@ Places take the first source that applies, and the statement records which one:
 
 Time spans take the date fields in the order the data profile fixes (`created` before `date`, `issued`, `temporal`, `coverage` unless the profile shows otherwise), parse them with documented rules, keep the original string, and mark spans derived from centuries or vague expressions with their rule id.
 
+## Measured contribution of the stages, 2026-11-30
+
+From `data/spacetime/<sample>/report.md` (commit c79dccd) and a fresh-context hand check of `data/graph/S2`. The samples take the smallest hashes per provider and are dominated by easier providers, so the error rates are probably optimistic for MAK, WIFAR, Volkskundemuseum and Wien Museum.
+
+- Before any LLM, the rule stages place about 40 % of records with coordinates (S1 374 of 924, S2 3,237 of 7,892): an institution URI about 11–13 %, a resolved place label about 24 %, the gazetteer about 4–6 %.
+- The gazetteer finds a place in 6.8 % (S1) and 9.4 % (S2) of the records without a structured place; its precision before tightening was 81 % (20 false of 106: imprints, provenance, "aus X", holding institutions, homonyms).
+- About 59 % of records remain without a place for the LLM step. Their texts are short (about 214 characters), about 466 requests per 10,000 records at ten records per request.
+- `currentLocation` holds mostly shelfmarks and never places a record.
+- Hand check on S2: time spans 0 of 100 wrong, 6 imprecise; placements 4 of 100 wrong, 2 uncertain homonyms, 8 coarse.
+- In S3, 82 % of records get a time span; 18 % of these are OÖ collecting dates. MAK's `coverage` periods are the largest single gain.
+
 ## Merge and validation
 
 Stage 7 writes one record node per line, entity nodes, relation nodes and run nodes, all with `schema/context.jsonld`. It fails when a statement has no origin, a coordinate has no authority origin, an LLM value is not a verbatim span, a producer is not registered, or a relation points to a record outside the graph. Its summary reports per provider how many records have a place and a time span, by origin, and how many relations of each type exist.
