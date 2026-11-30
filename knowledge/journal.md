@@ -31,6 +31,18 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-11-30 Verify the readable map for milestone 3
+
+An independent Astra 6.2 review exercised the S2 site in Chromium at 1440 × 960 and 390 × 844. Burghausen had one focusable group and opened five distinct records. Escape returned focus to the map. The reviewer found that the tooltip obscured the selected place on a narrow screen. After the fix, the reviewer checked the mark, label, overview and controls again on both widths. External preview requests were disabled during these checks.
+
+Source revision `76dffbb1aa` and the corrected graph can reproduce this state. The local archive `data/baselines/76dffbb1aa/S2.zip` has SHA-256 `cb41e45961de4d759731ba9bf6834191243e4a4792b0961f4833d742730e219d`. Restoring it into a fresh copy of the committed source and rebuilding reproduced all 658 detail files byte for byte. Only the index generation timestamp changed. All 517 Python tests passed on the restored copy. The eight Node tests passed, and the offline Chromium test in `tests/site/selection-browser.cjs` passed on the restored site at both widths.
+
+### 2026-11-30 Verify selection and placement provenance for milestone 2
+
+An independent recount compared all 7,892 S2 record IDs and their selected place statements, entities and dates with the baseline. Those selections stayed identical. Preserving each statement's reconciliation path moved 686 placements from authority to rule-based link and 50 in the other direction. Two Paris records retain their institutional GeoNames links and identify the municipality-to-city rule that leads to the GND coordinates. The S2 relation check reported no failures.
+
+In Chromium the Melk cell for 1900–1909 opened the same 292 record IDs before and after reloading the shared link. The independent recount and the rendered Wienbibliothek matrix agreed on zero mapped records under the tested filters, 199 with publication places included, and 71 in the date-only view. When one Burghausen detail file failed to load, one available card stayed visible and Retry restored all five IDs. The browser check distinguished a complete loading failure from a successful query with zero matches.
+
 ### 2026-11-30 Reproduce the S2 demo from its release baseline
 
 The baseline source is `3eaf1dbdde733d8c023f99985c586532f995818a`. The local archive `data/baselines/3eaf1dbdde/S2.zip` contains the five input graph files with their repository-relative paths. Its SHA-256 is `6c5b16982779741beb10d320c69c43815ac6a93ab2abe004ca4f27d4ff0d252b`. The adjacent manifest records each file hash.
