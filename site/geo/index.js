@@ -1,7 +1,7 @@
 /**
- * The geographic view: registers Karte, Würfel and Liste with the shared shell
- * (../shared/views.js). Karte and Würfel are two camera positions of one canvas figure, so a
- * switch between them turns the camera instead of rebuilding it; Liste is its text equivalent.
+ * The geographic view: registers Map, Cube and List with the shared shell
+ * (../shared/views.js). Map and Cube are two camera positions of one canvas figure, so a
+ * switch between them turns the camera instead of rebuilding it; List is its text equivalent.
  * The figure aggregates the shared model's bins into display units under semantic zoom
  * (units.js, zoom.js).
  */
@@ -16,7 +16,7 @@ import { levelOf, unitMapper, unitPlace } from "./zoom.js";
 
 let fig = null;
 /** The zoom level as a breadcrumb, coarse to fine: what one mark counts. */
-const CRUMBS = ["Land", "Stadt", "Stadtteil", "Straße"];
+const CRUMBS = ["Country", "City", "District", "Street"];
 
 function createGeoFigure(ctx) {
   const { model, store } = ctx;
@@ -33,8 +33,8 @@ function createGeoFigure(ctx) {
   });
   // An empty map says whether the selection has records elsewhere (without place) and leads there.
   const noteText = h("p");
-  const toList = h("button", { type: "button", class: "text-btn", text: "nach Bestand und Zeit zeigen", onclick: () => ctx.show("ohne-ort") });
-  const reset = h("button", { type: "button", class: "text-btn", text: "Filter zurücksetzen", onclick: () => store.set(filterDefaults(state)).then(() => cube.host.focus()) });
+  const toList = h("button", { type: "button", class: "text-btn", text: "View by collection and time", onclick: () => ctx.show("ohne-ort") });
+  const reset = h("button", { type: "button", class: "text-btn", text: "Reset filters", onclick: () => store.set(filterDefaults(state)).then(() => cube.host.focus()) });
   const note = h("div", { class: "stage-note", hidden: true }, h("div", { class: "note-line" }, noteText, toList, reset));
   const stage = h("div", { class: "stage" }, cube.element, note);
   const list = createList({ model, onOpen: (g, el) => openMark(g, el) });
@@ -45,9 +45,9 @@ function createGeoFigure(ctx) {
   const tools = h(
     "div",
     { class: "map-tools" },
-    tool("plus", "Hineinzoomen", () => cube.zoomBy(0.7), "zoom-btn"),
-    tool("minus", "Herauszoomen", () => cube.zoomBy(1 / 0.7), "zoom-btn"),
-    tool("home", "Zurück zu Mitteleuropa", () => home()),
+    tool("plus", "Zoom in", () => cube.zoomBy(0.7), "zoom-btn"),
+    tool("minus", "Zoom out", () => cube.zoomBy(1 / 0.7), "zoom-btn"),
+    tool("home", "Return to Central Europe", () => home()),
   );
   const element = h("div", { class: "geo" }, stage, listWrap, level, tools);
   cube.setWindow(state.window);
@@ -107,12 +107,12 @@ function createGeoFigure(ctx) {
       lastV = v;
       marks = geoMarks(model, st, v);
       model.ensure(marks.need)?.then(ctx.refresh);
-      const path = CRUMBS.slice(0, marks.level + 1).concat(marks.recordLevel ? ["Datensätze"] : []);
+      const path = CRUMBS.slice(0, marks.level + 1).concat(marks.recordLevel ? ["Records"] : []);
       // The live region speaks only when the level changes, not on every pan frame.
       if (path.join("|") !== levelText) {
         levelText = path.join("|");
         level.replaceChildren(
-          h("span", { class: "visually-hidden", text: "Zoomstufe, was eine Marke zählt: " }),
+          h("span", { class: "visually-hidden", text: "Zoom level, what each marker represents: " }),
           ...path.map((t, i) => h("span", { class: i === path.length - 1 ? "is-current" : null, text: t })),
         );
       }
@@ -120,7 +120,7 @@ function createGeoFigure(ctx) {
       note.hidden = !empty || mode === "liste";
       if (empty) {
         const elsewhere = v.composition.dateOnly + v.composition.neither;
-        noteText.textContent = elsewhere > 0 ? `${num(elsewhere)} Treffer ohne Ort ·` : "Keine Datensätze für diese Auswahl.";
+        noteText.textContent = elsewhere > 0 ? `${num(elsewhere)} ${elsewhere === 1 ? "record" : "records"} without a place.` : "No records match this selection.";
         toList.hidden = !(elsewhere > 0);
         reset.hidden = elsewhere > 0;
       }
@@ -164,9 +164,9 @@ function createGeoFigure(ctx) {
 }
 
 for (const [id, label] of [
-  ["karte", "Karte"],
-  ["wuerfel", "Würfel"],
-  ["liste", "Liste"],
+  ["karte", "Map"],
+  ["wuerfel", "Space-time cube"],
+  ["liste", "List"],
 ]) {
   registerView({
     id,

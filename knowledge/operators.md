@@ -41,11 +41,15 @@ The project runs as a Research Mission Control on the agentic level. One researc
 ## Interfaces
 
 - `backend` delivers the graph in the shape of [data-model.md](data-model.md) with relations merged, a small real fixture `tests/fixtures/pipeline/graph-sample.jsonl`, the figures in `knowledge/figures/`, and the benchmark run files of [benchmark.md](benchmark.md#run-files).
-- `frontend` reads only the graph (or the fixture) through its exporter `site/build_site_data.py`, and for the LLM-Labor view the benchmark run files, and writes `site/data/`; it never changes statements.
+- `frontend` reads only the graph (or the fixture) through its exporter `site/build_site_data.py`, and for the LLM Lab view the benchmark run files, and writes `site/data/`; it never changes statements.
 
 ## Changes to shared contracts
 
 `knowledge/data-model.md`, `schema/context.jsonld` and `CLAUDE.md` change only through the orchestrator. An operator that needs a change writes a proposal into its lane's report and continues with the current contract.
+
+## Board vocabulary
+
+Lane states are `assigned`, `running`, `blocked`, `done` and `accepted`. Verification is recorded as `unrecorded`, `reported`, `verified` or `accepted`. Attention entries use `running`, `discuss` or `direction`.
 
 ## History
 

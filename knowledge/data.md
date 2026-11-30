@@ -339,7 +339,7 @@ python analysis/profile_edm.py --export data/samples/S3/<file>.jsonl.gz ... --na
 python analysis/profile_edm.py --slice data/graz-museum
 python analysis/undated.py --stage S3              # data/analysis/undated_S3.{json,md}
 python analysis/case_catalogue.py --samples data/samples_all --stage S3 --name A3 --csv knowledge/figures/case-catalogue.csv   # data/analysis/case_catalogue_A3.*, every record
-python analysis/figures.py --stage A3 --slides <folder>  # knowledge/figures/*.svg, collections/<slug>/*.svg, index.json; German slide JPGs (Pillow, headless Edge)
+python analysis/figures.py --stage A3 --slides <folder>  # knowledge/figures/*.svg, collections/<slug>/*.svg, index.json; English slide JPGs named after the corresponding SVGs (Pillow, headless Edge)
 python analysis/probe_api.py                       # data/analysis/api_probe.json; live API probe, needs the orchestrator's go
 python -m pytest tests/data
 ```

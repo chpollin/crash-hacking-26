@@ -77,6 +77,7 @@
 @layer layout {
   .site-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3) var(--space-5);
     padding: var(--space-2) var(--space-4);
@@ -332,7 +333,7 @@
     display: none;
   }
 
-  /* Sidebar "Auswahl": a panel of facets, or a rail of icon buttons when collapsed. */
+  /* Filters sidebar: a panel of facets, or a rail of icon buttons when collapsed. */
   .auswahl {
     display: flex;
     min-block-size: 0;
@@ -683,7 +684,7 @@
     position: absolute;
     inset: 0;
   }
-  /* The entries into the Ohne Ort view inside the band: the lower half's label and the two
+  /* The entries into the Without place view inside the band: the lower half's label and the two
      halves of the undated block (transparent over the canvas bars). */
   .band-half {
     position: absolute;
@@ -1002,7 +1003,8 @@
       inline-size: auto;
     }
     .views {
-      gap: var(--space-3);
+      flex-wrap: wrap;
+      gap: 0 var(--space-2);
       justify-content: space-between;
     }
     /* The sidebar is a drawer over the page; collapsed it is gone, not a rail. */

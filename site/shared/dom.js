@@ -63,11 +63,11 @@ export function replaceKeepingFocus(container, nodes) {
   }
 }
 
-/** Numbers in German grouping with a dot (585.462); de-AT would group with a narrow space. */
-export const num = (n) => Math.round(n).toLocaleString("de-DE");
+/** Numbers with English grouping (585,462). */
+export const num = (n) => Math.round(n).toLocaleString("en");
 
-/** A count of records in words: "1 Datensatz", "ca. 12 Datensätze". */
-export const nRecords = (n, approx = false) => `${approx ? "ca. " : ""}${num(n)} ${Math.round(n) === 1 ? "Datensatz" : "Datensätze"}`;
+/** A count of records in words: "1 record", "about 12 records". */
+export const nRecords = (n, approx = false) => `${approx ? "about " : ""}${num(n)} ${Math.round(n) === 1 ? "record" : "records"}`;
 
 /**
  * A custom property of shared/tokens.css, read once and kept: the page has one theme, so the
@@ -107,9 +107,9 @@ export function fitCanvas(canvas, size = null) {
   return { ctx, w, ht };
 }
 
-/** Years of a span: "1883–1930", "1883", or "ohne Jahr". */
+/** Years of a span: "1883–1930", "1883", or "Undated". */
 export function years(a, b) {
-  if (a === null || a === undefined) return b === null || b === undefined ? "ohne Jahr" : String(b);
+  if (a === null || a === undefined) return b === null || b === undefined ? "Undated" : String(b);
   return b === null || b === undefined || b === a ? String(a) : `${a}–${b}`;
 }
 

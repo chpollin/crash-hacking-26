@@ -30,7 +30,7 @@ ACKNOWLEDGEMENT = (
     "The computational results have been achieved using the Digital Humanities "
     "Infrastructure Austria (DHinfra.at)."
 )
-ATTRIBUTION = "Metadaten: Kulturpool (CC0) und die besitzenden Institutionen"
+ATTRIBUTION = "Metadata from Kulturpool (CC0) and the holding institutions"
 KP_OBJECT = "https://kulturpool.at/objekte/"
 
 GRANULARITY = [
@@ -47,10 +47,10 @@ GRANULARITY = [
 ORIGINS = ["institution", "authority", "llm-agent", "rule-link", "rule-text"]
 RULE_KINDS = ("link", "text")
 # Rights URIs whose licence forbids derivatives: such an image is shown as delivered, never
-# cropped or overlaid (plan.md › Material).
+# cropped or overlaid (plan.md, Material).
 _NO_DERIVATIVES = re.compile(r"creativecommons\.org/licenses/[a-z-]*nd[a-z-]*/")
 _CC_LICENCE = re.compile(r"creativecommons\.org/licenses/")
-# Every record carries its source and rights (data-model.md, Record; plan.md › Material).
+# Every record carries its source and rights (data-model.md, Record; plan.md, Material).
 REQUIRED = ("schema:url", "schema:provider", "kp:objectRightsUri", "kp:metadataRights")
 # Strength, strongest first, to check the graph's kp:placementOrigin against its statement;
 # stage 7 computes it as the weakest along statement, place link and coordinate.

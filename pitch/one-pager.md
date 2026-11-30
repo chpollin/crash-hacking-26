@@ -13,7 +13,7 @@ Kulturpool, the Austrian cultural heritage aggregator, held 2,662,345 records fr
 1. A documented view of the data. We take every record from the Kulturpool nightly export, analyse its fields, and catalogue the patterns in which dates and places are written.
 2. Better places. Every place label is reconciled once against the GND, Wikidata and GeoNames through one fixed cascade of rules, with a report of what each step built so far resolved; an LLM is planned only for the rest. Coordinates come from these authority files only.
 3. Clean time. We turn the many date formats into one normalised time span per record and keep the original wording beside it.
-4. A map of Europe with time rising above it. Every record with a place and a time span becomes a point, with a view of its own for everything that has no place, and preview images where their rights allow, with IIIF deep zoom planned.
+4. A map of Europe and a space-time cube with time on its vertical axis. Every record with a place and a time span becomes a point. The Without place view accounts for records that cannot be plotted on the map. Preview images appear where their rights allow, and IIIF deep zoom is planned.
 5. A network. Records are linked by shared creators, places and subjects and by correspondence, as far as the data support it.
 6. A benchmark for the LLM steps. Each task an LLM takes on has its own prompt, a rule it is compared with, and a sample judged against the record text by an LLM other than the one that produced the value, reported as an estimate.
 

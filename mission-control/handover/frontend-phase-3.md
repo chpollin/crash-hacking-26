@@ -30,7 +30,7 @@ Fresh-context planner, 2026-11-30, saved by frontend. Counts from data/graph/S2/
 ## 2. URL rules
 
 - Base: `service.replace(/\/info\.json$/, "").replace(/\/+$/, "")`; never re-encode (Phaidra base contains `?IIIF=…`).
-- Version: `rec.iiifApi` "2" or "3"; without it no IIIF, preview fallback.
+- Version: `rec.iiifApi` "2" or "9"; without it no IIIF, preview fallback.
 - Thumbnail v2 and v3: `${base}/full/!${s},${s}/0/default.jpg`.
 - Size: `s = bucket(ceil(cssBox × min(dpr, 2)))`, buckets 64, 128, 256, 512, 1024 cap. Card box 96 px → 256 at dpr 2; map mark ~20 px → 64.
 - Crop: always full region; fit mode per record: non-ND "cover" on the map (canvas clip), "contain" in cards; ND always "contain", never overlaid.
@@ -48,9 +48,9 @@ Fresh-context planner, 2026-11-30, saved by frontend. Counts from data/graph/S2/
 
 - `site/shared/iiif.js` (new, pure): imageService(rec) → {base, api}|null; sizedUrl(base, api, px); bucket(cssPx, dpr); thumbUrls(rec, cssPx); fitMode(rec, where); parseManifest(json); resolveManifest(url, {signal}) (credentials omit, 8 s timeout, one promise per URL per session); zoomSource(rec) → Promise<{tileSource, fallbacks, statement, canvases}>.
 - `site/shared/images.js` (new loader): load(url, {priority, signal}) → Promise<HTMLImageElement>; loadFirst(urls, opts); peek(url). 6 active, 3 per host, LRU ~400, failed URLs not retried, AbortSignal cancels queued items, uses `<img>` (no fetch, no CORS).
-- `site/shared/zoom.js` (new, dynamic import on click): openZoom(rec, opener). Builds the dialog in JS (index.html untouched); injects zoom.css and OSD as a classic script via `new URL("../vendor/openseadragon/openseadragon.min.js", import.meta.url)`, memoised. OSD options: drawer "canvas", crossOriginPolicy false, showNavigationControl false, no rotation or flip, homeFillsViewer false, visibilityRatio 1, maxZoomPixelRatio 2, animationTime 0 under reduced motion; capture keydown swallows r/R/f/F. Own icon toolbar "Vergrößern", "Verkleinern", "Ganzes Bild", "Schließen (Esc)". Viewer aria-label "Bildansicht: <Titel>. Plus und Minus zoomen, Pfeiltasten verschieben, 0 zeigt das ganze Bild." Live status "Bild wird geladen …" / "Bild nicht erreichbar" / "Vorschaubild (ohne Zoom)". Footer: licence pill, attribution, requiredStatement, links Institution and IIIF-Manifest, "Seite 1 von n". Focus to viewer on open; on close viewer.destroy() and focus the opener or `#rec-<id> .rec-zoom` after a re-render.
+- `site/shared/zoom.js` (new, dynamic import on click): openZoom(rec, opener). Builds the dialog in JS (index.html untouched); injects zoom.css and OSD as a classic script via `new URL("../vendor/openseadragon/openseadragon.min.js", import.meta.url)`, memoised. OSD options: drawer "canvas", crossOriginPolicy false, showNavigationControl false, no rotation or flip, homeFillsViewer false, visibilityRatio 1, maxZoomPixelRatio 2, animationTime 0 under reduced motion; capture keydown swallows r/R/f/F. Own icon toolbar "Zoom in", "Zoom out", "Fit image", "Close (Esc)". Viewer aria-label "Image viewer: <Title>. Plus and minus zoom, arrow keys pan, and 0 fits the image." Live status "Loading image …" / "Image unavailable" / "Preview only". Footer: licence pill, attribution, requiredStatement, links Institution and IIIF-Manifest, "Page 1 of n". Focus to viewer on open; on close viewer.destroy() and focus the opener or `#rec-<id> .rec-zoom` after a re-render.
 - `site/shared/zoom.css` (new): @layer components, tokens only, full screen below 45rem, controls ≥ 44 px.
-- `site/shared/panel.js`: thumbnail through images.js with thumbUrls(rec, 96); thumbnail as `<button class="rec-zoom" aria-label="Bild vergrößern: <Titel>" data-tip="Bild vergrößern">`; failure = empty block plus hidden "Bild nicht erreichbar"; link row "IIIF" (aria-label "IIIF-Manifest: <Titel>") when manifest exists.
+- `site/shared/panel.js`: thumbnail through images.js with thumbUrls(rec, 96); thumbnail as `<button class="rec-zoom" aria-label="Zoom image: <Title>" data-tip="Zoom image">`; failure = empty block plus hidden "Image unavailable"; link row "IIIF" (aria-label "IIIF manifest: <Title>") when manifest exists.
 - `site/geo/cube.js`: thumb() replaced by the loader with thumbUrls(rec, s.r*2); load only on-screen marks; redraw on ready; never getImageData/toDataURL.
 - `site/shared/dom.js`: icons lupe, zoomIn, zoomOut, full.
 
@@ -72,14 +72,14 @@ Fresh-context planner, 2026-11-30, saved by frontend. Counts from data/graph/S2/
 ## 7. Acceptance
 
 - Node unit tests run from pytest (skip without node): Albertina v2 at 128 → `…/full/!128,128/0/default.jpg`; loris v3; trailing slash and /info.json stripped; Phaidra `?IIIF=` kept; buckets, dpr cap 2, ND → contain; no preview → null even with a service; missing API → preview only. Manifest parsing v2, v3, v3 with v2 service, requiredStatement/attribution. Loader with fake Image: ≤ 6 active, ≤ 3 per host, failed not retried, cache hit same element, abort removes queued. Exporter: pass-through, IIIF without preview refused, deterministic, no InC/NKC/missing-rights record with preview or IIIF.
-- Rendered at 1280×800 and 360×740: Albertina, Mahler, ÖNB cards request `!256,256` (`!128,128` at dpr 1), no full/full, no kulturpool.at image; no openseadragon.min.js or manifest request before a zoom click, once per session after; 40-card drawer ≤ 6 concurrent image requests, reopening 0 new requests; blocked host → empty block and "Bild nicht erreichbar", layout unchanged; dialog tiles for v2, v3 and manifest-only; licence and attribution visible without scrolling; 360 px full screen, targets ≥ 44 px; ND fixture whole, uncropped, no rotation; OÖ CC BY-NC attribution in card and dialog.
+- Rendered at 1280×800 and 360×740: Albertina, Mahler, ÖNB cards request `!256,256` (`!128,128` at dpr 1), no full/full, no kulturpool.at image; no openseadragon.min.js or manifest request before a zoom click, once per session after; 40-card drawer ≤ 6 concurrent image requests, reopening 0 new requests; blocked host → empty block and "Image unavailable", layout unchanged; dialog tiles for v2, v3 and manifest-only; licence and attribution visible without scrolling; 360 px full screen, targets ≥ 44 px; ND fixture whole, uncropped, no rotation; OÖ CC BY-NC attribution in card and dialog.
 - Keyboard: Tab to thumbnail button, Enter opens; focus in viewer, + − 0 arrows work, r and f inert; Tab trapped (showModal); Escape closes, focus back to the same thumbnail also after a drawer re-render; every icon button named.
 
 ## 8. Open decisions (recommendation first)
 
 1. Manifest-only records: resolve at runtime on zoom only, session cache (recommended); the exporter alternative means one request per record against ÖNB, Belvedere and Phaidra and breaks the offline exporter.
 2. Preview-only records (69 %): plain enlarged view in the same dialog without OSD (recommended); alternative no zoom button.
-3. Multi-canvas manifests: first canvas plus "Seite 1 von n" and the manifest link (recommended).
+3. Multi-canvas manifests: first canvas plus "Page 1 of n" and the manifest link (recommended).
 4. Rights guard: one gate (preview) plus the exporter's contract refusal and a test (recommended).
 5. Crop in the browser (recommended).
 6. IIIF before preview for thumbnails (recommended; ACDH previews are full-size originals).

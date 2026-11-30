@@ -1,6 +1,6 @@
 /* Design tokens, the only file with raw colour values; components and the canvases read var()
    only (js/cube.js, js/band.js and js/matrix.js read the custom properties at draw time).
-   Palette of the accepted design variant B "Karte und Zeitband" (decision CUBE-02) with the
+   Palette of the accepted design variant B "Map and time band" (decision CUBE-02) with the
    origin hues the human operator chose (plan.md › Decisions, Colours, 2026-11-30): white
    ground, cool ink, one accent for selection only, one hue per placement origin. Text tokens
    reach 4.5:1 on white; mark tokens reach 3:1 as graphics except --rule (2.8:1), which never

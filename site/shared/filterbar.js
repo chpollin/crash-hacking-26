@@ -1,12 +1,12 @@
 /**
- * The filters (UI-01): the collapsible left sidebar "Auswahl" with every facet and its live
- * count (Herkunft, Bestand, Zeit open; Ortsrolle and Naturkunde-Belege collapsed), the active
+ * The filters (UI-01): the collapsible left sidebar "Filters" with every facet and its live
+ * count (Place source, Collection, Time open; Place role and Natural history collapsed), the active
  * filters as removable chips above the map, and the place search in the header.
  *
  * Collapsed, the sidebar is a narrow rail of icon buttons; on a phone it is a drawer over the
  * page. A count of zero greys its option and says so to screen readers; an estimated count says
- * „ca.“. A chip is relative to the defaults: "− Normdatei" for a default option switched off,
- * "+ Ort aus Text" for an option switched on that is off by default; removing it restores the
+ * "about". A chip is relative to the defaults: "− Authority record" for a default option switched off,
+ * "+ Place from text" for an option switched on that is off by default; removing it restores the
  * default. The open or collapsed state of the sidebar is a per-viewer convenience in
  * localStorage, not part of the address.
  *
@@ -53,9 +53,9 @@ export function createFilterBar({ model, state, domain, phone, set, onPickPlace,
       set(on, count, approx = false) {
         box.checked = on;
         const none = Math.round(count) === 0;
-        n.textContent = `${approx && !none ? "ca. " : ""}${num(count)}`;
+        n.textContent = `${approx && !none ? "about " : ""}${num(count)}`;
         label.classList.toggle("is-zero", none);
-        box.setAttribute("aria-label", `${name}, ${none ? "keine Treffer" : n.textContent}`);
+        box.setAttribute("aria-label", `${name}, ${none ? "no matches" : n.textContent}`);
       },
     };
   };
@@ -85,8 +85,8 @@ export function createFilterBar({ model, state, domain, phone, set, onPickPlace,
       }),
     ]),
   );
-  const provSearch = h("input", { type: "search", class: "facet-search", autocomplete: "off", placeholder: "Bestand suchen", "aria-label": "Bestand suchen" });
-  const provList = h("div", { class: "opt-list", role: "group", "aria-label": "Bestände" }, [...provOpts.values()].map((o) => o.label));
+  const provSearch = h("input", { type: "search", class: "facet-search", autocomplete: "off", placeholder: "Search collections", "aria-label": "Search collections" });
+  const provList = h("div", { class: "opt-list", role: "group", "aria-label": "Collections" }, [...provOpts.values()].map((o) => o.label));
   const provHidden = (slug) => {
     const q = fold(provSearch.value.trim());
     return (slug === NATURKUNDE_SLUG && !state.naturkunde) || (!!q && !fold(meta.providers[slug].name ?? slug).includes(q));
@@ -98,7 +98,7 @@ export function createFilterBar({ model, state, domain, phone, set, onPickPlace,
   const metaRoles = Array.isArray(meta.roles) ? meta.roles : null;
   // A role no record has stays away, except a layer that is off by default.
   const roleIdx = roles.map((r, i) => i).filter((i) => model.hasRoles && (roles[i].off || !metaRoles || (metaRoles[i] ?? 0) > 0));
-  const roleOpts = roleIdx.map((i) => option(roles[i].label, null, (box) => flip("roles", i, box), roles[i].off ? "Eigene Ebene, anfangs ausgeblendet" : null));
+  const roleOpts = roleIdx.map((i) => option(roles[i].label, null, (box) => flip("roles", i, box), roles[i].off ? "Separate layer, hidden by default" : null));
 
   const hasSpecimens = Object.hasOwn(meta.providers ?? {}, NATURKUNDE_SLUG);
   const specimenPatch = (on) => {
@@ -109,15 +109,15 @@ export function createFilterBar({ model, state, domain, phone, set, onPickPlace,
     }
     return p;
   };
-  const specimenOpt = hasSpecimens ? option("Naturkunde-Belege zeigen", null, () => set(specimenPatch(!state.naturkunde)), meta.providers[NATURKUNDE_SLUG].name) : null;
+  const specimenOpt = hasSpecimens ? option("Show natural history specimens", null, () => set(specimenPatch(!state.naturkunde)), meta.providers[NATURKUNDE_SLUG].name) : null;
 
-  // Zeit: the range as text, synced both ways with the brush of the time band.
+  // Time: the range as text, synced both ways with the brush of the time band.
   const yearInput = (id, label) => {
     const el = h("input", { type: "number", id, min: lo, max: hi, step: 1, inputmode: "numeric", placeholder: String(id === "von" ? lo : hi) });
     return { el, wrap: h("label", { class: "year-field" }, label, el) };
   };
-  const inFrom = yearInput("von", "von");
-  const inTo = yearInput("bis", "bis");
+  const inFrom = yearInput("von", "From");
+  const inTo = yearInput("bis", "To");
   const readYear = (el) => {
     const v = Number(el.value);
     return el.value === "" || !Number.isFinite(v) ? null : Math.min(hi, Math.max(lo, Math.round(v)));
@@ -133,13 +133,13 @@ export function createFilterBar({ model, state, domain, phone, set, onPickPlace,
   const group = (key, title, body, open) =>
     h("details", { class: "facet", "data-group": key, open: open || null }, h("summary", {}, icon(key), h("span", { text: title })), body);
   const groups = [
-    group("herkunft", "Herkunft des Orts", h("div", { class: "opt-list", role: "group", "aria-label": "Herkunft des Orts" }, originOpts.map((o) => o.label)), true),
-    group("bestand", "Bestand", [provSearch, provList], true),
-    group("zeit", "Zeit", h("div", { class: "year-fields" }, inFrom.wrap, inTo.wrap), true),
-    roleOpts.length ? group("rolle", "Ortsrolle", h("div", { class: "opt-list", role: "group", "aria-label": "Ortsrolle" }, roleOpts.map((o) => o.label)), false) : null,
-    specimenOpt ? group("naturkunde", "Naturkunde", h("div", { class: "opt-list" }, specimenOpt.label), false) : null,
+    group("herkunft", "Place source", h("div", { class: "opt-list", role: "group", "aria-label": "Place source" }, originOpts.map((o) => o.label)), true),
+    group("bestand", "Collection", [provSearch, provList], true),
+    group("zeit", "Time", h("div", { class: "year-fields" }, inFrom.wrap, inTo.wrap), true),
+    roleOpts.length ? group("rolle", "Place role", h("div", { class: "opt-list", role: "group", "aria-label": "Place role" }, roleOpts.map((o) => o.label)), false) : null,
+    specimenOpt ? group("naturkunde", "Natural history", h("div", { class: "opt-list" }, specimenOpt.label), false) : null,
   ].filter(Boolean);
-  // Herkunft takes the icon of its mark, so the rail shows the key it filters.
+  // Place source takes the icon of its mark, so the rail shows the key it filters.
   groups[0].querySelector("summary .icon").replaceWith(glyph("auth", 16));
 
   let open = phone.matches ? false : readOpen();
@@ -150,14 +150,14 @@ export function createFilterBar({ model, state, domain, phone, set, onPickPlace,
     toggles.push({ b, labelOpen, labelClosed });
     return b;
   };
-  const railToggle = toggle("rail-toggle", "Auswahl einklappen", "Auswahl öffnen", "sidebar");
-  const headToggle = toggle("head-toggle", "Auswahl schließen", "Auswahl öffnen", "funnel");
-  const closeBtn = h("button", { type: "button", class: "icon-btn panel-close", "aria-label": "Auswahl einklappen", "data-tip": "Auswahl einklappen" }, icon("close"));
+  const railToggle = toggle("rail-toggle", "Collapse filters", "Open filters", "sidebar");
+  const headToggle = toggle("head-toggle", "Close filters", "Open filters", "funnel");
+  const closeBtn = h("button", { type: "button", class: "icon-btn panel-close", "aria-label": "Collapse filters", "data-tip": "Collapse filters" }, icon("close"));
   closeBtn.addEventListener("click", () => setOpen(false, true));
   // The rail: one button per group; it opens the sidebar with that group expanded.
   const railGroups = groups.map((g) => {
     const title = g.querySelector("summary span").textContent;
-    const b = h("button", { type: "button", class: "icon-btn", "aria-label": `${title} öffnen`, "data-tip": title }, g.querySelector("summary svg").cloneNode(true));
+    const b = h("button", { type: "button", class: "icon-btn", "aria-label": `Open ${title} filters`, "data-tip": title }, g.querySelector("summary svg").cloneNode(true));
     b.addEventListener("click", () => {
       g.open = true;
       setOpen(true, false);
@@ -169,7 +169,7 @@ export function createFilterBar({ model, state, domain, phone, set, onPickPlace,
   const panel = h(
     "div",
     { class: "panel", id: "auswahl-panel" },
-    h("div", { class: "panel-head" }, h("h2", { id: "auswahl-title", text: "Auswahl" }), closeBtn),
+    h("div", { class: "panel-head" }, h("h2", { id: "auswahl-title", text: "Filters" }), closeBtn),
     groups,
   );
   const sidebar = h("aside", { class: "auswahl", id: "auswahl", "aria-labelledby": "auswahl-title" }, rail, panel);
@@ -199,12 +199,12 @@ export function createFilterBar({ model, state, domain, phone, set, onPickPlace,
   });
   phone.addEventListener("change", () => setOpen(phone.matches ? false : readOpen(), false));
 
-  // Active filters as removable chips, relative to the defaults; zurücksetzen removes them all.
-  const chips = h("div", { class: "active-filters", role: "group", "aria-label": "Aktive Filter" });
+  // Active filters as removable chips, relative to the defaults; Reset removes them all.
+  const chips = h("div", { class: "active-filters", role: "group", "aria-label": "Active filters" });
   /** A chip: `sign` "+" (shown beyond the default), "−" (hidden against it) or null; `patch` undoes it. */
   const chip = (key, sign, text, mark, patch, note = "") => {
-    const undo = (sign === "+" ? "wieder ausblenden" : sign === "−" ? "wieder einblenden" : "Filter entfernen") + note;
-    const name = `${sign === "+" ? "zusätzlich " : sign === "−" ? "ohne " : ""}${text}`;
+    const undo = (sign === "+" ? "Hide again" : sign === "−" ? "Show again" : "Remove filter") + note;
+    const name = `${sign === "+" ? "with " : sign === "−" ? "without " : ""}${text}`;
     return h(
       "button",
       { type: "button", class: "chip", "data-key": key, "aria-label": `${name}: ${undo}`, "data-tip": undo, onclick: () => onRemoved(set(patch())) },
@@ -216,20 +216,20 @@ export function createFilterBar({ model, state, domain, phone, set, onPickPlace,
   };
   const signOf = (on) => (on ? "+" : "−");
   // Switching off a default-on origin or role narrows to placed records (model filterOf, placedOnly).
-  const UNPLACED_NOTE = "; blendet auch die Datensätze ohne Ort aus";
+  const UNPLACED_NOTE = ". Also hides records without a place";
   // What the defaults hide, named on the reset button (decision of 2026-11-30: say it, keep the defaults).
   const odef = originDefault();
-  const offByDefault = [...originIdx.filter((i) => !odef[i]).map((i) => ORIGINS[i].label), ...roleIdx.filter((i) => !state.roleDefault[i]).map((i) => roles[i].label), ...(hasSpecimens ? ["Naturkunde-Belege"] : [])];
-  const resetTip = `Stellt die Voreinstellung her${offByDefault.length ? `; sie blendet ${offByDefault.join(", ")} aus` : ""}`;
+  const offByDefault = [...originIdx.filter((i) => !odef[i]).map((i) => ORIGINS[i].label), ...roleIdx.filter((i) => !state.roleDefault[i]).map((i) => roles[i].label), ...(hasSpecimens ? ["Natural history specimens"] : [])];
+  const resetTip = `Restore defaults${offByDefault.length ? `. Hidden by default: ${offByDefault.join(", ")}` : ""}`;
   function renderChips() {
     const list = [];
     for (const i of originIdx)
       if (state.origins[i] !== odef[i]) list.push(chip(`o${i}`, signOf(state.origins[i]), ORIGINS[i].label, glyph(ORIGINS[i].glyph, 12), () => ({ origins: state.origins.map((v, j) => (j === i ? odef[i] : v)) }), odef[i] && ORIGINS[i].chip !== false ? UNPLACED_NOTE : ""));
     for (const i of roleIdx)
       if (state.roles[i] !== state.roleDefault[i]) list.push(chip(`r${i}`, signOf(state.roles[i]), roles[i].label, icon("rolle", 12), () => ({ roles: state.roles.map((v, j) => (j === i ? state.roleDefault[i] : v)) }), state.roleDefault[i] ? UNPLACED_NOTE : ""));
-    if (state.naturkunde) list.push(chip("natur", "+", "Naturkunde-Belege", icon("naturkunde", 12), () => specimenPatch(false)));
+    if (state.naturkunde) list.push(chip("natur", "+", "Natural history specimens", icon("naturkunde", 12), () => specimenPatch(false)));
     if (state.from !== null || state.to !== null) {
-      const t = state.from !== null && state.to !== null ? `${state.from}–${state.to}` : state.from !== null ? `ab ${state.from}` : `bis ${state.to}`;
+      const t = state.from !== null && state.to !== null ? `${state.from}–${state.to}` : state.from !== null ? `From ${state.from}` : `Through ${state.to}`;
       list.push(chip("zeit", null, t, icon("zeit", 12), () => ({ from: null, to: null })));
     }
     for (const s of state.providers ?? [])
@@ -239,10 +239,10 @@ export function createFilterBar({ model, state, domain, phone, set, onPickPlace,
           return { providers: rest.size ? rest : null };
         }),
       );
-    if (state.place) list.push(chip("ort", null, `Ort: ${places[state.place]?.name ?? state.place}`, icon("rolle", 12), () => ({ place: null })));
+    if (state.place) list.push(chip("ort", null, `Place: ${places[state.place]?.name ?? state.place}`, icon("rolle", 12), () => ({ place: null })));
     if (state.teil) list.push(chip("teil", null, PARTS.find((p) => p.code === state.teil)?.label ?? state.teil, null, () => ({ teil: null })));
-    // One chip removes itself; zurücksetzen appears once there are two to remove.
-    if (list.length > 1) list.push(h("button", { type: "button", class: "text-btn", "data-key": "reset", "data-tip": resetTip, text: "zurücksetzen", onclick: () => onRemoved(set(filterDefaults(state))) }));
+    // One chip removes itself; Reset appears once there are two to remove.
+    if (list.length > 1) list.push(h("button", { type: "button", class: "text-btn", "data-key": "reset", "data-tip": resetTip, text: "Reset", onclick: () => onRemoved(set(filterDefaults(state))) }));
     chips.hidden = !list.length;
     replaceKeepingFocus(chips, list);
   }
@@ -256,20 +256,20 @@ export function createFilterBar({ model, state, domain, phone, set, onPickPlace,
     const out = [];
     for (const i of originIdx) if (!state.origins[i] && v.originCounts[i] >= 0.5) out.push([ORIGINS[i].label, v.originCounts[i], v.originApprox[i]]);
     for (const i of roleIdx) if (!state.roles[i] && v.roleCounts[i] >= 0.5) out.push([roles[i].label, v.roleCounts[i], v.roleApprox[i]]);
-    if (hasSpecimens && !state.naturkunde && v.specimenCount >= 0.5) out.push(["Naturkunde-Belege", v.specimenCount, false]);
+    if (hasSpecimens && !state.naturkunde && v.specimenCount >= 0.5) out.push(["Natural history specimens", v.specimenCount, false]);
     if (state.providers) {
       const rest = Object.entries(v.providerCounts).filter(([s]) => !state.providers.has(s));
       const n = rest.reduce((a, [, x]) => a + x, 0);
-      if (n >= 0.5) out.push(["weitere Bestände", n, rest.some(([s]) => v.providerApprox[s])]);
+      if (n >= 0.5) out.push(["other collections", n, rest.some(([s]) => v.providerApprox[s])]);
     }
-    if (v.filter.placedOnly && v.unplacedHidden >= 0.5) out.push(["ohne Ort", v.unplacedHidden, false]);
+    if (v.filter.placedOnly && v.unplacedHidden >= 0.5) out.push(["no place", v.unplacedHidden, false]);
     return out;
   }
 
   // Place search in the header: a field on a wide screen, behind the magnifier on a phone.
-  const search = h("input", { type: "search", id: "ort-suche", autocomplete: "off", placeholder: "Ort suchen", "aria-label": "Ort suchen", "aria-controls": "ort-treffer" });
+  const search = h("input", { type: "search", id: "ort-suche", autocomplete: "off", placeholder: "Search places", "aria-label": "Search places", "aria-controls": "ort-treffer" });
   const hits = h("ul", { class: "search-hits", id: "ort-treffer", hidden: true });
-  const searchToggle = h("button", { type: "button", class: "icon-btn search-toggle", "aria-label": "Ort suchen", "data-tip": "Ort suchen", "aria-expanded": "false", "aria-controls": "ort-suche" }, icon("search"));
+  const searchToggle = h("button", { type: "button", class: "icon-btn search-toggle", "aria-label": "Search places", "data-tip": "Search places", "aria-expanded": "false", "aria-controls": "ort-suche" }, icon("search"));
   const field = h("div", { class: "search-field" }, icon("search", 14), search, hits);
   const searchElement = h("div", { class: "search" }, searchToggle, field);
   const setSearchOpen = (on) => {
@@ -349,7 +349,7 @@ export function createFilterBar({ model, state, domain, phone, set, onPickPlace,
               ),
             ),
           )
-        : [h("li", { class: "more", text: "Kein Ort gefunden." })],
+        : [h("li", { class: "more", text: "No places found." })],
     );
   }
 

@@ -3,17 +3,26 @@
  * entry (history.replaceState), so a link reproduces the view, including an opened mark and
  * record, and the back button leaves the page instead of stepping through its settings.
  *
- * Address: ansicht (a registered view id; always written, because the bare address is the start
- * page; unknown = the first view), teil (karte|datum|ort|weder: the
- * chosen part of the composition bar, absent = all), herkunft (i,a,l,t,x; absent = the default:
- * Normdatei and Link durch Regel), rolle
- * (role codes; absent = every role but the publication place), von, bis (years), bestand
- * (provider slugs, absent = all), naturkunde=1 (show the natural history specimens, hidden by
- * default), ort (place filter, a place key), offen (place opened in the Karte view; `ort` is
- * the filter, so the opened place has its own key), bin (opened bin id, Würfel and Liste), jahr
- * (year of an opened place-year mark),
- * rec (record id), fenster (lon0,lat0,lon1,lat1 of the map window, absent = Central Europe).
+ * Address: view (always written because the bare address is the start page), part (composition
+ * part, absent = all), origin and role (comma-separated codes), from and to (years), provider
+ * (provider slugs, absent = all), specimens=1 (show natural history specimens), place (filter),
+ * open (opened place), bin (opened place-year bin), year (year of that bin), record (record id),
+ * window (lon0,lat0,lon1,lat1, absent = Central Europe). Read older German query keys as aliases.
  */
+
+const LEGACY_PARAM = {
+  view: "ansicht", part: "teil", origin: "herkunft", role: "rolle",
+  from: "von", to: "bis", provider: "bestand", specimens: "naturkunde",
+  place: "ort", open: "offen", year: "jahr", record: "rec", window: "fenster",
+};
+const VIEW_SLUGS = { karte: "map", wuerfel: "cube", liste: "list", "ohne-ort": "without-place" };
+const PART_SLUGS = { karte: "map", datum: "date-only", ort: "place-only", weder: "neither" };
+
+const toSlug = (slugs, id) => (Object.hasOwn(slugs, id) ? slugs[id] : id);
+const fromSlug = (slugs, slug) => Object.keys(slugs).find((id) => slugs[id] === slug) ?? slug;
+
+/** Address of a view's entry point, given its registered ID. */
+export const viewQuery = (view) => `?view=${encodeURIComponent(toSlug(VIEW_SLUGS, view))}`;
 
 /**
  * Origins of a placement by their key in meta.originOrder; the glyph is the key of the marks:
@@ -28,10 +37,10 @@
  */
 const ORIGIN_INFO = {
   institution: { code: "i", label: "Institution", glyph: "inst", chip: false },
-  authority: { code: "a", label: "Normdatei", glyph: "auth", title: "Ort aus einem Normdatei-Eintrag (GND, GeoNames, Wikidata)" },
-  agent: { code: "l", label: "LLM-Vorschlag", glyph: "llm", off: true, title: "Ein Sprachmodell hat den Ort im Text gefunden, ungeprüft" },
-  ruleLink: { code: "t", label: "Link durch Regel", glyph: "ruleLink", title: "Ortsangabe der Institution, per Regel mit der Normdatei verknüpft, ungeprüft" },
-  ruleText: { code: "x", label: "Ort aus Text", glyph: "rule", off: true, title: "Eine Regel hat den Ortsnamen in Titel oder Beschreibung gefunden, ungeprüft" },
+  authority: { code: "a", label: "Authority record", glyph: "auth", title: "Place from an authority record (GND, GeoNames, Wikidata)" },
+  agent: { code: "l", label: "LLM suggestion", glyph: "llm", off: true, title: "A language model found the place in the text. The result is unverified." },
+  ruleLink: { code: "t", label: "Rule-based link", glyph: "ruleLink", title: "A rule linked the institution’s place label to an authority record. The result is unverified." },
+  ruleText: { code: "x", label: "Place from text", glyph: "rule", off: true, title: "A rule found the place name in the title or description. The result is unverified." },
 };
 const DEFAULT_ORIGIN_ORDER = ["institution", "authority", "agent"];
 // Export keys to interface keys; `rule` of an export before the split counts as text.
@@ -55,12 +64,12 @@ export function configureOrigins(meta) {
 
 /** Place roles by their key in meta.roleOrder; the order itself always comes from the data. */
 const ROLE_INFO = {
-  depicted: { code: "d", label: "dargestellt", pred: "depictedPlace" },
-  creation: { code: "e", label: "entstanden", pred: "creationPlace" },
-  current: { code: "a", label: "aufbewahrt", pred: "currentPlace" },
-  unassigned: { code: "o", label: "ohne Rolle", pred: "place" },
+  depicted: { code: "d", label: "Place depicted", pred: "depictedPlace" },
+  creation: { code: "e", label: "Place of creation", pred: "creationPlace" },
+  current: { code: "a", label: "Current location", pred: "currentPlace" },
+  unassigned: { code: "o", label: "Unspecified role", pred: "place" },
   // Publication places (Wienbibliothek) are their own layer, off until the reader turns it on.
-  publication: { code: "p", label: "Erscheinungsort", pred: "publicationPlace", off: true },
+  publication: { code: "p", label: "Place of publication", pred: "publicationPlace", off: true },
 };
 const DEFAULT_ROLE_ORDER = ["depicted", "creation", "current", "unassigned"];
 
@@ -72,10 +81,10 @@ export function rolesOf(meta) {
 
 /** Parts of the composition bar: four disjoint parts of all records (meta.composition). */
 export const PARTS = [
-  { code: "karte", key: "placeDate", label: "Auf der Karte" },
-  { code: "datum", key: "dateOnly", label: "Nur Datum" },
-  { code: "ort", key: "placeOnly", label: "Nur Ort" },
-  { code: "weder", key: "neither", label: "Weder Ort noch Datum" },
+  { code: "karte", key: "placeDate", label: "On the map" },
+  { code: "datum", key: "dateOnly", label: "Date only" },
+  { code: "ort", key: "placeOnly", label: "Place only" },
+  { code: "weder", key: "neither", label: "Neither place nor date" },
 ];
 /** Natural history specimens (decision DECISIONS-02): hidden by default, shown with a chip. */
 export const NATURKUNDE_SLUG = "ooe-landes-kultur-gmbh";
@@ -133,38 +142,43 @@ function readWindow(value) {
  */
 export function readState(data, ctx) {
   const q = new URLSearchParams(location.search);
+  const get = (key) => q.get(key) ?? (Object.hasOwn(LEGACY_PARAM, key) ? q.get(LEGACY_PARAM[key]) : null);
   const [first, last] = ctx.years;
   const year = (k) => {
-    const n = Number(q.get(k));
-    return q.get(k) !== null && q.get(k) !== "" && Number.isInteger(n) ? Math.min(last, Math.max(first, n)) : null;
+    const value = get(k);
+    const n = Number(value);
+    return value !== null && value !== "" && Number.isInteger(n) ? Math.min(last, Math.max(first, n)) : null;
   };
-  let from = year("von");
-  let to = year("bis");
+  let from = year("from");
+  let to = year("to");
   if (from !== null && to !== null && from > to) [from, to] = [to, from];
   const known = Object.keys(data.meta.providers ?? {});
-  const listed = (q.get("bestand") ?? "").split(",").filter((s) => known.includes(s));
+  const listed = (get("provider") ?? "").split(",").filter((s) => known.includes(s));
   const binIds = new Set(data.bins.map((b) => b.id));
-  const view = q.get("ansicht");
-  const jahr = Number(q.get("jahr"));
-  const teil = q.get("teil");
+  const view = fromSlug(VIEW_SLUGS, get("view"));
+  const openedYear = get("year");
+  const teil = fromSlug(PART_SLUGS, get("part"));
+  const place = get("place");
+  const open = get("open");
+  const bin = get("bin");
   return {
     view: ctx.views.includes(view) ? view : ctx.views[0],
     teil: PARTS.some((p) => p.code === teil) ? teil : null,
-    origins: flags(q.get("herkunft"), ORIGINS, originDefault()),
-    roles: flags(q.get("rolle"), ctx.roles, defaultRoles(ctx.roles)),
+    origins: flags(get("origin"), ORIGINS, originDefault()),
+    roles: flags(get("role"), ctx.roles, defaultRoles(ctx.roles)),
     roleDefault: defaultRoles(ctx.roles),
     roleList: ctx.roles,
     from,
     to,
     providers: listed.length && listed.length < known.length ? new Set(listed) : null,
-    naturkunde: q.get("naturkunde") === "1",
-    place: Object.hasOwn(data.places, q.get("ort") ?? "") ? q.get("ort") : null,
-    // The opened unit of a view: a place key, or `in:<place>` for "irgendwo in" (geographic view).
-    openPlace: Object.hasOwn(data.places, (q.get("offen") ?? "").replace(/^in:/, "")) ? q.get("offen") : null,
-    bin: binIds.has(q.get("bin") ?? "") && !q.get("offen") ? q.get("bin") : null,
-    year: q.get("jahr") !== null && Number.isInteger(jahr) ? jahr : null,
-    rec: q.get("rec") || null,
-    window: readWindow(q.get("fenster")),
+    naturkunde: get("specimens") === "1",
+    place: Object.hasOwn(data.places, place ?? "") ? place : null,
+    // The opened unit of a view: a place key, or `in:<place>` for "somewhere in" (geographic view).
+    openPlace: Object.hasOwn(data.places, (open ?? "").replace(/^in:/, "")) ? open : null,
+    bin: binIds.has(bin ?? "") && !open ? bin : null,
+    year: openedYear !== null && Number.isInteger(Number(openedYear)) ? Number(openedYear) : null,
+    rec: get("record") || null,
+    window: readWindow(get("window")),
   };
 }
 
@@ -178,22 +192,22 @@ export function writeState(state) {
   clearTimeout(pendingWrite);
   pendingWrite = setTimeout(() => {
     const p = {
-      ansicht: state.view,
-      teil: state.teil,
-      herkunft: codes(state.origins, ORIGINS, originDefault()),
-      rolle: codes(state.roles, state.roleList, state.roleDefault),
-      von: state.from,
-      bis: state.to,
-      bestand: state.providers ? [...state.providers].join(",") : null,
-      naturkunde: state.naturkunde ? 1 : null,
-      ort: state.place,
-      offen: state.openPlace,
+      view: toSlug(VIEW_SLUGS, state.view),
+      part: toSlug(PART_SLUGS, state.teil),
+      origin: codes(state.origins, ORIGINS, originDefault()),
+      role: codes(state.roles, state.roleList, state.roleDefault),
+      from: state.from,
+      to: state.to,
+      provider: state.providers ? [...state.providers].join(",") : null,
+      specimens: state.naturkunde ? 1 : null,
+      place: state.place,
+      open: state.openPlace,
       bin: state.bin,
-      jahr: state.bin ? state.year : null,
-      rec: state.bin || state.openPlace ? state.rec : null,
-      fenster: state.window.every((v, i) => v === HOME_WINDOW[i]) ? null : state.window.map(round3).join(","),
+      year: state.bin ? state.year : null,
+      record: state.bin || state.openPlace ? state.rec : null,
+      window: state.window.every((v, i) => v === HOME_WINDOW[i]) ? null : state.window.map(round3).join(","),
     };
-    // Commas stay literal, so lists and the window read as written (fenster=5,45,20,55.5).
+    // Commas stay literal, so lists and the window read as written (window=5,45,20,55.5).
     const query = Object.entries(p)
       .filter(([, v]) => v !== null && v !== undefined && v !== "")
       .map(([k, v]) => `${k}=${encodeURIComponent(String(v)).replace(/%2C/gi, ",")}`)

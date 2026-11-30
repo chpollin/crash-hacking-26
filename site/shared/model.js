@@ -267,9 +267,9 @@ export function createModel(data, roles) {
     return { slug, years, placeOnly, undated: Math.max(0, (v.n ?? 0) - sum(years.map(([, c]) => c)) - placeOnly) };
   });
   const providerName = (s) => meta.providers?.[s]?.name ?? s;
-  /** The "Nur Ort" part (placed, undated) as cells {place, slug, o, r, n} (meta.placeOnlyPlaces). */
+  /** The "Place only" part (placed, undated) as cells {place, slug, o, r, n} (meta.placeOnlyPlaces). */
   const placeOnlyCells = (meta.placeOnlyPlaces ?? []).flatMap((p) => (p.cells ?? []).map(([slug, o, r, n]) => ({ place: p.place, slug, o, r, n })));
-  /** Whether a "Nur Ort" cell passes the filters, leaving out some dimensions (it has no year). */
+  /** Whether a "Place only" cell passes the filters, leaving out some dimensions (it has no year). */
   function placeOnlyOk(c, f, ignore = null) {
     const ig = asSet(ignore);
     if (f.timeSet && !ig.has("time")) return false;
@@ -374,7 +374,7 @@ export function createModel(data, roles) {
       const fp = facet(b, f, "providers", ps.map(([, x]) => massOf(x)));
       fp?.v.forEach((x, i) => addP(ps[i][0], x, fp.approx));
     }
-    // Placed records without a year (Nur Ort): exact cells, absent once a time range is set.
+    // Placed records without a year (Place only): exact cells, absent once a time range is set.
     for (const c of placeOnlyCells) {
       if (placeOnlyOk(c, f, "origin")) originCounts[c.o] += c.n;
       if (hasRoles && placeOnlyOk(c, f, "role")) roleCounts[c.r] += c.n;
@@ -503,7 +503,7 @@ export function createModel(data, roles) {
       }
       const placeList = [...byPlace]
         .map(([place, n]) => ({ place, name: places[place]?.name ?? place, n }))
-        .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, "de"));
+        .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, "en"));
       const listRows = [...rows.values()].filter((r) => r.total > 0).sort((a, b) => b.total - a.total);
       return { rows: listRows, max: Math.max(0, ...listRows.flatMap((r) => r.cells)), places: placeList };
     } else if (!f.placedOnly) {

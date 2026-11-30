@@ -1,11 +1,11 @@
 /**
  * The shared time scale of band and matrix (design round CUBE-02, proto.js): one slot
- * "früher" for everything before 1400, the decades 1400–1799 compressed to 0.3 of a decade's
+ * "earlier" for everything before 1400, the decades 1400–1799 compressed to 0.3 of a decade's
  * width, the decades 1800–2029 linear, where nearly all records lie. Undated records stand
  * apart, after a gap, in their own slot.
  *
- * Buckets: 0 = früher, 1..40 = decades 1400..1790, 41..63 = decades 1800..2020.
- * Matrix columns: 0 = früher, 1..4 = centuries 1400..1700, 5..27 = decades 1800..2020,
+ * Buckets: 0 = earlier, 1..40 = decades 1400..1790, 41..63 = decades 1800..2020.
+ * Matrix columns: 0 = earlier, 1..4 = centuries 1400..1700, 5..27 = decades 1800..2020,
  * 28 = undated. A column spans the same width in units as its buckets in the band.
  */
 export const EARLY = 1400;
@@ -21,7 +21,7 @@ export function bucketOf(y) {
   if (y >= END) return NB - 1;
   return 1 + Math.floor((y - EARLY) / 10);
 }
-/** First and last year of a bucket; the früher slot has no first year. */
+/** First and last year of a bucket; the earlier slot has no first year. */
 export function bucketYears(i) {
   if (i === 0) return [null, EARLY - 1];
   const y0 = EARLY + (i - 1) * 10;
@@ -34,7 +34,7 @@ export function colOfBucket(b) {
   if (b <= 40) return 1 + Math.floor((b - 1) / 10);
   return 5 + (b - 41);
 }
-/** Years of a matrix column: [from, to], from null for früher; null for undated. */
+/** Years of a matrix column: [from, to], from null for earlier; null for undated. */
 export function colYears(c) {
   if (c === UNDATED_COL) return null;
   if (c === 0) return [null, EARLY - 1];
@@ -65,7 +65,7 @@ export function axisLabels(ctx, w, pad) {
 }
 
 /**
- * Horizontal layout of the dated part over [x0, x1], with a small gap after the früher slot.
+ * Horizontal layout of the dated part over [x0, x1], with a small gap after the earlier slot.
  * @returns {{bx: (i:number)=>number, bw: (i:number)=>number, cx: (c:number)=>number, cw: (c:number)=>number,
  *   xOf: (y:number|null, side:"from"|"to")=>number, yearAt: (x:number, side:"from"|"to")=>number|null, x0:number, x1:number}}
  */

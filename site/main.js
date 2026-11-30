@@ -3,7 +3,7 @@
  * categorial or relational one) is one more import here.
  */
 import "./geo/index.js";
-import "./ohne-ort/index.js";
+import "./without-place/index.js";
 import { start } from "./shared/app.js";
 
 start();

@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { configureOrigins, readState, rolesOf, viewQuery, writeState } from "../../site/shared/state.js";
+
+const data = {
+  meta: {
+    originOrder: ["institution", "authority", "llm-agent", "rule-link", "rule-text"],
+    roleOrder: ["depicted", "creation", "current", "unassigned", "publication"],
+    providers: { albertina: {}, "ooe-landes-kultur-gmbh": {}, "another-provider": {} },
+  },
+  places: { graz: {}, styria: {} },
+  bins: [{ id: "graz-1850" }],
+};
+const views = { karte: "map", wuerfel: "cube", liste: "list", "ohne-ort": "without-place" };
+configureOrigins(data.meta);
+const ctx = { roles: rolesOf(data.meta), years: [1800, 1900], views: Object.keys(views) };
+
+function read(search) {
+  globalThis.location = { pathname: "/site/", search, hash: "#detail" };
+  return readState(data, ctx);
+}
+
+function write(state) {
+  return new Promise((resolve) => {
+    globalThis.history = { replaceState: (_state, _title, address) => resolve(address) };
+    writeState(state);
+  });
+}
+
+test("canonical entry links open the same views as legacy links", () => {
+  for (const [id, slug] of Object.entries(views)) {
+    assert.equal(viewQuery(id), `?view=${slug}`);
+    assert.equal(read(viewQuery(id)).view, id);
+    assert.equal(read(`?ansicht=${id}`).view, id);
+  }
+  assert.equal(read("?view=list&ansicht=wuerfel").view, "liste");
+  assert.equal(read("?view=unknown").view, "karte");
+  for (const [id, slug] of Object.entries({ karte: "map", datum: "date-only", ort: "place-only", weder: "neither" })) {
+    assert.equal(read(`?part=${slug}`).teil, id);
+    assert.equal(read(`?teil=${id}`).teil, id);
+  }
+});
+
+test("shared addresses preserve filters and opened details when rewritten in English", async () => {
+  const legacyFilters = "teil=karte&herkunft=a,t,x&rolle=d,p&von=1850&bis=1899&bestand=albertina,ooe-landes-kultur-gmbh&naturkunde=1&ort=graz";
+  const filters = "part=map&origin=a,t,x&role=d,p&from=1850&to=1899&provider=albertina,ooe-landes-kultur-gmbh&specimens=1&place=graz";
+  const oldMap = `?ansicht=karte&${legacyFilters}&offen=in%3Astyria&rec=record%2F%C3%A4&fenster=15,46,18,49`;
+  const newMap = `?view=map&${filters}&open=in%3Astyria&record=record%2F%C3%A4&window=15,46,18,49`;
+  const oldCube = `?ansicht=wuerfel&${legacyFilters}&bin=graz-1850&jahr=1850&rec=record%2F%C3%A4`;
+  const newCube = `?view=cube&${filters}&bin=graz-1850&year=1850&record=record%2F%C3%A4`;
+
+  for (const [legacy, canonical] of [[oldMap, newMap], [oldCube, newCube]]) {
+    const state = read(legacy);
+    assert.deepEqual(read(canonical), state);
+    const address = await write(state);
+    assert.equal(address, `/site/${canonical}#detail`);
+    assert.deepEqual(read(new URL(address, "https://example.test").search), state);
+  }
+});

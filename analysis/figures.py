@@ -30,7 +30,7 @@ Design decisions:
 - FIGURES-02 layout approved by the human operator: no explanation or source line inside the image (they stand in
   <desc> and in index.json as caption and source), one compact legend in stack order with short terms, composition
   figures as 100 % bars with the absolute n at the bar end.
-- --slides DIR also writes German, untitled 1920x1080 JPG versions for slides, rendered through headless Edge and
+- --slides DIR also writes untitled English 1920x1080 JPG versions for slides, rendered through headless Edge and
   converted with Pillow (the one exception to the standard library, only for --slides).
 
 Script pipeline regime (standard library only). Usage:
@@ -86,99 +86,6 @@ GRANULARITY = (
 )
 
 
-LANG = {"code": "en"}
-DE = {
-    "place and date": "Ort und Datum",
-    "only a date": "nur Datum",
-    "only a place": "nur Ort",
-    "neither": "weder noch",
-    "Institution": "Institution",
-    "Authority": "Normdatei",
-    "Rule": "Regel",
-    "LLM": "LLM",
-    "Open for LLM": "offen für LLM",
-    "No place": "ohne Ort",
-    "not placeable": "nicht verortbar",
-    "OPEN": "OPEN",
-    "bce": "v. Chr.",
-    "year-open-range": "offene Spanne",
-    "year-range-abbreviated": "Kurzspanne",
-    "decade": "Jahrzehnt",
-    "ND / NoC-NC": "ND / NoC-NC",
-    "not shown": "nicht gezeigt",
-    "CC BY": "CC BY",
-    "CC BY-NC": "CC BY-NC",
-    "place": "Ort",
-    "place with URI": "Ort mit URI",
-    "date": "Datum",
-    "derived span": "abgeleitete Spanne",
-    "creator": "Urheber",
-    "description": "Beschreibung",
-    "subject": "Schlagwort",
-    "day": "Tag",
-    "≤1 y": "≤1 J",
-    "2-10 y": "2-10 J",
-    "11-50 y": "11-50 J",
-    "51-100 y": "51-100 J",
-    "101-500 y": "101-500 J",
-    ">500 y": ">500 J",
-    "undated": "undatiert",
-    "address": "Adresse",
-    "street": "Straße",
-    "building": "Gebäude",
-    "district": "Bezirk",
-    "settlement": "Ort",
-    "region": "Region",
-    "country": "Land",
-    "placeholder": "Platzhalter",
-    "date pattern": "Datumsmuster",
-    "no date or unparsed": "kein Datum",
-    "place label": "Ortsangabe",
-    "placeholder, no place": "Platzhalter",
-    "in one record": "in einem Datensatz",
-    "in 2+ records": "in 2+ Datensätzen",
-    "across collections": "sammlungsübergreifend",
-    "fields carried": "vorhandene Felder",
-    "routes to a date (overlapping)": "Wege zu einem Datum (überlappend)",
-    "title": "Titel",
-    "isPartOf": "Teil von",
-    "identifier": "Inventarnr.",
-    "year in title": "Jahr im Titel",
-    "year in description": "Jahr in Beschreibung",
-    "creator life dates": "Lebensdaten Urheber",
-    "creator authority id": "Urheber mit Normdaten",
-    "dated siblings": "datierte Serie",
-    "inventory no. year": "Jahr in Inventarnr.",
-    "any route but inv. no.": "ohne Inv.",
-    "date not derived": "nicht abgeleitet",
-    "no date": "ohne Datum",
-    "contributor": "Mitwirkende",
-    "spatial": "Ort (spatial)",
-    "publisher": "Verlag",
-    "year": "Jahr",
-    "year-range": "Jahresspanne",
-    "iso-day": "ISO-Tag",
-    "approximate-year": "um Jahr",
-    "text-with-year": "Text mit Jahr",
-    "day-german": "Tag (TT.MM.JJJJ)",
-    "after-before": "vor / nach",
-    "bracketed-year-range": "[Spanne]",
-    "century-part": "Teil eines Jh.",
-    "approximate-range": "um Spanne",
-    "century": "Jahrhundert",
-    "iso-month": "ISO-Monat",
-    "bracketed-year": "[Jahr]",
-    "year-with-note": "Jahr mit Notiz",
-    "period-name": "Epochenname",
-    "empty": "leer",
-    "month-german": "Monat (MM.JJJJ)",
-    "month-name": "Monatsname",
-    "century-range": "Jh.-Spanne",
-    "uncertain-year": "Jahr?",
-    "other": "sonstige",
-}
-
-
 NARROW = frozenset("iljtfrI.,:;'|![]() ")
 WIDE = frozenset("mwMW%")
 
@@ -196,11 +103,6 @@ def text_width(text: str, size: float) -> float:
         for c in text
     )
     return em * size
-
-
-def L(text: str) -> str:
-    """Translate a label for the German slide versions; provider names and numbers pass unchanged."""
-    return DE.get(text, text) if LANG["code"] == "de" else text
 
 
 def load_tokens(path: Path) -> dict[str, str]:
@@ -329,7 +231,7 @@ class Svg:
         weight: int = 400,
     ) -> None:
         self.parts.append(
-            f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" font-weight="{weight}" fill="{fill or self.t["ink"]}" text-anchor="{anchor}">{escape(L(s))}</text>'
+            f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" font-weight="{weight}" fill="{fill or self.t["ink"]}" text-anchor="{anchor}">{escape(s)}</text>'
         )
 
     def rect(
@@ -377,7 +279,7 @@ class Svg:
             )
             self.rect(cx, y - 9, 10, 10, fill, stroke=stroke, rx=2)
             self.text(cx + 13, y, label, 11, self.t["muted"])
-            cx += 13 + text_width(L(label), 11) + 14
+            cx += 13 + text_width(label, 11) + 14
         return y + 12
 
     def render(self) -> str:
@@ -394,11 +296,7 @@ class Svg:
             f'<rect width="100%" height="100%" fill="{t["ground"]}"/><title>{escape(self.title)}</title>'
             f"<desc>{escape(' '.join([*self.notes, self.source]))}</desc>"
         )
-        title = (
-            ""
-            if LANG["code"] == "de"
-            else f'<text x="16" y="26" font-size="15" font-weight="600" fill="{t["ink"]}">{escape(self.title)}</text>'
-        )
+        title = f'<text class="figure-title" x="16" y="26" font-size="15" font-weight="600" fill="{t["ink"]}">{escape(self.title)}</text>'
         return head + title + "".join(self.parts) + "</svg>\n"
 
 
@@ -444,7 +342,7 @@ def heatmap(
         if rotate:
             svg.parts.append(
                 f'<text x="{x:.1f}" y="{top - 6:.1f}" font-size="10" fill="{tokens["muted"]}" '
-                f'transform="rotate(-40 {x:.1f} {top - 6:.1f})">{escape(L(c))}</text>'
+                f'transform="rotate(-40 {x:.1f} {top - 6:.1f})">{escape(c)}</text>'
             )
         else:
             svg.text(x, top - 8, c, 10, tokens["muted"], "middle")
@@ -1078,22 +976,6 @@ def _script(svg: str) -> str:
     return m.group(1) if m else "analysis/figures.py"
 
 
-SLIDE_NAMES = {
-    "00-holding-by-licence.svg": "00-bestand-je-institution-nach-lizenz",
-    "01-place-and-date.svg": "01-ort-und-datum-je-institution",
-    "01b-place-and-date-by-licence.svg": "01b-ort-und-datum-nach-lizenz",
-    "02-completeness.svg": "02-vollstaendigkeit-der-felder",
-    "03-vocabularies.svg": "03-normdaten-vokabulare",
-    "04-decades.svg": "04-beginn-nach-jahrzehnt",
-    "05-provider-decade.svg": "05-zeitraeume-je-institution",
-    "06-interval-width.svg": "06-genauigkeit-der-datierung",
-    "07-place-granularity.svg": "07-genauigkeit-der-ortsangaben",
-    "08-place-sources.svg": "08-herkunft-der-orte",
-    "09-date-formats.svg": "09-datumsformate",
-    "10-top-places.svg": "10-haeufigste-ortsangaben",
-    "11-linking-identifiers.svg": "11-verknuepfende-identifikatoren",
-    "12-undated.svg": "12-undatierte-datensaetze",
-}
 EDGE = Path("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe")
 
 
@@ -1109,7 +991,7 @@ def _caption(svg: str) -> str:
 
 
 def _render_slides(svgs: dict[str, str], folder: Path, scratch: Path) -> list[Path]:
-    """Render German, untitled SVGs to 1920x1080 PNGs with white ground and wide margins through headless Edge."""
+    """Render untitled English figures to 1920x1080 JPGs with white ground and wide margins through headless Edge."""
     import subprocess
 
     # deliberate exception to the standard library: JPG output needs Pillow, only for --slides
@@ -1121,8 +1003,11 @@ def _render_slides(svgs: dict[str, str], folder: Path, scratch: Path) -> list[Pa
     scratch.mkdir(parents=True, exist_ok=True)
     written = []
     for name, svg in svgs.items():
-        stem = SLIDE_NAMES.get(name, name.removesuffix(".svg"))
-        (scratch / f"{stem}.svg").write_text(svg, encoding="utf-8")
+        stem = name.removesuffix(".svg")
+        slide_svg = svg.replace(
+            "</defs>", "<style>.figure-title { display: none }</style></defs>", 1
+        )
+        (scratch / f"{stem}.svg").write_text(slide_svg, encoding="utf-8")
         html = scratch / f"{stem}.html"
         html.write_text(
             "<!doctype html><html><head><meta charset='utf-8'><style>html,body{margin:0;background:#fff}"
@@ -1167,7 +1052,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--slides",
         type=Path,
-        help="also write German slide JPGs (1920x1080) into this folder",
+        help="also write English slide JPGs (1920x1080) into this folder",
     )
     args = parser.parse_args(argv)
     found = [p for p in TOKEN_FILES if p.exists()]
@@ -1251,12 +1136,7 @@ def main(argv: list[str]) -> int:
         f"{len(index['overview'])} holding figures, {len(index['collections'])} collections in {args.out}"
     )
     if args.slides:
-        LANG["code"] = "de"
-        try:
-            slides = holding_figures(tokens, eda, detail, args.stage, undated)
-        finally:
-            LANG["code"] = "en"
-        written = _render_slides(slides, args.slides, Path("data/figures/slides-svg"))
+        written = _render_slides(figures, args.slides, Path("data/figures/slides-svg"))
         print(f"{len(written)} slide JPGs in {args.slides}")
     return 0
 

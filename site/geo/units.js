@@ -1,7 +1,7 @@
 /**
  * The marks of the geographic view under semantic zoom (site/DESIGN.md "Semantic zoom"): the
- * shared model's shown bins aggregated into display units of the window's level (Karte), into
- * units and decades (Würfel), or, once the window holds at most RECORD_MAX records, into single
+ * shared model's shown bins aggregated into display units of the window's level (Map), into
+ * units and decades (Cube), or, once the window holds at most RECORD_MAX records, into single
  * records. Counts and origin vectors come from the bins on the fly; there are no extra files.
  */
 import { OI, ORIGINS, placementIndex } from "../shared/state.js";
@@ -112,7 +112,7 @@ export function geoMarks(model, state, v) {
 
 /**
  * Shown bins whose place maps to a unit at the window's level (the drawer of an opened unit);
- * an "irgendwo in" unit holds only the records placed exactly at its coarse place. A unit key
+ * an "somewhere in" unit holds only the records placed exactly at its coarse place. A unit key
  * from another level falls back to the place and everything within it.
  * @param {any} v  model.compute(state)
  * @returns {string[]} bin ids

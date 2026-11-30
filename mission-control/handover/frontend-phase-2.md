@@ -44,7 +44,7 @@ Binding for WP-A; supersedes open decision 3 for buckets, lists and search.
 | places.json | start | columnar key, name, gran, lat, lon, within, sameAs, sameAsStatus, geoFrom, t (tile), nOwn, nIn | 750 KB / 220 KB |
 | tiles/<quadkey>.json | level ≥ 1 or place filter finer than region | rows (place, y, p, o, r, n, ok, idOff, idLen) + ids[] + props[] | 60–150 tiles ≤ 5,000 records, ~250 KB / 70 KB |
 | records/<prefix>.json | ensure(ids) | {uuid: detail}; detail minus derivable kp and providerName | 4,096 files ~115 KB; ~470 MB total |
-| lists/<slug>/<decade\|oj>-<k>.json | Bestand cell, ohne-Ort listing | rows (id, y, place|−1, o, r), chunks ≤ 5,000, sorted (y, title) | ~30 MB |
+| lists/<slug>/<decade\|oj>-<k>.json | Collection cell, listing of records without a place | rows (id, y, place|−1, o, r), chunks ≤ 5,000, sorted (y, title) | ~30 MB |
 | search/<key>.json | header search from 3 chars | {token: [n, [[id, title60, p, y] ×≤ 8]]} | ~10k files ~7 KB, ~70 MB |
 | place-only.json | teil=ort | cells (place, p, o, r, n) | 400 KB |
 
@@ -86,19 +86,19 @@ WP-A Exporter, layout, Python tests: site/build_site_data.py, new site/export_la
 6. Tests: STORE = legacy byte for byte; SHA/count mismatch refused; every record in one bucket; facts = composition, l0 = placed facts, tile rows = l0 per unit0; deterministic; stub start payload under budget; fold vectors.
 7. Synthetic graph: seeded, --records N, STORE layout, Zipf places (s=1.1) and 80 providers, 30 countries / 300 regions / N/40 settlements / districts, ~40 % unplaced, ~18 % undated, S2 origin and role shares, ~85 places outside Europe.
 
-WP-B Model, worker, callers, golden, bench: site/shared/model.js, new aggregate.js, worker.js, datastore.js, fold.js; site/geo/units.js, zoom.js, index.js, listview.js; site/shared/state.js, app.js, panel.js, start.js, filterbar.js, Phase 1 search and Bestand modules; band.js, matrix.js only where they read bin fields; tests/site/golden.mjs, test_golden.py, new bench.mjs, bench/synth.mjs.
+WP-B Model, worker, callers, golden, bench: site/shared/model.js, new aggregate.js, worker.js, datastore.js, fold.js; site/geo/units.js, zoom.js, index.js, listview.js; site/shared/state.js, app.js, panel.js, start.js, filterbar.js, Phase 1 search and Collection modules; band.js, matrix.js only where they read bin fields; tests/site/golden.mjs, test_golden.py, new bench.mjs, bench/synth.mjs.
 1. Baseline first: golden and bench --mode legacy on the Phase-1 commit (S2, synthetic 30k/120k bins), outputs to scratchpad.
 2. aggregate.js: typed columns; per row a pass bit per dimension; facet d counts rows passing all other dimensions (exact); Phase 0 rules unchanged; marks per level via unitMapper; zoom.js: country-granularity place always in:<key> (somewhere, country); L0 remainder; record level when the visible window holds ≤ RECORD_MAX.
 3. model.js facade with sync cache + onChange, ensure, recordsOf, search; inline transport for Node and fallback.
-4. Close the seam: geo/index.js unit keys and recordsOf, home label "Zurück zu Europa"; panel.js recordsOf/record; app.js no bins validation, schedules on onChange, band without binSpan; start.js overview; filterbar/search placeTotals and search. grep `binVecs|binSpan|binIds|\.bins\b|openBin|recordsOf\(id` empty outside aggregate.js and model.js.
+4. Close the seam: geo/index.js unit keys and recordsOf, home label "Back to Europe"; panel.js recordsOf/record; app.js no bins validation, schedules on onChange, band without binSpan; start.js overview; filterbar/search placeTotals and search. grep `binVecs|binSpan|binIds|\.bins\b|openBin|recordsOf\(id` empty outside aggregate.js and model.js.
 5. Golden on the new layout via inline transport with explicit windows; test_golden recounts from facts and tiles; cold = baseline warm in all 13 states, approx false for composition and facets.
 
 WP-C Europe map drawing: site/geo/cube.js, projection.js, geo.css, site/shared/tokens.css (new --map-border), make_basemap.py only if simplification must change (no download needed).
 1. Projection: drop squash, RIM, floor/core split; linear equirectangular with cos(centre lat); fromXZ always returns a coordinate; MAX_WIDTH 90; export visibleWindow().
-2. Plate: window rectangle plus a 22 px rim band for edge markers; projected paths cached per (window, camera, size); coast --map-line 1 px, borders --map-border 0.8 px solid (never dashed: dashes mean LLM), rivers --map-river, hidden above 40° width; "Grundkarte nur für Europa" outside the basemap; inset Europe with window rectangle.
-3. Edge markers: marks outside the visible window summed by direction (ray from centre to rectangle, 3 slots per side + 4 corners, merged under 44 px); arrow and count; click/Enter opens a small dialog ("Außerhalb des Fensters, nach Nordwesten: 12 Orte, 340 Datensätze") listing units with "Hierher zoomen" and "Fenster erweitern" (union ≤ 90°); in the roving focus and live region.
-4. Coarse rings: country:true as solid grey ring "irgendwo in …", r = clamp(sqrtScale(n), R_MIN, R_RING_MAX 22 px), count inside; with a disc at the same place r = min(R_RING_MAX + 4, max(r, rDisc + 4)); tooltip exact count and "Ort nur als Land angegeben"; coarse units drawn faint while tiles load.
-5. Highlights follow openUnit, openYear, openRec; aria "Pos1 kehrt zu Europa zurück".
+2. Plate: window rectangle plus a 22 px rim band for edge markers; projected paths cached per (window, camera, size); coast --map-line 1 px, borders --map-border 0.8 px solid (never dashed: dashes mean LLM), rivers --map-river, hidden above 40° width; "Base map available for Europe only" outside the basemap; inset Europe with window rectangle.
+3. Edge markers: marks outside the visible window summed by direction (ray from centre to rectangle, 3 slots per side + 4 corners, merged under 44 px); arrow and count; click/Enter opens a small dialog ("Northwest of the map window: 12 places, 340 records") listing units with "Zoom here" and "Expand the map window" (union ≤ 90°); in the roving focus and live region.
+4. Coarse rings: country:true as solid grey ring "somewhere in …", r = clamp(sqrtScale(n), R_MIN, R_RING_MAX 22 px), count inside; with a disc at the same place r = min(R_RING_MAX + 4, max(r, rDisc + 4)); tooltip exact count and "Ort nur als Land angegeben"; coarse units drawn faint while tiles load.
+5. Highlights follow openUnit, openYear, openRec; aria "Press Home to return to Europe".
 
 Contract B↔C: Marks shape above; setData {units, cells, records, rings, level, recordLevel, openUnit, openYear, openRec, from, to, link}; cube API visibleWindow().
 
@@ -124,11 +124,11 @@ Sequence: after the Phase 1 commit, A, B 1–3 (synthetic data) and C in paralle
 3. Plain JSON relying on host compression (recommended) vs .json.gz with DecompressionStream.
 4. Edge-marker click: dialog list with zoom per place (recommended) vs zoom-to-fit.
 5. Rings for country level only (recommended).
-6. Search objects group counts over all records, labelled "in allen Datensätzen" (recommended).
+6. Search objects group counts over all records, labelled "Across all records" (recommended).
 7. Non-UUID ids refused (recommended) vs sha1 buckets.
 8. No clamp to Europe, note outside the basemap (recommended).
 9. STORE-01 manifest schema (shards[].path, records, sha256, entity file names): confirm with backend before WP-A step 1.
-10. Bestand table sort at scale: precomputed (y, title) per chunk, other sorts within a loaded chunk (recommended).
+10. Collection table sort at scale: precomputed (y, title) per chunk, other sorts within a loaded chunk (recommended).
 
 ## 7. Risks
 

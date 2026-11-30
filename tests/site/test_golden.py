@@ -19,10 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "site" / "data"
 HARNESS = Path(__file__).with_name("golden.mjs")
 
-pytestmark = pytest.mark.skipif(
-    shutil.which("node") is None or not (DATA / "bins.json").exists(),
-    reason="needs node and site/data built from the export",
-)
+pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
 
 ROLE_PRED = {
     "depicted": "depictedPlace",
@@ -46,6 +43,8 @@ NATURKUNDE = "ooe-landes-kultur-gmbh"
 
 @pytest.fixture(scope="module")
 def golden(tmp_path_factory) -> dict:
+    if not (DATA / "bins.json").exists():
+        pytest.skip("needs site/data built from the export")
     out = tmp_path_factory.mktemp("golden") / "golden.json"
     subprocess.run(["node", str(HARNESS), str(out)], check=True, timeout=300)
     return json.loads(out.read_text(encoding="utf-8"))
@@ -88,14 +87,14 @@ def _selection(query: str, meta: dict) -> dict:
     q = {k: v[0] for k, v in parse_qs(query).items()}
     order = [{"rule": "rule-text"}.get(o, o) for o in meta["originOrder"]]
     roles = meta["roleOrder"]
-    if "herkunft" in q:
-        codes = set(q["herkunft"].split(","))
+    if "origin" in q:
+        codes = set(q["origin"].split(","))
         origins = {o for o in order if ORIGIN_CODE.get(o) in codes}
     else:
         origins = {o for o in order if o not in ORIGIN_OFF}
     role_default = {r for r in roles if r != "publication"}
     picked = {
-        r for r in roles if ROLE_CODE.get(r) in set(q.get("rolle", "").split(","))
+        r for r in roles if ROLE_CODE.get(r) in set(q.get("role", "").split(","))
     }
     role_on = picked or role_default
     narrows = any(
@@ -106,12 +105,12 @@ def _selection(query: str, meta: dict) -> dict:
         "roles": roles,
         "origins": origins,
         "role_on": role_on,
-        "from": int(q["von"]) if "von" in q else None,
-        "to": int(q["bis"]) if "bis" in q else None,
-        "providers": set(q["bestand"].split(",")) if "bestand" in q else None,
-        "hidden": set() if q.get("naturkunde") == "1" else {NATURKUNDE},
-        "place": q.get("ort"),
-        "placed_only": "ort" in q or narrows,
+        "from": int(q["from"]) if "from" in q else None,
+        "to": int(q["to"]) if "to" in q else None,
+        "providers": set(q["provider"].split(",")) if "provider" in q else None,
+        "hidden": set() if q.get("specimens") == "1" else {NATURKUNDE},
+        "place": q.get("place"),
+        "placed_only": "place" in q or narrows,
     }
 
 
@@ -144,7 +143,7 @@ def _tests(data: dict, s: dict):
 
 
 def _placed(data: dict, s: dict):
-    """Placed records and Nur-Ort cells as (dated, origin, role, n, passes place, time and
+    """Placed records and place-only cells as (dated, origin, role, n, passes place, time and
     provider)."""
     in_place, prov_ok, time_ok, role_of = _tests(data, s)
     for place, r in data["_records"]:
@@ -156,7 +155,7 @@ def _placed(data: dict, s: dict):
             and prov_ok(str(r["provider"]).rsplit("/", 1)[-1])
         )
         yield True, origin, role_of(pl.get("predicate")), 1, ok
-    # Nur Ort has no year: it is absent once a time range is set.
+    # Place-only records have no year and are absent once a time range is set.
     if s["from"] is None and s["to"] is None:
         for p in data["meta"].get("placeOnlyPlaces", []):
             for slug, o, ri, n in p["cells"]:
@@ -314,3 +313,19 @@ def test_place_filter_takes_the_places_within(golden: dict, export: dict) -> Non
     own = sum(b["n"] for b in export["bins"] if b["place"] == graz)
     assert districts
     assert golden["graz"]["warm"]["composition"]["placeDate"] > own
+
+
+def test_legacy_addresses_round_trip() -> None:
+    subprocess.run(
+        ["node", "--test", str(HARNESS.with_name("state.test.mjs"))],
+        check=True,
+        timeout=10,
+    )
+
+
+def test_geographic_marks_and_without_place_matrix() -> None:
+    subprocess.run(
+        ["node", "--test", str(HARNESS.with_name("views.test.mjs"))],
+        check=True,
+        timeout=10,
+    )

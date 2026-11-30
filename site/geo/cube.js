@@ -1,6 +1,6 @@
 /**
- * The one figure of the page on a canvas, in two camera positions of the same object: Karte
- * (top down, the default) and Würfel (oblique, time rising). Places lie on the floor
+ * The one figure of the page on a canvas, in two camera positions of the same object: Map
+ * (top down, the default) and Cube (oblique, time rising). Places lie on the floor
  * (projection.js), one disc per mark with its area by record count.
  *
  * Encoding (decision CUBE-02, after variant C): filled ink disc = placed by the institution;
@@ -12,11 +12,11 @@
  *
  * Camera and fit are ported from regesta js/itinerary.js (code MIT): orthographic camera
  * raw(yaw, pitch), the time height fitted so the oblique view fills the drawing area, an eased
- * turn between the views that reduced motion skips. In Karte the marks of one place (its
+ * turn between the views that reduced motion skips. In Map the marks of one place (its
  * years) would coincide; they are pushed apart around their place and tied to it by a
  * hairline, blending in as the camera reaches the top view. Zoom changes the floor window, not
- * the camera: wheel, pinch and +/− zoom around the pointer or the centre; in Karte a drag or the
- * arrow keys move the window, in Würfel they turn the cube. By keyboard, PageDown and PageUp
+ * the camera: wheel, pinch and +/− zoom around the pointer or the centre; in Map a drag or the
+ * arrow keys move the window, in Cube they turn the cube. By keyboard, PageDown and PageUp
  * step through the marks in the window, largest first; the stepped mark gets a focus ring, a
  * live region names it, Enter opens it like a click and Escape lets it go.
  *
@@ -45,7 +45,7 @@ const DWELL_MS = 90;
 const GRACE_MS = 220;
 const ZOOM_STEP = 0.7;
 const RELAX_MAX = 600;
-/** Land und Region: larger, translucent density discs. */
+/** Country and region: larger, translucent density discs. */
 const R_DENSITY = 30;
 /** Record level: the packed records of one unit stay within this radius; thumbnails from this step on. */
 const PACK_MAX = 46;
@@ -152,8 +152,8 @@ export function createCube(options) {
     host.setAttribute(
       "aria-label",
       snap === "wuerfel" || snap === null
-        ? "Raum-Zeit-Würfel. Bild ab und Bild auf gehen die Marken durch, Eingabe öffnet eine. Pfeiltasten drehen, Plus und Minus zoomen das Kartenfenster, Pos1 setzt Ansicht und Fenster zurück. Die Ansicht Liste nennt dieselben Marken als Text."
-        : "Karte. Bild ab und Bild auf gehen die Marken durch, Eingabe öffnet eine. Pfeiltasten verschieben, Plus und Minus zoomen das Kartenfenster, Pos1 kehrt zu Mitteleuropa zurück. Die Ansicht Liste nennt dieselben Marken als Text.",
+        ? "Space-time cube. Use Page Down and Page Up to move between markers and Enter to open a marker. Use the arrow keys to rotate, plus and minus to zoom, and Home to reset the view. The List view shows the same markers as text."
+        : "Map. Use Page Down and Page Up to move between markers and Enter to open a marker. Use the arrow keys to pan, plus and minus to zoom, and Home to return to Central Europe. The List view shows the same markers as text.",
     );
   }
 
@@ -218,7 +218,7 @@ export function createCube(options) {
     const z = a * syaw + c * cy;
     return proj.fromXZ(x, z);
   }
-  /** How far the camera is in the top view: 0 in Würfel, 1 in Karte. */
+  /** How far the camera is in the top view: 0 in Cube, 1 in Map. */
   const topness = () => Math.min(1, Math.max(0, (view.pitch - 62 * DEG) / (26 * DEG)));
 
   const radius = (n, maxN, rMax) => Math.max(R_MIN, Math.min(rMax, Math.sqrt(n / maxN) * rMax));
@@ -439,8 +439,8 @@ export function createCube(options) {
     }
 
     // Marks and rings: positions, then drawn far to near.
-    // Karte: one mark per place over all shown years; Würfel: one per place and year (or bin).
-    // Karte: one mark per display unit; Würfel: per unit and decade; at the record level
+    // Map: one mark per place over all shown years; Cube: one per place and year (or bin).
+    // Map: one mark per display unit; Cube: per unit and decade; at the record level
     // single records packed at their unit.
     const topMarks = snap === "karte";
     const aggregates = [...(topMarks ? data.units : data.cells), ...data.rings];
@@ -522,7 +522,7 @@ export function createCube(options) {
       else if (s.g.kind === "record") recordMark(s, c);
       else if (s.g.somewhere) somewhere(s, c);
       else {
-        // Land und Region: translucent density discs, so neighbours stay visible below.
+        // Country and region: translucent density discs, so neighbours stay visible below.
         if (density) ctx.globalAlpha = 0.6;
         mark(s, c);
         ctx.globalAlpha = 1;
@@ -790,14 +790,14 @@ export function createCube(options) {
   /**
    * The disc of a mark: filled for stated or confirmed placements, as sectors in the origin hues
    * (institution ink, authority blue with a ring around the disc, confirmed LLM orange), and
-   * outer hollow rings for what is unchecked: dashed in the LLM colour for LLM proposals, dotted
+   * outer hollow rings for what is unverified: dashed in the LLM colour for LLM suggestions, dotted
    * in the rule colour for places a text rule found.
    */
   function mark(s, c) {
     const { x, y, r, g } = s;
     const n = g.n || 1;
     const prop = Math.max(0, by(g, "agent") - (g.ok ?? 0));
-    // Unchecked placements as hollow rings from the outside in: LLM proposal (dashed), place a
+    // Unchecked placements as hollow rings from the outside in: LLM suggestion (dashed), place a
     // rule found in text (dotted), label a rule linked to the authority (solid aqua).
     const rings = [
       [prop, c.llm, [3, 2], 1.6],
@@ -959,28 +959,28 @@ export function createCube(options) {
     if (g.kind === "record") {
       const own = places[g.own]?.name ?? g.own;
       const r = g.rec ?? {};
-      return [r.title || "ohne Titel", `${own} · ${years(r.begin ?? g.year, r.end)}`];
+      return [r.title || "Untitled", `${own}, ${years(r.begin ?? g.year, r.end)}`];
     }
     if (g.somewhere) {
-      return [`irgendwo in ${p?.name ?? g.place} · ${when}`, `${nRecords(g.n, g.approx)} ohne feineren Ort`];
+      return [`somewhere in ${p?.name ?? g.place}, ${when}`, `${nRecords(g.n, g.approx)} without a more specific place`];
     }
     if (g.ring) {
       const verified = g.ok >= g.n;
-      return [`${p?.name ?? g.place} · ${when}`, `${num(g.n)} ${g.n === 1 ? "LLM-Vorschlag" : "LLM-Vorschläge"}, ${verified ? "geprüft" : "ungeprüft"}; ${g.n === 1 ? "der Datensatz steht" : "die Datensätze stehen"} am Ort der Institution`];
+      return [`${p?.name ?? g.place}, ${when}`, `${num(g.n)} ${g.n === 1 ? "LLM suggestion" : "LLM suggestions"}, ${verified ? "verified" : "unverified"}. ${g.n === 1 ? "The record is shown" : "The records are shown"} at the institution’s location.`];
     }
     const prop = Math.max(0, by(g, "agent") - (g.ok ?? 0));
     const parts = [
       [by(g, "institution"), "Institution"],
-      [by(g, "authority"), "Normdatei"],
-      [by(g, "ruleLink"), "Link durch Regel, ungeprüft"],
-      [by(g, "ruleText"), "Ort aus Text, ungeprüft"],
-      [g.ok ?? 0, "LLM, geprüft"],
-      [prop, "LLM-Vorschlag, ungeprüft"],
+      [by(g, "authority"), "Authority record"],
+      [by(g, "ruleLink"), "Rule-based link, unverified"],
+      [by(g, "ruleText"), "Place from text, unverified"],
+      [g.ok ?? 0, "LLM, verified"],
+      [prop, "LLM suggestion, unverified"],
     ]
       .filter(([v]) => v > 0)
       .map(([v, w]) => `${w} ${num(v)}`)
       .join(", ");
-    return [`${p?.name ?? g.place} · ${when}`, `${nRecords(g.n, g.approx)}: ${parts}`];
+    return [`${p?.name ?? g.place}, ${when}`, `${nRecords(g.n, g.approx)}: ${parts}`];
   }
 
   function showTip(i) {
@@ -1019,7 +1019,7 @@ export function createCube(options) {
   function snapTo(key) {
     const target = CAMERAS[key];
     if (!target) return;
-    // Mark keys differ between Karte and Würfel (u vs u@y0): a stepped mark does not survive.
+    // Mark keys differ between Map and Cube (u vs u@y0): a stepped mark does not survive.
     dropFocus();
     snap = key;
     label();
@@ -1094,7 +1094,7 @@ export function createCube(options) {
       .filter((i) => inView(screen[i]))
       .sort((a, b) => screen[b].g.n - screen[a].g.n || (screen[a].g.key < screen[b].g.key ? -1 : 1));
     if (!vis.length) {
-      live.textContent = "Keine Marken im Fenster.";
+      live.textContent = "No markers in this view.";
       return;
     }
     let at = vis.findIndex((i) => screen[i].g.key === focusKey);
@@ -1102,7 +1102,7 @@ export function createCube(options) {
     const i = vis[at];
     focusKey = screen[i].g.key;
     const [a, b] = tipText(screen[i].g);
-    live.textContent = `${a} · ${b} (${at + 1} von ${vis.length})`;
+    live.textContent = `Marker ${at + 1} of ${vis.length}. ${a}. ${b}`;
     pointed = i;
     showTip(i);
     draw();

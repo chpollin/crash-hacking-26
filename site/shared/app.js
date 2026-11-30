@@ -7,7 +7,7 @@
  * Every write of the state goes through store.set(patch), which redraws once per frame.
  */
 import { createBand } from "./band.js";
-import { h, icon, installTips, num } from "./dom.js";
+import { h, icon, installTips, nRecords, num } from "./dom.js";
 import { createFilterBar } from "./filterbar.js";
 import { createModel } from "./model.js";
 import { createPanel } from "./panel.js";
@@ -25,14 +25,14 @@ const bandEl = document.getElementById("band");
 const switchEl = document.getElementById("views");
 const skip = document.querySelector(".skip");
 const phone = window.matchMedia("(max-width: 45rem)");
-/** The views the start page enters; the Ohne Ort view is reached from the main view. */
+/** The views the start page enters; the Without place view is reached from the main view. */
 const ENTRIES = ["karte", "wuerfel", "liste"];
-/** The view whose figure the parts without map place (teil=) choose; other views clear it. */
+/** The view whose figure the parts without map place (`part`) choose; other views clear it. */
 const PART_VIEW = "ohne-ort";
 
 function fail() {
-  chipsEl.replaceWith(h("div", { class: "chip-line" }, h("span", { class: "count-line", text: "Daten nicht geladen" })));
-  viewEl.replaceChildren(h("div", { class: "stage-note" }, h("p", { text: "Die Datei data/bins.json konnte nicht geladen werden." })));
+  chipsEl.replaceWith(h("div", { class: "chip-line" }, h("span", { class: "count-line", text: "Data unavailable" })));
+  viewEl.replaceChildren(h("div", { class: "stage-note" }, h("p", { text: "Could not load data/bins.json." })));
 }
 
 /** The minimal shape the page relies on; anything else counts as not loaded. */
@@ -68,12 +68,12 @@ export async function start() {
   const provNames = Object.values(data.meta.providers ?? {})
     .map((p) => p.name)
     .filter(Boolean)
-    .sort((a, b) => a.localeCompare(b, "de"));
-  for (const el of document.querySelectorAll(".js-providers")) el.textContent = provNames.join(", ") || "keine Angabe";
+    .sort((a, b) => a.localeCompare(b, "en"));
+  for (const el of document.querySelectorAll(".js-providers")) el.textContent = provNames.join(", ") || "None listed";
 
   if (isStart) {
     skip.href = "#start";
-    skip.textContent = "Zum Inhalt";
+    skip.textContent = "Skip to content";
     renderStart(model, views.filter((v) => ENTRIES.includes(v.id)));
     return;
   }
@@ -118,7 +118,7 @@ export async function start() {
   };
   const zoomToPlace = (id) => current?.zoomToPlace?.(id);
 
-  // A part without a map place (the band's lower half, the undated block) opens the Ohne Ort view.
+  // A part without a map place (the band's lower half, the undated block) opens Without place.
   const choosePart = (code) => {
     const teil = state.teil === code ? null : code;
     if (teil && teil !== "karte" && viewById(PART_VIEW)) setView(PART_VIEW, { teil });
@@ -130,11 +130,11 @@ export async function start() {
   const showCount = (v) => {
     const c = v.composition;
     const total = data.meta.records;
-    const text = c.total === total ? `${num(total)} Datensätze` : `${c.approx ? "ca. " : ""}${num(c.total)} von ${num(total)} Datensätzen`;
+    const text = c.total === total ? nRecords(total) : `${c.approx ? "About " : ""}${num(c.total)} of ${nRecords(total)}`;
     // aria-live: write only on change, so a pan or redraw frame does not re-announce it.
     if (countLine.textContent !== text) countLine.textContent = text;
     const hid = bar.hiddenBy(v);
-    countLine.dataset.tip = hid.length ? `ausgeblendet, je Option: ${hid.map(([label, n, est]) => `${label} ${est ? "ca. " : ""}${num(n)}`).join(", ")}` : "";
+    countLine.dataset.tip = hid.length ? `Hidden by filter: ${hid.map(([label, n, est]) => `${label} ${est ? "about " : ""}${num(n)}`).join(", ")}` : "";
   };
 
   const bar = createFilterBar({
@@ -186,11 +186,11 @@ export async function start() {
     const next = viewById(id) ?? views[0];
     for (const b of viewButtons) b.setAttribute("aria-pressed", String(b.dataset.view === next.id));
     stageWrap.setAttribute("aria-label", next.label);
-    skip.textContent = `Zur Ansicht ${next.label}`;
-    // teil= belongs to the band and the Ohne Ort view; another view clears it.
+    skip.textContent = `Skip to ${next.label}`;
+    // The part belongs to the band and the Without place view; another view clears it.
     const p = { view: next.id, ...(next.id === PART_VIEW ? {} : { teil: null }), ...patch };
     if (current !== next) {
-      // A view without marks to open (Ohne Ort) closes the drawer.
+      // A view without marks to open (Without place) closes the drawer.
       if (!next.resolveOpen) Object.assign(p, { openPlace: null, bin: null, year: null, rec: null });
       current?.unmount();
       current = next;

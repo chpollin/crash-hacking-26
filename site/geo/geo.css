@@ -1,4 +1,4 @@
-/* The geographic view (Karte, Würfel, Liste): its figure, zoom control and table. Colours
+/* The geographic view (Map, Cube, List): its figure, zoom control and table. Colours
    come from shared/tokens.css; the layers are those declared there. */
 
 @layer components {
@@ -60,7 +60,7 @@
     color: var(--ink);
   }
 
-  /* Liste. */
+  /* List. */
   .marks {
     border-collapse: collapse;
     inline-size: 100%;

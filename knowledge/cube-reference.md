@@ -27,7 +27,7 @@ The regesta cube draws 1,837 placed regesta at 270 places and was accepted by th
 ## What the regesta cube is
 
 - Native ES modules and plain CSS without framework, build step or runtime dependency; Python scripts build prebuilt JSON beside it; local fonts.
-- `js/itinerary.js` (`createCube`) is the cube: hand-written SVG with one `<circle>` per point, an orthographic camera with three snapping views (Würfel, Karte, Zeit), picking, tooltip and the relations of an opened regest. It receives data and all application behaviour as options, which made the port without the rest of the regesta application possible.
+- `js/itinerary.js` (`createCube`) is the cube: hand-written SVG with one `<circle>` per point, an orthographic camera with three snapping views (cube, map and time, labelled “Würfel”, “Karte” and “Zeit” in the reference application), picking, tooltip and the relations of an opened regest. It receives data and all application behaviour as options, which made the port without the rest of the regesta application possible.
 - `js/map.js` (`mapProjection`) fits the floor to the median of the data with a tanh-compressed rim, so outliers stay visible at the edge.
 - `js/filters.js`, `js/selection.js` and `js/url.js` hold the facets in the query string with `replaceState` and evaluate them per row (`passes`).
 - The client holds every regest and, on first need, every text in memory. This project's cube instead reads build-time bins with records fetched on demand (`site/DESIGN.md`, Export contract), which bounds what the client draws by occupied place-time cells instead of records. This difference decides most rows of the table below.

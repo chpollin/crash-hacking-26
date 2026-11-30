@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Found in Space and Time</title>
-    <meta name="description" content="Found in Space and Time (by a team of AI agents): Objekte aus Kulturpool nach Ort und Jahr, mit der Herkunft jedes Orts." />
+    <meta name="description" content="Found in Space and Time (by a team of AI agents): Explore Kulturpool objects by place and year, and see how each place was identified." />
     <link rel="icon" href="data:," />
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="shared/tokens.css" />
@@ -13,36 +13,36 @@
     <script type="module" src="main.js"></script>
   </head>
   <body>
-    <a class="skip" href="#stage-wrap">Zur Karte</a>
-    <!-- Start page: the bare address. Every address of the main view carries ansicht=, so deep
-         links (?ansicht=…&offen=…) open the main view directly. The entry sketches and the cube
+    <a class="skip" href="#stage-wrap">Skip to the map</a>
+    <!-- Start page: the bare address. Every address of the main view carries view=, so deep
+         links (?view=…&open=…) open the main view directly. The entry sketches and the cube
          come from data/bins.json at runtime. No demo cube of a single collection (decision No demo). -->
     <main class="start" id="start" tabindex="-1" hidden>
       <div class="start-first">
         <div class="start-head">
-          <h1>Found in Space<br />and Time</h1>
+          <h1>Found in Space <br />and Time</h1>
           <p class="start-sub">(by a team of AI agents)</p>
           <p class="start-lede" id="start-lede"></p>
         </div>
-        <nav class="tiles" id="start-entry" aria-label="Ansicht wählen"></nav>
+        <nav class="tiles" id="start-entry" aria-label="Choose a view"></nav>
       </div>
       <footer class="start-foot">
-        <p>Metadaten: <a href="https://kulturpool.at">Kulturpool</a> (CC0) und die besitzenden Institutionen: <span class="js-providers">…</span>.</p>
-        <p lang="en">The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).</p>
-        <p lang="en">GPU cluster: Atzenhofer-Baumgartner et al. (2026), Design and Operation of a Federated GPU Cluster for Digital Humanities within DHinfra.at, <a href="https://doi.org/10.48550/arXiv.2609.10552">arXiv:2609.10552</a>.</p>
-        <p><a href="https://github.com/chpollin/crash-hacking-26/tree/main/knowledge">Methode und Wissensbasis im Repository</a></p>
+        <p>Metadata: <a href="https://kulturpool.at">Kulturpool</a> (CC0) and the holding institutions: <span class="js-providers">…</span>.</p>
+        <p>The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).</p>
+        <p>GPU cluster: Atzenhofer-Baumgartner et al. (2026), Design and Operation of a Federated GPU Cluster for Digital Humanities within DHinfra.at, <a href="https://doi.org/10.48550/arXiv.2609.10552">arXiv:2609.10552</a>.</p>
+        <p><a href="https://github.com/chpollin/crash-hacking-26/tree/main/knowledge">Method and knowledge base in the repository</a></p>
       </footer>
     </main>
     <header class="site-head">
-      <h1 class="brand"><a href="./" data-tip="Zur Startseite. Found in Space and Time (by a team of AI agents)">Found in Space and Time</a></h1>
-      <span class="stub-tag" id="stub-tag" hidden tabindex="0" data-tip="Testdaten: echte Datensätze des Graz Museum, Koordinaten aus Wikidata. Die LLM-Vorschläge sind ein Wortabgleich ohne Modell, nicht die Ausgabe der Pipeline.">Stub-Daten</span>
-      <div class="views" id="views" role="group" aria-label="Ansicht"></div>
-      <button type="button" class="icon-btn info-btn" id="info-btn" aria-haspopup="dialog" aria-controls="info" aria-label="Quellen und Danksagung" data-tip="Quellen und Danksagung"></button>
+      <h1 class="brand"><a href="./" data-tip="Home. Found in Space and Time (by a team of AI agents)">Found in Space and Time</a></h1>
+      <span class="stub-tag" id="stub-tag" hidden tabindex="0" data-tip="Test data from Graz Museum records with coordinates from Wikidata. In this sample, LLM labels mark places found by word matching. The full pipeline uses a model.">Test data</span>
+      <div class="views" id="views" role="group" aria-label="View"></div>
+      <button type="button" class="icon-btn info-btn" id="info-btn" aria-haspopup="dialog" aria-controls="info" aria-label="Sources and acknowledgements" data-tip="Sources and acknowledgements"></button>
     </header>
     <main class="app" id="main" tabindex="-1">
       <div class="center">
         <div class="active-filters" id="chips" hidden></div>
-        <section class="stage-wrap" id="stage-wrap" aria-label="Karte" tabindex="-1">
+        <section class="stage-wrap" id="stage-wrap" aria-label="Map" tabindex="-1">
           <div class="view" id="view"></div>
         </section>
         <section class="band" id="band"></section>
@@ -53,13 +53,13 @@
          acknowledgement, opened from the info button instead of a footer (human operator). -->
     <dialog class="info" id="info" aria-labelledby="info-title">
       <header class="info-head">
-        <h2 id="info-title">Quellen und Danksagung</h2>
-        <button type="button" class="close" id="info-close" aria-label="Schließen">×</button>
+        <h2 id="info-title">Sources and acknowledgements</h2>
+        <button type="button" class="close" id="info-close" aria-label="Close">×</button>
       </header>
-      <p>Metadaten: <a href="https://kulturpool.at">Kulturpool</a> (CC0) und die besitzenden Institutionen.</p>
-      <p lang="en">The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).</p>
-      <p>Karte: <a href="https://www.naturalearthdata.com">Natural Earth</a> (gemeinfrei).</p>
-      <p class="info-providers"><span class="info-label">Institutionen:</span> <span class="js-providers">…</span></p>
+      <p>Metadata: <a href="https://kulturpool.at">Kulturpool</a> (CC0) and the holding institutions.</p>
+      <p>The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).</p>
+      <p>Map: <a href="https://www.naturalearthdata.com">Natural Earth</a> (public domain).</p>
+      <p class="info-providers"><span class="info-label">Institutions:</span> <span class="js-providers">…</span></p>
     </dialog>
   </body>
 </html>

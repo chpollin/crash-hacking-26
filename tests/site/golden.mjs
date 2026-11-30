@@ -25,18 +25,18 @@ globalThis.fetch = async (url) => {
 export const GRAZ = "gnd-4021912-4";
 export const STATES = {
   default: "",
-  onlyRuleLink: "herkunft=t",
-  withRuleText: "herkunft=a,t,x",
-  onlyDepicted: "rolle=d",
-  albertina: "bestand=albertina",
-  naturkunde: "naturkunde=1",
-  y1850_1899: "von=1850&bis=1899",
-  y1855: "von=1855&bis=1855",
-  graz: `ort=${GRAZ}`,
-  graz1880_1910: `ort=${GRAZ}&von=1880&bis=1910`,
-  rabensburg: "ort=gnd-4048115-3",
-  teilDatum: "teil=datum",
-  teilOrt: "teil=ort",
+  onlyRuleLink: "origin=t",
+  withRuleText: "origin=a,t,x",
+  onlyDepicted: "role=d",
+  albertina: "provider=albertina",
+  naturkunde: "specimens=1",
+  y1850_1899: "from=1850&to=1899",
+  y1855: "from=1855&to=1855",
+  graz: `place=${GRAZ}`,
+  graz1880_1910: `place=${GRAZ}&from=1880&to=1910`,
+  rabensburg: "place=gnd-4048115-3",
+  teilDatum: "part=date-only",
+  teilOrt: "part=place-only",
 };
 const WINDOWS = { home: [5, 45, 20, 55.5], graz: [15.35, 47.0, 15.55, 47.12] };
 
@@ -56,7 +56,7 @@ function fresh() {
 }
 
 function stateOf(query, data, roles, model, win) {
-  globalThis.location = { search: `?ansicht=karte${query ? `&${query}` : ""}` };
+  globalThis.location = { search: `?view=map${query ? `&${query}` : ""}` };
   const st = readState(data, { roles, years: model.yearDomain(), views: ["karte", "wuerfel", "liste", "ohne-ort"] });
   st.window = [...win];
   return st;
@@ -77,7 +77,7 @@ function summary(v) {
   const sum = (a) => a.reduce((x, y) => x + y, 0);
   return {
     composition: obj({ placeDate: c.placeDate, dateOnly: c.dateOnly, placeOnly: c.placeOnly, neither: c.neither }),
-    total: r3(c.total ?? c.placeDate + c.dateOnly + c.placeOnly + c.neither),
+    total: r3(c.total),
     approx: !!c.approx,
     originCounts: vec(v.originCounts),
     originApprox: Array.isArray(v.originApprox) ? v.originApprox : !!v.originApprox,

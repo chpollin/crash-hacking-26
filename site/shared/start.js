@@ -1,10 +1,10 @@
 /**
- * The start page: title, one line and the entries Karte / Würfel / Liste as tiles with small
+ * The start page: title, one line and the entries Map / Cube / List as tiles with small
  * sketches drawn from the export. No demo cube of a single collection (decision No demo,
  * plan.md).
  */
 import { fitCanvas, h, icon, token } from "./dom.js";
-import { HOME_WINDOW } from "./state.js";
+import { HOME_WINDOW, viewQuery } from "./state.js";
 
 /**
  * @param {any} model  shared model
@@ -14,7 +14,7 @@ export function renderStart(model, entries) {
   const root = document.getElementById("start");
   root.hidden = false;
   document.body.classList.add("is-start");
-  document.getElementById("start-lede").textContent = "Objekte aus Kulturpool nach Ort und Jahr, mit der Herkunft jedes Orts.";
+  document.getElementById("start-lede").textContent = "Explore Kulturpool objects by place and year, and see how each place was identified.";
   renderEntries(entries, model);
 }
 
@@ -22,7 +22,7 @@ function renderEntries(entries, model) {
   const nav = document.getElementById("start-entry");
   const tiles = entries.map((v) => {
     const sketch = h("canvas", { class: "tile-sketch", "aria-hidden": "true" });
-    const a = h("a", { class: "tile", href: `?ansicht=${encodeURIComponent(v.id)}` }, sketch, h("span", { class: "tile-name" }, icon(v.id), h("span", { text: v.label })));
+    const a = h("a", { class: "tile", href: viewQuery(v.id) }, sketch, h("span", { class: "tile-name" }, icon(v.id), h("span", { text: v.label })));
     return { a, sketch, id: v.id };
   });
   nav.replaceChildren(...tiles.map((t) => t.a));
@@ -37,7 +37,7 @@ function renderEntries(entries, model) {
   new ResizeObserver(paint).observe(nav);
 }
 
-/** Würfel: an oblique box over the Central Europe window, one dot per bin at its decade. */
+/** Cube: an oblique box over the Central Europe window, one dot per bin at its decade. */
 function sketchCube(canvas, model) {
   const { ctx, w, ht } = fitCanvas(canvas);
   const [lon0, lat0, lon1, lat1] = HOME_WINDOW;
@@ -82,7 +82,7 @@ function sketchCube(canvas, model) {
   ctx.globalAlpha = 1;
 }
 
-/** Liste: the six largest places as lines, the mark in the authority colour. */
+/** List: the six largest places as lines, the mark in the authority colour. */
 function sketchList(canvas, model) {
   const { ctx, w, ht } = fitCanvas(canvas);
   const per = model.placeTotals();
@@ -100,7 +100,7 @@ function sketchList(canvas, model) {
   });
 }
 
-/** Karte: one dot per place with records in the Central Europe window, area by count. */
+/** Map: one dot per place with records in the Central Europe window, area by count. */
 function sketchMap(canvas, model) {
   const { ctx, w, ht } = fitCanvas(canvas);
   const [lon0, lat0, lon1, lat1] = HOME_WINDOW;

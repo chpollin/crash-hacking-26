@@ -3,22 +3,22 @@
  *
  * Head, three levels at most: the unit's name (linked to its authority record) with its
  * granularity as a tag and the actions zoom-to and close as icon buttons; then the count and the
- * years, where the records sit when the mark bundles finer places ("aus München (5)", "aus 3
- * Orten"), and the provider in full when every record shares it.
+ * years, where the records sit when the mark bundles finer places ("from München (5)", "from 3
+ * places"), and the provider in full when every record shares it.
  *
  * Each record is a card: a thumbnail column (the whole image, never cropped, or a neutral block
  * so titles align; the attribution under it) and the content: the title (three lines, the full
  * title as tooltip) with its years, the place line (origin glyph, the record's own place, the
  * origin word and its status tag), a closed disclosure with the chain of the place (source
  * field and value, the authority link with its status, the coordinate, what the institution
- * names, an LLM proposal), and one quiet link row (Kulturpool, Institution, the licence pill).
+ * names, an LLM suggestion), and one quiet link row (Kulturpool, Institution, the licence pill).
  * A preview image only where the export filled it (the object rights allow it).
  */
 import { glyph, h, icon, nRecords, safeUrl, years } from "./dom.js";
 import { OI, ORIGINS, originIndex, placementIndex } from "./state.js";
 
-const GRANULARITY = { country: "Staat", region: "Region", settlement: "Stadt", district: "Stadtteil", street: "Straße", building: "Gebäude", address: "Adresse" };
-const FIELD = { spatial: "Feld Ort", coverage: "Feld Abdeckung", subject: "Schlagwort", description: "Beschreibung", title: "Titel", creator: "Urheber", currentLocation: "Feld Standort" };
+const GRANULARITY = { country: "Country", region: "Region", settlement: "City", district: "District", street: "Street", building: "Building", address: "Address" };
+const FIELD = { spatial: "Place field", coverage: "Coverage field", subject: "Subject", description: "Description", title: "Title", creator: "Creator", currentLocation: "Location field" };
 const fieldWord = (f) => FIELD[String(f ?? "").replace(/^.*[:/]/, "")] ?? f;
 // Rights names as the graph gives them, spelled out where they are abbreviations.
 const RIGHTS = { PDM: "Public Domain", CC0: "CC0" };
@@ -30,23 +30,23 @@ const AUTHORITY = [
   [/d-nb\.info/, "GND"],
   [/wikidata\.org/, "Wikidata"],
 ];
-const authorityOf = (url) => AUTHORITY.find(([re]) => re.test(url))?.[1] ?? "Normdatei";
+const authorityOf = (url) => AUTHORITY.find(([re]) => re.test(url))?.[1] ?? "Authority record";
 /** Who made a placement link, by the producer id's suffix (ids may carry a prefix such as rule:). */
 const PRODUCER = {
-  edm: "Link der Institution",
-  "gnd-exact-unique-label": "Regel: einziger GND-Eintrag mit genau diesem Namen",
-  "gnd-unqualified-name": "Regel: GND-Eintrag dieses Namens ohne Zusatz",
-  "gnd-provider-region": "Regel: GND-Eintrag dieses Namens in der Region der Institution",
-  "vienna-district-gnd": "Regel: Bezirksnummer → GND-Eintrag des Wiener Bezirks",
-  "gnd-sameas-wikidata": "über Wikidata, das auf diesen Eintrag verweist",
-  "geonames-wikidata-p1566": "über Wikidata, das auf diesen Eintrag verweist",
-  "authority-within": "aus der Ortshierarchie der Normdatei",
+  edm: "Institution link",
+  "gnd-exact-unique-label": "Rule: the only GND entry with this exact name",
+  "gnd-unqualified-name": "Rule: GND entry with this name and no qualifier",
+  "gnd-provider-region": "Rule: GND entry with this name in the institution’s region",
+  "vienna-district-gnd": "Rule: district number → GND entry for the Vienna district",
+  "gnd-sameas-wikidata": "via Wikidata, which links to this entry",
+  "geonames-wikidata-p1566": "via Wikidata, which links to this entry",
+  "authority-within": "from the authority file’s place hierarchy",
 };
 const producerWord = (id) => (id ? (PRODUCER[String(id).replace(/^.*:/, "")] ?? String(id)) : null);
 /** The link behind a placement: the record's own (placement.link), else the place's. */
 const linkOf = (pl, p) => pl?.link ?? (p?.sameAs ? { uri: p.sameAs, origin: p.sameAsOrigin, status: p.sameAsStatus, producer: p.sameAsProducer } : null);
-/** "GND, Regel: …, ungeprüft": the authority, who linked it, and whether that is unchecked. */
-const linkNote = (link) => [authorityOf(link.uri ?? ""), producerWord(link.producer), link.status === "proposal" ? "ungeprüft" : null].filter(Boolean).join(", ");
+/** "GND, Rule: …, unverified": the authority, who linked it, and whether that is unverified. */
+const linkNote = (link) => [authorityOf(link.uri ?? ""), producerWord(link.producer), link.status === "proposal" ? "unverified" : null].filter(Boolean).join(", ");
 
 const glyphOf = (pl) => {
   const k = placementIndex(pl);
@@ -65,7 +65,7 @@ function dateLine(rec) {
   const ys = (t.match(/\d{1,4}/g) ?? []).map(Number);
   const bare = t.replace(/\d{1,4}/g, "").replace(/[\s/\-–]/g, "") === "";
   if (bare && ys.length && Math.min(...ys) === rec.begin && Math.max(...ys) === (rec.end ?? rec.begin)) return norm;
-  return `${norm} („${t}“)`;
+  return `${norm} (“${t}”)`;
 }
 
 /** How the place came about, as an ordered chain of short steps (the disclosure of a card). */
@@ -75,27 +75,27 @@ function chain(rec, places) {
   const steps = [];
   // 1. Where the place stands in the source, and who read it there.
   const producer = String(pl.producer ?? "");
-  const by = pl.statementOrigin !== "institution" && producer.startsWith("rule:") ? `, gefunden per Regel ${producer.slice(5)}` : originIndex(pl.origin) === OI.agent && (pl.run || producer.includes("run/")) ? `, gefunden im LLM-Lauf ${local(pl.run || producer)}` : "";
-  const where = [fieldWord(pl.sourceField), Array.isArray(pl.span) ? `Zeichen ${pl.span[0]}–${pl.span[1]}` : null].filter(Boolean).join(", ");
-  steps.push(h("li", { title: [producer ? `Erzeugt von ${producer}` : null, pl.run ? `Lauf ${pl.run}` : null].filter(Boolean).join(" · ") || null }, `${where || "Quelle"}: ${pl.verbatim ? `„${pl.verbatim}“` : "ohne Wortlaut"}${by}`));
+  const by = pl.statementOrigin !== "institution" && producer.startsWith("rule:") ? `, found by rule ${producer.slice(5)}` : originIndex(pl.origin) === OI.agent && (pl.run || producer.includes("run/")) ? `, found in LLM run ${local(pl.run || producer)}` : "";
+  const where = [fieldWord(pl.sourceField), Array.isArray(pl.span) ? `Characters ${pl.span[0]}–${pl.span[1]}` : null].filter(Boolean).join(", ");
+  steps.push(h("li", { title: [producer ? `Produced by ${producer}` : null, pl.run ? `Run ${pl.run}` : null].filter(Boolean).join(", ") || null }, `${where || "Source"}: ${pl.verbatim ? `“${pl.verbatim}”` : "No source excerpt"}${by}`));
   // 2. The link to the place and its authority entry, with origin and status.
   const p = places[pl.place];
   if (p) {
     // The sameAs statement whose URI is the record's kp:placementLink, with its producer.
     const link = linkOf(pl, p);
     const url = safeUrl(link?.uri);
-    const how = link ? [producerWord(link.producer) ?? (link.origin === "institution" ? "Link der Institution" : null), link.status === "proposal" ? "ungeprüft" : null].filter(Boolean).join(", ") : "";
-    steps.push(h("li", {}, "verknüpft mit ", url ? h("a", { href: url, text: `${authorityOf(url)}: ${p.name}` }) : p.name, how ? ` · ${how}` : null));
+    const how = link ? [producerWord(link.producer) ?? (link.origin === "institution" ? "Institution link" : null), link.status === "proposal" ? "unverified" : null].filter(Boolean).join(", ") : "";
+    steps.push(h("li", {}, "linked to ", url ? h("a", { href: url, text: `${authorityOf(url)}: ${p.name}` }) : p.name, how ? ` (${how})` : null));
     // 3. The coordinate, and where it comes from.
     if (Number.isFinite(p.lat) && Number.isFinite(p.lon)) {
       const geo = safeUrl(p.geoFrom);
-      const coord = `${Math.abs(p.lat).toFixed(3).replace(".", ",")}° ${p.lat >= 0 ? "N" : "S"}, ${Math.abs(p.lon).toFixed(3).replace(".", ",")}° ${p.lon >= 0 ? "O" : "W"}`;
-      steps.push(h("li", {}, `Koordinate ${coord}`, geo ? [" aus ", h("a", { href: geo, text: authorityOf(geo) })] : null));
+      const coord = `${Math.abs(p.lat).toFixed(3)}° ${p.lat >= 0 ? "N" : "S"}, ${Math.abs(p.lon).toFixed(3)}° ${p.lon >= 0 ? "E" : "W"}`;
+      steps.push(h("li", {}, `Coordinates ${coord}`, geo ? [" from ", h("a", { href: geo, text: authorityOf(geo) })] : null));
     }
   }
   const own = (rec.also ?? []).filter((a) => a.origin === "institution" && a.name);
   const extra = [];
-  if (own.length && k !== OI.institution) extra.push(h("p", {}, `Institution nennt: ${[...new Set(own.map((a) => a.name))].join(", ")}`));
+  if (own.length && k !== OI.institution) extra.push(h("p", {}, `Institution names: ${[...new Set(own.map((a) => a.name))].join(", ")}`));
   const pr = rec.proposal;
   if (pr && pr.verbatim)
     extra.push(
@@ -103,16 +103,16 @@ function chain(rec, places) {
         "p",
         {},
         glyph(pr.humanVerified ? "llmOk" : "llm", 12),
-        ` LLM-Vorschlag, ${pr.humanVerified ? "geprüft" : "ungeprüft"}: „${pr.verbatim}“ ${fieldWord(pr.sourceField) ?? ""}${Array.isArray(pr.span) ? `, Zeichen ${pr.span[0]}–${pr.span[1]}` : ""}${places[pr.place] ? ` → ${places[pr.place].name}` : ""}`,
+        ` LLM suggestion, ${pr.humanVerified ? "verified" : "unverified"}: “${pr.verbatim}” ${fieldWord(pr.sourceField) ?? ""}${Array.isArray(pr.span) ? `, Characters ${pr.span[0]}–${pr.span[1]}` : ""}${places[pr.place] ? ` → ${places[pr.place].name}` : ""}`,
       ),
     );
-  return h("details", { class: "rec-chain" }, h("summary", { text: "Wie kam der Ort zustande?" }), h("ol", {}, steps), extra);
+  return h("details", { class: "rec-chain" }, h("summary", { text: "How was this place determined?" }), h("ol", {}, steps), extra);
 }
 
 function card(rec, places, selected, onSelect, showProvider) {
   const pl = rec.placement ?? {};
   const k = placementIndex(pl);
-  const title = rec.title || "ohne Titel";
+  const title = rec.title || "Untitled";
   const g = glyphOf(pl);
   const ownPlace = places[pl.place]?.name ?? null;
 
@@ -130,16 +130,16 @@ function card(rec, places, selected, onSelect, showProvider) {
   const kp = safeUrl(rec.kp);
   const url = safeUrl(rec.url);
   const rightsUri = safeUrl(rec.rightsUri);
-  const pill = rec.rights ? h(rightsUri ? "a" : "span", { class: "rec-licence", href: rightsUri, "data-tip": "Rechte am Objekt; Metadaten CC0", "aria-label": `Rechte am Objekt: ${rightsWord(rec.rights)}; Metadaten CC0`, text: rightsWord(rec.rights) }) : null;
+  const pill = rec.rights ? h(rightsUri ? "a" : "span", { class: "rec-licence", href: rightsUri, "data-tip": "Object rights. Metadata are CC0.", "aria-label": `Object rights: ${rightsWord(rec.rights)}. Metadata are CC0.`, text: rightsWord(rec.rights) }) : null;
   const links = h(
     "p",
     { class: "rec-links" },
-    kp ? h("a", { href: kp, class: "rec-primary", "aria-label": `Kulturpool: ${title}`, "data-tip": `Kulturpool-ID ${rec.id}`, text: "Kulturpool" }) : null,
+    kp ? h("a", { href: kp, class: "rec-primary", "aria-label": `Kulturpool: ${title}`, "data-tip": `Kulturpool ID ${rec.id}`, text: "Kulturpool" }) : null,
     url ? h("a", { href: url, "aria-label": `Institution: ${title}`, text: "Institution" }) : null,
     pill,
     showProvider ? h("span", { class: "rec-provider", text: rec.providerName ?? rec.provider ?? "" }) : null,
   );
-  const shared = src && rec.sharedImage > 1 ? h("p", { class: "rec-note", text: `Dasselbe Bild gehört zu ${rec.sharedImage} Datensätzen.` }) : null;
+  const shared = src && rec.sharedImage > 1 ? h("p", { class: "rec-note", text: `This image is shared by ${rec.sharedImage} records.` }) : null;
 
   return h(
     "li",
@@ -160,8 +160,8 @@ function card(rec, places, selected, onSelect, showProvider) {
         { class: "rec-place" },
         g ? glyph(g, 12) : null,
         // One text: the record's own place, then the origin word (the density budget of the drawer).
-        h("span", { text: [ownPlace, k >= 0 ? ORIGINS[k].label : "Herkunft unbekannt"].filter(Boolean).join(" · ") }),
-        h("span", { class: "tag", text: pl.humanVerified ? "geprüft" : "Vorschlag, ungeprüft" }),
+        h("span", { text: [ownPlace, k >= 0 ? ORIGINS[k].label : "Unknown place source"].filter(Boolean).join(", ") }),
+        h("span", { class: "tag", text: pl.humanVerified ? "verified" : "Suggestion, unverified" }),
       ),
       chain(rec, places),
       links,
@@ -188,8 +188,8 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
     const tools = h(
       "div",
       { class: "rec-tools" },
-      canZoom() ? h("button", { type: "button", class: "icon-btn", "aria-label": "Hierher zoomen", "data-tip": "Hierher zoomen", "data-tip-align": "end", onclick: () => onZoomPlace(placeId) }, icon("target")) : null,
-      h("button", { type: "button", class: "icon-btn close", "aria-label": "Datensätze schließen", "data-tip": "Schließen (Esc)", "data-tip-align": "end", onclick: onClose }, icon("close")),
+      canZoom() ? h("button", { type: "button", class: "icon-btn", "aria-label": "Zoom to this place", "data-tip": "Zoom to this place", "data-tip-align": "end", onclick: () => onZoomPlace(placeId) }, icon("target")) : null,
+      h("button", { type: "button", class: "icon-btn close", "aria-label": "Close records", "data-tip": "Close (Esc)", "data-tip-align": "end", onclick: onClose }, icon("close")),
     );
     const meta = [];
     if (recs) {
@@ -203,18 +203,18 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
       }
       if (at.size === 1 && !at.has(placeId)) {
         const [[k, n]] = at;
-        meta.push(`aus ${model.places[k]?.name ?? k} (${n})`);
-      } else if (at.size > 1) meta.push(`aus ${at.size} Orten`);
+        meta.push(`from ${model.places[k]?.name ?? k} (${n})`);
+      } else if (at.size > 1) meta.push(`from ${at.size} places`);
       const provs = new Set(recs.map((r) => r.providerName ?? r.provider));
       if (provs.size === 1) meta.push([...provs][0]);
     }
     return h(
       "header",
       { class: "rec-head" },
-      // "Irgendwo in": the unit holds only records placed at this coarse place, no finer one.
-      h("h2", { id: "records-title" }, somewhere ? "irgendwo in " : null, name, gran ? h("span", { class: "tag", text: gran }) : null),
+      // "Somewhere in": the unit holds only records placed at this coarse place, no finer one.
+      h("h2", { id: "records-title" }, somewhere ? "somewhere in " : null, name, gran ? h("span", { class: "tag", text: gran }) : null),
       tools,
-      h("p", { class: "rec-meta", text: recs ? meta.join(" · ") : "Datensätze werden geladen …" }),
+      h("p", { class: "rec-meta", text: recs ? meta.join(", ") : "Loading records…" }),
     );
   }
 
@@ -231,7 +231,7 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
     const shared = new Set(recs.map((r) => r.providerName ?? r.provider)).size === 1;
     container.replaceChildren(
       head(placeId, whenOf(recs), recs, somewhere),
-      recs.length ? h("ul", { class: "rec-list", "aria-labelledby": "records-title" }, recs.map((r) => card(r, model.places, r.id === state.rec, onRec, !shared))) : h("p", { class: "more", text: "Keine Datensätze für diese Auswahl." }),
+      recs.length ? h("ul", { class: "rec-list", "aria-labelledby": "records-title" }, recs.map((r) => card(r, model.places, r.id === state.rec, onRec, !shared))) : h("p", { class: "more", text: "No records match this selection." }),
     );
     container.scrollTop = keepScroll;
     if (focusKey) document.getElementById(focusKey)?.querySelector(".rec-title button")?.focus({ preventScroll: true });
@@ -240,7 +240,7 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
   }
 
   return {
-    /** Show the records of a bin, or of one year of it, under the filters (Würfel and Liste). */
+    /** Show the records of a bin, or of one year of it, under the filters (Cube and List). */
     show(binId, year, state) {
       const b = model.binSpan(binId);
       if (!b) return Promise.resolve();

@@ -4,16 +4,16 @@
  * mapped to its display unit by walking the place and then `within` (enclosing places, nearest
  * first) from fine to coarse and taking the first place as coarse as the level or coarser.
  *
- * Unit keys: the place key for a regular unit; `in:<place>` for "irgendwo in <place>", a place
+ * Unit keys: the place key for a regular unit; `in:<place>` for "somewhere in <place>", a place
  * that is itself coarser than the level and so stays as its own unit, drawn as a grey ring.
  */
 
 /** Levels by window width in degrees of longitude; `max` is the coarsest-allowed rank's bound. */
 export const LEVELS = [
-  { key: "land", label: "Land und Region", minWidth: 6, minRank: 0, maxRank: 1 },
-  { key: "stadt", label: "Stadt", minWidth: 1.2, minRank: 2, maxRank: 2 },
-  { key: "stadtteil", label: "Stadtteil", minWidth: 0.12, minRank: 3, maxRank: 3 },
-  { key: "strasse", label: "Straße und Gebäude", minWidth: 0, minRank: 4, maxRank: 5 },
+  { key: "land", label: "Country and region", minWidth: 6, minRank: 0, maxRank: 1 },
+  { key: "stadt", label: "City", minWidth: 1.2, minRank: 2, maxRank: 2 },
+  { key: "stadtteil", label: "District", minWidth: 0.12, minRank: 3, maxRank: 3 },
+  { key: "strasse", label: "Street and building", minWidth: 0, minRank: 4, maxRank: 5 },
 ];
 /** At most this many records in the window, and the map draws single records. */
 export const RECORD_MAX = 300;

@@ -65,7 +65,7 @@ python site/build_site_data.py data/graph/S1 --out site/data
 python -m http.server 8772 --bind 127.0.0.1
 ```
 
-Then open `http://127.0.0.1:8772/site/`. After a rebuild, reload with the browser cache cleared. Tests run with `python -m pytest -q`. The LLM steps read `DHINFRA_API_KEY` and `DHINFRA_BASE_URL` from the environment or from a gitignored `.env`, and run dry without them.
+Then open `http://127.0.0.1:8772/site/` or go directly to the cube at `http://127.0.0.1:8772/site/?view=cube`. After a rebuild, reload with the browser cache cleared. Tests run with `python -m pytest -q`. The LLM steps read `DHINFRA_API_KEY` and `DHINFRA_BASE_URL` from the environment or from a gitignored `.env`, and run dry without them.
 
 ## Data and tools
 

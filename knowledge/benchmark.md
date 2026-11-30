@@ -20,7 +20,7 @@ related: [case-catalogue, data-model, reconciliation, pipeline, data, architectu
 
 # Benchmark
 
-How the project measures what a Large Language Model (LLM) adds to the deterministic rules, decided in [plan.md](plan.md#llm-and-benchmark) (LLM benchmark, LLM judges). Each task has one prompt, each prompt is scored on its own benchmark case groups against the rule that would otherwise decide, and the scores come from LLM judges on the cluster. There is no human gold standard. The runs feed the view "LLM-Labor" of the site ([specification.md](specification.md#range-of-functions)).
+How the project measures what a Large Language Model (LLM) adds to the deterministic rules, decided in [plan.md](plan.md#llm-and-benchmark) (LLM benchmark, LLM judges). Each task has one prompt, each prompt is scored on its own benchmark case groups against the rule that would otherwise decide, and the scores come from LLM judges on the cluster. There is no human gold standard. The runs feed the view "LLM Lab" of the site ([specification.md](specification.md#range-of-functions)).
 
 ## Prompts
 
@@ -51,7 +51,7 @@ Sample size and unit, defined here once (`pipeline/llm_bench.py`):
 - Judges are assigned as decided in [plan.md](plan.md#llm-and-benchmark) (LLM judges), never the model that produced the value: a rule value gets both cluster models as judges, an LLM value the other model. A value both models produced identically is not judged and is reported as a count without verdict (`identicalWithoutVerdict`).
 - Each judge gives a verdict `supported`, `unsupported` or `contradicted` with the record text as evidence and quotes the evidence span, which is checked verbatim like any LLM value.
 - The judge prompt is versioned and hashed like the task prompts, and every judge run is recorded and frozen like any LLM run (`prov:Plan`, `prov:Activity`).
-- Verdicts are estimates labelled "LLM-Urteil". They confirm nothing: every value stays a proposal, and no rule is adopted from them (`ADOPTED_RULES` stays empty, [plan.md](plan.md#principles), principle 2).
+- Verdicts are estimates labelled "LLM judgement". They confirm nothing: every value stays a proposal, and no rule is adopted from them (`ADOPTED_RULES` stays empty, [plan.md](plan.md#principles), principle 2).
 
 Each run is scored per case group by:
 
@@ -79,13 +79,21 @@ A run is one prompt version with one model and one setting.
 | `data/benchmark/runs/index.json` | the list of run files and `comparisons`, each naming two runs of one prompt version with the agreement per case group; a case group with one model has no entry |
 | `data/benchmark/judgements/<runId>.json` | per judged item: the item, each judge's model (two for a rule value, one for an LLM value), verdict, quoted evidence span and its verbatim check, the judge prompt hash; per case group the verdict shares and, for rule values, judge agreement |
 | `tests/fixtures/benchmark/sample.jsonl` | the candidate pool: one line per record of the P1 and P2 case groups, with case group and reasons, title, description and every field a span can point into |
-| `tests/fixtures/benchmark/runs/` | the small committed set for tests and the LLM-Labor view: a handful of records, two runs, one comparison and their judgements, replayed offline by `tests/pipeline/test_llm_bench.py` |
+| `tests/fixtures/benchmark/runs/` | the small committed set for tests and the LLM Lab view: a handful of records, two runs, one comparison and their judgements, replayed offline by `tests/pipeline/test_llm_bench.py` |
 
-`data/benchmark/` is build output and not versioned. The shapes were agreed with the frontend lane for LLM-Labor (LAB-01).
+`data/benchmark/` is build output and not versioned. The shapes were agreed with the frontend lane for LLM Lab (LAB-01).
 
 ## Results
 
-One row per run and case group, filled from `scores` and `comparisons` once runs exist.
+One row per run and case group, filled from `scores` and `comparisons` (S1, runs of 2026-11-30, prompt `p12-v1`, prompt hash `f8c434af`). n is the records of the case group in the candidate pool / the values judged; supported and contradicted are the shares of the other model's verdicts on this run's single-producer values; model agreement is the Jaccard index over (record, kind, field, verbatim), in brackets with concerns and role. A value both models produced is not judged. Tokens are input / output per record; glm-5.3-flash ran with `reasoning_effort` low and five records per request, deepseek-v4.1-flash with ten.
 
-| Run | Prompt | Model | Case group | n | Verbatim hit rate | Supported (LLM-Urteil) | Contradicted (LLM-Urteil) | Judge agreement | Model agreement | Tokens per record |
+| Run | Prompt | Model | Case group | n | Verbatim hit rate | Supported (LLM judgement) | Contradicted (LLM judgement) | Judge agreement | Model agreement | Tokens per record |
 |---|---|---|---|---|---|---|---|---|---|---|
+| p12-v1-deepseek-v4.1-flash-S1 | P1+2 | deepseek-v4.1-flash | P1 | 552 / 83 | 0.981 | 0.614 | 0.313 | none (single judge) | 0.777 (0.615) | 291 / 68 |
+| p12-v1-deepseek-v4.1-flash-S1 | P1+2 | deepseek-v4.1-flash | P2 | 401 / 71 | 0.989 | 0.577 | 0.352 | none (single judge) | 0.838 (0.724) | 288 / 73 |
+| p12-v1-glm-5.3-flash-S1 | P1+2 | glm-5.3-flash | P1 | 552 / 69 | 0.988 | 0.507 | 0.275 | none (single judge) | 0.777 (0.615) | 485 / 84 |
+| p12-v1-glm-5.3-flash-S1 | P1+2 | glm-5.3-flash | P2 | 401 / 60 | 0.995 | 0.617 | 0.217 | none (single judge) | 0.838 (0.724) | 482 / 93 |
+| rules-S1 | rule values | gazetteer, date rules | P1 | 31 values, two judges | – | 0.677 | 0.016 | 0.935, kappa 0.856 | – | – |
+| rules-S1 | rule values | gazetteer, date rules | P2 | 32 values, two judges | – | 0.125 | 0.062 | 0.938, kappa 0.806 | – | – |
+
+Reading of the table, as estimates: both models keep almost every value as an exact span; the judges contradict about a quarter to a third of the values only one model produced, which are the contested ones by construction, since the values both models agree on (most of the pool) carry no verdict. The rule time values of P2 are mostly judged unsupported, because a bare year in a date field does not say in the text that it is the creation date; this measures the judge prompt's reading of the role as much as the rule. Stage 5 takes the deepseek-v4.1-flash values into the S1 graph ([pipeline.md](pipeline.md#enrichment-in-detail)).

@@ -5,8 +5,8 @@ Completed lanes with their contract and final report, moved here from [lanes.md]
 ## DATA-01
 
 - Operator: `data`, Data and API
-- Zweck: You know exactly what Kulturpool delivers and how the API behaves, so that every later step builds on documented facts.
-- Abnahme: inhaltlich
+- Purpose: You know exactly what Kulturpool delivers and how the API behaves, so that every later step builds on documented facts.
+- Acceptance: content approval
 - Inputs: `data/open/*.jsonl.gz` and `data/open/manifest.json` (all OPEN search documents), `data/graz-museum/records/*.json` (search document plus EDM object record), the API at `https://api.kulturpool.at` and its documentation pages, the nightly export in `data/raw/records_export_full.tar.gz` (approved and downloaded by the orchestrator on 2026-11-30), the samples S0 to S3 in `data/samples/` defined in `knowledge/plan.md`.
 - Goal: a field-by-field inventory of the records across all providers, covering fill rates, value formats and examples per field, especially every date field (`dateMin`, `dateMax`, `created`, `date`, `temporal`, `issued`) and every place field (`spatial`, `coverage`, place names in title and description), the entity URIs in the EDM records and their authorities, and the behaviour of the API (endpoints, parameters, filter syntax, paging, limits, the object endpoint, OAI-PMH, the export).
 - Questions the profile of S1 and S2 must answer, because the human operator decides place roles, time semantics and relation types from them: which places occur and at which granularity (country, region, settlement, district, street, building, address, unknown), and which of them carry an authority URI; which roles the place fields express (depicted, creation, current, publication); which time formats occur and what a date refers to (creation, depicted event, publication, acquisition); how many records lack a place or a date, per provider; which fields could link records (creator, subject, series, parts, identifiers).
@@ -32,8 +32,8 @@ Proposal: (1) data-model.md: allow schema:geo with origin institution where an E
 ## SPACETIME-01
 
 - Operator: `spacetime`, Place and Time
-- Zweck: Every record that can be placed gets a clean place with coordinates and a clean time span, and you can see for each one where the place and the date come from.
-- Abnahme: Freigabe
+- Purpose: Every record that can be placed gets a clean place with coordinates and a clean time span, and you can see for each one where the place and the date come from.
+- Acceptance: release approval
 - Inputs: the harvests in `data/open/` and `data/graz-museum/`, `knowledge/data.md`, `knowledge/data-model.md`, `schema/context.jsonld`; read-only references `C:\Users\chris\Documents\GitHub\klawiter-rescue` (`pipeline/lib/producers.py`, `pipeline/lib/llm_extract.py`, `pipeline/reconcile_locations.py`).
 - Goal: a pipeline under `pipeline/` that normalises time spans for all records, turns the institutions' place labels and EDM place URIs into statements with origin `institution`, reconciles places to GeoNames, GND or Wikidata with frozen lookups and coordinates from the authority only, and extracts places from title and description with the DHinfra LLM as verbatim-checked proposals with origin `llm-agent`. Place roles stay distinct (depicted, creation, current, unassigned), and each place records its granularity.
 - Outputs: `pipeline/` modules and runner, the producer register `schema/producers.py`, statements in `data/spacetime/`, the fixture `tests/fixtures/pipeline/graph-sample.jsonl` (about 50 Graz Museum records) as early as possible, tests in `tests/pipeline/`.
@@ -48,10 +48,10 @@ Lane ID: spacetime, Place and Time
 State: DONE
 Result: pipeline/ (normalise, timespan, reconcile, extract dry mode, build, run) and the closed producer register schema/producers.py run end to end on the Graz Museum slice: all 315 records with a time span (dateMin/dateMax) and at least one institution place statement; 14 places reconciled to GND, 5 with authority coordinates (Graz, three districts, Domkirche); fixture tests/fixtures/pipeline/graph-sample.jsonl with 50 records and their places delivered to network and cube.
 Evidence: commits 8f3994c, d3e5683; python -m pytest tests/pipeline -q (69 passed); python -m pipeline.run --source graz-museum --stage all --dry-run --offline gives byte-identical graph twice; data/spacetime/summary-graz-museum.json; dry-mode extract plans 32 requests, about 360 payload characters per record (chars/4 proxy, not a measurement).
-Verification: geprüft by a fresh-context subagent, 2026-11-30: all 50 fixture records and 79 statements checked against the raw records, all 5 coordinates against frozen GND/Wikidata, trust probes; its defects (validator gaps, district granularity, model missing in the extract cache key, exception text) fixed in d3e5683 and re-checked by the same subagent.
+Verification: verified by a fresh-context subagent, 2026-11-30: all 50 fixture records and 79 statements checked against the raw records, all 5 coordinates against frozen GND/Wikidata, trust probes; its defects (validator gaps, district granularity, model missing in the extract cache key, exception text) fixed in d3e5683 and re-checked by the same subagent.
 Deviation: output under data/spacetime/ instead of data/graph/ (moves to data/graph/<sample>/ in SPACETIME-02); 93 subject places without GND link (mostly Graz streets) are not yet placed; rivers get no point coordinate (Wikidata point of the Mur lies in Salzburg).
 Next action: SPACETIME-02, sample reader and stages 1 to 4 on S1.
-Attention: läuft, the remaining work is in SPACETIME-02.
+Attention: running, the remaining work is in SPACETIME-02.
 Blocker: none
 Proposal: kp:retrieved on records; shape for kp:collection nodes; kp:producer on statements and sameAs so the confirming rule is visible; institution URNs allowed in schema:sameAs; kp:begin in astronomical year numbering; an attribution field for CC BY previews; kp:publicationPlace for providers that use spatial as publication place (Wienbibliothek).
 ```
@@ -59,8 +59,8 @@ Proposal: kp:retrieved on records; shape for kp:collection nodes; kp:producer on
 ## NETWORK-01
 
 - Operator: `network`, Relations and Knowledge Layer
-- Zweck: You see which connections between objects the data really carry, and the objects are linked into a network you can explore, with every link showing where it comes from.
-- Abnahme: inhaltlich for `knowledge/relations.md`, Freigabe for the code
+- Purpose: You see which connections between objects the data really carry, and the objects are linked into a network you can explore, with every link showing where it comes from.
+- Acceptance: content approval for `knowledge/relations.md`, release approval for the code
 - Inputs: `knowledge/data.md`, `knowledge/data-model.md`, the harvests, the statements and fixture of `spacetime`, the templates in `templates/`.
 - Goal: an analysis of the relation types the records support, from shared place, person, institution, period and theme to explicit references between records, with how often each occurs and how reliable it is; a model of these relations as statements with origin; code that builds the network; the knowledge layer instantiated from the templates under `vault/` with entity notes for places, persons, periods, themes and collections.
 - Outputs: `knowledge/relations.md`, `network/`, `vault/`, results in `data/network/`, tests in `tests/network/`.
@@ -83,7 +83,7 @@ Result: knowledge/relations.md lists the candidate relation types with frequency
 Evidence: commits 1369c07, 603b062, 1e6f2fc, ffe37c3 and the report commit; network/survey.py, network/record_graph.py,
   network/build.py, network/build_vault.py; data/network/survey.json, record_graph_S0..S3.json, S0..S2/summary.json;
   network/figures/record_graph_S3_degree.png; python -m pytest tests/network -q (13 passed); ruff check and format clean.
-Verification: geprüft by a fresh-context subagent on 2026-11-30: 60 S2 and 20 harvest relations and 15 correspondence
+Verification: verified by a fresh-context subagent on 2026-11-30: 60 S2 and 20 harvest relations and 15 correspondence
   edges traced to the raw records, all 23,071 S2 statements against their source fields, raw creator and place graphs on
   S1 re-implemented with identical counts, 10 vault notes against records and summaries, templates unchanged. Its two
   defects (missing retrieval date in sample builds, ambiguous partOf hub keys) and one wrong count in relations.md were
@@ -106,8 +106,8 @@ Proposal: (1) kp:evidence with the statement ids on kp:Relation; (2) candidate t
 ## CUBE-01
 
 - Operator: `cube`, Space-Time Cube
-- Zweck: You can explore the objects on a good map with time rising above it, open any point to its record, and see whether its place came from the institution, an authority file or an LLM.
-- Abnahme: inhaltlich
+- Purpose: You can explore the objects on a good map with time rising above it, open any point to its record, and see whether its place came from the institution, an authority file or an LLM.
+- Acceptance: content approval
 - Inputs: `knowledge/data-model.md`, `knowledge/architecture.md`, the fixture and outputs of `spacetime` and `network`, the cube of `chpollin/regesta-assertive-edition` (clone it read-only with `gh repo clone chpollin/regesta-assertive-edition` into your scratchpad; code MIT).
 - Goal: a static web application under `site/` that ports the regesta cube (projection, camera, facets in the URL, design tokens) and draws build-time aggregates of place and time bins instead of one SVG element per record, opens a bin to its records, shows network relations of a selected record, and offers a view of only the LLM-placed points. Follow the skill `web-style`; no runtime CDN, vendored libraries only.
 - Outputs: `site/`, the export builder for `site/data/`, tests in `tests/site/`.
@@ -119,9 +119,9 @@ Proposal: (1) kp:evidence with the statement ids on kp:Relation; (2) candidate t
 ```
 Lane ID: CUBE-01, cube (frontend after MERGE-01), Space-Time Cube
 State: DONE (continued as FRONTEND-01 after MERGE-01)
-Result: site/ in design B with the decided hue scheme, split into site/shared/ (core, view registry) and site/geo/ (Karte, Würfel, Liste, semantic zoom over kp:within). site/build_site_data.py reads kp:placedBy, kp:placementOrigin, kp:placementRuleKind and kp:placementLink and never chooses or recomputes a placement; it refuses kp:currentPlace placements, placed records (dated or not) without origin or rule kind, and every record without schema:url, schema:provider, kp:objectRightsUri or kp:metadataRights or a CC image without attribution. Origin slots: institution (no chip, decided), authority, llm-agent (off), rule-link "Link durch Regel" (on), rule-text "Ort aus Text" (off). Drawer: Kulturpool (id), Institution, provider, Metadaten CC0, Rechte, attribution, shared-image note; no-derivatives images never cropped. "Nur Ort" counted and listed by place under every filter. UI-01: start page (figures and example walk from meta), main view in three layers with the collapsible sidebar "Auswahl" (facets with live counts), filter chips, grey composition summary, map controls with zoom breadcrumb, band with brushing only, "Ohne Ort" as its own view through views.js, credits in an info dialog.
+Result: site/ in design B with the decided hue scheme, split into site/shared/ (core, view registry) and site/geo/ (Map, Cube, List, semantic zoom over kp:within). site/build_site_data.py reads kp:placedBy, kp:placementOrigin, kp:placementRuleKind and kp:placementLink and never chooses or recomputes a placement; it refuses kp:currentPlace placements, placed records (dated or not) without origin or rule kind, and every record without schema:url, schema:provider, kp:objectRightsUri or kp:metadataRights or a CC image without attribution. Origin slots: institution (no chip, decided), authority, llm-agent (off), rule-link "Link durch Regel" (on), rule-text "Ort aus Text" (off). Drawer: Kulturpool (id), Institution, provider, Metadaten CC0, Rechte, attribution, shared-image note; no-derivatives images never cropped. "Nur Ort" counted and listed by place under every filter. UI-01: start page (figures and example walk from meta), main view in three layers with the collapsible sidebar "Auswahl" (facets with live counts), filter chips, grey composition summary, map controls with zoom breadcrumb, band with brushing only, "Ohne Ort" as its own view through views.js, credits in an info dialog.
 Evidence: commits 85ef88a (design B), 516496c (shared/geo, zoom), 1a67b8e, db6898c (graph-read origin), b322859 (hues, tests/site/test_palette.py), 0b3e7f4 (licence and origin round), the UI-01 commit; site/DESIGN.md (contract, colour semantics, decisions, operator feedback); tests/site (23 passed, 1 skipped: pipeline sample until it meets the record contract).
-Verification: UI-01 geprüft: independent fresh-context walk-through 2026-11-30 on the S2 harness (brief items, counts recomputed from the bins, keyboard, deep links, fresh-reader test, density ok on start page and main view at 1280 and 360); no HIGH; of three MEDIUM, two fixed since (start-page label, search counts) and one open by data (records without place are not exported one by one, so "Nur Datum" leads to the matrix; record files come with TILES-01); LOW points listed in site/DESIGN.md › Open points. Licence and origin round geprüft: independent check of this round, 2026-11-30, on a test-harness copy of S2 (scratchpad s2patched: S2 plus only kp:objectRightsUri, kp:metadataRights, kp:placementRuleKind): export recount exact (authority 1289, rule-link 733, rule-text 256; composition 2278/2795/681/2138), chips and defaults, "Auf der Karte" 1872 = 2278 − 150 publication − 256 text, drawer source and licence links, "Nur Ort" list. Its two MEDIUM findings ("Nur Ort" ignored origin and role filters; undated placements not validated) and three LOW ones are fixed since, behauptet (tests, density check ok at 1280 and 360 px, browser by me). Not exercised on real data: no-derivatives and shared images (none in S2; unit test only).
+Verification: UI-01 verified: independent fresh-context walk-through 2026-11-30 on the S2 harness (brief items, counts recomputed from the bins, keyboard, deep links, fresh-reader test, density ok on start page and main view at 1280 and 360); no HIGH; of three MEDIUM, two fixed since (start-page label, search counts) and one open by data (records without place are not exported one by one, so "Nur Datum" leads to the matrix; record files come with TILES-01); LOW points listed in site/DESIGN.md › Open points. Licence and origin round verified: independent check of this round, 2026-11-30, on a test-harness copy of S2 (scratchpad s2patched: S2 plus only kp:objectRightsUri, kp:metadataRights, kp:placementRuleKind): export recount exact (authority 1289, rule-link 733, rule-text 256; composition 2278/2795/681/2138), chips and defaults, "Auf der Karte" 1872 = 2278 − 150 publication − 256 text, drawer source and licence links, "Nur Ort" list. Its two MEDIUM findings ("Nur Ort" ignored origin and role filters; undated placements not validated) and three LOW ones are fixed since, reported (tests, density check ok at 1280 and 360 px, browser by me). Not exercised on real data: no-derivatives and shared images (none in S2; unit test only).
 Deviation: relations are not built (FR-03, US-08). The list view exceeds the text-element limit of the density check (a table text equivalent; predates this round; UI-01 reworks the layout).
 Next action (order of the human operator): (1) REFACTOR-01 with TILES-01 (tiles loaded on demand for the whole holding; exporter reads backend's STORE-01 shards; fresh-context audit first, behaviour-preserving steps, review of the final diff; check: S2 tiles give today's counts, report start payload, largest tile, load time). (2) UI feedback session with the human operator (server on real S2 or the harness, one numbered screenshot per screen and state; record each point in site/DESIGN.md › Operator feedback). (3) LAB-01. Also Rebuild site/data from the real S2 after backend's fix round 2 (German names, placementRuleKind, rights fields), `python -X utf8 site/build_site_data.py --graph data/graph/S2`, `python -m pytest -q tests/site`, serve with `python -m http.server 8772 --bind 127.0.0.1` and reload with the cache cleared. Exporter cut agreed with backend (exporter stays frontend; linkOrigin, finer_proposal, resolve_within stay derived here). For the real S2 after fix round 2: every time span has origin rule (no time-origin filter, nothing hidden); kp:dateGap feeds the undated groups of band and list; creator life spans never place, drawer only; statement ids become content hashes.
 LAB-01 (decided, after UI-01, before REFACTOR-01): view "LLM-Labor" (run overview, single case with highlighted spans A/B/gold, annotation mode exporting gold.jsonl lines for download). Input shapes agreed with backend 2026-11-30: tests/fixtures/benchmark/sample.jsonl {record, caseGroup, title, description, fields}; run files data/benchmark/runs/<runId>.json {run, promptVersion, promptHash, model, setting, createdAt, items[gold item shape + producer, status "proposal", verbatimOk, edtf for time; span = character offsets into the sample field], perRecord[tokensIn, tokensOut, ms], scores[caseGroup, verbatimHitRate, precision, recall, tokensPerRecord, n]}; data/benchmark/runs/index.json lists runs and "comparisons" [{runs:[a,b], promptVersion, perCaseGroup:[{caseGroup, agreement, n}]}] (agreement per model pair; none for one model); a committed small set (3–5 records, 2 runs, one comparison) in tests/fixtures/benchmark/runs/; gold in tests/fixtures/benchmark/gold.jsonl (data-model.md › Gold standard). data/ is unversioned, so the site build copies the runs. Build against tests/fixtures/benchmark/runs/ until backend reports real runs (after fix round 2 and the case catalogue).
@@ -133,8 +133,8 @@ Proposal: none
 ## BACKEND-01
 
 - Operator: `backend` (the spacetime session after MERGE-01), Data, modelling and pipeline
-- Zweck: One backend delivers the whole graph: records with place and time statements carrying their origin, relations merged, the knowledge layer built, and the data findings behind every rule.
-- Abnahme: Freigabe
+- Purpose: One backend delivers the whole graph: records with place and time statements carrying their origin, relations merged, the knowledge layer built, and the data findings behind every rule.
+- Acceptance: release approval
 - Inputs: `knowledge/data-model.md`, `knowledge/pipeline.md`, `knowledge/data.md`, `knowledge/relations.md`, `knowledge/plan.md` (Principles, Decisions), `data/samples/`, `data/samples_all/`; the handovers of the closed lanes in lanes-history.md: [SPACETIME-02](lanes-history.md#spacetime-02), [NETWORK-02](lanes-history.md#network-02) (rerun commands for relations and vault, S3 order) and [DATA-03](lanes-history.md#data-03) (place-label cleaning, analysis commands).
 - Goal, in content order:
   1. follow-up round on the fa2205f review;
@@ -160,7 +160,7 @@ Result: fix round 2 committed in fa2205f.
   - German place names.
   Reconciliation test: the region rules resolve 88.4 % of the tested spatial values with GND or Wikidata. Results in knowledge/pipeline.md; the SPACETIME-02 result is in lanes-history.md.
 Evidence: commits aedd622, fa2205f; data/graph/S0-S2/summary.json; data/spacetime/recontest/; knowledge/pipeline.md.
-Verification: fa2205f geprüft by a fresh-context agentic review, no blocking finding.
+Verification: fa2205f verified by a fresh-context agentic review, no blocking finding.
   - Gazetteer: 45 of 50 correct (90 %, Wilson 95 % 78.6-95.7 %).
   - Provider-region rule: 25 of 29 correct.
   - Rights recomputed from raw: all match.
@@ -172,7 +172,7 @@ Next action:
   - relations rerun S0-S2 and build with relations;
   - vault/HOME.md regenerated.
   The case catalogue runs in parallel.
-Attention: läuft.
+Attention: running.
 Blocker: none
 Proposal: delete scripts/explore_*.py (pending the human operator).
 ```
@@ -180,8 +180,8 @@ Proposal: delete scripts/explore_*.py (pending the human operator).
 ## CUBE-02
 
 - Operator: `cube`, Space-Time Cube
-- Zweck: Before features are built, you decide on a very good design: you see the structure, colours and type of the interface as images and choose.
-- Abnahme: inhaltlich
+- Purpose: Before features are built, you decide on a very good design: you see the structure, colours and type of the interface as images and choose.
+- Acceptance: content approval
 - Direct assignment of the human operator, 2026-11-30: build a first prototype with test data and rethink design, UI and UX; a very good design comes first, without text, only structures, colours and fonts.
 - Inputs: `site/DESIGN.md`, the regesta design tokens and `knowledge/design.md` of `chpollin/regesta-assertive-edition`, the findings of REGESTA-01 as they arrive, `data/overview/` (what the data contain: about 29 % of records with place and date, 54 % date only, 15 % neither; Central Europe map), the stub graph.
 - Goal: two or three design variants of the whole screen as a text-free prototype: layout zones (map and cube, time axis, histogram with an undated bin, the view of records without place, detail panel, filters), colour system including the encoding of origin (institution, authority, LLM), type scale and fonts, line and mark styles. Text is replaced by neutral bars or blocks. Each variant renders the test data so that density and colour can be judged.
@@ -207,8 +207,8 @@ Proposal: none
 ## REGESTA-01
 
 - Operator: `regesta`, Cube Reference Analysis
-- Zweck: You know exactly how your existing space-time cube is built, and what to keep, change and improve before it carries 770,000 records.
-- Abnahme: inhaltlich
+- Purpose: You know exactly how your existing space-time cube is built, and what to keep, change and improve before it carries 770,000 records.
+- Acceptance: content approval
 - Inputs: `chpollin/regesta-assertive-edition` (clone read-only into the scratchpad with `gh repo clone`; code MIT), its `knowledge/` folder, `index.html`, `js/`, `css/`, the build scripts, `knowledge/design.md`, `knowledge/architecture.md`, `ui-feedback.md`; this repository's `knowledge/architecture.md`, `knowledge/data-model.md`, `knowledge/pipeline.md`, `site/DESIGN.md`.
 - Goal: a reference analysis of technology and architecture: stack, module structure, data contract, projection and camera, rendering, interaction, filters and selection, provenance display, design system, accessibility, build and deploy; measured limits (render a synthetic dataset of growing size and time frames and hit-testing); what to adopt as is, what to adapt, what to replace, with concrete options for scale (aggregation, canvas or WebGL instancing, spatial index, typed arrays, level of detail) and for improvements the operator's feedback in `ui-feedback.md` names.
 - Outputs: `knowledge/cube-reference.md` in this repository; measurement scripts and results under `reference/cube/`.
@@ -234,8 +234,8 @@ Proposal: architecture.md (Scale) says the regesta cube suits about ten thousand
 ## SPACETIME-02
 
 - Operator: `spacetime`, Place and Time
-- Zweck: The enrichment runs as one clean pipeline over growing samples, and you can see how much each step adds before the LLM is used.
-- Abnahme: Freigabe
+- Purpose: The enrichment runs as one clean pipeline over growing samples, and you can see how much each step adds before the LLM is used.
+- Acceptance: release approval
 - Inputs: `knowledge/pipeline.md`, `knowledge/data-model.md`, `data/samples/S0…S3` (export form, built by `scripts/sample.py`), the findings of DATA-01 in `knowledge/data.md`, the overview in `data/overview/summary.json`.
 - Goal: readers in `pipeline/normalise.py` for the sample files (S0 as alias `graz-museum`); stage 2 `pipeline/places.py` that deduplicates all place values (all values, not only the first), flags placeholders (`o.O.`, `unbekannt`, `[S.l.]`, bracketed forms) and classifies granularity; stage 3 time spans with EDTF form, original string and rule id; stage 4 reconciliation of cleaned labels with frozen lookups; stage 5 first as a deterministic gazetteer match in title and description, the LLM in dry mode; stage 7 merge of records, entities, runs and the relations of `network` into `data/graph/<sample>/`, with the validation rules of `knowledge/pipeline.md`.
 - Measurement: a report per stage and sample with the share of records that gain a place or a time span at that step, per provider and by origin. The share found by the gazetteer step in records without a structured place estimates what the LLM step can still add.
@@ -265,7 +265,7 @@ Result: fix round 2 committed together with this report.
   - stage-7 heap 56 -> 18 MB.
   Reconciliation test of the labels covering 90 % of spatial values: one candidate after the region rules GND 81.1 %, Wikidata 82.5 %, either 88.4 %; lobid first (knowledge/pipeline.md).
 Evidence: commits 8f3994c, d3e5683, c79dccd, aedd622, this commit; data/graph/S0-S2/summary.json; data/spacetime/S2/; data/spacetime/recontest/; knowledge/pipeline.md.
-Verification: geprüft by a fresh-context agentic review of fix round 2, 2026-11-30, no blocking finding. Suite 425 passed, ruff clean, S0-S2 offline reruns byte-identical.
+Verification: verified by a fresh-context agentic review of fix round 2, 2026-11-30, no blocking finding. Suite 425 passed, ruff clean, S0-S2 offline reruns byte-identical.
   - Gazetteer: an independent sample of 50 S2 matches gave 45 correct (90 %, Wilson 95 % 78.6-95.7 %; 84 % strict).
   - Provider-region rule: 25 of 29 correct (69.4-94.5 %).
   - Rights recomputed from raw: all match.
@@ -292,7 +292,7 @@ Next action, in order:
   5. STORE-01;
   6. PROV-01 within REFACTOR-01;
   7. LLM-01/BENCH-01.
-Attention: läuft.
+Attention: running.
 Blocker: none
 Proposal: none open; data-model.md defines every emitted field. Open with the human operator: which rules may confirm (ADOPTED_RULES); the role table in pipeline/roles.py.
 ```
@@ -300,8 +300,8 @@ Proposal: none open; data-model.md defines every emitted field. Open with the hu
 ## NETWORK-02
 
 - Operator: `network`, Relations and Knowledge Layer
-- Zweck: You see, with numbers, which kinds of connection really link objects across collections, and the chosen ones flow into the shared JSON-LD graph.
-- Abnahme: inhaltlich for the measurements in `knowledge/relations.md`, Freigabe for the code
+- Purpose: You see, with numbers, which kinds of connection really link objects across collections, and the chosen ones flow into the shared JSON-LD graph.
+- Acceptance: content approval for the measurements in `knowledge/relations.md`, release approval for the code
 - Inputs: `knowledge/pipeline.md`, `knowledge/data-model.md` (section Relation, added 2026-11-30), `data/samples/`, the records and entities of `spacetime` once `data/graph/<sample>/` exists.
 - Goal: Metadata Record Graph measures (Phillips et al. 2019) per candidate relation type on S1 and S2 (unconnected nodes, density, degree distribution, largest component, components spanning providers, after excluding generic values and placeholders); relations written as `kp:Relation` nodes to `data/network/<sample>/relations.jsonl` for the merge in stage 7; the vault built from the merged graph.
 - Verification: measures reproducible by script; a fresh-context subagent checks a sample of relations against the records.
@@ -330,9 +330,9 @@ Result:
 Evidence: commits 4206193 (measures), a4b6344 (REL-IDS), 17d10cf, 73950bd, 87632e2 (vault and figures), 6eb8853,
   8efecc0 (citation), 389d163 (CURATE-02), 1e75abe (PRINCIPLES-01), 80ac426 (curate); pytest tests/network 18 passed;
   ruff clean; check_relations.py on S0, S1, S2 (graphs before aedd622): no failures.
-Verification: geprüft by fresh-context subagents on 2026-11-30: per-type measures; REL-IDS output on S2; CURATE-02
+Verification: verified by fresh-context subagents on 2026-11-30: per-type measures; REL-IDS output on S2; CURATE-02
   (origin/status on S2, relation_set recomputed); PRINCIPLES-01 (default and candidates builds on S2 recounted,
-  byte-identical rebuild, GND classification recomputed from the sample, check_relations). behauptet: the vault from
+  byte-identical rebuild, GND classification recomputed from the sample, check_relations). reported: the vault from
   merged output (own test and S2 trial, 35 collection notes, figures none missing).
 Deviation: persons, themes and periods keep network ids, and sameSubject relations on an authority URI keep the URI as
   basis, because the graph has no such entities.
@@ -386,8 +386,8 @@ anything on S3.
 ## DATA-03
 
 - Operator: `data`, Data and API
-- Zweck: You can decide how dates and places are normalised, because you see with numbers and examples where the fields conflict, what roles they carry and where better values sit in the text.
-- Abnahme: inhaltlich
+- Purpose: You can decide how dates and places are normalised, because you see with numbers and examples where the fields conflict, what roles they carry and where better values sit in the text.
+- Acceptance: content approval
 - Inputs: `data/samples/S1…S3`, `knowledge/data.md`, `knowledge/plan.md`, `knowledge/examples/ten-records.jsonl`.
 - Goal: (1) date-field conflicts: per provider, how often `created`, `date`, `temporal` and `issued` disagree in one record, with examples; (2) roles inside date strings (Akademie prefixes such as "Entwurf"/"Aufnahme"/"Drucklegung", Albertina sketchbooks and similar), with counts and a proposal of time roles; (3) dates in the description that are finer than the date field, per provider; (4) place-label cleaning: prefixes that carry a role, cataloguer brackets, comma hierarchies, historical names, language variants, with counts and examples; (5) records without a place field that name a place in title or subject, per provider.
 - Report: per item a small table with numbers and three to five real examples, plus a one-sentence recommendation for the pipeline, in `knowledge/data.md` (sections Time and Place); in the chat report the three findings that need a decision of the human operator.

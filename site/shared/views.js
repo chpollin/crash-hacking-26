@@ -4,13 +4,13 @@
  * composition bar, time band, drawer, URL state) stay the same whichever view is shown.
  *
  *   registerView({
- *     id,                          // URL value of `ansicht` (the first registered view is the default)
+ *     id,                          // Internal view ID (the first registered view is the default)
  *     label,                       // word on the view switch (beside the icon named like the id in dom.js)
  *     mount(container, ctx),       // draw into container; ctx is below
  *     unmount(),                   // leave the container to the next view
  *     update(state, v),            // redraw for the state and model.compute(state)
  *     resolveOpen?(key, state, v), // `offen=<key>` → {placeId, binIds, somewhere?} for the drawer
- *     zoomToPlace?(placeId),       // "Hierher zoomen" and the place search, where the view has space
+ *     zoomToPlace?(placeId),       // "Zoom to this place" and the place search, where the view has space
  *     centerOn?(placeId),          // a record selected in the drawer: its place to the centre
  *     focusTarget?(),              // where focus returns when the drawer closes
  *   })

@@ -120,6 +120,8 @@ The register of decisions of the human operator. Each entry is dated; the journa
 | 2026-11-30 | Base map | The window is limited to the data extent; places outside get edge markers. A world map can follow later; this part is frontend's choice where the human operator did not choose. | superseded by Europe map |
 | 2026-11-30 | Europe map | The map and the floor of the cube in the main view show the whole of Europe; places outside Europe get edge markers. | start-page part superseded by No demo |
 | 2026-11-30 | No demo | The start page carries no demo cube of a single collection; the views of the whole holding are the entry. | |
+| 2026-11-30 | Language | Use English for the interface, project-authored documentation and generated displays. Keep source wording, proper names and attributed quotations as supplied. New links use English URL parameters, and existing German links remain readable. | |
+| 2026-11-30 | Interface copy | Do not use the middle dot in project-authored interface text. Use sentence structure, separate fields or line breaks according to what the reader needs to distinguish. | |
 
 ### Organisation
 
@@ -129,13 +131,25 @@ The register of decisions of the human operator. Each entry is dated; the journa
 | 2026-11-30 | Principles | The six principles under Principles are adopted; details that follow from them are decided by the orchestrator. | |
 | 2026-11-30 | Templates | The Second Brain and Grounded Vault templates stay in `templates/` in the public repository, untouched, with their own licence files. | |
 
+## Milestones for the stable S2 demo
+
+The release target is the existing S2 selection. The following acceptance criteria are a proposed work sequence. Each milestone ends with a check by someone who did not implement it.
+
+| Milestone | Work | Acceptance evidence |
+|---|---|---|
+| 1. Reproducible baseline | Explore the handovers, reconcile them with the working tree, and identify the exact source and data used by the demo. Separate project-owned changes from historical notes before cleanup. | From an isolated checkout, record the revision, test results and skips. Rebuild the site from the identified S2 graph and verify its record counts. Preserve a recoverable baseline before removing code. |
+| 2. Trust and selection | Refactor the selection and provenance paths where independent recounts reveal discrepancies. Follow each placement from its source field through its own authority link. | Melk opens precisely the records in the chosen decade, including after sharing the link. The Wienbibliothek filter matches a direct record recount. Two records that reach the same authority entity by different routes retain their own provenance. A missing detail file produces a loading error. |
+| 3. Readable map | Implement geographic clipping for the flat map, distinguish offscreen records from plotted places, group records at a shared location and simplify repeated interface labels. | Burghausen stays visibly labelled when its five records open. Distant places cannot appear or receive focus as local neighbours. Controls and the overview do not obscure interactive marks. Complete the selection and return by keyboard, on a narrow screen and on desktop. |
+| 4. Release candidate | Build the static site with its data, verify image attribution and the English interface, and exercise the published directory layout. | From a clean build, open the home page, an English deep link, a legacy link and a record with provenance. Check that each required asset and detail file loads. Record the source revision and data version, then apply the release decision and repeat the smoke test at the public URL. |
+
+The larger hosting decision, full-holding tiles, additional cube views and further live model runs can be planned after the S2 demo is stable.
+
 ## Open
 
 Questions that stay with the human operator after the principles; the details the orchestrator derived from them are in the journal entry of 2026-11-30 "Details derived from the principles".
 
 - Push, and a public demo link through GitHub Pages after it.
 - Where the export of the full material is hosted; frontend's plan keeps it well under 1 GB as served (`mission-control/handover/frontend-phase-2.md`).
-- UI language: German until decided.
 - Review of the Phase 1 choices built as recommended and of the open points for the UI feedback session ([site/DESIGN.md](../site/DESIGN.md)).
 - Content acceptance of [data.md](data.md) and [api.md](api.md).
 - Personas and user stories in [specification.md](specification.md#epics-and-user-stories).

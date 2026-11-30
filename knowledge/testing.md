@@ -75,6 +75,10 @@ The benchmark is a level of its own: per task and case group it estimates whethe
 
 ## How to run
 
+Read the pytest summary together with the skip reasons (`python -m pytest -q -rs`). The S2 placement-link check needs the local S2 graph, and the full site recount needs its generated site export. Both are outside Git. The small geographic and collection-matrix examples run against the production JavaScript model with Node and hand-counted fixture data. They check the data passed to the views. Browser checks cover what the reader can select, see and open.
+
+When assessing a proposed test, name a plausible wrong result and show that the assertion rejects it. A source quotation, a manually counted fixture or an independently computed result supplies an expected answer. Comparing two outputs of the same implementation establishes repeatability but can preserve the same mistake in both runs.
+
 ```
 python -m pytest -q                                                    # all stage tests; target: all pass
 python -m pipeline.run --source S1 --stage build                       # stage 7 over the sample; exit code 1 on any validation error

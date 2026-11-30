@@ -1,6 +1,6 @@
 /**
  * The Ohne Ort view: the records the map cannot show, as the provider × time matrix of the
- * chosen part of the composition (default: every record without place; "Nur Ort" adds the list
+ * chosen part of the composition (default: every record without a place; "Place only" adds the list
  * of its places). It registers through the plug-in API (../shared/views.js) like the
  * geographic views and draws only from model.compute's `matrix`.
  */
@@ -13,7 +13,7 @@ let element = null;
 
 registerView({
   id: "ohne-ort",
-  label: "Ohne Ort",
+  label: "Without place",
   mount(container) {
     matrix ??= createMatrix();
     element ??= h("div", { class: "noplace-view" }, matrix.element);

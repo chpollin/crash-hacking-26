@@ -54,7 +54,41 @@ At 8a5f526, pytest had 496 tests green and ruff was clean, and the offline rerun
 
 ### LLM-01 on S1
 
-This work is not verified, and its run had not finished at handover.
+The S1 run finished after the knowledge commit. The fresh-context review of 2026-11-30 (an agent, not a person) blocked the commit, so the work is still not committed.
+
+The builder reported these results, which the review confirmed where noted:
+
+- Requests: about 273 cluster requests for S1, against a budget of 600. The final run's log is `data/benchmark/requests-2026-11-30T155458+0000.jsonl`. The authority lookups for LLM labels made 292 requests, all cached.
+- Checks the review reran:
+  - pytest 506 passed, twice;
+  - ruff clean;
+  - the offline replay sends 0 requests and reproduces `runs/` byte-identically;
+  - no key or base URL appears anywhere in the data, fixtures, code or documents;
+  - the S1 and S2 stage-7 builds are byte-identical on rerun;
+  - the S2 gate `LLM_SAMPLES = {"S1"}` holds.
+- Prompt p12-v1 on the candidate pool of 680 S1 records:
+  - Verbatim hit rate: deepseek 0.981 (P1) and 0.989 (P2); glm 0.988 and 0.995.
+  - Model agreement as Jaccard: P1 0.777, P2 0.838.
+  - Verdict shares for deepseek values judged by glm: P1 supported 0.614 and contradicted 0.313; P2 0.577 and 0.352.
+- Stage 5 effect on S1:
+  - placed records 355 → 403, 50 of them by an LLM place;
+  - records with a time span 529 → 597;
+  - 231 LLM place statements, 68 of them resolved through the GND cascade;
+  - spot check: verbatim exact at the span 10/10 for places and 10/10 for times.
+- glm-5.3-flash runs with `reasoning_effort: "low"` and five records per request, because it reasons despite the thinking switch.
+- Contract change for the orchestrator: LLM time spans carry `kp:span` and `kp:run` (data-model.md › Record, time span). data-model.md:143 also still calls `sample.jsonl` the judged sample, although it is the candidate pool.
+
+Review findings to fix before the commit:
+
+1. BLOCKER: `pipeline/extract.py` `llm_times` and `pipeline/build.py` `with_llm_times`. The LLM re-adds creation dates that `rule:date-created-equals-temporal` deliberately reads as depicted time for WIFAR. 24 of the 68 LLM primary spans do this (e.g. record `9c3d6b1c…`, "1951"). Skip a record whose stage-3 creation reasons record that rule, or skip any LLM value whose verbatim an existing span quotes in any field. Add a test.
+2. MAJOR: `pipeline/llm_bench.py` `judge_assignments`. The rule draw does not exclude claims both LLMs produced, so 24 of 60 judged rule values are judged by their own producers, against B1. This inflates the judge agreement and kappa in the benchmark.md results table. It also leaks into `add_precision_recall`. Drop those claims from the rule draw, then regenerate judgements, fixture and results table offline. This needs no new requests.
+3. Minor:
+   - Recall is structurally biased (`llm_bench.py` `add_precision_recall`). State the bias or leave recall null.
+   - `dhinfra.py` `KEYS` is dead.
+   - No test asserts the `LLM_SAMPLES` gate.
+   - `measure.py` `llm_geo` counts person and provenance places.
+   - Stale mentions of the removed dry path: CLAUDE.md › Keys (`DHINFRA_MODEL`, `DHINFRA_JSON_SCHEMA`, "runs dry"), architecture.md:42, testing.md:69 and `tests/fixtures/pipeline/README.md:17` (`--dry-run`). A run node with `llm:dhinfra` stands in `tests/fixtures/pipeline/graph-sample.jsonl:116`.
+4. At commit: remove the "in the working tree, not committed" markers in benchmark.md and pipeline.md. Rerun the replay so `data/benchmark/judgements/` carries the translated verdict label.
 
 - New files:
   - `pipeline/dhinfra.py`, a standard-library `.env` loader and cluster client. Since the orchestrator's decision in CLAUDE.md › Keys (2026-11-30) it is the one loader of the gitignored repo `.env`. The process environment takes precedence, and the other modules get the values through it.
@@ -69,21 +103,14 @@ This work is not verified, and its run had not finished at handover.
 - Cache at `data/benchmark/cache/<model>/`:
   - 690 frozen deepseek-v4.1-flash answers;
   - 533 glm-5.3-flash files, including the answers frozen before the glm setting `reasoning_effort: "low"`, which the code no longer reads.
-- Run files: `data/benchmark/runs/`, `judgements/` and `index.json` were written at 16:38, when the glm run started. They are not the final run.
-- Requests:
-  - First run: model list, smoke test, five glm probes, 69 deepseek requests and about 64 glm requests.
-  - Second run (`--max-requests 400`): at least 78 glm requests at 16:46.
-  - Total: more than 200 requests, within the S1 budget of about 600.
-- Known limit: glm-5.3-flash reasons regardless of the thinking switch. The limit is recorded in benchmark.md › Models and settings.
-- Tests at the last count: `test_llm_bench` had 1 failure and 1 error, because `tests/fixtures/benchmark/runs/` is built only by `python -m pipeline.llm_bench fixture` after a complete run.
+- Run files: `data/benchmark/runs/`, `judgements/` and `index.json` hold the final S1 run. The committed small set is `tests/fixtures/benchmark/runs/`.
 - To finish:
-  1. Let the run complete within budget.
-  2. Run `python -m pipeline.llm_bench run --sample S1 --offline`.
-  3. Run `python -m pipeline.llm_bench fixture`.
-  4. Rebuild S1 per pipeline.md › Running and run pytest and ruff.
-  5. Have a fresh-context review cover the blockers B1, B2 and B4 of REVIEW-C36: judges for identically produced values, the sample size defined once, and the classes from `analysis/case_catalogue.py`.
-  6. Commit the code separately.
-  7. Run `site/build_site_data.py` and tell frontend.
+  1. Fix findings 1 and 2 above, and the minor ones as far as they are cheap.
+  2. Run `python -m pipeline.llm_bench run --sample S1 --offline` and `python -m pipeline.llm_bench fixture`. Neither sends anything.
+  3. Rebuild S1 per pipeline.md › Running and run pytest and ruff.
+  4. Have a new fresh-context review check the fixes.
+  5. Commit the code separately. Commit only LLM-01 hunks where the English translation of the repository also changed a file.
+  6. Run `site/build_site_data.py` and tell frontend.
 
 ### Other files in the tree
 
