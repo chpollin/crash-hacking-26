@@ -12,7 +12,9 @@ from schema.producers import (
     origin_of,
     producer_class,
     validate_place,
+    validate_relation,
     validate_statement,
+    validate_time_span,
 )
 
 DESCRIPTION = (
@@ -20,7 +22,12 @@ DESCRIPTION = (
     "die Veränderungen im Grazer Stadtbild. Die Aufnahme entstand im Juni 1883 und zeigt die alte "
     "hölzerne Albrechtsbrücke während des Baus der neuen Brücke (heute: Tegetthoffbrücke), Blick auf den Schlossberg."
 )
-FIELDS = {"spatial": ["Graz"], "subject": ["Schlossberg Graz", "Mur"], "description": [DESCRIPTION], "title": []}
+FIELDS = {
+    "spatial": ["Graz"],
+    "subject": ["Schlossberg Graz", "Mur"],
+    "description": [DESCRIPTION],
+    "title": [],
+}
 
 
 def institution_stmt(**changes) -> dict:
@@ -59,7 +66,7 @@ def llm_stmt(**changes) -> dict:
 def test_register_classes_and_status() -> None:
     assert producer_class("kulturpool:edm") == "institution"
     assert origin_of("rule:gnd-exact-unique-label") == "authority"
-    assert origin_of("rule:dateMinMax-years") == "institution"
+    assert origin_of("rule:date-year") == "institution"
     assert initial_status("kulturpool:search") == "stated-by-source"
     assert initial_status("llm:dhinfra") == "proposal"
     assert initial_status("rule:gnd-exact-unique-label") == "confirmed"
@@ -143,7 +150,11 @@ def place(**geo_changes) -> dict:
         "schema:name": "Graz",
         "kp:granularity": "settlement",
         "schema:sameAs": [
-            {"@id": "https://d-nb.info/gnd/4021912-4", "kp:origin": "authority", "kp:status": "confirmed"}
+            {
+                "@id": "https://d-nb.info/gnd/4021912-4",
+                "kp:origin": "authority",
+                "kp:status": "confirmed",
+            }
         ],
         "schema:geo": geo,
         "kp:humanVerified": False,
@@ -199,7 +210,11 @@ def test_llm_span_inside_a_word_rejected() -> None:
 def test_confirmed_same_as_needs_authority_origin(origin: str) -> None:
     entity = place()
     entity["schema:sameAs"] = [
-        {"@id": "https://d-nb.info/gnd/4021912-4", "kp:origin": origin, "kp:status": "confirmed"}
+        {
+            "@id": "https://d-nb.info/gnd/4021912-4",
+            "kp:origin": origin,
+            "kp:status": "confirmed",
+        }
     ]
     with pytest.raises(ValueError, match="sameAs confirmed"):
         validate_place(entity)
@@ -208,14 +223,124 @@ def test_confirmed_same_as_needs_authority_origin(origin: str) -> None:
 def test_same_as_id_must_be_authority_uri_or_institution_urn() -> None:
     entity = place()
     entity["schema:sameAs"] = [
-        {"@id": "https://example.org/place/1", "kp:origin": "institution", "kp:status": "stated-by-source"}
+        {
+            "@id": "https://example.org/place/1",
+            "kp:origin": "institution",
+            "kp:status": "stated-by-source",
+        }
     ]
-    with pytest.raises(ValueError, match="neither an authority URI"):
-        validate_place(entity)
-    entity["schema:sameAs"] = [{"@id": "urn:GrazMuseum5:place:x", "kp:origin": "llm-agent", "kp:status": "proposal"}]
     with pytest.raises(ValueError, match="neither an authority URI"):
         validate_place(entity)
     entity["schema:sameAs"] = [
-        {"@id": "urn:GrazMuseum5:place:x", "kp:origin": "institution", "kp:status": "stated-by-source"}
+        {
+            "@id": "urn:GrazMuseum5:place:x",
+            "kp:origin": "llm-agent",
+            "kp:status": "proposal",
+        }
+    ]
+    with pytest.raises(ValueError, match="neither an authority URI"):
+        validate_place(entity)
+    entity["schema:sameAs"] = [
+        {
+            "@id": "urn:GrazMuseum5:place:x",
+            "kp:origin": "institution",
+            "kp:status": "stated-by-source",
+        }
     ]
     validate_place(entity)
+
+
+def gazetteer_stmt(**changes) -> dict:
+    at = DESCRIPTION.index("Schlossberg")
+    stmt = llm_stmt(
+        **{
+            "kp:predicate": "kp:place",
+            "kp:object": "kp:place/gnd-4119874-8",
+            "kp:origin": "authority",
+            "kp:status": "proposal",
+            "kp:span": [at, at + len("Schlossberg")],
+            "kp:producer": "rule:gazetteer-text",
+        }
+    )
+    del stmt["kp:run"]
+    stmt.update(changes)
+    return stmt
+
+
+def test_gazetteer_proposes_with_span_and_never_confirms() -> None:
+    assert origin_of("rule:gazetteer-text") == "authority"
+    assert initial_status("rule:gazetteer-text") == "proposal"
+    validate_statement(gazetteer_stmt(), FIELDS, "rule:gazetteer-text")
+    stmt = gazetteer_stmt()
+    del stmt["kp:span"]
+    with pytest.raises(ValueError, match="kp:span"):
+        validate_statement(stmt, FIELDS, "rule:gazetteer-text")
+    with pytest.raises(ValueError, match="kp:span"):
+        validate_statement(gazetteer_stmt(**{"kp:span": [0, 11]}), FIELDS, "rule:gazetteer-text")
+
+
+def test_role_rule_states_and_must_match_kp_producer() -> None:
+    stmt = institution_stmt(
+        **{
+            "kp:predicate": "kp:depictedPlace",
+            "kp:producer": "rule:kp-spatial-depicted",
+        }
+    )
+    validate_statement(stmt, FIELDS, "rule:kp-spatial-depicted")
+    assert initial_status("rule:kp-spatial-depicted") == "stated-by-source"
+    with pytest.raises(ValueError, match="is not the statement's producer"):
+        validate_statement(stmt, FIELDS, "rule:kp-coverage-place")
+
+
+def test_time_span_contract() -> None:
+    span = {
+        "kp:begin": 1883,
+        "kp:end": 1930,
+        "kp:origin": "institution",
+        "kp:sourceField": "created",
+        "kp:edtf": "1883/1930",
+        "kp:original": "1883 - 1930",
+        "kp:producer": "rule:date-range",
+    }
+    validate_time_span(span, "kp:record/x")
+    with pytest.raises(ValueError, match="ordered integers"):
+        validate_time_span({**span, "kp:begin": 1931}, "kp:record/x")
+    with pytest.raises(ValueError, match="keys"):
+        validate_time_span({**span, "kp:extra": 1}, "kp:record/x")
+    with pytest.raises(ValueError, match="not registered"):
+        validate_time_span({**span, "kp:producer": "rule:guess"}, "kp:record/x")
+
+
+def test_relation_outside_graph_rejected() -> None:
+    relation = {
+        "@id": "kp:rel/samePlace/1",
+        "@type": "kp:Relation",
+        "kp:relationType": "kp:samePlace",
+        "kp:source": "kp:record/a",
+        "kp:target": "kp:group/samePlace/g",
+        "kp:origin": "institution",
+        "kp:status": "stated-by-source",
+        "kp:humanVerified": False,
+    }
+    validate_relation(relation, {"kp:record/a", "kp:group/samePlace/g"})
+    with pytest.raises(ValueError, match="outside the graph"):
+        validate_relation(relation, {"kp:record/a"})
+    with pytest.raises(ValueError, match="origin"):
+        validate_relation({**relation, "kp:origin": "guess"}, {"kp:record/a", "kp:group/samePlace/g"})
+
+
+def test_institution_geo_stays_apart_from_authority_geo() -> None:
+    entity = place()
+    del entity["schema:geo"]
+    entity["kp:institutionGeo"] = {
+        "schema:latitude": 38.5,
+        "schema:longitude": 33.0,
+        "kp:origin": "institution",
+        "prov:wasDerivedFrom": "https://arche.acdh.oeaw.ac.at/api/1",
+    }
+    validate_place(entity)
+    with pytest.raises(ValueError, match="beside authority coordinates"):
+        validate_place({**place(), "kp:institutionGeo": entity["kp:institutionGeo"]})
+    entity["kp:institutionGeo"] = {**entity["kp:institutionGeo"], "kp:origin": "authority"}
+    with pytest.raises(ValueError, match="origin institution"):
+        validate_place(entity)

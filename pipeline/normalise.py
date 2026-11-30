@@ -1,216 +1,296 @@
-"""Normalise harvested Kulturpool records into one canonical record per line.
+"""Stage 1: normalise the sample files of the nightly export into one canonical record per line.
 
-Input: `data/graz-museum/records/*.json` (search document plus EDM object
-record) or the providers marked `complete` in `data/open/manifest.json`
-(search documents only). Each source has its own small reader that yields
-`(search, edm_cho_or_None, retrieved)`, so further sources (the planned
-`sample:<stage>` readers over the nightly export) are one function more.
+Input: `data/samples/<sample>.jsonl` for S0, S1, S2 and the gzipped JSON Lines
+files under `data/samples/S3/`, each line `{kp_id, src_id, content,
+institution_id, pipeline_id, _export_file}` with `content` the EDM
+aggregation (built by `scripts/sample.py`). `graz-museum` is an alias of S0.
 
-Output: `data/spacetime/records/<source>.jsonl` and a report dict with the
-counts the runner prints and the summary keeps.
+Output: `data/spacetime/<sample>/records.jsonl` and the stage report. A
+record keeps every value of the place fields (`spatial`, `currentLocation`,
+`coverage`) with its label, language and URIs, the date strings of
+`created`, `issued`, `date`, `temporal` and `coverage`, the subject concepts
+that carry an id, and the fields the graph needs: id, provider, object
+rights, preview, retrieval date and a content hash. All value shapes go
+through `pipeline/values.py`. No place or date is interpreted here; stages 2
+and 3 do that.
 
-Place mentions are the institution's own place data only. Every search
-`spatial` label is a mention with sourceField `spatial`, enriched with the EDM
-place URN and its exactMatch where the EDM record names the same label. EDM
-subject concepts with a GND exactMatch become place candidates (sourceField
-`subject`); reconcile decides from the GND type whether they are places.
-`coverage` labels are mapped to sourceField `spatial` because the contract
-has no `coverage` field (pending data-model proposal), and the spatial field
-text used for verbatim checks therefore includes them.
+Preview rule (CLAUDE.md, knowledge/data.md, Rights): the image named in
+`isShownBy` is shown when its own rights, or the aggregation's where
+`isShownBy` states none, are Public Domain, CC0, CC BY or CC BY-SA; the
+preview URL is the export's `object` thumbnail, else the `isShownBy` URL.
+
+Retrieval date: the export's HTTP Last-Modified (`_common.export_date`).
 """
 
 from __future__ import annotations
 
 import gzip
 import json
-import zlib
+import re
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
 
-from pipeline._common import OUT, REPO, canonical_json, sha256_text, slugify, write_jsonl
-from pipeline.timespan import time_span
+from pipeline._common import (
+    REPO,
+    canonical_json,
+    display_path,
+    export_date,
+    sample_out,
+    sha256_text,
+    slugify,
+    write_jsonl,
+)
+from pipeline.values import (
+    as_list,
+    canonical_authority,
+    entity_uris,
+    labels_of,
+    provider_name,
+    resource_id,
+    text_of,
+    texts,
+)
 
-GRAZ_DIR = REPO / "data" / "graz-museum" / "records"
-OPEN_DIR = REPO / "data" / "open"
-HASH_FIELDS = ("title", "description", "subject", "spatial", "coverage", "created", "date", "temporal", "issued")
-GND_PREFIX = "https://d-nb.info/gnd/"
-
-
-def read_graz_museum(directory: Path = GRAZ_DIR) -> Iterator[tuple[dict, dict | None, str]]:
-    for path in sorted(directory.glob("*.json")):
-        raw = json.loads(path.read_text(encoding="utf-8"))
-        cho = ((raw.get("object") or {}).get("metadata") or {}).get("aggregatedCHO")
-        yield raw["search"], cho, raw["retrieved"]
-
-
-def read_open(directory: Path = OPEN_DIR, report: dict | None = None) -> Iterator[tuple[dict, None, str]]:
-    """Search documents of the providers the manifest marks complete.
-
-    A gzip file that is still being written ends in a truncated stream; the
-    reader stops that file cleanly and records it in `report["truncated"]`.
-    """
-    report = report if report is not None else {}
-    manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
-    report.setdefault("providers", [])
-    report.setdefault("truncated", [])
-    for entry in manifest.get("providers", []):
-        if not entry.get("complete"):
-            report.setdefault("skippedIncomplete", []).append(entry.get("provider"))
-            continue
-        report["providers"].append(entry["provider"])
-        try:
-            with gzip.open(directory / entry["file"], "rt", encoding="utf-8") as handle:
-                for line in handle:
-                    if not line.strip():
-                        continue
-                    doc = json.loads(line)
-                    yield doc, None, doc.get("_retrieved") or manifest.get("harvested")
-        except (EOFError, gzip.BadGzipFile, zlib.error) as exc:
-            report["truncated"].append({"file": entry["file"], "error": type(exc).__name__})
+SAMPLES_DIR = REPO / "data" / "samples"
+SAMPLES = ("S0", "S1", "S2", "S3")
+ALIASES = {"graz-museum": "S0"}
+SOURCES = (*SAMPLES, *ALIASES)
+PLACE_FIELDS = ("spatial", "currentLocation", "coverage")
+DATE_FIELDS = ("created", "issued", "date", "temporal", "coverage")
+HASH_FIELDS = (
+    "title",
+    "description",
+    "subject",
+    "spatial",
+    "currentLocation",
+    "coverage",
+    "dates",
+)
+OPEN_IMAGE = re.compile(r"creativecommons\.org/(?:publicdomain/(?:zero|mark)/|licenses/by(?:-sa)?/)")
 
 
-READERS = {"graz-museum": read_graz_museum, "open": read_open}
+def canonical_sample(source: str) -> str:
+    return ALIASES.get(source, source)
 
 
-def preview_allowed(rights_name: str | None, reuse_policy: str | None) -> bool:
-    """Whether the object rights allow showing the preview image.
-
-    OPEN (Public Domain, CC0) without conditions; CC BY and CC BY-SA with the
-    attribution from the record, which the record keeps via its provider.
-    """
-    if reuse_policy == "OPEN":
-        return True
-    name = (rights_name or "").upper().replace("-", " ")
-    return name.startswith("CC BY") and "NC" not in name.split() and "ND" not in name.split()
+def sample_files(sample: str, directory: Path = SAMPLES_DIR) -> list[Path]:
+    files = sorted((directory / "S3").glob("*.jsonl.gz")) if sample == "S3" else [directory / f"{sample}.jsonl"]
+    missing = [f for f in files if not f.exists()]
+    if not files or missing:
+        raise SystemExit(f"FEHLER sample {sample} missing ({missing or directory / 'S3'}); run scripts/sample.py.")
+    return files
 
 
-def _labels(values: list | None) -> list[str]:
-    return [v["@value"] if isinstance(v, dict) else v for v in values or [] if v]
+def read_sample(sample: str, directory: Path = SAMPLES_DIR) -> Iterator[dict]:
+    """Export lines of a sample in file order."""
+    for path in sample_files(sample, directory):
+        opener = gzip.open if path.suffix == ".gz" else open
+        with opener(path, "rt", encoding="utf-8") as handle:
+            for line in handle:
+                if line.strip():
+                    yield json.loads(line)
 
 
-def _pref_label(entity: dict) -> str | None:
-    labels = entity.get("prefLabel") or []
-    return labels[0].get("@value") if labels else None
+def rights_name(uri: str | None) -> str | None:
+    """Short name of a rights URI: CC0, PDM, CC BY-SA 4.0, InC 1.0; the URI otherwise."""
+    if not uri:
+        return None
+    if "publicdomain/zero" in uri:
+        return "CC0"
+    if "publicdomain/mark" in uri:
+        return "PDM"
+    if match := re.search(r"creativecommons\.org/licenses/([a-z-]+)/([\d.]+)", uri):
+        return f"CC {match[1].upper()} {match[2]}"
+    if match := re.search(r"rightsstatements\.org/vocab/([A-Za-z-]+)/([\d.]+)", uri):
+        return f"{match[1]} {match[2]}"
+    return uri
 
 
-def _exact_matches(entity: dict) -> list[str]:
-    value = entity.get("exactMatch")
-    if not value:
-        return []
-    return [value] if isinstance(value, str) else [v for v in value if isinstance(v, str)]
-
-
-def _mentions(search: dict, cho: dict | None) -> list[dict]:
-    edm_places = {}
-    for place in (cho or {}).get("spatial") or []:
-        label = _pref_label(place)
-        if label:
-            edm_places[label] = place
-    mentions, seen = [], set()
-    for label in [*(search.get("spatial") or []), *(search.get("coverage") or [])]:
-        if not label or label in seen:
-            continue
-        seen.add(label)
-        place = edm_places.get(label)
-        mentions.append(
-            {
-                "label": label,
-                "sourceField": "spatial",
-                "producer": "kulturpool:edm" if place else "kulturpool:search",
-                "urn": place.get("id") if place else None,
-                "authority": _exact_matches(place) if place else [],
-                "candidate": False,
-            }
+def _attribution(content: dict, image_rights: str | None, provider: str) -> str | None:
+    """Attribution line for a CC BY / CC BY-SA preview from the record: image creator or rights holder, provider, licence."""
+    if not image_rights or "licenses/by" not in image_rights:
+        return None
+    shown = content.get("isShownBy")
+    shown = shown[0] if isinstance(shown, list) and shown else shown
+    holder = None
+    if isinstance(shown, dict):
+        holder = next(iter(texts(shown.get("creator")) or texts(shown.get("dcRights"))), None)
+    parts = [
+        p
+        for p in (
+            holder,
+            provider if provider != holder else None,
+            rights_name(image_rights),
         )
-    for label, place in edm_places.items():
-        if label not in seen:
-            seen.add(label)
-            mentions.append(
-                {
-                    "label": label,
-                    "sourceField": "spatial",
-                    "producer": "kulturpool:edm",
-                    "urn": place.get("id"),
-                    "authority": _exact_matches(place),
-                    "candidate": False,
-                }
-            )
-    for concept in (cho or {}).get("subject") or []:
-        label = _pref_label(concept)
-        gnd = [uri for uri in _exact_matches(concept) if uri.startswith(GND_PREFIX)]
-        if label and gnd:
-            mentions.append(
-                {
-                    "label": label,
-                    "sourceField": "subject",
-                    "producer": "kulturpool:edm",
-                    "urn": concept.get("id"),
-                    "authority": gnd,
-                    "candidate": True,
-                }
-            )
-    return mentions
-
-
-def canonical_record(search: dict, cho: dict | None, retrieved: str) -> tuple[dict, str | None]:
-    """One canonical record and the time span rejection reason, if any."""
-    retrieved_year = int(retrieved[:4])
-    span, span_producer, reason = time_span(search, retrieved_year)
-    provider = search.get("dataProvider") or ""
-    rights, policy = search.get("edmRightsName"), search.get("edmRightsReusePolicy")
-    subject = list(search.get("subject") or []) or [
-        label for c in (cho or {}).get("subject") or [] if (label := _pref_label(c))
+        if p
     ]
-    hashed = {key: search.get(key) or [] for key in HASH_FIELDS}
-    hashed["subject"] = subject
+    return ", ".join(parts)
+
+
+def _web_resources(content: dict) -> dict:
+    """URL strings of the preview, its IIIF image service and IIIF manifest, and the image rights.
+
+    The preview is the `object` thumbnail, else the `isShownBy` image; the
+    rights are those of that resource, else the aggregation's. Both `object`
+    and `isShownBy` may be plain URLs or WebResource dicts (Albertina, WIFAR,
+    Belvedere deliver dicts with `hasService` and `isReferencedBy`).
+    """
+    out: dict = {
+        "preview": None,
+        "rights": content.get("edmRights"),
+        "iiifService": None,
+        "iiifManifest": None,
+    }
+    explicit = False
+    for key in ("object", "isShownBy"):
+        for item in as_list(content.get(key)):
+            url = resource_id(item)
+            if not url:
+                continue
+            if out["preview"] is None:
+                out["preview"] = url
+            if isinstance(item, dict) and item.get("edmRights") and not explicit:
+                # A plain-URL thumbnail states no rights; the isShownBy image's own rights then apply.
+                out["rights"], explicit = item["edmRights"], True
+            if isinstance(item, dict):
+                out["iiifService"] = out["iiifService"] or resource_id(item.get("hasService"))
+                out["iiifManifest"] = out["iiifManifest"] or resource_id(item.get("isReferencedBy"))
+    return out
+
+
+def preview_allowed(image_rights: str | None) -> bool:
+    """Public Domain or CC0 without conditions; CC BY and CC BY-SA with the record's attribution."""
+    return bool(image_rights) and bool(OPEN_IMAGE.search(image_rights))
+
+
+def _place_values(cho: dict) -> tuple[list[dict], Counter]:
+    """Every value of the place fields with label, language and URIs, and the shapes seen."""
+    values, shapes = [], Counter()
+    for field in PLACE_FIELDS:
+        for item in as_list(cho.get(field)):
+            if isinstance(item, dict) and item.get("type") == "TimeSpan":
+                shapes[f"{field}:timespan-skipped"] += 1
+                continue
+            label, lang = text_of(item)
+            if label is None or not label.strip():
+                shapes[f"{field}:empty"] += 1
+                continue
+            is_entity = isinstance(item, dict) and "@value" not in item
+            shapes[f"{field}:{'entity' if is_entity else 'literal'}"] += 1
+            uris = entity_uris(item) if is_entity else []
+            values.append(
+                {
+                    "field": field,
+                    "label": label,
+                    "lang": lang,
+                    "entityId": item.get("id") if is_entity else None,
+                    "uris": uris,
+                    "altLabels": [t for t, _ in labels_of(item) if t != label] if is_entity else [],
+                    "institutionCoordinates": (
+                        [item["lat"], item["long"]] if is_entity and "lat" in item and "long" in item else None
+                    ),
+                }
+            )
+    return values, shapes
+
+
+def _subject_concepts(cho: dict) -> list[dict]:
+    """Subject entities with an id: label, entity id and authority URIs."""
+    out = []
+    for item in as_list(cho.get("subject")):
+        if not isinstance(item, dict) or "@value" in item or not item.get("id"):
+            continue
+        label, _ = text_of(item)
+        if not label:
+            continue
+        authorities = [a[2] for uri in entity_uris(item) if (a := canonical_authority(uri))]
+        out.append({"label": label, "entityId": item["id"], "authorities": authorities})
+    return out
+
+
+def canonical_record(line: dict, retrieved: str) -> tuple[dict, Counter]:
+    """One canonical record from an export line, and the value shapes it showed."""
+    content = line["content"]
+    cho = content.get("aggregatedCHO") or {}
+    provider = provider_name(content)
+    place_values, shapes = _place_values(cho)
+    resources = _web_resources(content)
+    image_rights = resources["rights"]
+    shown = preview_allowed(image_rights)
+    dates = {}
+    for field in DATE_FIELDS:
+        # Only literal strings are date text; Freud's coverage TimeSpan entities and
+        # place entities are skipped (their prefLabel is not a date the record states).
+        dates[field] = [t for item in as_list(cho.get(field)) if (t := _literal_text(item)) is not None]
     record = {
-        "id": search["id"],
-        "identifier": (search.get("identifier") or [None])[0],
-        "title": _labels(search.get("title")),
-        "description": _labels(search.get("description")),
-        "subject": subject,
-        "spatial": [*(search.get("spatial") or []), *(search.get("coverage") or [])],
+        "id": line["kp_id"],
+        "srcId": line.get("src_id"),
+        "identifier": next(iter(texts(cho.get("identifier"))), None),
+        "title": texts(cho.get("title")),
+        "description": texts(cho.get("description")),
+        "subject": texts(cho.get("subject")),
+        "spatial": [v["label"] for v in place_values if v["field"] == "spatial"],
+        "currentLocation": [v["label"] for v in place_values if v["field"] == "currentLocation"],
+        "coverage": texts(cho.get("coverage")),
+        "dates": dates,
         "provider": provider,
         "providerSlug": slugify(provider),
-        "institutionId": search.get("institution_id"),
-        "url": search.get("isShownAt"),
-        "preview": search.get("previewImage") if preview_allowed(rights, policy) else None,
-        "objectRights": rights,
-        "reusePolicy": policy,
+        "institutionId": line.get("institution_id"),
+        "pipelineId": line.get("pipeline_id"),
+        "exportFile": line.get("_export_file"),
+        "url": resource_id(content.get("isShownAt")),
+        "preview": resources["preview"] if shown else None,
+        "iiifService": resources["iiifService"] if shown else None,
+        "iiifManifest": resources["iiifManifest"],
+        "objectRights": rights_name(content.get("edmRights")),
+        "imageRights": rights_name(image_rights),
+        "attribution": _attribution(content, image_rights, provider) if shown else None,
         "retrieved": retrieved,
-        "contentHash": sha256_text(canonical_json(hashed)),
-        "timeSpan": span,
-        "timeSpanProducer": span_producer,
-        "timeSpanReason": reason,
-        "placeMentions": _mentions(search, cho),
+        "exportDate": retrieved,
+        "placeValues": place_values,
+        "subjectConcepts": _subject_concepts(cho),
     }
-    return record, reason
+    record["contentHash"] = sha256_text(canonical_json({key: record[key] for key in HASH_FIELDS}))
+    return record, shapes
 
 
-def normalise(source: str) -> dict:
-    """Write the canonical records of a source and return the stage report."""
-    reader_report: dict = {}
-    rows = read_open(report=reader_report) if source == "open" else READERS[source]()
-    records, reasons, errors = [], Counter(), []
-    for search, cho, retrieved in rows:
-        try:
-            record, reason = canonical_record(search, cho, retrieved)
-        except (KeyError, TypeError, ValueError) as exc:
-            errors.append({"id": search.get("id"), "error": f"{type(exc).__name__}: {exc}"})
-            continue
-        if reason:
-            reasons[reason] += 1
-        records.append(record)
-    path = OUT / "records" / f"{source}.jsonl"
-    write_jsonl(path, records)
+def _literal_text(item: object) -> str | None:
+    if isinstance(item, str):
+        return item
+    if isinstance(item, dict) and isinstance(item.get("@value"), str):
+        return item["@value"]
+    return None
+
+
+def run(source: str, directory: Path = SAMPLES_DIR, retrieved: str | None = None) -> dict:
+    """Write the canonical records of a sample and return the stage report."""
+    sample = canonical_sample(source)
+    retrieved = retrieved or export_date()
+    errors, shapes, providers, count = [], Counter(), Counter(), 0
+
+    def rows() -> Iterator[dict]:
+        nonlocal count
+        for line in read_sample(sample, directory):
+            try:
+                record, seen = canonical_record(line, retrieved)
+            except (KeyError, TypeError, ValueError) as exc:
+                errors.append({"id": line.get("kp_id"), "error": f"{type(exc).__name__}: {exc}"})
+                continue
+            shapes.update(seen)
+            providers[record["provider"]] += 1
+            count += 1
+            yield record
+
+    path = sample_out(sample) / "records.jsonl"
+    write_jsonl(path, rows())
     return {
-        "source": source,
-        "records": len(records),
-        "withTimeSpan": sum(1 for r in records if r["timeSpan"]),
-        "timeSpanReasons": dict(reasons),
-        "withPlaceMention": sum(1 for r in records if r["placeMentions"]),
+        "sample": sample,
+        "records": count,
+        "retrieved": retrieved,
+        "retrievedFrom": "HTTP Last-Modified of data/raw/records_export_full.tar.gz",
+        "providers": dict(sorted(providers.items())),
+        "placeValueShapes": dict(sorted(shapes.items())),
         "errors": errors,
-        "reader": reader_report,
-        "output": path.as_posix(),
+        "output": display_path(path),
     }

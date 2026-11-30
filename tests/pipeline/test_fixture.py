@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 from pipeline.normalise import canonical_record
-from schema.producers import validate_place, validate_statement
+from schema.producers import validate_place, validate_statement, validate_time_span
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "pipeline"
 RECORD_KEYS = {
@@ -21,12 +21,16 @@ RECORD_KEYS = {
     "kp:preview",
     "kp:objectRights",
     "kp:contentHash",
+    "kp:retrieved",
+    "kp:attribution",
     "kp:timeSpan",
     "kp:statements",
-    # Pending data-model proposal, see pipeline/build.py.
-    "kp:retrieved",
+    # Pending data-model proposals, see pipeline/build.py.
+    "kp:subjectTimeSpan",
+    "kp:placedBy",
+    "kp:iiifService",
+    "kp:iiifManifest",
 }
-PRODUCER_OF_ORIGIN = {"institution": "kulturpool:edm", "llm-agent": "llm:dhinfra"}
 
 
 def load() -> list[dict]:
@@ -37,7 +41,12 @@ def load() -> list[dict]:
 
 def test_line_order_and_shapes() -> None:
     nodes = load()
-    order = {"schema:CreativeWork": 0, "schema:Place": 1, "schema:Collection": 2, "prov:Activity": 3}
+    order = {
+        "schema:CreativeWork": 0,
+        "schema:Place": 1,
+        "schema:Collection": 2,
+        "prov:Activity": 3,
+    }
     ranks = [order[n["@type"]] for n in nodes]
     assert ranks == sorted(ranks)
     records = [n for n in nodes if n["@type"] == "schema:CreativeWork"]
@@ -45,8 +54,9 @@ def test_line_order_and_shapes() -> None:
     for record in records:
         assert set(record) == RECORD_KEYS
         assert record["@id"] == f"kp:record/{record['schema:identifier']}"
-        span = record["kp:timeSpan"]
-        assert span is None or set(span) == {"kp:begin", "kp:end", "kp:origin", "kp:sourceField"}
+        if record["kp:timeSpan"]:
+            validate_time_span(record["kp:timeSpan"], record["@id"])
+        assert record["kp:placedBy"] is None or record["kp:placedBy"] in {s["@id"] for s in record["kp:statements"]}
 
 
 def test_every_place_validates_and_every_object_resolves() -> None:
@@ -62,20 +72,29 @@ def test_every_place_validates_and_every_object_resolves() -> None:
             by_field.setdefault(stmt["kp:sourceField"], []).append(stmt["kp:verbatim"])
         for stmt in record["kp:statements"]:
             assert stmt["kp:object"] in places, stmt["kp:object"]
-            validate_statement(stmt, by_field, PRODUCER_OF_ORIGIN[stmt["kp:origin"]])
+            validate_statement(stmt, by_field, stmt["kp:producer"])
     assert any("schema:geo" not in p for p in places.values())
 
 
 def test_verbatim_against_raw_records() -> None:
-    """Statements of the fixture records whose raw file is frozen alongside."""
+    """Statements of the fixture records whose export lines are frozen in samples/S0-fixture.jsonl."""
     nodes = {n["@id"]: n for n in load()}
-    raw_files = sorted((FIXTURES / "records").glob("*.json"))
-    assert raw_files, "raw fixture records are missing"
-    for path in raw_files:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-        record, _ = canonical_record(raw["search"], raw["object"]["metadata"]["aggregatedCHO"], raw["retrieved"])
+    lines = (FIXTURES / "samples" / "S0-fixture.jsonl").read_text(encoding="utf-8").splitlines()
+    assert lines, "raw fixture lines are missing"
+    for line in lines:
+        record, _ = canonical_record(json.loads(line), "2026-11-26T00:03:20+00:00")
         node = nodes[f"kp:record/{record['id']}"]
         assert node["kp:contentHash"] == record["contentHash"]
-        fields = {k: record[k] for k in ("spatial", "subject", "title", "description")}
+        fields = {
+            k: record[k]
+            for k in (
+                "spatial",
+                "currentLocation",
+                "coverage",
+                "subject",
+                "title",
+                "description",
+            )
+        }
         for stmt in node["kp:statements"]:
-            validate_statement(stmt, fields, PRODUCER_OF_ORIGIN[stmt["kp:origin"]])
+            validate_statement(stmt, fields, stmt["kp:producer"])

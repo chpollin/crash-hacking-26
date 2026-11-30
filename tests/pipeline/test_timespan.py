@@ -1,56 +1,166 @@
-"""Time span rules (pipeline/timespan.py); values follow the Kulturpool fields."""
+"""Time span rules (pipeline/timespan.py); every value is a string seen in S1, S2 or S3."""
 
 import pytest
 
-from pipeline.timespan import time_span, year_of_seconds
-
-
-def test_negative_seconds_before_1970() -> None:
-    # dateMin/dateMax of Graz Museum FOT-00083, "1883 - 1930".
-    assert year_of_seconds(-2745446400) == 1883
-    assert year_of_seconds(-1230854400) == 1930
-    span, producer, reason = time_span({"dateMin": -2745446400, "dateMax": -1230854400}, 2026)
-    assert span == {"kp:begin": 1883, "kp:end": 1930, "kp:origin": "institution", "kp:sourceField": "dateMin/dateMax"}
-    assert producer == "rule:dateMinMax-years" and reason is None
+from pipeline.timespan import field_span, parse_value, record_spans
 
 
 @pytest.mark.parametrize(
-    ("doc", "expected", "field"),
+    ("value", "begin", "end", "edtf", "rule"),
     [
-        ({"created": ["1883 - 1930"]}, (1883, 1930), "created"),
-        ({"date": ["2018-02-27"]}, (2018, 2018), "date"),
-        ({"date": ["2018-02"]}, (2018, 2018), "date"),
-        ({"date": ["2018", "2019"]}, (2018, 2019), "date"),
-        ({"temporal": ["1900"]}, (1900, 1900), "temporal"),
+        ("1898", 1898, 1898, "1898", "rule:date-year"),
+        ("1883 - 1930", 1883, 1930, "1883/1930", "rule:date-range"),
+        ("1875/76", 1875, 1876, "1875/1876", "rule:date-range-abbreviated"),
+        ("1989-04-16", 1989, 1989, "1989-04-16", "rule:date-iso-day"),
+        ("02.11.1925", 1925, 1925, "1925-11-02", "rule:date-german-day"),
+        ("März 1955", 1955, 1955, "1955-03", "rule:date-month-name"),
+        ("um 1900", 1900, 1900, "1900~", "rule:date-approximate"),
+        ("ca 1950", 1950, 1950, "1950~", "rule:date-approximate"),
+        ("19. Jh.", 1801, 1900, "1801/1900", "rule:date-century"),
+        ("15.-16. Jh.", 1401, 1600, "1401/1600", "rule:date-century-range"),
+        ("1. Hälfte 19. Jh.", 1801, 1850, "1801/1850", "rule:date-century-part"),
+        (
+            "4. Viertel 19. Jh. (Herstellungszeit)",
+            1876,
+            1900,
+            "1876/1900",
+            "rule:date-century-part",
+        ),
+        ("Ende 18. Jh.", 1771, 1800, "1771/1800", "rule:date-century-part"),
+        (
+            "letztes Drittel des 15. Jahrhunderts",
+            1467,
+            1500,
+            "1467/1500",
+            "rule:date-century-part",
+        ),
+        ("1950er Jahre", 1950, 1959, "195X", "rule:date-decade"),
+        ("[1848]", 1848, 1848, "1848", "rule:date-year"),
+        ("[s.a. ca. 1848]", 1848, 1848, "1848~", "rule:date-approximate"),
+        ("vor 1940 (Aufnahmedatum)", 1940, 1940, "../1940", "rule:date-before"),
+        ("nach 1822", 1822, 1822, "1822/..", "rule:date-after"),
+        ("draft: um 1830 - 1849", 1830, 1849, "1830~/1849~", "rule:date-approximate"),
+        ("1887 (?)", 1887, 1887, "1887?", "rule:date-year"),
+        ("100 v. Chr. - 200 n. Chr.", -99, 200, "-0099/0200", "rule:date-bce"),
+        ("zwischen 1650 und 1664", 1650, 1664, "1650/1664", "rule:date-range"),
+        ("1575-1595; 1584", 1575, 1595, "{1575/1595,1584}", "rule:date-list"),
     ],
 )
-def test_fallback_patterns(doc: dict, expected: tuple, field: str) -> None:
-    span, _, reason = time_span(doc, 2026)
-    assert reason is None
-    assert (span["kp:begin"], span["kp:end"]) == expected and span["kp:sourceField"] == field
+def test_rules(value: str, begin: int, end: int, edtf: str, rule: str) -> None:
+    result = parse_value(value)
+    assert not result.placeholder
+    assert (
+        result.parsed.begin,
+        result.parsed.end,
+        result.parsed.edtf,
+        result.parsed.rule,
+    ) == (begin, end, edtf, rule)
 
 
 @pytest.mark.parametrize(
-    ("doc", "reason"),
+    "value",
     [
-        ({}, "absent"),
-        ({"created": ["um 1900"]}, "unknown-format:created"),
-        ({"created": ["1930 - 1883"]}, "begin-after-end"),
-        ({"date": ["2031"]}, "after-retrieval"),
-        ({"date": ["2018-13"]}, "unknown-format:date"),
+        "[ohne Jahresangabe]",
+        "o.J.",
+        "[s.a.]",
+        "undatiert",
+        "photograph: unbekannt",
+        "",
+        "ohne Datum",
     ],
 )
-def test_rejections_are_named(doc: dict, reason: str) -> None:
-    span, producer, got = time_span(doc, 2026)
-    assert span is None and producer is None and got == reason
+def test_placeholders(value: str) -> None:
+    result = parse_value(value)
+    assert result.placeholder and result.parsed is None
 
 
-def test_title_years_are_never_read() -> None:
-    span, _, reason = time_span({"title": ["Carabus auratus Linnaeus, 1758"], "description": ["1758"]}, 2026)
-    assert span is None and reason == "absent"
+@pytest.mark.parametrize(
+    "value",
+    [
+        "Hallstattzeit",
+        "19158",
+        "Grönlandreise Rudolf Trebitsch und Gustav Stiasny 1906",
+    ],
+)
+def test_unknown_forms_give_nothing(value: str) -> None:
+    result = parse_value(value)
+    assert not result.placeholder and result.parsed is None
 
 
-def test_years_before_common_era() -> None:
-    # 0001-01-01T00:00Z is -62135596800; one second earlier is 1 BCE (year 0).
-    assert year_of_seconds(-62135596800) == 1
-    assert year_of_seconds(-62135596801) == 0
+def test_field_order_and_fallback() -> None:
+    # created is a placeholder, so issued gives the creation span.
+    spans = record_spans({"created": ["[ohne Jahresangabe]"], "issued": ["1848"], "date": ["1900"]}, 2026)
+    assert spans["creation"]["kp:sourceField"] == "issued"
+    assert spans["creation"]["kp:original"] == "1848"
+    assert spans["skippedReasons"] == ["placeholder:created"]
+
+
+def test_temporal_is_subject_time_never_creation() -> None:
+    spans = record_spans({"temporal": ["Geschichte 1848"]}, 2026)
+    assert spans["creation"] is None
+    assert spans["subject"]["kp:sourceField"] == "temporal"
+    assert (spans["subject"]["kp:begin"], spans["subject"]["kp:end"]) == (1848, 1848)
+
+
+def test_mak_coverage_period_and_place_values() -> None:
+    span = record_spans({"coverage": ["1701-1800"]}, 2026)["creation"]
+    assert span["kp:producer"] == "rule:date-coverage-period" and span["kp:qualifiers"] == ["rule:date-range"]
+    # A coverage place label is skipped without counting as an unknown date.
+    spans = record_spans({"coverage": ["Wien"]}, 2026)
+    assert spans["creation"] is None and spans["unknown"] == {}
+
+
+def test_akademie_language_duplicates_are_one_span() -> None:
+    span, reason, _ = field_span("created", ["Entwurf: 1817 - 1818", "draft: 1817 - 1818"], 2026)
+    assert reason is None and span["kp:edtf"] == "1817/1818"
+
+
+@pytest.mark.parametrize(
+    ("values", "reason"),
+    [
+        (["1930 - 1883"], "begin-after-end:created"),
+        (["2031"], "after-export:created"),
+        (["2018-13"], "begin-after-end:created"),
+        (["1900", "Hallstattzeit"], "unknown-format:created"),
+    ],
+)
+def test_rejections_are_named(values: list[str], reason: str) -> None:
+    span, got, _ = field_span("created", values, 2026)
+    assert span is None and got == reason
+
+
+def test_span_keeps_contract_keys() -> None:
+    span, _, _ = field_span("created", ["1883 - 1930"], 2026)
+    assert {"kp:begin", "kp:end", "kp:origin", "kp:sourceField"} <= set(span)
+    assert span["kp:origin"] == "institution"
+
+
+@pytest.mark.parametrize(
+    ("value", "rule", "qualifiers"),
+    [
+        ("16.-27.1.1928", "rule:date-day-range", ()),
+        ("1858-63", "rule:date-range-abbreviated", ()),
+        ("1553?", "rule:date-year", ("rule:date-uncertain",)),
+        ("[1770-1801]", "rule:date-range", ("rule:date-bracketed",)),
+        ("1796 (Erstausgabe 1526)", "rule:date-year", ("rule:date-with-note",)),
+        ("Entwurf: 1817 - 1818", "rule:date-range", ("rule:date-role-prefix",)),
+        ("vermutlich 1889", "rule:date-year", ("rule:date-phrase", "rule:date-uncertain")),
+        ("1790er Jahre", "rule:date-decade", ()),
+        ("ca 800 v. Chr.", "rule:date-bce", ()),
+        ("1926-04", "rule:date-iso-month", ()),
+        ("04.1937", "rule:date-german-month", ()),
+    ],
+)
+def test_classes_have_rules(value: str, rule: str, qualifiers: tuple) -> None:
+    result = parse_value(value)
+    assert result.parsed.rule == rule and result.qualifiers == qualifiers
+
+
+def test_period_names_are_counted_not_resolved() -> None:
+    result = parse_value("Hallstattzeit")
+    assert result.parsed is None and result.period_name
+
+
+def test_collecting_role() -> None:
+    span = record_spans({"date": ["1989-04-16"]}, 2026, "collecting")["creation"]
+    assert span["kp:timeRole"] == "collecting"
