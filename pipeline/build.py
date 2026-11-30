@@ -75,6 +75,8 @@ from pipeline._common import (
     write_jsonl,
 )
 from pipeline.normalise import SAMPLES_DIR, raw_fields, read_sample
+from pipeline.reconcile_expansion import FILENAME as EXPANSION_FILENAME
+from pipeline.reconcile_expansion import Expansion, for_mention, load_expansion
 from pipeline.roles import SPATIAL_PRINTER_MIXED
 from schema.producers import (
     LABEL_RULES,
@@ -162,6 +164,7 @@ def _statements(
     gazetteer: list[dict],
     proposals: list[dict],
     entities: dict[str, dict] | None = None,
+    expansion: Expansion | None = None,
 ) -> list[tuple[dict, str]]:
     """(statement, producer) pairs; the producer is also written to kp:producer."""
     pairs, seen = [], set()
@@ -174,6 +177,8 @@ def _statements(
         if not mention["placeKey"]:
             continue
         resolved = resolution.get(mention["placeKey"]) or {}
+        if expansion:
+            resolved = for_mention(record["provider"], mention, expansion) or resolved
         if not resolved.get("isPlace"):
             continue
         verbatim = mention["verbatim"].strip()
@@ -577,6 +582,7 @@ def run(sample: str, with_relations: bool = True) -> dict:
     # Places the LLM label pass resolved or labelled (stage 5); a place of stage 4 is never replaced.
     for entity in _rows(out / "extract" / "llm-entities.jsonl"):
         entities.setdefault(entity["@id"], entity)
+    expansion = load_expansion(out / EXPANSION_FILENAME, resolution, entities)
     llm_times = {row["recordId"]: row for row in _rows(out / "extract" / "llm-times.jsonl")}
     runs = list(read_jsonl(out / "runs.jsonl")) if (out / "runs.jsonl").exists() else []
     run_ids = {r["@id"] for r in runs}
@@ -593,7 +599,7 @@ def run(sample: str, with_relations: bool = True) -> dict:
     )
     try:
         return _merge(sample, with_relations, rows, resolution, gazetteer, proposals, entities, runs, run_ids, raw,
-                      shards, summary, graph)  # fmt: skip
+                      shards, summary, graph, expansion)  # fmt: skip
     except BaseException:
         shards.discard()  # any failure leaves the previous graph and no temporary shards
         raise
@@ -601,7 +607,7 @@ def run(sample: str, with_relations: bool = True) -> dict:
 
 def _merge(sample: str, with_relations: bool, rows: Iterator, resolution: dict, gazetteer: dict, proposals: dict,
            entities: dict, runs: list[dict], run_ids: set[str], raw: Iterator, shards: _Shards, summary: _Summary,
-           graph: Path) -> dict:  # fmt: skip
+           graph: Path, expansion: Expansion) -> dict:  # fmt: skip
     """The streaming body of run(): records, places, relations, then the files and the shard swap."""
     statement_ids: dict[str, dict] = {}
     record_ids: set[str] = set()
@@ -611,7 +617,7 @@ def _merge(sample: str, with_relations: bool, rows: Iterator, resolution: dict, 
         if not record["id"] == mention_row["id"] == span_row["id"]:
             raise SystemExit(f"ERROR stage outputs are out of record order at {record['id']!r}. Rerun stages 2 and 3.")
         node = _record(record, mention_row["mentions"], span_row, resolution, gazetteer, proposals, entities,
-                       run_ids, raw, statement_ids, used, violations)  # fmt: skip
+                       run_ids, raw, statement_ids, used, violations, expansion)  # fmt: skip
         record_ids.add(node["@id"])
         collections[record["providerSlug"]] = record["provider"]
         summary.add(node)
@@ -664,7 +670,7 @@ def _merge(sample: str, with_relations: bool, rows: Iterator, resolution: dict, 
 
 def _record(record: dict, mentions: list[dict], spans: dict, resolution: dict, gazetteer: dict, proposals: dict,
             entities: dict, run_ids: set[str], raw: Iterator, statement_ids: dict, used: set[str],
-            violations: list[str]) -> dict:  # fmt: skip
+            violations: list[str], expansion: Expansion | None = None) -> dict:  # fmt: skip
     """The validated node of one record; its statements enter `statement_ids` and its places `used`.
 
     A record missing from the raw export sample stops the build at once: the raw iterator has
@@ -673,6 +679,20 @@ def _record(record: dict, mentions: list[dict], spans: dict, resolution: dict, g
     pairs = _statements(
         record, mentions, resolution, gazetteer.get(record["id"], []), proposals.get(record["id"], []), entities
     )
+    if (
+        expansion
+        and any(for_mention(record["provider"], mention, expansion) for mention in mentions)
+        and not placed_by([statement for statement, _ in pairs], entities)
+    ):
+        pairs = _statements(
+            record,
+            mentions,
+            resolution,
+            gazetteer.get(record["id"], []),
+            proposals.get(record["id"], []),
+            entities,
+            expansion,
+        )
     fields = record_fields(record)
     raw_record = _raw_for(raw, record["id"])
     if raw_record is None:

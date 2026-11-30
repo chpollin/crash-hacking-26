@@ -27,7 +27,7 @@ def build(graph: Path, out: Path) -> dict[str, int]:
     index = json.loads(index_path.read_bytes())
     meta = index["meta"]
     files = site.input_files(graph)
-    places, _, _, _ = site.load_context(files)
+    places, _, models, _ = site.load_context(files)
     composition = dict.fromkeys(("placeDate", "dateOnly", "placeOnly", "neither"), 0)
     placed_without_date: Counter[tuple] = Counter()
     date_counts: Counter[tuple] = Counter()
@@ -51,11 +51,11 @@ def build(graph: Path, out: Path) -> dict[str, int]:
         placement = None
         if stmt is not None:
             composition["placeOnly"] += 1
-            origin, _ = site.placement_origin(node, stmt, places[stmt["kp:object"]])
+            origin, link = site.placement_origin(node, stmt, places[stmt["kp:object"]])
             slot = site.origin_slot(node, origin)
             place = site.key_of(stmt["kp:object"])
             role = stmt["kp:predicate"]
-            placement = {"place": place, "originKey": slot, "predicate": role}
+            placement = site.placement_detail(stmt, place, origin, slot, link, models)
             placed_without_date[
                 place, provider, site.ORIGINS.index(slot), site.ROLES.index(role)
             ] += 1

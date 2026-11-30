@@ -93,6 +93,7 @@ TIME_RULES = (
 )
 # Rules that match a place label to an authority record: the link is the
 # rule's claim (origin rule, status proposal), never confirmed by the rule.
+EXPANSION_RULE = "rule:qualified-place-label"
 LABEL_RULES = (
     "rule:gnd-exact-unique-label",
     "rule:vienna-district-gnd",
@@ -103,6 +104,7 @@ LABEL_RULES = (
     # Among GND homonyms, the one named exactly the label when every other matches only through a
     # qualified name ("Berlin" against "Berlin (Seedorf, Segeberg)"; pipeline/reconcile.py).
     "rule:gnd-unqualified-name",
+    EXPANSION_RULE,
 )
 # The final reconciliation merge can join a municipality to its nested settlement.
 MUNICIPAL_UNIT_RULE = "rule:municipal-unit-settlement"

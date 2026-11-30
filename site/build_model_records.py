@@ -108,13 +108,9 @@ def _reviewed_items(run: dict, rows: dict, review: list[dict]) -> tuple[dict, di
     decisions = {}
     for decision in review:
         claim = decision["itemId"]
-        if (
-            claim in decisions
-            or items.get(claim, {}).get("kind") != "time"
-            or not decision["reason"].strip()
-        ):
+        if claim in decisions or claim not in items or not decision["reason"].strip():
             raise site.Refused(
-                f"{claim}: review must identify one known time claim and give a reason"
+                f"{claim}: review must identify one known claim and give a reason"
             )
         decisions[claim] = decision["reason"]
     return grouped, decisions
@@ -247,7 +243,7 @@ def _record(node: dict, places: dict, collections: dict, models: dict) -> dict:
     }
 
 
-def build(graph: Path, pilot: Path, out: Path) -> dict:
+def _archive(pilot: Path) -> tuple[str, str, dict, dict]:
     run = json.loads((pilot / "run.json").read_bytes())
     rows = [
         json.loads(line)
@@ -256,39 +252,68 @@ def build(graph: Path, pilot: Path, out: Path) -> dict:
     ]
     sample = {row["record"]: row for row in rows}
     if len(sample) != len(rows) or run["records"] != len(sample):
-        raise site.Refused("The frozen run and sample disagree on record count")
+        raise site.Refused(
+            f"{pilot}: the frozen run and sample disagree on record count"
+        )
     review = pilot / "review.json"
     items, decisions = _reviewed_items(
         run, sample, json.loads(review.read_bytes()) if review.exists() else []
     )
+    return (
+        f"kp:run/{run['runId']}",
+        run["model"],
+        {uid: items.get(uid, []) for uid in sample},
+        decisions,
+    )
+
+
+def build(graph: Path, pilot: Path | tuple[Path, ...], out: Path) -> dict:
     files = site.input_files(graph)
     places, collections, models, _ = site.load_context(files)
-    run_id, model = f"kp:run/{run['runId']}", run["model"]
-    if models.get(run_id) != model:
-        raise site.Refused(
-            f"{run_id}: frozen run is absent from the graph or has a different model"
+    archives = (pilot,) if isinstance(pilot, Path) else pilot
+    if not archives:
+        raise site.Refused("At least one frozen run is required")
+    expected = {}
+    runs = {}
+    for archive in archives:
+        run_id, model, items, decisions = _archive(archive)
+        if models.get(run_id) != model:
+            raise site.Refused(
+                f"{run_id}: frozen run is absent from the graph or has a different model"
+            )
+        if run_id in runs or expected.keys() & items.keys():
+            raise site.Refused(
+                f"{archive}: frozen run or record appears more than once"
+            )
+        runs[run_id] = model
+        expected.update(
+            {uid: (claims, decisions, run_id, model) for uid, claims in items.items()}
         )
     records = {}
     for node in site.nodes(files):
         uid = node.get("schema:identifier")
-        if "schema:CreativeWork" not in site.types(node) or uid not in sample:
+        if "schema:CreativeWork" not in site.types(node) or uid not in expected:
             continue
         if uid in records:
             raise site.Refused(f"{uid}: duplicate record in the graph")
+        claims, decisions, run_id, model = expected[uid]
         record = _record(node, places, collections, models)
         record["modelEvidence"] = _evidence(
-            node, items.get(uid, []), decisions, places, run_id, model
+            node, claims, decisions, places, run_id, model
         )
         records[uid] = record
-    if missing := sample.keys() - records.keys():
+    if missing := expected.keys() - records.keys():
         raise site.Refused(
             f"Frozen records missing from the graph: {', '.join(sorted(missing))}"
         )
+    first_run = next(iter(runs))
     result = {
-        "model": model,
-        "run": run_id,
-        "records": [records[uid] for uid in sample],
+        "model": runs[first_run],
+        "run": first_run,
+        "records": [records[uid] for uid in expected],
     }
+    if len(runs) > 1:
+        result["runs"] = [{"run": run, "model": model} for run, model in runs.items()]
     index_path = out / "bins.json"
     index = json.loads(index_path.read_bytes())
     index["meta"]["modelRecords"] = FILENAME
@@ -300,11 +325,11 @@ def build(graph: Path, pilot: Path, out: Path) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--graph", type=Path, required=True)
-    parser.add_argument("--pilot", type=Path, required=True)
+    parser.add_argument("--pilot", type=Path, action="append", required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
-        result = build(args.graph, args.pilot, args.out)
+        result = build(args.graph, tuple(args.pilot), args.out)
     except (site.Refused, KeyError, OSError, ValueError) as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 2

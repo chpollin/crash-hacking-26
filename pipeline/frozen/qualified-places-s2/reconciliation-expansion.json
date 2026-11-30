@@ -1,0 +1,174 @@
+{
+  "sample": "S2",
+  "matches": [
+    {
+      "provider": "Künstlerhaus-Archiv, Wien",
+      "field": "spatial",
+      "label": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "reason": "GeoNames gives the Austrian Künstlerhaus building, with Vienna in the authority hierarchy. The institution also already links this building from other S2 records.",
+      "snapshot": {
+        "path": "geonames/12504005.json",
+        "url": "https://sws.geonames.org/12504005/about.rdf",
+        "retrieved": "2026-11-30T10:25:03+00:00",
+        "sha256": "88bd1f907c1857c7311ed572ea7c08f7ac2ee7b25fa52f302aa4c0dd0fa7f440"
+      }
+    },
+    {
+      "provider": "Volkskundemuseum Wien",
+      "field": "spatial",
+      "label": "Salzburg (Stadt)",
+      "placeId": "kp:place/geonames-2766824",
+      "authorityUri": "https://sws.geonames.org/2766824/",
+      "reason": "The explicit Stadt qualifier identifies the populated place. One other S2 occurrence with the same wording carries the equivalent city GND identifier.",
+      "snapshot": {
+        "path": "geonames/2766824.json",
+        "url": "https://sws.geonames.org/2766824/about.rdf",
+        "retrieved": "2026-11-30T10:12:20+00:00",
+        "sha256": "a0f2933d105130ad91cc93ff093f58bed0d7c278298d8f5e7a76251fa8e1acbc"
+      }
+    },
+    {
+      "provider": "Sigmund Freud Museum, Dokumentarchiv",
+      "field": "coverage",
+      "label": "Baden (Niederösterreich, Österreich)",
+      "placeId": "kp:place/gnd-4004168-2",
+      "authorityUri": "https://d-nb.info/gnd/4004168-2",
+      "reason": "The GND preferred name and regional code match Baden in Niederösterreich. The source supplies both state and country.",
+      "snapshot": {
+        "path": "lobid/4004168-2.json",
+        "url": "https://lobid.org/gnd/4004168-2.json",
+        "retrieved": "2026-11-30T10:31:59+00:00",
+        "sha256": "b6aa1cc30005ea499f91f921f98bb6f1dab1be3e975b169cf17b5405129ec0e3"
+      }
+    },
+    {
+      "provider": "READ-COOP SCE",
+      "field": "spatial",
+      "label": "Gemeinde Reutte, Tirol, Österreich",
+      "placeId": "kp:place/gnd-4049661-2",
+      "authorityUri": "https://d-nb.info/gnd/4049661-2",
+      "reason": "The GND variant Marktgemeinde Reutte and the Tirol code match the named municipality.",
+      "snapshot": {
+        "path": "lobid/4049661-2.json",
+        "url": "https://lobid.org/gnd/4049661-2.json",
+        "retrieved": "2026-11-30T15:48:02+00:00",
+        "sha256": "10a8e1cf4853f957ce86a6264b2d0b71e4221534f29c0e2552927ab94a0e1632",
+        "member": {
+          "id": "https://d-nb.info/gnd/4049661-2",
+          "preferredName": "Reutte",
+          "variantName": [
+            "Marktgemeinde Reutte"
+          ],
+          "geographicAreaCode": [
+            {
+              "id": "https://d-nb.info/standards/vocab/gnd/geographic-area-code#XA-AT-7",
+              "label": "Tirol"
+            }
+          ],
+          "hasGeometry": [
+            {
+              "type": "Point",
+              "asWKT": [
+                "Point ( +010.716670 +047.483330 )"
+              ]
+            }
+          ],
+          "type": [
+            "TerritorialCorporateBodyOrAdministrativeUnit",
+            "AuthorityResource",
+            "PlaceOrGeographicName"
+          ]
+        }
+      },
+      "entity": {
+        "@id": "kp:place/gnd-4049661-2",
+        "@type": "schema:Place",
+        "schema:name": "Reutte",
+        "schema:sameAs": [
+          {
+            "@id": "https://d-nb.info/gnd/4049661-2",
+            "kp:origin": "rule",
+            "kp:status": "proposal",
+            "kp:producer": "rule:qualified-place-label"
+          }
+        ],
+        "kp:humanVerified": false,
+        "kp:granularity": "settlement",
+        "schema:geo": {
+          "schema:latitude": 47.48333,
+          "schema:longitude": 10.71667,
+          "kp:origin": "authority",
+          "prov:wasDerivedFrom": "https://d-nb.info/gnd/4049661-2"
+        }
+      }
+    },
+    {
+      "provider": "READ-COOP SCE",
+      "field": "spatial",
+      "label": "Gemeinde Hall, Tirol, Österreich",
+      "placeId": "kp:place/gnd-4023019-3",
+      "authorityUri": "https://d-nb.info/gnd/4023019-3",
+      "reason": "The GND entry Hall in Tirol includes the variant Stadtgemeinde Hall and the Tirol code. Other Hall candidates belong to different areas.",
+      "snapshot": {
+        "path": "lobid-label/e98aaa9f14979690d475e2136379498dbf495929.json",
+        "url": "https://lobid.org/gnd/search?q=preferredName.keyword%3A%22Hall%22+OR+variantName.keyword%3A%22Hall%22+OR+preferredName.keyword%3AHall%5C+%5C%28%2A+OR+variantName.keyword%3AHall%5C+%5C%28%2A&filter=type%3APlaceOrGeographicName&format=json&size=100",
+        "retrieved": "2026-11-30T12:09:04+00:00",
+        "sha256": "69734c7d5c8bb2f16c830ba1468ec4d0716d85cdcfd243072203fcd77c0e79c0",
+        "member": {
+          "id": "https://d-nb.info/gnd/4023019-3",
+          "preferredName": "Hall in Tirol",
+          "variantName": [
+            "Solbad Hall in Tirol",
+            "Solbad Hall",
+            "Hall (Tirol)",
+            "Stadtgemeinde Hall",
+            "Stadtgemeinde Solbad Hall in Tirol",
+            "Hall/Tirol"
+          ],
+          "geographicAreaCode": [
+            {
+              "id": "https://d-nb.info/standards/vocab/gnd/geographic-area-code#XA-AT-7",
+              "label": "Tirol"
+            }
+          ],
+          "hasGeometry": [
+            {
+              "asWKT": [
+                "Point ( +011.516669 +047.283329 )"
+              ],
+              "type": "Point"
+            }
+          ],
+          "type": [
+            "PlaceOrGeographicName",
+            "TerritorialCorporateBodyOrAdministrativeUnit",
+            "AuthorityResource"
+          ]
+        }
+      },
+      "entity": {
+        "@id": "kp:place/gnd-4023019-3",
+        "@type": "schema:Place",
+        "schema:name": "Hall in Tirol",
+        "schema:sameAs": [
+          {
+            "@id": "https://d-nb.info/gnd/4023019-3",
+            "kp:origin": "rule",
+            "kp:status": "proposal",
+            "kp:producer": "rule:qualified-place-label"
+          }
+        ],
+        "kp:humanVerified": false,
+        "kp:granularity": "settlement",
+        "schema:geo": {
+          "schema:latitude": 47.283329,
+          "schema:longitude": 11.516669,
+          "kp:origin": "authority",
+          "prov:wasDerivedFrom": "https://d-nb.info/gnd/4023019-3"
+        }
+      }
+    }
+  ]
+}

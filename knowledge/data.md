@@ -106,6 +106,8 @@ By this definition the Wienbibliothek, Belvedere, Künstlerhaus and Mahler Gesel
 
 ## Search document fields
 
+The S2 source sample contains 6,401 objects with EDM type IMAGE and 1,491 with type TEXT. Of the 7,892 objects, 7,466 have a `dcType`. The 577 distinct source values include “Fotografie”, “photograph” and “Fotografia”. A cross-collection comparison of object types would need to reconcile these terms. Counts by provider reflect the S2 limit of 300 objects per provider.
+
 Fill rates per field and provider are in `data/analysis/field_profile.md` (`analysis/profile_fields.py`). By fill, the fields of the harvested search documents (records OPEN by aggregation rights) fall into four groups.
 
 - Every record: identifiers, title, provider and pipeline keys, `edmType`, the first rights statement, `isShownAt`, `isShownBy`, `previewImage` and the legacy object URL.

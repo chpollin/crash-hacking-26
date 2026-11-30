@@ -1,0 +1,822 @@
+{
+  "runId": "p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+  "promptVersion": "p12-v1",
+  "promptSha256": "f8c434af2dbfb0b43daf0ce4b8ff1da2a954a0d5434d2e67cf606aba4a93da76",
+  "model": "deepseek-v4.1-flash",
+  "sample": "S2-extension",
+  "setting": {
+    "temperature": 0,
+    "seed": 0,
+    "thinking": false,
+    "batchSize": 10,
+    "maxTokens": 8192,
+    "responseFormat": "json_object"
+  },
+  "created": "2026-11-30T18:12:02+00:00",
+  "records": 10,
+  "missing": [],
+  "requests": 1,
+  "tokens": {
+    "in": 2871,
+    "out": 1247,
+    "reasoning": 0,
+    "seconds": 9.3
+  },
+  "items": [
+    {
+      "record": "4231bb7f-6bcc-4e66-8985-bb038b396067",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Rom",
+      "sourceField": "title",
+      "span": [
+        0,
+        3
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Rom",
+      "granularity": "settlement",
+      "itemId": "8350aba158cb07e2"
+    },
+    {
+      "record": "4231bb7f-6bcc-4e66-8985-bb038b396067",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Marcellus-Theater",
+      "sourceField": "title",
+      "span": [
+        5,
+        22
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Marcellus-Theater",
+      "granularity": "building",
+      "itemId": "803c57656f324aa1"
+    },
+    {
+      "record": "4231bb7f-6bcc-4e66-8985-bb038b396067",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "um 1932",
+      "sourceField": "created",
+      "span": [
+        0,
+        7
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1932~",
+      "begin": 1932,
+      "end": 1932,
+      "edtfRule": "rule:date-approximate",
+      "itemId": "1cb06642f74d639b"
+    },
+    {
+      "record": "aa290700-4f76-4cc3-b544-cd1775a243f9",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Rom",
+      "sourceField": "title",
+      "span": [
+        0,
+        3
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Rom",
+      "granularity": "settlement",
+      "itemId": "46e969267ff5d000"
+    },
+    {
+      "record": "aa290700-4f76-4cc3-b544-cd1775a243f9",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "San Carlo alle Quattro Fontane",
+      "sourceField": "title",
+      "span": [
+        5,
+        35
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "San Carlo alle Quattro Fontane",
+      "granularity": "building",
+      "itemId": "4ea5b16ed8938b7f"
+    },
+    {
+      "record": "aa290700-4f76-4cc3-b544-cd1775a243f9",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "1660",
+      "sourceField": "created",
+      "span": [
+        0,
+        4
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1660",
+      "begin": 1660,
+      "end": 1660,
+      "edtfRule": "rule:date-year",
+      "itemId": "ab215229eecb2ffd"
+    },
+    {
+      "record": "efd61a04-3fbd-446b-8623-a4fac8a7aa8e",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Tiberansicht",
+      "sourceField": "title",
+      "span": [
+        14,
+        26
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Tiber",
+      "granularity": "region",
+      "itemId": "95b6934695e73934"
+    },
+    {
+      "record": "efd61a04-3fbd-446b-8623-a4fac8a7aa8e",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Rom",
+      "sourceField": "title",
+      "span": [
+        31,
+        34
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Rom",
+      "granularity": "settlement",
+      "itemId": "98ff5832e3eb00a4"
+    },
+    {
+      "record": "efd61a04-3fbd-446b-8623-a4fac8a7aa8e",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "1592",
+      "sourceField": "created",
+      "span": [
+        0,
+        4
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1592",
+      "begin": 1592,
+      "end": 1592,
+      "edtfRule": "rule:date-year",
+      "itemId": "9284e0177da8deb0"
+    },
+    {
+      "record": "34c3ec56-b697-47c1-a415-92ae700e8da9",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Titusbogen",
+      "sourceField": "title",
+      "span": [
+        11,
+        21
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Titusbogen",
+      "granularity": "building",
+      "itemId": "8d8cbaf562f14a42"
+    },
+    {
+      "record": "34c3ec56-b697-47c1-a415-92ae700e8da9",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Rom",
+      "sourceField": "title",
+      "span": [
+        25,
+        28
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Rom",
+      "granularity": "settlement",
+      "itemId": "c39f8e0ee30e8ea7"
+    },
+    {
+      "record": "34c3ec56-b697-47c1-a415-92ae700e8da9",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "um 1900",
+      "sourceField": "created",
+      "span": [
+        0,
+        7
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1900~",
+      "begin": 1900,
+      "end": 1900,
+      "edtfRule": "rule:date-approximate",
+      "itemId": "5f04b46f952797bf"
+    },
+    {
+      "record": "8a068d25-efd3-4744-a566-d930a30710fa",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Budapest",
+      "sourceField": "title",
+      "span": [
+        46,
+        54
+      ],
+      "concerns": "object",
+      "role": "kp:place",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Budapest",
+      "granularity": "settlement",
+      "itemId": "0c10a78745db9f13"
+    },
+    {
+      "record": "8a068d25-efd3-4744-a566-d930a30710fa",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "um 1930",
+      "sourceField": "created",
+      "span": [
+        0,
+        7
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1930~",
+      "begin": 1930,
+      "end": 1930,
+      "edtfRule": "rule:date-approximate",
+      "itemId": "9ff9c53d35d59b65"
+    },
+    {
+      "record": "fd9fe26a-9489-4bf4-a277-ac1466f4fa69",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Vatikanischen Museen",
+      "sourceField": "title",
+      "span": [
+        41,
+        61
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Vatikanische Museen",
+      "granularity": "building",
+      "itemId": "63dfc2bc98047ea6"
+    },
+    {
+      "record": "fd9fe26a-9489-4bf4-a277-ac1466f4fa69",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Rom",
+      "sourceField": "title",
+      "span": [
+        65,
+        68
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Rom",
+      "granularity": "settlement",
+      "itemId": "a437415bb59608c0"
+    },
+    {
+      "record": "fd9fe26a-9489-4bf4-a277-ac1466f4fa69",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "1870-1880",
+      "sourceField": "coverage",
+      "span": [
+        0,
+        9
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1870/1880",
+      "begin": 1870,
+      "end": 1880,
+      "edtfRule": "rule:date-range",
+      "itemId": "d041036051dffa63"
+    },
+    {
+      "record": "d7f5895b-0b77-4111-8c4a-aa172e44f033",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Delft",
+      "sourceField": "title",
+      "span": [
+        49,
+        54
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Delft",
+      "granularity": "settlement",
+      "itemId": "89d1cf344648730d"
+    },
+    {
+      "record": "d7f5895b-0b77-4111-8c4a-aa172e44f033",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "National Gallery",
+      "sourceField": "title",
+      "span": [
+        83,
+        99
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "National Gallery",
+      "granularity": "building",
+      "itemId": "6dba9b6dc6126dbd"
+    },
+    {
+      "record": "d7f5895b-0b77-4111-8c4a-aa172e44f033",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "London",
+      "sourceField": "title",
+      "span": [
+        103,
+        109
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "London",
+      "granularity": "settlement",
+      "itemId": "49b17f74ec3ddb0b"
+    },
+    {
+      "record": "d7f5895b-0b77-4111-8c4a-aa172e44f033",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "1658-1881",
+      "sourceField": "coverage",
+      "span": [
+        0,
+        9
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1658/1881",
+      "begin": 1658,
+      "end": 1881,
+      "edtfRule": "rule:date-range",
+      "itemId": "67361a40f6ab27fb"
+    },
+    {
+      "record": "a7619fe4-feb3-4efe-a6d4-71101e2e6c22",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Palazzo Giustiniani",
+      "sourceField": "title",
+      "span": [
+        30,
+        49
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Palazzo Giustiniani",
+      "granularity": "building",
+      "itemId": "d8202244b5b47a13"
+    },
+    {
+      "record": "a7619fe4-feb3-4efe-a6d4-71101e2e6c22",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Rom",
+      "sourceField": "title",
+      "span": [
+        53,
+        56
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Rom",
+      "granularity": "settlement",
+      "itemId": "a32dd70daa53fba8"
+    },
+    {
+      "record": "a7619fe4-feb3-4efe-a6d4-71101e2e6c22",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "[1732]",
+      "sourceField": "created",
+      "span": [
+        0,
+        6
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1732",
+      "begin": 1732,
+      "end": 1732,
+      "edtfRule": "rule:date-year",
+      "itemId": "4ccf02c67346dd4d"
+    },
+    {
+      "record": "3a229e96-c098-47a9-bf03-6b6813bfa43f",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Pilsen",
+      "sourceField": "title",
+      "span": [
+        0,
+        6
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Pilsen",
+      "granularity": "settlement",
+      "itemId": "99305e172c29ee6f"
+    },
+    {
+      "record": "3a229e96-c098-47a9-bf03-6b6813bfa43f",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Stadtplatz 7",
+      "sourceField": "title",
+      "span": [
+        8,
+        20
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Stadtplatz 7, Pilsen",
+      "granularity": "address",
+      "itemId": "9dc1c710ee00447c"
+    },
+    {
+      "record": "3a229e96-c098-47a9-bf03-6b6813bfa43f",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Wien",
+      "sourceField": "title",
+      "span": [
+        223,
+        227
+      ],
+      "concerns": "object",
+      "role": "kp:publicationPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Wien",
+      "granularity": "settlement",
+      "itemId": "d40aac4adbd856fa"
+    },
+    {
+      "record": "3a229e96-c098-47a9-bf03-6b6813bfa43f",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "um 1910",
+      "sourceField": "issued",
+      "span": [
+        0,
+        7
+      ],
+      "concerns": "object",
+      "role": "publication",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1910~",
+      "begin": 1910,
+      "end": 1910,
+      "edtfRule": "rule:date-approximate",
+      "itemId": "72caf2190ee71484"
+    },
+    {
+      "record": "a5ee1a56-d229-4b3e-abf2-668c4492d211",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "1857-1937",
+      "sourceField": "title",
+      "span": [
+        17,
+        26
+      ],
+      "concerns": "person",
+      "role": "lifetime",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1857/1937",
+      "begin": 1857,
+      "end": 1937,
+      "edtfRule": "rule:date-range",
+      "itemId": "9d1aaabccc154a9a"
+    },
+    {
+      "record": "a5ee1a56-d229-4b3e-abf2-668c4492d211",
+      "caseGroup": "P1",
+      "kind": "place",
+      "verbatim": "Venedig",
+      "sourceField": "title",
+      "span": [
+        75,
+        82
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Venedig",
+      "granularity": "settlement",
+      "itemId": "90b7081fe0b67692"
+    },
+    {
+      "record": "a5ee1a56-d229-4b3e-abf2-668c4492d211",
+      "caseGroup": "P1",
+      "kind": "time",
+      "verbatim": "um 1885",
+      "sourceField": "date",
+      "span": [
+        0,
+        7
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:deepseek-v4.1-flash",
+      "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1885~",
+      "begin": 1885,
+      "end": 1885,
+      "edtfRule": "rule:date-approximate",
+      "itemId": "ceb22dc36700e109"
+    }
+  ],
+  "rejected": [],
+  "perRecord": {
+    "4231bb7f-6bcc-4e66-8985-bb038b396067": {
+      "tokensIn": 287.1,
+      "tokensOut": 124.7,
+      "seconds": 0.93,
+      "batch": "f244cae5d501",
+      "parseError": null
+    },
+    "aa290700-4f76-4cc3-b544-cd1775a243f9": {
+      "tokensIn": 287.1,
+      "tokensOut": 124.7,
+      "seconds": 0.93,
+      "batch": "f244cae5d501",
+      "parseError": null
+    },
+    "efd61a04-3fbd-446b-8623-a4fac8a7aa8e": {
+      "tokensIn": 287.1,
+      "tokensOut": 124.7,
+      "seconds": 0.93,
+      "batch": "f244cae5d501",
+      "parseError": null
+    },
+    "34c3ec56-b697-47c1-a415-92ae700e8da9": {
+      "tokensIn": 287.1,
+      "tokensOut": 124.7,
+      "seconds": 0.93,
+      "batch": "f244cae5d501",
+      "parseError": null
+    },
+    "8a068d25-efd3-4744-a566-d930a30710fa": {
+      "tokensIn": 287.1,
+      "tokensOut": 124.7,
+      "seconds": 0.93,
+      "batch": "f244cae5d501",
+      "parseError": null
+    },
+    "fd9fe26a-9489-4bf4-a277-ac1466f4fa69": {
+      "tokensIn": 287.1,
+      "tokensOut": 124.7,
+      "seconds": 0.93,
+      "batch": "f244cae5d501",
+      "parseError": null
+    },
+    "d7f5895b-0b77-4111-8c4a-aa172e44f033": {
+      "tokensIn": 287.1,
+      "tokensOut": 124.7,
+      "seconds": 0.93,
+      "batch": "f244cae5d501",
+      "parseError": null
+    },
+    "a7619fe4-feb3-4efe-a6d4-71101e2e6c22": {
+      "tokensIn": 287.1,
+      "tokensOut": 124.7,
+      "seconds": 0.93,
+      "batch": "f244cae5d501",
+      "parseError": null
+    },
+    "3a229e96-c098-47a9-bf03-6b6813bfa43f": {
+      "tokensIn": 287.1,
+      "tokensOut": 124.7,
+      "seconds": 0.93,
+      "batch": "f244cae5d501",
+      "parseError": null
+    },
+    "a5ee1a56-d229-4b3e-abf2-668c4492d211": {
+      "tokensIn": 287.1,
+      "tokensOut": 124.7,
+      "seconds": 0.93,
+      "batch": "f244cae5d501",
+      "parseError": null
+    }
+  },
+  "scores": {
+    "P1": {
+      "records": 10,
+      "recordsAnswered": 10,
+      "proposed": 31,
+      "kept": 31,
+      "verbatimFailures": 0,
+      "otherRejections": {},
+      "verbatimHitRate": 1.0,
+      "places": 20,
+      "times": 11,
+      "concerns": {
+        "depicted_object": 18,
+        "object": 12,
+        "person": 1
+      },
+      "roles": {
+        "kp:depictedPlace": 18,
+        "creation": 9,
+        "kp:place": 1,
+        "kp:publicationPlace": 1,
+        "publication": 1,
+        "lifetime": 1
+      },
+      "timesWithEdtf": 11,
+      "tokensInPerRecord": 287.1,
+      "tokensOutPerRecord": 124.7,
+      "precision": null,
+      "recall": null
+    },
+    "P2": {
+      "records": 0,
+      "recordsAnswered": 0,
+      "proposed": 0,
+      "kept": 0,
+      "verbatimFailures": 0,
+      "otherRejections": {},
+      "verbatimHitRate": null,
+      "places": 0,
+      "times": 0,
+      "concerns": {},
+      "roles": {},
+      "timesWithEdtf": 0,
+      "tokensInPerRecord": null,
+      "tokensOutPerRecord": null,
+      "precision": null,
+      "recall": null
+    }
+  }
+}

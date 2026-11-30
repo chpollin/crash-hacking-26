@@ -1,0 +1,50 @@
+{
+  "recordId": "34c3ec56-b697-47c1-a415-92ae700e8da9",
+  "contentHash": "4f37360212dddf7e9875de57575333bfdafb0a5737db358ec7b155e81e324d69",
+  "promptVersion": "p12-v1",
+  "promptSha256": "f8c434af2dbfb0b43daf0ce4b8ff1da2a954a0d5434d2e67cf606aba4a93da76",
+  "model": "deepseek-v4.1-flash",
+  "temperature": 0,
+  "seed": 0,
+  "thinking": false,
+  "settings": {},
+  "maxTokens": 8192,
+  "batch": "f244cae5d501",
+  "batchSize": 10,
+  "localId": "r4",
+  "raw": "{\"records\":[{\"id\":\"r1\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Rom\",\"field\":\"title\",\"name\":\"Rom\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"settlement\"},{\"kind\":\"place\",\"verbatim\":\"Marcellus-Theater\",\"field\":\"title\",\"name\":\"Marcellus-Theater\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"building\"},{\"kind\":\"time\",\"verbatim\":\"um 1932\",\"field\":\"created\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r2\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Rom\",\"field\":\"title\",\"name\":\"Rom\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"settlement\"},{\"kind\":\"place\",\"verbatim\":\"San Carlo alle Quattro Fontane\",\"field\":\"title\",\"name\":\"San Carlo alle Quattro Fontane\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"building\"},{\"kind\":\"time\",\"verbatim\":\"1660\",\"field\":\"created\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r3\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Tiberansicht\",\"field\":\"title\",\"name\":\"Tiber\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"region\"},{\"kind\":\"place\",\"verbatim\":\"Rom\",\"field\":\"title\",\"name\":\"Rom\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"1592\",\"field\":\"created\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r4\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Titusbogen\",\"field\":\"title\",\"name\":\"Titusbogen\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"building\"},{\"kind\":\"place\",\"verbatim\":\"Rom\",\"field\":\"title\",\"name\":\"Rom\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"um 1900\",\"field\":\"created\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r5\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Budapest\",\"field\":\"title\",\"name\":\"Budapest\",\"concerns\":\"object\",\"role\":\"kp:place\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"um 1930\",\"field\":\"created\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r6\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Vatikanischen Museen\",\"field\":\"title\",\"name\":\"Vatikanische Museen\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"building\"},{\"kind\":\"place\",\"verbatim\":\"Rom\",\"field\":\"title\",\"name\":\"Rom\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"1870-1880\",\"field\":\"coverage\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r7\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Delft\",\"field\":\"title\",\"name\":\"Delft\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"settlement\"},{\"kind\":\"place\",\"verbatim\":\"National Gallery\",\"field\":\"title\",\"name\":\"National Gallery\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"building\"},{\"kind\":\"place\",\"verbatim\":\"London\",\"field\":\"title\",\"name\":\"London\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"1658-1881\",\"field\":\"coverage\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r8\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Palazzo Giustiniani\",\"field\":\"title\",\"name\":\"Palazzo Giustiniani\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"building\"},{\"kind\":\"place\",\"verbatim\":\"Rom\",\"field\":\"title\",\"name\":\"Rom\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"[1732]\",\"field\":\"created\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r9\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Pilsen\",\"field\":\"title\",\"name\":\"Pilsen\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"settlement\"},{\"kind\":\"place\",\"verbatim\":\"Stadtplatz 7\",\"field\":\"title\",\"name\":\"Stadtplatz 7, Pilsen\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"address\"},{\"kind\":\"place\",\"verbatim\":\"Wien\",\"field\":\"title\",\"name\":\"Wien\",\"concerns\":\"object\",\"role\":\"kp:publicationPlace\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"um 1910\",\"field\":\"issued\",\"concerns\":\"object\",\"role\":\"publication\"}]},{\"id\":\"r10\",\"values\":[{\"kind\":\"time\",\"verbatim\":\"1857-1937\",\"field\":\"title\",\"concerns\":\"person\",\"role\":\"lifetime\"},{\"kind\":\"place\",\"verbatim\":\"Venedig\",\"field\":\"title\",\"name\":\"Venedig\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"um 1885\",\"field\":\"date\",\"concerns\":\"object\",\"role\":\"creation\"}]}]}",
+  "finishReason": "stop",
+  "promptTokens": 2871,
+  "completionTokens": 1247,
+  "reasoningTokens": 0,
+  "seconds": 9.297,
+  "answeredAt": "2026-11-30T18:12:03+00:00",
+  "values": [
+    {
+      "kind": "place",
+      "verbatim": "Titusbogen",
+      "field": "title",
+      "name": "Titusbogen",
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "granularity": "building"
+    },
+    {
+      "kind": "place",
+      "verbatim": "Rom",
+      "field": "title",
+      "name": "Rom",
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "granularity": "settlement"
+    },
+    {
+      "kind": "time",
+      "verbatim": "um 1900",
+      "field": "created",
+      "concerns": "object",
+      "role": "creation"
+    }
+  ],
+  "parseError": null
+}

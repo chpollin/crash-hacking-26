@@ -138,3 +138,62 @@ def test_mismatched_frozen_span_leaves_index_untouched(
         model_records.build(graph, pilot, out)
     assert index.read_bytes() == previous
     assert not (out / model_records.FILENAME).exists()
+
+
+def test_two_runs_preserve_a_withheld_place(inputs: tuple[Path, Path, Path]) -> None:
+    graph, pilot, out = inputs
+    extension = pilot.with_name("extension")
+    extension.mkdir()
+    run_id = "kp:run/frozen-extension"
+    uid = "portrait"
+    item = {
+        "itemId": uid,
+        "record": uid,
+        "kind": "place",
+        "role": "kp:depictedPlace",
+        "concerns": "depicted_object",
+        "sourceField": "title",
+        "span": [21, 28],
+        "verbatim": "Venedig",
+        "producer": f"llm:{MODEL}",
+        "run": run_id,
+        "status": "proposal",
+    }
+    title = "Rosa in Eine Nacht Venedig"
+    item["span"] = [title.index("Venedig"), len(title)]
+    _jsonl(extension / "sample.jsonl", [{"record": uid, "fields": {"title": [title]}}])
+    (extension / "run.json").write_text(
+        json.dumps(
+            {"model": MODEL, "runId": "frozen-extension", "items": [item], "records": 1}
+        ),
+        encoding="utf-8",
+    )
+    (extension / "review.json").write_text(
+        json.dumps([{"itemId": uid, "reason": "The title quotes the operetta."}]),
+        encoding="utf-8",
+    )
+    nodes = [json.loads(line) for line in graph.read_bytes().splitlines()]
+    nodes.extend(
+        [
+            {"@id": run_id, "@type": "prov:Activity", "kp:model": MODEL},
+            {
+                **nodes[1],
+                "@id": f"kp:record/{uid}",
+                "schema:identifier": uid,
+                "schema:name": title,
+            },
+        ]
+    )
+    _jsonl(graph, nodes)
+
+    result = model_records.build(graph, (pilot, extension), out)
+    assert result["runs"] == [
+        {"run": RUN, "model": MODEL},
+        {"run": run_id, "model": MODEL},
+    ]
+    assert [record["id"] for record in result["records"]] == ["no-year", "year", uid]
+    assert result["records"][-1]["modelEvidence"][0]["disposition"] == "withheld"
+    assert result["records"][-1]["placement"] is None
+
+    with pytest.raises(Refused, match="appears more than once"):
+        model_records.build(graph, (pilot, pilot), out)

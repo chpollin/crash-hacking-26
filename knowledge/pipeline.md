@@ -95,3 +95,19 @@ python site/build_explore_records.py --graph data/graph/S1  # optional Explore l
 The `--source` names follow the samples; `graz-museum` stays as an alias of S0. Relations cite statement ids of the merged graph; values the graph has no statements for yet (persons, themes, periods) are cited as `kp:sourceValues`.
 
 The [frozen DeepSeek S2 pilot](../pipeline/frozen/deepseek-s2-pilot/README.md#replay) gives the commands to include the five-record run in an S2 rebuild. Stage 5 reads the archive through `--llm-replay` and checks it against the current sample. Its `review.json` records the source-reading decision that withholds the calendar year from the primary timeline.
+
+### Rebuild the expanded S2 site
+
+After stage 4, activate the [qualified institutional names](reconciliation.md#qualified-source-labels-in-s2) and replay both model archives. Run the network checks before the final merge. The two site companions extend the base index with links to source records and reviewed evidence.
+
+```powershell
+Copy-Item pipeline/frozen/qualified-places-s2/reconciliation-expansion.json data/spacetime/S2/
+python -m pipeline.run --source S2 --stage extract --offline --llm-replay pipeline/frozen/deepseek-s2-pilot --llm-replay pipeline/frozen/deepseek-s2-extension
+python -m pipeline.run --source S2 --stage build --without-relations
+python network/build.py --graph data/graph/S2 --source S2 --out data/network/S2
+python network/check_relations.py --graph data/graph/S2 --network data/network/S2
+python -m pipeline.run --source S2 --stage build,report
+python site/build_site_data.py --graph data/graph/S2 --out site/data
+python site/build_explore_records.py --graph data/graph/S2 --out site/data
+python site/build_model_records.py --graph data/graph/S2 --out site/data --pilot pipeline/frozen/deepseek-s2-pilot --pilot pipeline/frozen/deepseek-s2-extension
+```

@@ -353,6 +353,38 @@ def llm_evidence(statement: dict, models: dict[str, str]) -> dict:
     }
 
 
+def placement_detail(
+    stmt: dict, pkey: str, origin: str, slot: str, link: dict, models: dict
+) -> dict:
+    """Record-local placement provenance shared by the geographic and Explore exports."""
+    return {
+        "place": pkey,
+        "predicate": stmt["kp:predicate"],
+        "origin": origin,
+        "statementOrigin": stmt["kp:origin"],
+        "originKey": slot,
+        "linkOrigin": link["origin"],
+        "link": link,
+        "coordinateBridge": (stmt.get("kp:reconciliationLink") or {}).get("kp:coordinateBridge"),
+        "status": stmt.get("kp:status"),
+        "sourceField": stmt.get("kp:sourceField"),
+        "verbatim": stmt.get("kp:verbatim"),
+        "span": stmt.get("kp:span"),
+        "run": stmt.get("kp:run"),
+        "producer": stmt.get("kp:producer"),
+        "humanVerified": bool(stmt.get("kp:humanVerified")),
+        **(
+            {
+                "model": models.get(stmt.get("kp:run")),
+                "concerns": stmt.get("kp:concerns"),
+                "linkScope": "record" if stmt.get("kp:reconciliationLink") else "place",
+            }
+            if stmt["kp:origin"] == "llm-agent"
+            else {}
+        ),
+    }
+
+
 def build(graph: Path, out: Path, bin_years: int) -> dict:
     files = input_files(graph)
     places, collections, models, stub = load_context(files)
@@ -522,35 +554,7 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                 "timeOriginal": span.get("kp:original"),
                 **({"timeEvidence": time_evidence} if time_evidence else {}),
                 "y": y,
-                "placement": {
-                    "place": pkey,
-                    "predicate": stmt["kp:predicate"],
-                    # kp:placementOrigin of the graph; the parts beside it.
-                    "origin": origin,
-                    "statementOrigin": stmt["kp:origin"],
-                    # The `o` slot: origin, or rule-link / rule-text by kp:placementRuleKind.
-                    "originKey": slot,
-                    "linkOrigin": link["origin"],
-                    # The link behind kp:placementLink and its producer.
-                    "link": link,
-                    "coordinateBridge": (stmt.get("kp:reconciliationLink") or {}).get("kp:coordinateBridge"),
-                    "status": stmt.get("kp:status"),
-                    "sourceField": stmt.get("kp:sourceField"),
-                    "verbatim": stmt.get("kp:verbatim"),
-                    "span": stmt.get("kp:span"),
-                    "run": stmt.get("kp:run"),
-                    "producer": stmt.get("kp:producer"),
-                    "humanVerified": bool(stmt.get("kp:humanVerified")),
-                    **(
-                        {
-                            "model": models.get(stmt.get("kp:run")),
-                            "concerns": stmt.get("kp:concerns"),
-                            "linkScope": "record" if stmt.get("kp:reconciliationLink") else "place",
-                        }
-                        if stmt["kp:origin"] == "llm-agent"
-                        else {}
-                    ),
-                },
+                "placement": placement_detail(stmt, pkey, origin, slot, link, models),
                 "proposal": None
                 if prop is None
                 else {

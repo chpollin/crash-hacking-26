@@ -1,0 +1,199 @@
+{
+  "sample": "S2",
+  "baselinePlaced": 3059,
+  "expandedPlaced": 3083,
+  "newPlacements": [
+    {
+      "recordId": "kp:record/2080859b-2f76-4ede-8a6c-f14469922286",
+      "provider": "kp:collection/kuenstlerhaus-archiv-wien",
+      "source": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/432cf784-09e1-45b9-ad76-6742edb0e122",
+      "provider": "kp:collection/kuenstlerhaus-archiv-wien",
+      "source": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/14fd3906-9094-4bb2-8af8-5d4b20f7da76",
+      "provider": "kp:collection/kuenstlerhaus-archiv-wien",
+      "source": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/6eab3b94-ea14-4105-aa33-28d7f84295cb",
+      "provider": "kp:collection/kuenstlerhaus-archiv-wien",
+      "source": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/94701c1a-ceec-4b2f-a202-15203239a645",
+      "provider": "kp:collection/kuenstlerhaus-archiv-wien",
+      "source": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/a0c94c82-177f-4614-8635-9f05e983d95c",
+      "provider": "kp:collection/kuenstlerhaus-archiv-wien",
+      "source": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/1454dd0a-512a-4ad6-a1f4-bf188278b527",
+      "provider": "kp:collection/kuenstlerhaus-archiv-wien",
+      "source": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/81d938c6-f2fe-4064-944b-5b632f1519a2",
+      "provider": "kp:collection/kuenstlerhaus-archiv-wien",
+      "source": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/8131bcf7-e8d6-4dfb-b617-15ca28947318",
+      "provider": "kp:collection/kuenstlerhaus-archiv-wien",
+      "source": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/b78f2fe1-36d0-4d1a-bc83-76b1ce41fb63",
+      "provider": "kp:collection/kuenstlerhaus-archiv-wien",
+      "source": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/8baa9f43-5abf-4890-bdb9-d634be31846d",
+      "provider": "kp:collection/kuenstlerhaus-archiv-wien",
+      "source": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/c4c43c76-115b-48fc-aca6-27371efb758e",
+      "provider": "kp:collection/kuenstlerhaus-archiv-wien",
+      "source": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/9d286b9c-4f8a-4879-a33e-045f959738c3",
+      "provider": "kp:collection/kuenstlerhaus-archiv-wien",
+      "source": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/8433899e-b8a4-4d35-8da1-acac8489d4dc",
+      "provider": "kp:collection/kuenstlerhaus-archiv-wien",
+      "source": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/a2ff36e5-3d5c-409e-91f4-71de55bb5ea2",
+      "provider": "kp:collection/kuenstlerhaus-archiv-wien",
+      "source": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/185e83b6-efee-48e1-88d1-5405e0b73161",
+      "provider": "kp:collection/kuenstlerhaus-archiv-wien",
+      "source": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/88463d7e-8972-477c-9737-ff3fac1f51f5",
+      "provider": "kp:collection/kuenstlerhaus-archiv-wien",
+      "source": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/7aa5e431-fe79-4172-8f7c-7d41d228623f",
+      "provider": "kp:collection/kuenstlerhaus-archiv-wien",
+      "source": "Wien, Künstlerhaus",
+      "placeId": "kp:place/geonames-12504005",
+      "authorityUri": "https://sws.geonames.org/12504005/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/41dadc44-e3cd-4dfd-aa65-f5c1e012bd58",
+      "provider": "kp:collection/read-coop-sce",
+      "source": "Gemeinde Reutte, Tirol, Österreich",
+      "placeId": "kp:place/gnd-4049661-2",
+      "authorityUri": "https://d-nb.info/gnd/4049661-2",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/49e83165-0bce-44a9-9a1c-b090651167a4",
+      "provider": "kp:collection/read-coop-sce",
+      "source": "Gemeinde Hall, Tirol, Österreich",
+      "placeId": "kp:place/gnd-4023019-3",
+      "authorityUri": "https://d-nb.info/gnd/4023019-3",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/c64ddb2f-52d4-43f5-8b8d-f5d16dffd723",
+      "provider": "kp:collection/sigmund-freud-museum-dokumentarchiv",
+      "source": "Baden (Niederösterreich, Österreich)",
+      "placeId": "kp:place/gnd-4004168-2",
+      "authorityUri": "https://d-nb.info/gnd/4004168-2",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/151d6e85-b352-480e-89af-b59ee5e91025",
+      "provider": "kp:collection/volkskundemuseum-wien",
+      "source": "Salzburg (Stadt)",
+      "placeId": "kp:place/geonames-2766824",
+      "authorityUri": "https://sws.geonames.org/2766824/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/ff0b56bd-7ef9-4ac3-9713-f1dca27f518b",
+      "provider": "kp:collection/volkskundemuseum-wien",
+      "source": "Salzburg (Stadt)",
+      "placeId": "kp:place/geonames-2766824",
+      "authorityUri": "https://sws.geonames.org/2766824/",
+      "dated": true
+    },
+    {
+      "recordId": "kp:record/8692ab0d-6446-43c6-a0dd-a4c5d96dbc31",
+      "provider": "kp:collection/volkskundemuseum-wien",
+      "source": "Salzburg (Stadt)",
+      "placeId": "kp:place/geonames-2766824",
+      "authorityUri": "https://sws.geonames.org/2766824/",
+      "dated": true
+    }
+  ]
+}

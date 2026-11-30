@@ -79,7 +79,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--llm-replay",
         type=Path,
-        help="directory containing sample.jsonl, run.json and the frozen LLM cache for stage extract",
+        action="append",
+        help="directory containing sample.jsonl, run.json and the frozen LLM cache (repeatable)",
     )
     parser.add_argument(
         "--without-relations",
@@ -88,7 +89,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     sample = normalise.canonical_sample(args.source)
-    replay = args.llm_replay.resolve() if args.llm_replay is not None else None
+    replay = tuple(path.resolve() for path in args.llm_replay) if args.llm_replay else None
 
     failed = False
     for stage in args.stage:

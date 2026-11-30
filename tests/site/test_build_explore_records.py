@@ -52,6 +52,16 @@ def test_supplement_counts_without_replacing_model_pointer(
         assert all(row["provider"] == provider for row in payload)
         rows.extend(payload)
     supplement_ids = {row["id"] for row in rows}
+    placement = next(
+        row["placement"] for row in rows if row["id"] == place_only["schema:identifier"]
+    )
+    statement = next(
+        s
+        for s in site.place_statements(place_only)
+        if s["@id"] == place_only["kp:placedBy"]
+    )
+    assert placement["verbatim"] == statement["kp:verbatim"]
+    assert placement["link"]["uri"] == place_only["kp:placementLink"]
     assert mapped_ids.isdisjoint(supplement_ids)
     assert len(supplement_ids) == len(rows)
     assert len(mapped_ids | supplement_ids) == index["meta"]["records"]

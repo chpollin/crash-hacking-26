@@ -84,6 +84,33 @@ The precision estimates so far come from one agentic review (an agent, not a per
 
 The test set the order of the cascade: lobid-GND first, because its qualifiers and state codes make the region rule direct and it covers every Vienna district; Wikidata second, for coordinates GND lacks, for labels GND leaves ambiguous, and as an agreement check.
 
+## Qualified source labels in S2
+
+An offline S2 build applied five authority matches after the ordinary placement pass. Each match requires the exact provider, field and source wording in the frozen list. An existing placement takes precedence, and variants with question marks stay unresolved. The source statement keeps its institution origin and original wording. The identity link has rule origin and proposal status under `rule:qualified-place-label`. GeoNames and GND supply the coordinates.
+
+Against the preceding S2 graph, the five matches placed 24 previously unplaced records, all with dates. The number of placed records rose from 3,059 to 3,083 out of 7,892. A comparison by record ID found no changes to the selected statements of previously placed records.
+
+| Provider | Source wording | Authority place | Added placements |
+|---|---|---|---:|
+| Künstlerhaus-Archiv, Wien | Wien, Künstlerhaus | [Künstlerhaus building](https://sws.geonames.org/12504005/) | 18 |
+| Volkskundemuseum Wien | Salzburg (Stadt) | [Salzburg city](https://sws.geonames.org/2766824/) | 3 |
+| Sigmund Freud Museum, Dokumentarchiv | Baden (Niederösterreich, Österreich) | [Baden in Niederösterreich](https://d-nb.info/gnd/4004168-2) | 1 |
+| READ-COOP SCE | Gemeinde Reutte, Tirol, Österreich | [Reutte](https://d-nb.info/gnd/4049661-2) | 1 |
+| READ-COOP SCE | Gemeinde Hall, Tirol, Österreich | [Hall in Tirol](https://d-nb.info/gnd/4023019-3) | 1 |
+
+The Künstlerhaus-Archiv record for *Plakat: XXXVII. Jahresausstellung* uses the building point. The READ-COOP records for *Alphabetisches Verzeichnis der Gemeinde Reutte* and *Alphabetisches Verzeichnis der Gemeinde Hall* use the municipality names and the explicit Tirol qualifier. GND supplies coordinates for both places and distinguishes Hall in Tirol from Hall in Steiermark and Schwäbisch Hall. The Volkskundemuseum value `[Salzburg (Stadt)?]` did not receive a proposal, and `Wien, Künstlerhaus und Musikverein` still names two venues.
+
+The [frozen mapping](../pipeline/frozen/qualified-places-s2/reconciliation-expansion.json) records the five choices and identifies the cached authority responses by URL, retrieval time and digest. It also carries the authority point and selected GND response fields for the two entities absent from the baseline. [placements.json](../pipeline/frozen/qualified-places-s2/placements.json) lists the exact record IDs from the isolated build.
+
+From an isolated checkout with the existing S2 stage outputs and raw sample in their usual paths, run the first graph merge with the frozen mapping.
+
+```powershell
+Copy-Item pipeline/frozen/qualified-places-s2/reconciliation-expansion.json data/spacetime/S2/
+python -m pipeline.run --source S2 --stage build --without-relations
+```
+
+For a full graph, rebuild the relations against this result before running stage 7 with relations enabled.
+
 ## Open cases by reason
 
 The cascade leaves the following known cases open or decides them wrongly. The list is the reconciliation part of the P4 case list, which [benchmark.md](benchmark.md#prompts) links instead of repeating, and the hierarchy groups that the wording alone marks as P4 stand in [case-catalogue.md](case-catalogue.md#case-groups-per-prompt).

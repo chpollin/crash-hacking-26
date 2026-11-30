@@ -842,34 +842,69 @@ def llm_times(
 FIELD_ORDER = (*DATE_FIELDS, "title", "description", "subject", "spatial", "coverage", "currentLocation")
 
 
+def _withheld_items(replay: Path, items: list[dict]) -> list[dict]:
+    review_path = replay / "review.json"
+    reviews = (
+        json.loads(review_path.read_text(encoding="utf-8"))
+        if review_path.exists()
+        else []
+    )
+    claim_ids = {item["itemId"] for item in items}
+    withheld = {review["itemId"] for review in reviews}
+    if (
+        withheld - claim_ids
+        or len(withheld) != len(reviews)
+        or any(not review["reason"].strip() for review in reviews)
+    ):
+        raise ValueError(
+            f"{review_path}: each withholding decision needs a unique known claim and a reason"
+        )
+    return reviews
+
+
 def llm_values(
     sample: str,
     placed: set[str],
     offline: bool,
     fetcher=None,
     cache: Path | None = None,
-    replay: Path | None = None,
+    replay: Path | tuple[Path, ...] | None = None,
 ) -> dict:
-    """Place statement rows, time span rows, new entities, run nodes and the report of the LLM values."""
+    """Place and time rows, new entities, run nodes and report for frozen LLM values."""
     out = sample_out(sample)
-    rows, runs = llm_runs(sample, cache, replay)
-    run = runs[LLM_MODEL]
-    items = run["items"]
-    review_path = replay / "review.json" if replay is not None else None
-    reviews = (
-        json.loads(review_path.read_text(encoding="utf-8"))
-        if review_path is not None and review_path.exists()
-        else []
-    )
-    time_ids = {item["itemId"] for item in items if item["kind"] == "time"}
+    archives = (replay,) if isinstance(replay, Path) else (replay or (None,))
+    rows, model_runs, reviews = [], [], []
+    seen_records, seen_runs = set(), set()
+    for archive in archives:
+        part, runs = llm_runs(sample, cache, archive)
+        run = runs[LLM_MODEL]
+        records = {row["record"] for row in part}
+        if (
+            len(records) != len(part)
+            or records & seen_records
+            or run["runId"] in seen_runs
+        ):
+            raise ValueError(f"{archive}: frozen run or record appears more than once")
+        seen_records.update(records)
+        seen_runs.add(run["runId"])
+        rows.extend(part)
+        model_runs.append((run, archive))
+        if archive is not None:
+            reviews.extend(_withheld_items(archive, run["items"]))
+    items = [item for run, _ in model_runs for item in run["items"]]
+    rejected = [item for run, _ in model_runs for item in run["rejected"]]
     withheld = frozenset(review["itemId"] for review in reviews)
-    if withheld - time_ids or any(not review["reason"].strip() for review in reviews):
-        raise ValueError(
-            f"{review_path}: each withholding decision needs a known time claim and a reason"
+    withheld_time = [
+        review
+        for review in reviews
+        if any(
+            item["itemId"] == review["itemId"] and item["kind"] == "time"
+            for item in items
         )
+    ]
     others = {(i["record"], i["kind"], i["sourceField"], i["verbatim"]) for m, r in runs.items() if m != LLM_MODEL
               for i in r["items"]}  # fmt: skip
-    places = [i for i in items if i["kind"] == "place" and i["record"] not in placed
+    places = [i for i in items if i["kind"] == "place" and i["record"] not in placed and i["itemId"] not in withheld
               and i["sourceField"] in SOURCE_FIELDS and i["role"] in PREDICATES]  # fmt: skip
     entities = {e["@id"]: e for e in read_jsonl(out / "entities.jsonl")}
     index = place_index(sample)
@@ -879,7 +914,9 @@ def llm_values(
         name = item.get("name") or item["verbatim"]
         if name not in index and item["verbatim"] not in index:
             labels[name][providers[item["record"]]] += 1
-    resolved, new, cascade = reconcile_labels(labels, entities, offline, fetcher) if labels else ({}, {}, {})
+    resolved, new, cascade = (
+        reconcile_labels(labels, entities, offline, fetcher) if labels else ({}, {}, {})
+    )
     place_rows = llm_places(places, index, resolved)
     known = {**entities, **new}
     for row in place_rows:
@@ -901,9 +938,9 @@ def llm_values(
     placing = [r for r in place_rows if r["hasGeo"] and r["predicate"] != "kp:currentPlace"
                and (r["concerns"] == "object" or (r["concerns"] == "depicted_object" and r["predicate"] == "kp:depictedPlace"))]  # fmt: skip
     report = {
-        "run": f"kp:run/{run['runId']}", "model": LLM_MODEL, "poolRecords": len(rows),
-        "recordsAnswered": run["records"] - len(run["missing"]), "itemsVerbatimOk": len(items),
-        "rejected": dict(Counter(r["reason"] for r in run["rejected"]).most_common()),
+        "run": (f"kp:run/{model_runs[0][0]['runId']}" if len(model_runs) == 1 else None), "model": LLM_MODEL, "poolRecords": len(rows),
+        "recordsAnswered": sum(run["records"] - len(run["missing"]) for run, _ in model_runs), "itemsVerbatimOk": len(items),
+        "rejected": dict(Counter(r["reason"] for r in rejected).most_common()),
         "placeStatements": len(place_rows), "placeStatementsByVia": dict(Counter(r["via"] or "label" for r in place_rows)),
         "placeStatementsWithGeo": sum(r["hasGeo"] for r in place_rows),
         "recordsWithPlacingCandidate": len({r["recordId"] for r in placing}),
@@ -916,10 +953,26 @@ def llm_values(
     }  # fmt: skip
     if len(runs) == 1:
         report["secondModelSameValue"] = None
-    if reviews:
-        report["withheldFromPrimaryTime"] = reviews
-    nodes = [llm_run_node(run, replay)] if place_rows or time_rows else []
-    return {"places": place_rows, "times": time_rows, "entities": list(new.values()), "runs": nodes, "report": report}
+    if withheld_time:
+        report["withheldFromPrimaryTime"] = withheld_time
+    if any(review not in withheld_time for review in reviews):
+        report["withheldPlaces"] = [
+            review for review in reviews if review not in withheld_time
+        ]
+    if len(model_runs) > 1:
+        report["runs"] = [f"kp:run/{run['runId']}" for run, _ in model_runs]
+    nodes = [
+        llm_run_node(run, archive)
+        for run, archive in model_runs
+        if archive is not None or place_rows or time_rows
+    ]
+    return {
+        "places": place_rows,
+        "times": time_rows,
+        "entities": list(new.values()),
+        "runs": nodes,
+        "report": report,
+    }
 
 
 NO_LLM = {"places": [], "times": [], "entities": [], "runs": [], "report": {"note": "no benchmark run for this sample"}}
@@ -930,7 +983,7 @@ def run(
     offline: bool = False,
     llm_cache: Path | None = None,
     fetcher=None,
-    llm_replay: Path | None = None,
+    llm_replay: Path | tuple[Path, ...] | None = None,
 ) -> dict:
     """Gazetteer, then the frozen LLM values, for a sample.
 
