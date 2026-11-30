@@ -14,9 +14,40 @@
     <link rel="stylesheet" href="shared/records.css" />
     <link rel="stylesheet" href="geo/geo.css" />
     <link rel="stylesheet" href="explore/explore.css" />
+    <link rel="stylesheet" href="workspace/shell.css" />
+    <link rel="stylesheet" href="workspace/collections.css" />
+    <link rel="stylesheet" href="workspace/geography.css" />
+    <link rel="stylesheet" href="workspace/explorer.css" />
     <script type="module" src="main.js"></script>
   </head>
   <body>
+    <div class="workspace" id="workspace">
+      <a class="skip" href="#workspace-main">Skip to content</a>
+      <header class="workspace-head">
+        <h1 class="brand"><a id="workspace-home" href="?view=collections">Found in Space and Time</a></h1>
+        <nav class="workspace-nav" id="workspace-nav" aria-label="Views"></nav>
+        <div class="workspace-tools">
+          <a id="workspace-basket" href="?view=explorer&amp;mode=basket" hidden>Basket</a>
+          <button type="button" class="icon-btn info-btn" id="workspace-info-btn" aria-haspopup="dialog" aria-controls="workspace-info" aria-label="Sources and acknowledgements" data-tip="Sources and acknowledgements"></button>
+        </div>
+      </header>
+      <p class="workspace-message" id="workspace-message" role="status" hidden></p>
+      <main class="workspace-main" id="workspace-main" tabindex="-1">
+        <p class="workspace-notice" role="status">Loading collections…</p>
+      </main>
+      <dialog class="info" id="workspace-info" aria-labelledby="workspace-info-title">
+        <header class="info-head">
+          <h2 id="workspace-info-title">Sources and acknowledgements</h2>
+          <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+        </header>
+        <p>Metadata from <a href="https://kulturpool.at">Kulturpool</a> (CC0) and the holding institutions.</p>
+        <p id="workspace-institutions"></p>
+        <p>The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).</p>
+        <p>Atzenhofer-Baumgartner et al. (2026), Design and Operation of a Federated GPU Cluster for Digital Humanities within DHinfra.at, <a href="https://doi.org/10.48550/arXiv.2609.10552">arXiv:2609.10552</a>.</p>
+        <p><a href="https://www.naturalearthdata.com">Natural Earth</a> supplied the overview basemap (public domain).</p>
+      </dialog>
+    </div>
+    <template id="legacy-template">
     <a class="skip" href="#stage-wrap">Skip to the map</a>
     <!-- Start page: the bare address. Every address of the main view carries view=, so deep
          links (?view=…&open=…) open the main view directly. The entry sketches and the cube
@@ -67,5 +98,6 @@
       <p>Map: <a href="https://www.naturalearthdata.com">Natural Earth</a> (public domain).</p>
       <p class="info-providers"><span class="info-label">Institutions:</span> <span class="js-providers">…</span></p>
     </dialog>
+    </template>
   </body>
 </html>

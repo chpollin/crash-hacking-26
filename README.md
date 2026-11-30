@@ -8,7 +8,7 @@ The first day's work was done by AI agents, a research coordinator and two opera
 
 ## The material
 
-Kulturpool, the Austrian cultural heritage aggregator, held 2,662,345 records from 177 providers in its nightly export of 26 November 2026, and publishes the metadata of all of them under CC0. Every record is material of the project. The graph and the site are built so far from deterministic samples of the records that are OPEN by the rights of their aggregation ([knowledge/plan.md](knowledge/plan.md#sample-stages)). The records range from natural history specimens and prints to townscape photographs, letters and devotional pictures. Most carry a date, far fewer a place. The place labels run from "Europe" to a single house number, almost none carries coordinates, and where a place is missing it sometimes stands in the title or the description. The holding is described in [knowledge/data.md](knowledge/data.md).
+Kulturpool, the Austrian cultural heritage aggregator, held 2,662,345 records from 177 providers in its nightly export of 26 November 2026, and publishes the metadata of all of them under CC0. Every record is material of the project. The published S2 pilot uses a deterministic sample of the records with OPEN aggregation rights. The verified local S3 site covers all 770,175 records with OPEN aggregation rights from the archive. The records range from natural history specimens and prints to townscape photographs, letters and devotional pictures. Most carry a date, far fewer a place. The place labels run from "Europe" to a single house number, almost none carries coordinates, and where a place is missing it sometimes stands in the title or the description. [Sample stages](knowledge/plan.md#sample-stages), [S3 verification](knowledge/testing.md#full-open-build-and-desktop-measurements) and [data profile](knowledge/data.md).
 
 Whether an image is shown depends on the rights of that image, read from `isShownBy`, else the preview, else the aggregation, with the most restrictive part of a combined statement deciding ([knowledge/plan.md](knowledge/plan.md#material)).
 
@@ -50,6 +50,8 @@ Six working principles guide the project ([knowledge/plan.md](knowledge/plan.md#
 
 The current S2 release uses the deterministic sample described in [Sample stages](knowledge/plan.md#sample-stages). Explore presents collection chronologies and gives access to dated, undated, placed and unplaced objects. The map, cube and Explore share filters and record provenance. The release uses both frozen DeepSeek runs alongside qualified institutional place-name matches. [Pipeline and offline rebuild](knowledge/pipeline.md#rebuild-the-expanded-s2-site), [site design](site/DESIGN.md), [open work](knowledge/journal.md#open).
 
+The local collection workspace opens with Collections and offers a shared working set across Map, Space-time cube and Explorer. Readers can compare selected types across collections, open objects connected by an eligible common key and keep records in a browser basket. [Local workspace build and entry points](knowledge/pipeline.md#build-the-collection-workspace).
+
 ## Running it
 
 The pipeline needs Python and the Kulturpool nightly export in `data/raw/`. A run over a sample stage, here S1, follows [knowledge/pipeline.md](knowledge/pipeline.md#running):
@@ -62,6 +64,7 @@ python network/build.py --graph data/graph/S1 --source S1 --out data/network/S1
 python network/check_relations.py --graph data/graph/S1 --network data/network/S1
 python -m pipeline.run --source S1 --stage build,report
 python site/build_site_data.py --graph data/graph/S1 --out site/data
+python site/build_workspace.py data/graph/S1 --out site/data --source-records data/spacetime/S1/records.jsonl --raw-sample S1
 python -m http.server 8772 --bind 127.0.0.1
 ```
 

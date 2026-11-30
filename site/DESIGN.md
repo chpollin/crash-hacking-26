@@ -1,8 +1,34 @@
-# Site design: space-time cube
+# Site design
 
-Design document of the cube under `site/`, owned by the frontend operator (lane `FRONTEND-01`; formerly `cube`, lanes `CUBE-01`, `CUBE-02`). It holds the design as built, the colour semantics, the export contract of `site/data/` (only here; `knowledge/data-model.md` points to it), the checks, the open points and the human operator's feedback. The decisions themselves live in the decision register [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions); this document keeps only their consequences for the site.
+The collection workspace uses the shared site assets and a dedicated static export. Historical routes keep their earlier cube and export. [Project decisions](../knowledge/plan.md#decisions).
 
-## Agent briefing
+## Collection workspace
+
+Collections is the home page and offers Retry if the catalogue cannot load. The navigation leads to Collections, Map, Space-time cube and Explorer. Collections keeps a draft of the provider and object-type selection until the reader opens it. A provider ID identifies a collection. Readers can select the complete collection, including records with undetermined types, or the union of selected types. Field profiles count each object once per field and report resolved values separately.
+
+Connection previews use exact counts in the chosen subsets. A combination with several collections needs at least one key in every selected collection. The reader can open the union of the chosen subsets or the records linked by any of the chosen common keys. A place connection requires a canonical place and an explicit shared role. A person connection uses a canonical authority URI and can require a role on both sides. A period connection compares date ranges of the selected role with an inclusive window. The default admits asserted and confirmed evidence. Proposals can be included explicitly. A place or person claim and its identity link each have their own status, and a disputed claim or link cannot qualify.
+
+The workspace URL records the view and applied selection. A focus holds the object IDs of the current mark or group and can be restored in the same browser session. Map bars and cube marks open the same IDs in Explorer and add those IDs to the basket. The basket stores Kulturpool IDs in the browser independently of the applied selection. Legacy query parameters open the earlier views where required. Time-view aliases migrate to a cube route with their time parameters preserved.
+
+Map bars group by canonical place and stack unique object counts by collection on a common linear scale. The cube plots finite intervals from the catalogue's primary dating and derives its time axis from the objects it can plot. Labeled year ticks and a pale outer frame show the time scale, leaving the space between them open. Both views use authority coordinates from the same evidence used for the focus. The Explorer list includes undated and unplaced records. Its filters operate before pagination, and object IDs resolve sorting ties. Individual details expose the original wording, source, rights and evidence.
+
+### Workspace export
+
+`site/build_workspace.py` projects the graph into `data/workspace.json` and immutable versioned shards. The [build recipe](../knowledge/pipeline.md#build-the-collection-workspace) provides the source joins. The collection workspace is an export of the existing graph contract.
+
+| Export | Contents |
+|---|---|
+| Catalogue `workspace.json` | Schema and build version, data date, sample and coverage, test-data marker, field and type registry, pictogram unit, collection names and colours, profile summaries and shard paths. |
+| Candidate shards | Profile summaries by combinations of exact type memberships and connection counts with representative evidence. Collections uses these summaries before opening an object index. |
+| Object index shards | Every record ID, title and sort key, collection, memberships, presence and resolution flags, primary time, compact place and person claims, and a detail pointer. |
+| Detail shards | Source and Kulturpool links, original fields, type mapping evidence, contextual time spans, raw claims, assertion and identity provenance, image rights and attribution. |
+| ID directory | ID-to-index references grouped by prefix for basket lookups across collections. |
+
+`site/workspace_types.json` records the mapping version and each rule's provider scope, source field and exact source value. Generic media labels such as `IMAGE` remain available in the original fields. An unmapped record remains in the collection and receives the undetermined type. Profile examples quote original values. The optional source joins retain unreadable dates and provide typed person evidence with source-supplied authority links. Ordinary names and place labels carry no cross-collection identity on their own. An institution's date assertion and the rule that normalizes its wording retain their own origins.
+
+The build writes the catalogue after the shards. The browser checks the build version of each fetched shard and defers details until the reader opens a record. Incomplete loads produce retryable errors. The scope of the real-data acceptance cases and the observed checks are recorded in [Testing](../knowledge/testing.md#collection-workspace).
+
+## Earlier site agent briefing
 
 No-build regime: ES modules, plain CSS with cascade layers, prebuilt JSON, vendored fonts (Inter, OFL), no runtime CDN, no API call at runtime. Skill `web-style` and the vault yardstick "UI-Praxis für agentisch erzeugte Frontends" apply. Colour values live only in `site/shared/tokens.css`. Regime trigger: none of the Vite thresholds holds (one page, no npm module graph). Camera, projection and fit are ported from `chpollin/regesta-assertive-edition` (`js/itinerary.js`, `js/map.js`, code MIT).
 

@@ -116,6 +116,51 @@ The last action matched four records in S2 and 2,903 in full OPEN. It loads the 
 
 A separate desktop Chromium session accessed the local HTTP server on port 8775. Explore, Map and Space-time cube rendered at 1280 × 800. Opening Object type took 3,812 ms to display its options on one cold request of 110,132,066 bytes. The local server served the index uncompressed.
 
+## Collection workspace
+
+The independent local readback reproduced the build fingerprints for S2 and S3. For S3 it matched all 770,175 object IDs across the source, graph, object index, details, ID directory and historical export. It also checked 202,003 person-claim references against their source records and the bounds of 32,597 candidate groups. The generated reports are `data/site/qa/workspace-s2-readback.json` and `data/site/qa/workspace-s3-readback.json`.
+
+The constructed selection checks use the A/B/C case from the collection workspace specification. They test profiles, exact shared keys across all selected collections, distinct IDs despite duplicate evidence, map and cube coverage, date bounds, focus and basket membership. The desktop Chromium checks also exercised URL navigation and reload, keyboard focus, tooltip actions and recovery from missing detail and index shards.
+
+The workspace Python checks passed for export integrity and evidence projection, and the site JavaScript unit suite passed for the shared selection, routes, data loading and geography.
+
+The desktop S2 run matched all 28 IDs in the Albertina and Museum der Moderne Salzburg photography subsets, 11 and 17 respectively. It also checked the Viennese publication-place intersection between the Franziskanerkloster Graz collection and Wienbibliothek im Rathaus books. Its map returned all 14 expected IDs, and the cube plotted eight with bounds of 1514–1848.
+
+The production selector found a common person in S2 through the institution-supplied [Dagobert Peche identity](https://d-nb.info/gnd/118881701). The Albertina catalogues one object with Peche as creator (`88eebe04-872a-4c83-a07b-de65a89a2de1`). The MAK, Museum of Applied Arts, supplies contributor evidence on two (`36ffca00-0635-47ec-a838-2799e3c9d579` and `6ef1a059-640c-4ad0-ad3b-e615bc8cd22c`). The general person connection includes all three. The creator-only constraint excludes this common key. The same key in S3 connects 87 Albertina objects as creator with 351 MAK objects as contributor. [Person evidence in the S3 export](data.md#entities-and-linking-fields).
+
+The desktop S3 run checked the publication place Graz. It matched 31 objects from the Franziskanerkloster Graz collection and six letters from Wienbibliothek im Rathaus. Map and Explorer matched all 37 expected IDs, and the cube drilldown returned the six dated letters with bounds of 1865–1900. Explorer also exposed an expected verbatim statement and its reference. The expected IDs, statement references and date bounds are in the [real-data fixture](../tests/site/fixtures/workspace-real-pair.json). The choice of role follows the [coverage of depicted-place roles in the graph](data.md#place-roles-per-provider).
+
+Run the Python provenance and export checks and the JavaScript unit suite from the checkout. The desktop harness also accepts the built S2 and S3 data directories. It serves the generated shards locally, exercises the constructed case and checks the real pairings. When given S3 it also records startup, selection and rotation timings with the loaded response sizes.
+
+```powershell
+python -m pytest -q tests/site/test_build_workspace.py tests/site/test_workspace_evidence.py tests/site/test_workspace_people.py
+node --test tests/site/*.test.mjs
+node tests/site/workspace-browser.cjs site/data data/site/full-open/data
+```
+
+Set `NODE_PATH` when Playwright is installed outside the checkout and `CHROMIUM_EXECUTABLE_PATH` when using a local Chromium executable. The [build recipe](pipeline.md#build-the-collection-workspace) prepares both inputs.
+
+### Local workspace export size
+
+The workspace export over the full OPEN graph, source records and raw archive took 9 minutes 26 seconds on the local Windows checkout. The S3 catalogue contained 35 collections and 770,175 records. The table counts files reachable from the generated S3 catalogue.
+
+| Export | Bytes | Files |
+|---|---:|---:|
+| Catalogue | 402,322 | 1 |
+| Candidate shards | 9,436,783 | 35 |
+| Object index | 415,984,033 | 211 |
+| Detail shards | 2,142,971,857 | 6,037 |
+| ID directory | 52,276,437 | 256 |
+| Total | 2,621,071,432 | 6,540 |
+
+The S2 catalogue is 52,686 bytes and the files it references total 26,425,191 bytes including the catalogue. The S2 and S3 catalogue files compress with gzip to 15,305 and 144,389 bytes. The local browser harness serves uncompressed files. Details and the object index are fetched when needed.
+
+### S3 desktop workspace measurements
+
+At 1280 × 800, Collections opened in 341 ms and loaded 599,621 uncompressed bytes. The 402,322-byte catalogue was the only data file in the startup path. Adding OÖ Landes-Kultur GmbH, the largest collection with 184,713 objects, loaded 46,493,397 bytes and took 1,638 ms to show the draft. Opening the working set took a further 1,738 ms and loaded 17,583 bytes. Explorer reused the index shards already loaded for the draft. Searching for “al” returned 34,833 objects in 173 ms. Clearing the search restored the full set in 1 ms.
+
+The Wienbibliothek map plotted 92,488 of 166,012 objects under the roles and evidence enabled by the test. The median time from a drag event to the animation frame after the redraw was 7 ms, and the 95th percentile was 33 ms. The cube represented 89,597 objects in 5,877 place and date groups. A separate direct cube load fetched 90.45 MB, and the first frame appeared after 2.19 s. During rotation, simplified drawing took 23 ms at the median and 30 ms at the 95th percentile. The full marks return when the gesture ends. The harness measures local Chromium with uncompressed files and writes the map and Explorer results to `data/site/qa/workspace-desktop/performance.json`. Public delivery would depend on hosting, compression, network conditions and the reader's device.
+
 ## How to run
 
 For the [local full OPEN build](pipeline.md#build-a-local-full-open-site), run `node tests/site/full-open-browser.cjs data/site/full-open full data/open/manifest.json`. To measure the same desktop path on S2, use `node tests/site/full-open-browser.cjs site sample data/open/manifest.json`. Both open Explore in fresh Chromium contexts, read the 35 coverage rows and drill into an Albertina period, decade and record group. The optional harvest manifest supplies independent expected OPEN counts.

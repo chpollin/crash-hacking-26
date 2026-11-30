@@ -15,7 +15,7 @@ const places = [
 ];
 
 async function checkDotEncoding(page) {
-  await page.goto(origin + "/?view=map");
+  await page.goto(origin + "/?ansicht=karte");
   await page.locator(".scene canvas").waitFor();
   const frames = await page.evaluate(async () => {
     const { createCube } = await import("/geo/cube.js");

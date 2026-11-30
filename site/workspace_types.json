@@ -1,0 +1,342 @@
+{
+  "version": "1",
+  "types": [
+    {
+      "id": "photo",
+      "label": "Photograph",
+      "icon": "photo"
+    },
+    {
+      "id": "letter",
+      "label": "Letter",
+      "icon": "letter"
+    },
+    {
+      "id": "postcard",
+      "label": "Postcard",
+      "icon": "postcard"
+    },
+    {
+      "id": "drawing",
+      "label": "Drawing",
+      "icon": "drawing"
+    },
+    {
+      "id": "print",
+      "label": "Print",
+      "icon": "print"
+    },
+    {
+      "id": "book",
+      "label": "Book",
+      "icon": "book"
+    },
+    {
+      "id": "poster",
+      "label": "Poster",
+      "icon": "poster"
+    },
+    {
+      "id": "map",
+      "label": "Map",
+      "icon": "map"
+    },
+    {
+      "id": "painting",
+      "label": "Painting",
+      "icon": "painting"
+    },
+    {
+      "id": "specimen",
+      "label": "Natural history specimen",
+      "icon": "specimen"
+    },
+    {
+      "id": "undetermined",
+      "label": "Undetermined type",
+      "icon": "?"
+    }
+  ],
+  "rules": [
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Fotografie",
+      "id": "photo",
+      "ruleId": "workspace-type-photo-01"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "fotografie",
+      "id": "photo",
+      "ruleId": "workspace-type-photo-02"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Foto",
+      "id": "photo",
+      "ruleId": "workspace-type-photo-03"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "photograph",
+      "id": "photo",
+      "ruleId": "workspace-type-photo-04"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "photographs",
+      "id": "photo",
+      "ruleId": "workspace-type-photo-05"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Fotografia",
+      "id": "photo",
+      "ruleId": "workspace-type-photo-06"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Fotoabzug",
+      "id": "photo",
+      "ruleId": "workspace-type-photo-07"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "http://vocab.getty.edu/aat/300046300",
+      "id": "photo",
+      "ruleId": "workspace-type-photo-08"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Brief",
+      "id": "letter",
+      "ruleId": "workspace-type-letter-01"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Postkarte",
+      "id": "postcard",
+      "ruleId": "workspace-type-postcard-01"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Postkarten",
+      "id": "postcard",
+      "ruleId": "workspace-type-postcard-02"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Ansichtspostkarte",
+      "id": "postcard",
+      "ruleId": "workspace-type-postcard-03"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Ansichtskarte",
+      "id": "postcard",
+      "ruleId": "workspace-type-postcard-04"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "postcards",
+      "id": "postcard",
+      "ruleId": "workspace-type-postcard-05"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Zeichnung",
+      "id": "drawing",
+      "ruleId": "workspace-type-drawing-01"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Zeichnungen",
+      "id": "drawing",
+      "ruleId": "workspace-type-drawing-02"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "drawings",
+      "id": "drawing",
+      "ruleId": "workspace-type-drawing-03"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Handzeichnung",
+      "id": "drawing",
+      "ruleId": "workspace-type-drawing-04"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "hand drawing",
+      "id": "drawing",
+      "ruleId": "workspace-type-drawing-05"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Architekturzeichnung",
+      "id": "drawing",
+      "ruleId": "workspace-type-drawing-06"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "http://vocab.getty.edu/aat/300033973",
+      "id": "drawing",
+      "ruleId": "workspace-type-drawing-07"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Druckgrafik",
+      "id": "print",
+      "ruleId": "workspace-type-print-01"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Druckgraphik",
+      "id": "print",
+      "ruleId": "workspace-type-print-02"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Druckgrafiken",
+      "id": "print",
+      "ruleId": "workspace-type-print-03"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "graphic prints",
+      "id": "print",
+      "ruleId": "workspace-type-print-04"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "print",
+      "id": "print",
+      "ruleId": "workspace-type-print-05"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "http://vocab.getty.edu/aat/300041273",
+      "id": "print",
+      "ruleId": "workspace-type-print-06"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Buch",
+      "id": "book",
+      "ruleId": "workspace-type-book-01"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "book",
+      "id": "book",
+      "ruleId": "workspace-type-book-02"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "monograph",
+      "id": "book",
+      "ruleId": "workspace-type-book-03"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Plakat",
+      "id": "poster",
+      "ruleId": "workspace-type-poster-01"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "poster",
+      "id": "poster",
+      "ruleId": "workspace-type-poster-02"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Landkarte",
+      "id": "map",
+      "ruleId": "workspace-type-map-01"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Altkarte",
+      "id": "map",
+      "ruleId": "workspace-type-map-02"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Stadtplan",
+      "id": "map",
+      "ruleId": "workspace-type-map-03"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "map",
+      "id": "map",
+      "ruleId": "workspace-type-map-04"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Gemälde",
+      "id": "painting",
+      "ruleId": "workspace-type-painting-01"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "Preserved Specimen",
+      "id": "specimen",
+      "ruleId": "workspace-type-specimen-01"
+    },
+    {
+      "provider": "*",
+      "sourceField": "dc:type",
+      "value": "http://rs.tdwg.org/dwc/terms/PreservedSpecimen",
+      "id": "specimen",
+      "ruleId": "workspace-type-specimen-02"
+    },
+    {
+      "provider": "richard-simoncic-museum",
+      "sourceField": "dc:type",
+      "value": "Postkarte|Ansichtskarte",
+      "id": "postcard",
+      "ruleId": "workspace-type-postcard-06"
+    }
+  ]
+}

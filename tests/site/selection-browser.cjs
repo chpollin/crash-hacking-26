@@ -90,7 +90,7 @@ async function checkPartialRecovery(page, expected) {
 }
 
 async function checkTime(page) {
-  await page.goto(origin + "/?view=map");
+  await page.goto(origin + "/?ansicht=karte");
   const filters = page.locator("#auswahl");
   const from = filters.getByRole("spinbutton", { name: "From", exact: true });
   const to = filters.getByRole("spinbutton", { name: "To", exact: true });
@@ -316,7 +316,7 @@ async function checkCoincidentCubeRecords(page, expected) {
 }
 
 async function checkSearch(page) {
-  await page.goto(origin + "/?view=map");
+  await page.goto(origin + "/?ansicht=karte");
   const trigger = page.getByRole("button", { name: "Search places", exact: true });
   const places = page.getByRole("combobox", { name: "Search places" });
   await trigger.waitFor({ state: "visible" });
@@ -351,7 +351,7 @@ async function checkSearch(page) {
   await places.fill("Burghausen");
   await options.first().click();
   await page.waitForURL(url => url.searchParams.get("place") === "gnd-4009130-2");
-  await page.goto(origin + "/?view=map");
+  await page.goto(origin + "/?ansicht=karte");
   const filters = page.locator("#auswahl");
   await filters.waitFor({ state: "attached" });
   if (!(await filters.locator("summary:visible").count())) {
@@ -417,7 +417,7 @@ async function checkObjectTypes(page, file) {
   page.on("request", request => {
     if (file && new URL(request.url()).pathname.endsWith(`/${file}`)) requests++;
   });
-  const url = origin + "/?view=map";
+  const url = origin + "/?ansicht=karte";
   await page.goto(url);
   const filters = page.locator("#auswahl");
   await filters.waitFor({ state: "attached" });
@@ -501,7 +501,7 @@ async function checkViewport(browser, viewport, melk, burghausen, objectTypes) {
   try {
     await page.route("**/*", localAsset);
     await checkExplore(page, melk, objectTypes);
-    await openMark(page, "view=cube", /Melk.*1900/i);
+    await openMark(page, "ansicht=wuerfel", /Melk.*1900/i);
     if (viewport.width < 500) {
       const tabs = await page.locator("#views button").evaluateAll((buttons) => buttons.map((button) => {
         const { top, left, right } = button.getBoundingClientRect();

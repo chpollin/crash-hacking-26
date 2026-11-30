@@ -1,0 +1,186 @@
+{
+  "S2": {
+    "collections": [
+      "albertina",
+      "museum-der-moderne-salzburg"
+    ],
+    "constraint": "sameType:photo",
+    "shared": {
+      "photo": {
+        "albertina": 11,
+        "museum-der-moderne-salzburg": 17
+      }
+    },
+    "expectedIds": {
+      "albertina": [
+        "17f63837-41e0-4b52-bae7-99d98486da40",
+        "2ff7c7c6-0cdb-4349-9265-ef4235ff89f2",
+        "455daf7d-221f-4aab-a018-f46844852612",
+        "60313d87-fac4-4ee3-bee2-0a943b84f4ab",
+        "713e51a7-e2b5-4540-bf8d-380036beeec5",
+        "76753013-78bb-4bf3-8bc6-0b9a6e0f9ad8",
+        "8e09e1bd-001f-43f1-aa67-02ee8c1ccce6",
+        "c8bce44c-0ec8-48b6-9869-6e726a6cc164",
+        "de2e1641-d436-4fc2-81e6-4bfb055dedf4",
+        "e30de8d0-cd4b-4c29-817f-53c0808aa078",
+        "f028ed83-5ae7-44da-9148-172ecf724899"
+      ],
+      "museum-der-moderne-salzburg": [
+        "107569a6-c218-45ca-8a41-6e6f36d5f48a",
+        "11152fd6-21d4-4568-a5ba-fd1580b66b04",
+        "1cc60551-aa31-4c96-91b9-c7ffc6e7729b",
+        "34a99f55-d856-4098-aea9-4dd65248eaef",
+        "56b59605-094e-4abc-89b1-2356bddd29fc",
+        "61adf8e1-e6aa-424a-8dc9-353bf06d15e3",
+        "699a3832-5bcb-4dc0-b5a5-56d55958c606",
+        "742ac829-cc20-424d-80ce-b27b801de080",
+        "7ea1a961-c12f-46f6-930a-b17a3efa5c93",
+        "a87b3243-ed88-4e44-807d-c8274d87e371",
+        "aabc5066-cf1b-4937-ad19-74d3867cb7be",
+        "aec84d69-ace6-4bda-8344-778c3dcfde77",
+        "b45c7f0c-7b45-4b27-b5d7-090bd7a94a05",
+        "d5cba138-f04c-46f9-b3be-cc78e21924af",
+        "e70fb231-355a-4983-9965-603d616ec21e",
+        "ec344f8c-4f30-4dd1-8cb5-53ec212eef35",
+        "f339aaa2-1411-4446-9f3b-ca9c391fdf4d"
+      ]
+    }
+  },
+  "S3": {
+    "collections": [
+      "franziskanerkloster-graz",
+      "wienbibliothek-im-rathaus"
+    ],
+    "constraint": "place:publication:kp:place/gnd-4021912-4",
+    "shared": {
+      "kp:place/gnd-4021912-4": {
+        "franziskanerkloster-graz": 31,
+        "wienbibliothek-im-rathaus": 6
+      },
+      "kp:place/gnd-4062501-1": {
+        "franziskanerkloster-graz": 6,
+        "wienbibliothek-im-rathaus": 3
+      },
+      "kp:place/gnd-4066009-6": {
+        "franziskanerkloster-graz": 5,
+        "wienbibliothek-im-rathaus": 117
+      },
+      "kp:place/gnd-4076982-3": {
+        "franziskanerkloster-graz": 5,
+        "wienbibliothek-im-rathaus": 2
+      },
+      "kp:place/gnd-4127793-4": {
+        "franziskanerkloster-graz": 8,
+        "wienbibliothek-im-rathaus": 8
+      }
+    },
+    "expectedIds": {
+      "franziskanerkloster-graz": [
+        "048b59a0-5d5b-48ec-92e1-8c9ef15a09ec",
+        "04dc3a67-1be8-4653-9162-b340e26a5945",
+        "1d249632-144e-455c-9c34-e3bd180939aa",
+        "1f9967e8-9657-4722-9995-d4283a27cf23",
+        "23986a31-3c9c-495c-b3f2-804010534e89",
+        "2808f9af-3299-464f-8302-c8be6e252ff6",
+        "34428733-2357-4cc1-a2e4-3289fb1979bd",
+        "407140ef-8164-49f9-97c3-d3b08eaf725d",
+        "4c4d28ee-f139-40d5-ab35-decb13ded68e",
+        "4c9f6992-a44a-4a62-9e0b-9fcde826476e",
+        "4e810cd4-e462-42de-b159-08da64ddfa71",
+        "521363b4-1c25-44c6-8934-9e072d872956",
+        "56eb32a3-a598-4f76-932d-2c3b91fb35f3",
+        "63496191-d6bd-40b2-a8b7-2b45594070f5",
+        "64610f45-fce1-4b17-a4a2-a88515fef31f",
+        "6aef78c8-4d0d-4b10-b668-5b977d1fe15c",
+        "6fc0426e-c78c-4044-9391-e2fca9b428f5",
+        "83a7c238-27b9-452f-a01e-54439804aeec",
+        "8c9fdd45-6ff5-4b80-9afa-2292063f829d",
+        "94f89d4a-81e6-4cb3-9f3e-84ffbbdd6573",
+        "a1bee9ff-e631-496a-9def-984faae17242",
+        "a216cc31-8a9a-4545-a764-af1b88a569ff",
+        "aa21998a-b647-4ae1-b3a7-536c0085496d",
+        "ad769e91-0f1b-42a8-a8f9-cd7c89bfe61c",
+        "bf45439e-ee31-434c-a0e8-73bbd0ff7d1c",
+        "d187eef6-78d9-4a69-8279-7adfa87f595e",
+        "d629f76f-3527-44bd-bbb6-896ce469c2c8",
+        "e1610f89-15b3-4e45-98ac-bdfd9721d682",
+        "e8fe3ef9-5995-4313-8561-2881c02c65cf",
+        "f9b75b30-fbfc-4e3d-b73f-e63c35b23b32",
+        "fe49f318-188d-423d-8e45-8dde41192909"
+      ],
+      "wienbibliothek-im-rathaus": [
+        "163654a3-8c3d-484f-a3e7-2fcbcea05f07",
+        "7f29afc1-ae37-4ce2-949d-c2b532a43d84",
+        "9d5974d1-5c62-4aad-92a8-5e1af39c9667",
+        "a154f11c-d10e-46e2-b0cf-adfa95a7ec12",
+        "c6d8a12d-7c40-48d7-845e-bd2fdedff52f",
+        "e7263dd3-0a85-4ef8-92ab-bb44d2646258"
+      ]
+    },
+    "dateRanges": {
+      "163654a3-8c3d-484f-a3e7-2fcbcea05f07": [
+        1876,
+        1876
+      ],
+      "7f29afc1-ae37-4ce2-949d-c2b532a43d84": [
+        1865,
+        1865
+      ],
+      "9d5974d1-5c62-4aad-92a8-5e1af39c9667": [
+        1875,
+        1875
+      ],
+      "a154f11c-d10e-46e2-b0cf-adfa95a7ec12": [
+        1900,
+        1900
+      ],
+      "c6d8a12d-7c40-48d7-845e-bd2fdedff52f": [
+        1874,
+        1874
+      ],
+      "e7263dd3-0a85-4ef8-92ab-bb44d2646258": [
+        1874,
+        1874
+      ]
+    },
+    "statementRefs": {
+      "048b59a0-5d5b-48ec-92e1-8c9ef15a09ec": "kp:stmt/048b59a0-5d5b-48ec-92e1-8c9ef15a09ec/baed2ebe5e13",
+      "04dc3a67-1be8-4653-9162-b340e26a5945": "kp:stmt/04dc3a67-1be8-4653-9162-b340e26a5945/baed2ebe5e13",
+      "163654a3-8c3d-484f-a3e7-2fcbcea05f07": "kp:stmt/163654a3-8c3d-484f-a3e7-2fcbcea05f07/baed2ebe5e13",
+      "1d249632-144e-455c-9c34-e3bd180939aa": "kp:stmt/1d249632-144e-455c-9c34-e3bd180939aa/baed2ebe5e13",
+      "1f9967e8-9657-4722-9995-d4283a27cf23": "kp:stmt/1f9967e8-9657-4722-9995-d4283a27cf23/baed2ebe5e13",
+      "23986a31-3c9c-495c-b3f2-804010534e89": "kp:stmt/23986a31-3c9c-495c-b3f2-804010534e89/baed2ebe5e13",
+      "2808f9af-3299-464f-8302-c8be6e252ff6": "kp:stmt/2808f9af-3299-464f-8302-c8be6e252ff6/baed2ebe5e13",
+      "34428733-2357-4cc1-a2e4-3289fb1979bd": "kp:stmt/34428733-2357-4cc1-a2e4-3289fb1979bd/baed2ebe5e13",
+      "407140ef-8164-49f9-97c3-d3b08eaf725d": "kp:stmt/407140ef-8164-49f9-97c3-d3b08eaf725d/baed2ebe5e13",
+      "4c4d28ee-f139-40d5-ab35-decb13ded68e": "kp:stmt/4c4d28ee-f139-40d5-ab35-decb13ded68e/baed2ebe5e13",
+      "4c9f6992-a44a-4a62-9e0b-9fcde826476e": "kp:stmt/4c9f6992-a44a-4a62-9e0b-9fcde826476e/baed2ebe5e13",
+      "4e810cd4-e462-42de-b159-08da64ddfa71": "kp:stmt/4e810cd4-e462-42de-b159-08da64ddfa71/baed2ebe5e13",
+      "521363b4-1c25-44c6-8934-9e072d872956": "kp:stmt/521363b4-1c25-44c6-8934-9e072d872956/baed2ebe5e13",
+      "56eb32a3-a598-4f76-932d-2c3b91fb35f3": "kp:stmt/56eb32a3-a598-4f76-932d-2c3b91fb35f3/baed2ebe5e13",
+      "63496191-d6bd-40b2-a8b7-2b45594070f5": "kp:stmt/63496191-d6bd-40b2-a8b7-2b45594070f5/baed2ebe5e13",
+      "64610f45-fce1-4b17-a4a2-a88515fef31f": "kp:stmt/64610f45-fce1-4b17-a4a2-a88515fef31f/baed2ebe5e13",
+      "6aef78c8-4d0d-4b10-b668-5b977d1fe15c": "kp:stmt/6aef78c8-4d0d-4b10-b668-5b977d1fe15c/baed2ebe5e13",
+      "6fc0426e-c78c-4044-9391-e2fca9b428f5": "kp:stmt/6fc0426e-c78c-4044-9391-e2fca9b428f5/baed2ebe5e13",
+      "7f29afc1-ae37-4ce2-949d-c2b532a43d84": "kp:stmt/7f29afc1-ae37-4ce2-949d-c2b532a43d84/baed2ebe5e13",
+      "83a7c238-27b9-452f-a01e-54439804aeec": "kp:stmt/83a7c238-27b9-452f-a01e-54439804aeec/baed2ebe5e13",
+      "8c9fdd45-6ff5-4b80-9afa-2292063f829d": "kp:stmt/8c9fdd45-6ff5-4b80-9afa-2292063f829d/baed2ebe5e13",
+      "94f89d4a-81e6-4cb3-9f3e-84ffbbdd6573": "kp:stmt/94f89d4a-81e6-4cb3-9f3e-84ffbbdd6573/baed2ebe5e13",
+      "9d5974d1-5c62-4aad-92a8-5e1af39c9667": "kp:stmt/9d5974d1-5c62-4aad-92a8-5e1af39c9667/baed2ebe5e13",
+      "a154f11c-d10e-46e2-b0cf-adfa95a7ec12": "kp:stmt/a154f11c-d10e-46e2-b0cf-adfa95a7ec12/baed2ebe5e13",
+      "a1bee9ff-e631-496a-9def-984faae17242": "kp:stmt/a1bee9ff-e631-496a-9def-984faae17242/baed2ebe5e13",
+      "a216cc31-8a9a-4545-a764-af1b88a569ff": "kp:stmt/a216cc31-8a9a-4545-a764-af1b88a569ff/baed2ebe5e13",
+      "aa21998a-b647-4ae1-b3a7-536c0085496d": "kp:stmt/aa21998a-b647-4ae1-b3a7-536c0085496d/baed2ebe5e13",
+      "ad769e91-0f1b-42a8-a8f9-cd7c89bfe61c": "kp:stmt/ad769e91-0f1b-42a8-a8f9-cd7c89bfe61c/baed2ebe5e13",
+      "bf45439e-ee31-434c-a0e8-73bbd0ff7d1c": "kp:stmt/bf45439e-ee31-434c-a0e8-73bbd0ff7d1c/baed2ebe5e13",
+      "c6d8a12d-7c40-48d7-845e-bd2fdedff52f": "kp:stmt/c6d8a12d-7c40-48d7-845e-bd2fdedff52f/baed2ebe5e13",
+      "d187eef6-78d9-4a69-8279-7adfa87f595e": "kp:stmt/d187eef6-78d9-4a69-8279-7adfa87f595e/baed2ebe5e13",
+      "d629f76f-3527-44bd-bbb6-896ce469c2c8": "kp:stmt/d629f76f-3527-44bd-bbb6-896ce469c2c8/baed2ebe5e13",
+      "e1610f89-15b3-4e45-98ac-bdfd9721d682": "kp:stmt/e1610f89-15b3-4e45-98ac-bdfd9721d682/baed2ebe5e13",
+      "e7263dd3-0a85-4ef8-92ab-bb44d2646258": "kp:stmt/e7263dd3-0a85-4ef8-92ab-bb44d2646258/baed2ebe5e13",
+      "e8fe3ef9-5995-4313-8561-2881c02c65cf": "kp:stmt/e8fe3ef9-5995-4313-8561-2881c02c65cf/baed2ebe5e13",
+      "f9b75b30-fbfc-4e3d-b73f-e63c35b23b32": "kp:stmt/f9b75b30-fbfc-4e3d-b73f-e63c35b23b32/baed2ebe5e13",
+      "fe49f318-188d-423d-8e45-8dde41192909": "kp:stmt/fe49f318-188d-423d-8e45-8dde41192909/baed2ebe5e13"
+    }
+  }
+}

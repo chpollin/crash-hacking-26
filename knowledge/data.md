@@ -114,7 +114,7 @@ S2 contains up to 300 records per provider from the nightly export’s OPEN-by-a
 
 The S2 source supplies EDM categories for all 7,892 objects. There are 6,401 `IMAGE` and 1,491 `TEXT`, with the same counts in the graph. The source supplies a `dcType` key for 7,466 objects. Of those, 7,105 yield a usable value and 361 yield none. The other 426 omit the key, leaving 787 records with an empty graph array. The graph contains 839 distinct literal strings across its source type arrays, including delivered labels from different languages and concept identifiers. The [record contract](data-model.md#record) defines the flattening and exact string deduplication behind this count. A record with an empty source type array can still have an EDM category.
 
-The [Albertina portfolio](https://kulturpool.at/objekte/854a3efd-93e6-4122-9707-dae17470dec5) supplies German, Spanish, Dutch and English labels alongside the Getty Art & Architecture Thesaurus identifier `http://vocab.getty.edu/aat/300179434`. Each of those strings can be matched exactly. Counts for individual strings can overlap when an object supplies several. Cross-collection comparison by a common object classification would require reconciliation of the source terms.
+The [Albertina portfolio](https://kulturpool.at/objekte/854a3efd-93e6-4122-9707-dae17470dec5) supplies German, Spanish, Dutch and English labels alongside the Getty Art & Architecture Thesaurus identifier `http://vocab.getty.edu/aat/300179434`. Each of those strings can be matched exactly. Counts for individual strings can overlap when an object supplies several. The collection workspace enables cross-collection type comparisons for the terms covered by its [versioned mapping](../site/workspace_types.json).
 
 Fill rates per field and provider are in `data/analysis/field_profile.md` (`analysis/profile_fields.py`). By fill, the fields of the harvested search documents (records OPEN by aggregation rights) fall into four groups.
 
@@ -242,6 +242,8 @@ Historical names occur for 44 of the 49 listed former German or Italian names of
 
 What a label means differs per provider, and only the Akademie states it ("Dargestellter Ort" and "Herstellungsort", each also in English as "depicted site" and "place of manufacture"). The column Observed role is this profile's reading. Which role the graph assigns is decided in [plan.md](plan.md#places-and-time) (Place roles) and implemented in `pipeline/roles.py`.
 
+All 1,577 `kp:depictedPlace` statements in the S3 graph come from the Kunstsammlungen der Akademie der bildenden Künste Wien. Of these, 907 carry a proposed reconciliation link and 670 carry no link. The graph therefore gives no example of matching explicit depicted-place roles across two providers. The acceptance cases use [documented overlaps](testing.md#collection-workspace) in this dataset.
+
 | Provider | `spatial` content | Observed role |
 |---|---|---|
 | Wienbibliothek im Rathaus | city of writing (letters) or printing (books), "o.O." in 33,448 records; nearly every letter has a `spatial` value | not stated, publication place in effect |
@@ -302,6 +304,8 @@ Linking potential, counted over entity ids after GND normalisation (`data/analys
 | isRelatedTo | 1,755 | 1,757 | 1 | 0 |
 
 Creators shared across providers are mostly artists held by Albertina, Akademie, Nationalbibliothek and Belvedere. The largest subject hubs are Iconclass concepts shared by Wien Museum and the Jüdisches Museum and GND subjects shared by the Volkskundemuseum, Wienbibliothek and the Nationalbibliothek. Subject strings shared across providers are few and generic. Explicit record-to-record properties are nearly absent, so relations between records come from shared identifiers, places and dates.
+
+The S3 workspace export profiles person evidence for 236,323 objects, including 141,708 with an authority identifier. It contains 349 person identifiers occurring in at least two providers. Person connections use creator, contributor and subject entries in the nightly export. The projection requires evidence that an agent is a person and uses GND or Wikidata identifiers supplied by the source. It keeps the original field as the role. The network counts above concern a wider set of identifier-bearing entities and link fields. [Person projection rules](../site/workspace_people.py) and [authority-backed acceptance example](testing.md#collection-workspace).
 
 ![How many entity identifiers recur, and how many link collections?](figures/11-linking-identifiers.svg)
 

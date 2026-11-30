@@ -1,0 +1,229 @@
+@layer components {
+  .ws-explorer {
+    padding: var(--space-4);
+  }
+
+  .ws-explorer button,
+  .ws-explorer select,
+  .ws-explorer input {
+    max-inline-size: 100%;
+    font: inherit;
+  }
+
+  .ws-explorer button,
+  .ws-explorer select,
+  .ws-explorer input:not([type="checkbox"]) {
+    min-block-size: 2rem;
+  }
+
+  .ws-explorer button:not(.ws-explorer-title),
+  .ws-explorer select,
+  .ws-explorer input:not([type="checkbox"]) {
+    padding-inline: var(--space-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    background: var(--ground);
+    color: var(--ink);
+  }
+
+  .ws-explorer button:not(.ws-explorer-title) {
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .ws-explorer button:not(.ws-explorer-title):hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .ws-explorer button:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .ws-explorer-tools,
+  .ws-explorer-pages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .ws-explorer-filters {
+    margin-block: var(--space-2);
+  }
+
+  .ws-explorer-filters summary {
+    cursor: pointer;
+    inline-size: fit-content;
+  }
+
+  .ws-explorer-facets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-block: var(--space-2);
+  }
+
+  .ws-explorer-facets fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-inline-size: 0;
+  }
+
+  .ws-explorer-facets label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 1.65rem;
+  }
+
+  .ws-explorer-facets input[type="number"] {
+    inline-size: 6rem;
+  }
+
+  .ws-explorer-status {
+    color: var(--muted);
+  }
+
+  .ws-explorer table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .ws-explorer td,
+  .ws-explorer th {
+    padding: var(--space-2);
+    border-block-end: 1px solid var(--hairline);
+    vertical-align: top;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
+  .ws-explorer .ws-explorer-title {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    color: var(--accent-text);
+    font-weight: 600;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .ws-explorer-title:hover {
+    text-decoration: underline;
+  }
+
+  .ws-explorer-badge {
+    display: block;
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+
+  .ws-explorer-pages {
+    margin-block-start: var(--space-3);
+  }
+
+  .ws-explorer-detail {
+    width: min(45rem, calc(100% - 2rem));
+    max-block-size: min(85dvh, 60rem);
+    padding: 0;
+    border: 1px solid var(--hairline);
+    background: var(--ground);
+    color: var(--ink);
+  }
+
+  .ws-explorer-detail::backdrop {
+    background: var(--veil);
+  }
+
+  .ws-explorer-detail > header {
+    position: sticky;
+    inset-block-start: 0;
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    background: var(--ground);
+    border-block-end: 1px solid var(--hairline);
+  }
+
+  .ws-explorer-detail h2 {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ws-explorer-detail-body {
+    padding: var(--space-4);
+    overflow-wrap: anywhere;
+  }
+
+  .ws-explorer-detail figure {
+    margin: 0;
+  }
+
+  .ws-explorer-detail img {
+    display: block;
+    max-inline-size: 100%;
+    max-block-size: 22rem;
+    object-fit: contain;
+  }
+
+  .ws-explorer-detail dt {
+    font-weight: 600;
+  }
+
+  .ws-explorer-detail dd {
+    margin: 0 0 var(--space-2);
+  }
+
+  .ws-explorer-detail pre {
+    white-space: pre-wrap;
+  }
+
+  .ws-evidence {
+    padding-inline-start: var(--space-5);
+  }
+
+  @media (min-width: 56rem) {
+    .ws-explorer table {
+      table-layout: fixed;
+    }
+
+    .ws-explorer th:nth-child(2) { width: 17%; }
+    .ws-explorer th:nth-child(3) { width: 12%; }
+    .ws-explorer th:nth-child(4) { width: 16%; }
+    .ws-explorer th:nth-child(5) { width: 12%; }
+    .ws-explorer th:nth-child(6) { width: 6rem; }
+  }
+
+  @media (width < 56rem) {
+    .ws-explorer thead {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .ws-explorer tr {
+      display: block;
+      padding-block: var(--space-3);
+      border-block-end: 1px solid var(--hairline);
+    }
+
+    .ws-explorer td {
+      display: block;
+      border: 0;
+      padding: var(--space-1) 0;
+    }
+
+    .ws-explorer td[data-label]:not(:first-child)::before {
+      content: attr(data-label) " ";
+      font-weight: 600;
+      margin-inline-end: var(--space-1);
+    }
+  }
+}

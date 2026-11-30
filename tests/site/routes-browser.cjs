@@ -7,7 +7,6 @@ const { chromium } = require("playwright");
 const root = path.resolve(__dirname, "../../site");
 const origin = "http://routes.test";
 const ready = {
-  start: "#start-entry a:nth-child(3)",
   geo: ".geo .map-grouping",
   explore: "#view .explore",
 };
@@ -23,6 +22,9 @@ async function usePage(browser, check) {
     if (url.origin !== origin) return route.abort();
     requests.push(url.pathname);
     if (await fault?.(route, url.pathname)) return;
+    if (url.pathname === "/data/workspace.json") {
+      return route.fulfill({ status: 404, body: "Old export" });
+    }
     const file = path.resolve(root, "." + (url.pathname === "/" ? "/index.html" : url.pathname));
     if (!file.startsWith(root + path.sep)) return route.abort();
     try {
@@ -41,21 +43,17 @@ async function usePage(browser, check) {
 }
 
 async function coldEntries(browser) {
-  for (const [query, surface] of [["", "start"], ["?view=map", "geo"], ["?view=cube", "geo"], ["?ansicht=liste", "explore"]]) {
+  for (const [query, surface] of [["?view=map", "geo"], ["?view=cube", "geo"], ["?ansicht=liste", "explore"]]) {
     await usePage(browser, async (page, paths) => {
       await page.goto(origin + "/" + query);
       await page.locator(ready[surface]).waitFor();
       await page.waitForLoadState("networkidle");
       const got = name => paths.includes(name);
-      assert.equal(got("/shared/start.js"), surface === "start");
-      assert.equal(got("/shared/app.js"), surface !== "start");
+      assert.equal(got("/shared/start.js"), false);
+      assert.equal(got("/shared/app.js"), true);
       assert.equal(got("/explore/index.js"), surface === "explore");
       assert.equal(got("/geo/index.js"), surface === "geo");
       assert.equal(got("/geo/cube.js"), surface === "geo");
-      if (surface === "start") {
-        const hrefs = await page.locator("#start-entry a").evaluateAll(links => links.map(link => link.search));
-        assert.deepEqual(hrefs, ["?view=map", "?view=cube", "?view=explore"]);
-      }
       if (surface === "explore") {
         await page.waitForURL(url => url.searchParams.get("view") === "explore");
       }
@@ -64,6 +62,34 @@ async function coldEntries(browser) {
       console.log(`${query || "/"} ${files.length} modules and ${bytes.reduce((sum, size) => sum + size, 0)} source bytes`);
     });
   }
+}
+
+async function unavailableCollections(browser) {
+  for (const query of ["", "?view=collections"]) {
+    await usePage(browser, async (page, paths) => {
+      await page.goto(origin + "/" + query);
+      const notice = page.locator("#workspace-main");
+      await notice.getByRole("alert").waitFor();
+      assert.equal(await notice.getByRole("alert").textContent(), "The collection catalogue could not be loaded.");
+      await notice.getByRole("button", { name: "Retry", exact: true }).click();
+      await notice.getByRole("alert").waitFor();
+      assert.equal(paths.filter(path => path === "/data/workspace.json").length, 2);
+      assert.ok(!paths.includes("/data/bins.json"));
+      assert.ok(!paths.includes("/shared/start.js"));
+    });
+  }
+}
+
+async function migratedTimeLink(browser) {
+  await usePage(browser, async (page, paths) => {
+    await page.goto(origin + "/?ansicht=zeit&von=1900&bis=1909&offen=geonames-11983680&decade=1900");
+    await page.locator("#drawer .rec-card").first().waitFor();
+    const query = new URL(page.url()).searchParams;
+    assert.equal(query.get("view"), "cube");
+    assert.equal(query.get("from") ?? query.get("von"), "1900");
+    assert.equal(query.get("to") ?? query.get("bis"), "1909");
+    assert.ok(!paths.includes("/data/workspace.json"));
+  });
 }
 
 async function lastSelectionWins(browser) {
@@ -168,7 +194,9 @@ async function austriaDetailEquivalence(browser) {
 async function main() {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
   try {
+    await unavailableCollections(browser);
     await coldEntries(browser);
+    await migratedTimeLink(browser);
     await lastSelectionWins(browser);
     await retryFailedDependency(browser);
     console.log("Cold entry, view switching and module retry passed");

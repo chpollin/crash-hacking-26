@@ -1,0 +1,320 @@
+@layer components {
+  .wg-stage {
+    container-type: inline-size;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    min-block-size: 24rem;
+    block-size: 100%;
+    padding: var(--space-3);
+  }
+
+  .wg-summary {
+    position: relative;
+    z-index: 1;
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    justify-content: flex-start;
+  }
+
+  .wg-stage button {
+    min-block-size: 2rem;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    padding: var(--space-1) var(--space-2);
+    background: var(--ground);
+  }
+
+  .wg-stage button:where(:hover, :focus-visible) {
+    border-color: var(--focus);
+    color: var(--accent-text);
+  }
+
+  .wg-stage summary {
+    align-content: center;
+    min-block-size: 2rem;
+    padding-inline: var(--space-1);
+    cursor: pointer;
+  }
+
+  .wg-role {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-inline-size: 100%;
+  }
+
+  .wg-role select {
+    min-block-size: 2rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    padding: var(--space-1);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    background: var(--ground);
+  }
+
+  .wg-legend[open] {
+    align-self: stretch;
+  }
+
+  .wg-legend-content {
+    position: absolute;
+    z-index: 1;
+    inset-inline-start: 0;
+    inset-block-start: 2rem;
+    inline-size: min(17rem, 75cqi);
+    max-block-size: 60dvh;
+    overflow: auto;
+    background: var(--ground);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    padding: var(--space-3);
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .wg-scene {
+    position: relative;
+    grid-area: 2 / 1 / 3 / -1;
+    min-inline-size: 0;
+    min-block-size: 0;
+    display: grid;
+    overflow: hidden;
+  }
+
+  .wg-scene canvas {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .wg-scene canvas.wg-pointing {
+    cursor: pointer;
+  }
+
+  .wg-scene canvas:active {
+    cursor: grabbing;
+  }
+
+  .wg-tooltip {
+    position: absolute;
+    z-index: 1;
+    max-inline-size: min(19rem, 94%);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius);
+    color: var(--ground);
+    background: var(--ink);
+    font-size: var(--step--1);
+    pointer-events: none;
+  }
+
+  .wg-focus {
+    position: absolute;
+    z-index: 2;
+    inset-inline-end: var(--space-3);
+    inset-block-start: 3.25rem;
+    inline-size: min(24rem, calc(100% - 2 * var(--space-3)));
+    max-block-size: calc(100% - 7rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-3);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    background: var(--ground);
+    box-shadow: 0 0.3rem 1rem color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+
+  .wg-focus h2 {
+    font-size: var(--step-1);
+    overflow-wrap: anywhere;
+  }
+
+  .wg-focus > :where(:not(:first-child)) {
+    margin-block-start: var(--space-2);
+  }
+
+  .wg-focus-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: var(--space-3);
+  }
+
+  .wg-breakdown {
+    display: grid;
+    gap: var(--space-1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wg-breakdown li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .wg-evidence {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-1) var(--space-2);
+    margin-block: 0 var(--space-2);
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+
+  .wg-evidence dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .wg-source-summary {
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+
+  .wg-swatch {
+    display: inline-block;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    flex: none;
+    border: 1px solid var(--ink);
+    border-radius: 2px;
+  }
+
+  .wg-actions,
+  .wg-segments {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .wg-actions button:first-child:where(:not(.wg-camera *, .wg-pager *)) {
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .wg-camera {
+    grid-area: 3 / 1;
+  }
+
+  .wg-fit {
+    grid-area: 3 / 2;
+    justify-self: start;
+  }
+
+  .wg-camera button {
+    min-inline-size: 2rem;
+  }
+
+  .wg-list {
+    grid-area: 3 / 3;
+    align-self: end;
+    background: var(--ground);
+  }
+
+  .wg-list:not([open]) summary {
+    padding-inline: var(--space-2);
+  }
+
+  .wg-list[open] {
+    grid-area: 2 / 3 / 4 / 4;
+    align-self: stretch;
+    inline-size: min(24rem, 49cqi);
+    z-index: 1;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+  }
+
+  .wg-rows > li {
+    padding-block: var(--space-2);
+    border-block-start: 1px solid var(--hairline);
+  }
+
+  .wg-rows > li > button {
+    font-weight: 600;
+    text-align: start;
+  }
+
+  .wg-segments {
+    margin-block-start: var(--space-2);
+  }
+
+  .wg-segments button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    text-align: start;
+  }
+
+  .wg-pager {
+    margin-block-start: var(--space-2);
+  }
+
+  .wg-empty {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-self: center;
+    align-self: center;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    max-inline-size: 36rem;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  @container (max-width: 39rem) {
+    .wg-camera {
+      grid-area: 3 / 1 / 4 / -1;
+    }
+
+    .wg-fit {
+      grid-area: 4 / 1;
+    }
+
+    .wg-list {
+      grid-area: 4 / 2 / 5 / -1;
+      justify-self: end;
+    }
+
+    .wg-focus {
+      inset-block: auto var(--space-3);
+      inline-size: calc(100% - 2 * var(--space-3));
+      max-block-size: 58%;
+    }
+
+    .wg-list[open] {
+      grid-area: 2 / 1 / 3 / -1;
+      inline-size: 100%;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .wg-stage button,
+    .wg-stage summary,
+    .wg-role select {
+      min-block-size: 2.75rem;
+    }
+
+    .wg-role select {
+      font-size: 1rem;
+    }
+
+    .wg-camera button {
+      min-inline-size: 2.75rem;
+    }
+  }
+}

@@ -127,3 +127,23 @@ python -m http.server 8775 --bind 127.0.0.1 --directory data/site/full-open
 ```
 
 The scope check compares the OPEN record identifiers and their providers with the graph, the detail files used by all three views and the object-type index. After it passes, Explore identifies this export as the full OPEN holding. The S2 coverage view instead shows its sample and the corresponding OPEN denominators.
+
+### Build the collection workspace
+
+The collection workspace uses the stage 7 graph. Build it alongside the earlier site data to keep historical URLs available. The stage 1 records supply original fields, including date strings the graph cannot normalize. The optional raw sample supplies creator, contributor and subject values from the same frozen sources as stage 1. The workspace exporter checks the order and record IDs of its joins before writing the catalogue. The coverage index supplies the sample and holding labels from the earlier checked export.
+
+Run the S2 export after the [expanded S2 site rebuild](#rebuild-the-expanded-s2-site).
+
+```powershell
+python -X utf8 site/build_workspace.py data/graph/S2 --out site/data --source-records data/spacetime/S2/records.jsonl --raw-sample S2 --coverage-index site/data/bins.json
+python -m http.server 8772 --bind 127.0.0.1
+```
+
+Open [Collections in the S2 site](http://127.0.0.1:8772/site/). After the [local full OPEN build](#build-a-local-full-open-site), add the S3 workspace to its own data directory.
+
+```powershell
+python -X utf8 site/build_workspace.py data/graph/S3 --out data/site/full-open/data --source-records data/spacetime/S3/records.jsonl --raw-sample S3 --coverage-index data/site/full-open/data/bins.json
+python -m http.server 8775 --bind 127.0.0.1 --directory data/site/full-open
+```
+
+Open [Collections in the full OPEN site](http://127.0.0.1:8775/). Re-copy the site code with the `robocopy` command above when it changes. The workspace schema, shard layout and role rules are documented in the [site design](../site/DESIGN.md#workspace-export). The [workspace tests](testing.md#collection-workspace) take the two generated data directories as input.

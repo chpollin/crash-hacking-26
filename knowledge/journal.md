@@ -28,6 +28,12 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-11-30 Build the local collection workspace
+
+The collection-workspace implementation starts from `8c9a4fa`. A new static export gives Collections, Map, Space-time cube and Explorer a common set of Kulturpool IDs. A candidate preview checks for keys shared by every chosen collection. Explorer can open the exact IDs behind a mark, and the basket keeps IDs independently of the applied collection selection. The new catalogue uses the stage 7 graph and the earlier site data continue to serve historical links. [Design and export](../site/DESIGN.md#collection-workspace) and [local build](pipeline.md#build-the-collection-workspace).
+
+Explicit depicted-place claims in S3 occur in one collection. The real-data checks therefore use a photography-type connection in S2 and publication-place connections documented in the catalogue. The constructed case exercises the depicted-place workflow with known claims. [Acceptance cases](testing.md#collection-workspace).
+
 ### 2026-11-30 Build and measure the local full OPEN holding
 
 Explore now exposes coverage across every collection before interface filters. In S2 it compares the sample with its verified full OPEN denominator. In the local full OPEN build the same table reports the actual holding. Comparing the date and place columns exposed eight S2 providers whose only placed objects have no date. See the [provider definition and counts](data.md#provider-and-collection).

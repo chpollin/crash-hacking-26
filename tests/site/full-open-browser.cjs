@@ -35,8 +35,14 @@ async function time(action, locator) {
 
 (async () => {
   const { meta } = JSON.parse(await fs.readFile(path.join(root, "data/bins.json"), "utf8"));
+  const catalogue = await fs.readFile(path.join(root, "data/workspace.json"), "utf8")
+    .then(JSON.parse).catch(error => {
+      if (error.code !== "ENOENT") throw error;
+      return null;
+    });
   const source = process.argv[4] ? JSON.parse(await fs.readFile(process.argv[4], "utf8")) : null;
   const total = meta.records;
+  if (catalogue) assert.equal(catalogue.collections.reduce((sum, row) => sum + row.count, 0), total);
   const number = new Intl.NumberFormat("en");
   const displayTotal = number.format(total);
   const years = meta.unplacedBy.albertina.years;
@@ -46,7 +52,7 @@ async function time(action, locator) {
   const hasFullOpen = !full && Object.values(meta.providers).some(provider => Number.isSafeInteger(provider.fullOpenRecords));
   await fs.mkdir(output, { recursive: true });
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
-  const report = { records: total, viewport, localUncompressedBrowserRoute: true, runs: [] };
+  const report = { records: total, viewport, startView: catalogue ? "Collections" : "Legacy start", localUncompressedBrowserRoute: true, runs: [] };
   try {
     for (let run = 0; run < 3; run++) {
       const page = await browser.newPage({ viewport, reducedMotion: "reduce" });
@@ -58,12 +64,14 @@ async function time(action, locator) {
         if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`);
       });
       await page.route("**/*", route => localAsset(route, resources));
-      const start = page.locator("#start-lede", { hasText: displayTotal });
+      const start = catalogue ? page.getByRole("heading", { name: "Collections", exact: true })
+        : page.locator("#start-lede", { hasText: displayTotal });
       const atlas = page.getByRole("table", { name: "Records by collection and period" });
       const heading = page.locator("#explore-title");
       const detail = page.locator(".explore-records li").first();
       const stopwatch = {};
       stopwatch.startMs = await time(() => page.goto(base), start);
+      if (catalogue) assert.equal(await page.locator(".collection-row").count(), catalogue.collections.length);
       if (run === 0) await page.screenshot({ path: path.join(output, "start.png") });
       stopwatch.exploreMs = await time(() => page.goto(base + "/?view=explore&origin=a,l,t,x&role=d,e,a,o,p&specimens=1"), atlas);
       assert.equal(await page.locator(".count-line").innerText(), displayTotal + " records");

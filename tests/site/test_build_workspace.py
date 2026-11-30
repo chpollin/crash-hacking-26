@@ -1,0 +1,177 @@
+"""Verify publication, grouping, and ID resolution for the workspace export."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "site"))
+import build_workspace as workspace  # noqa: E402
+
+
+def _write(path: Path, rows: list[dict]) -> None:
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+
+
+def _read(out: Path, name: str) -> dict | list:
+    return json.loads((out / name).read_bytes())
+
+
+def _graph(tmp_path: Path) -> tuple[Path, list[dict]]:
+    graph = tmp_path / "workspace-test.jsonl"
+    nodes = [
+        {"@id": "kp:stub", "@type": "kp:StubMarker"},
+        {"@id": "kp:collection/a", "@type": "schema:Collection", "schema:name": "A"},
+        {
+            "@id": "kp:place/graz",
+            "@type": "schema:Place",
+            "schema:name": "Graz",
+            "schema:sameAs": [
+                {
+                    "@id": "https://sws.geonames.org/2778067/",
+                    "kp:origin": "institution",
+                    "kp:status": "stated-by-source",
+                },
+            ],
+            "schema:geo": {
+                "schema:latitude": 47.07,
+                "schema:longitude": 15.43,
+                "kp:origin": "authority",
+                "prov:wasDerivedFrom": "https://sws.geonames.org/2778067/",
+            },
+        },
+    ]
+    for identifier in ("A1", "A2", "A3"):
+        nodes.append(
+            {
+                "@id": f"kp:record/{identifier}",
+                "@type": "schema:CreativeWork",
+                "schema:identifier": identifier,
+                "schema:name": identifier,
+                "schema:provider": "kp:collection/a",
+                "schema:url": f"https://example.test/{identifier}",
+                "kp:objectRightsUri": "https://creativecommons.org/publicdomain/zero/1.0/",
+                "kp:metadataRights": "https://creativecommons.org/publicdomain/zero/1.0/",
+                "kp:dateGap": "no-date-given",
+                "kp:retrieved": "2026-11-26T00:03:20+00:00",
+            }
+        )
+    _write(graph, nodes)
+    return graph, nodes
+
+
+def test_full_index_resolves_nonplaced_objects_and_survives_failed_rebuild(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    graph, nodes = _graph(tmp_path)
+    out = tmp_path / "data"
+    monkeypatch.setattr(workspace, "INDEX_SIZE", 2)
+    monkeypatch.setattr(workspace, "DETAIL_SIZE", 2)
+
+    manifest = workspace.build(graph, out)
+    provider = manifest["collections"][0]
+    assert manifest["testData"] is True
+    assert provider["count"] == 3
+    assert provider["typeCounts"] == {"undetermined": 3}
+    ids = {
+        identifier: address
+        for path in manifest["ids"].values()
+        for identifier, address in _read(out, path)["objects"].items()
+    }
+    expected = {"A1": ["a", 0], "A2": ["a", 0], "A3": ["a", 1]}
+    assert ids == expected
+
+    for identifier, (_, page) in ids.items():
+        index = _read(out, provider["index"][page])
+        assert index["buildVersion"] == manifest["buildVersion"]
+        assert index["encoding"] == "tuple-v1" and index["collectionId"] == "a"
+        packed = next(item for item in index["objects"] if item[0] == identifier)
+        row = dict(zip(workspace.INDEX_FIELDS, packed, strict=True))
+        assert not row["places"] and row["time"] is None
+        detail = _read(out, provider["details"][row["detail"]])
+        assert detail["buildVersion"] == manifest["buildVersion"]
+        assert (
+            detail["objects"][identifier]["sourceUrl"]
+            == f"https://example.test/{identifier}"
+        )
+
+    original = (out / "workspace.json").read_bytes()
+    assert workspace.build(graph, out) == manifest
+    assert (out / "workspace.json").read_bytes() == original
+    _write(graph, [*nodes, nodes[-1]])
+    with pytest.raises(workspace.site.Refused, match="1 records failed"):
+        workspace.build(graph, out)
+    assert (out / "workspace.json").read_bytes() == original
+    assert _read(out, "workspace-errors.json") == [
+        {"id": "A3", "error": "duplicate Kulturpool identifier"},
+    ]
+
+
+def test_source_records_are_checked_before_publishing(tmp_path: Path) -> None:
+    graph, _ = _graph(tmp_path)
+    source = tmp_path / "source.jsonl"
+    _write(source, [{"id": "A2"}])
+    out = tmp_path / "data"
+    with pytest.raises(workspace.site.Refused, match="source order or ID disagrees"):
+        workspace.build(graph, out, source)
+    assert not (out / "workspace.json").exists()
+
+
+def test_coverage_denominator_requires_the_same_graph_and_provider_counts(
+    tmp_path: Path,
+) -> None:
+    graph, _ = _graph(tmp_path)
+    path = tmp_path / "bins.json"
+    rows = [{"id": "a", "count": 3}]
+    meta = {
+        "source": str(graph),
+        "stub": False,
+        "records": 3,
+        "providers": {"a": {"records": 3, "fullOpenRecords": 10}},
+    }
+    path.write_text(json.dumps({"meta": meta}), encoding="utf-8")
+    assert workspace._coverage(path, graph, rows, False) == {
+        "coverageScope": "open-sample",
+        "fullOpenRecords": 10,
+    }
+    assert rows[0]["fullOpenRecords"] == 10
+    meta["providers"]["a"]["records"] = 2
+    path.write_text(json.dumps({"meta": meta}), encoding="utf-8")
+    with pytest.raises(workspace.site.Refused, match="coverage index does not match"):
+        workspace._coverage(path, graph, rows, False)
+
+
+def test_candidate_and_profile_counts_group_distinct_objects() -> None:
+    claim = {
+        "id": "kp:place/graz",
+        "label": "Graz",
+        "status": "asserted",
+        "identityStatus": "asserted",
+        "origin": "institution",
+        "review": False,
+        "role": "depicted",
+        "ref": "s1",
+    }
+    data = workspace.Collection()
+    values = {"fields": ["place", "place"], "resolvedFields": ["place", "place"]}
+    row = {
+        "id": "A1",
+        "types": ["photo", "print"],
+        "places": [claim, {**claim, "ref": "s2"}],
+        "people": [],
+        "time": None,
+    }
+    data.candidates(row, values)
+    data.candidates({**row, "id": "A2", "places": [claim]}, values)
+    assert data.profile.present["place"] == 2
+    assert data.profile.resolved["place"] == 2
+    assert data.types == {"photo": 2, "print": 2}
+    assert len(data.matches) == 1
+    match = next(iter(data.matches.values()))
+    assert match["count"] == 2
+    assert len(match["claims"]) == 1
+    assert match["claims"][0]["ref"] == "s1"
