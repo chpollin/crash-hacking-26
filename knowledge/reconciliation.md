@@ -15,7 +15,7 @@ template:
   name: Domain knowledge template
   version: 0.3
   url: https://dhcraft.org/Promptotyping/templates/domain-knowledge.md
-related: [pipeline, benchmark, data-model, data, plan]
+related: [pipeline, case-catalogue, benchmark, data-model, data, plan]
 ---
 
 # Reconciliation
@@ -35,7 +35,7 @@ Each label passes the tiers in order, and the first tier that yields exactly one
    - the only candidate inside the map extent (lat 34–72, lon −25–45 in `pipeline/reconcile.py`), a box around Europe and the Mediterranean that leaves out eastern Russia and the Caucasus beyond 45° E; the map itself is decided in [plan.md](plan.md#display-and-design).
 
    Within a step, several candidates are settled when they are co-located or only one is a settlement. A pick inside a Land only for a historical period, such as Wien-Mödling in Groß-Wien 1938–1954, whose co-referent lies outside that Land, is rejected (reason `historic-boundary`). Where no step decides, `rule:gnd-unqualified-name` picks the unqualified GND name if it lies in the first Land or Austria tier that holds candidates.
-4. Wikidata, for coordinates GND lacks and as an agreement check. Coordinates come from the Wikidata link in the GND record (`rule:gnd-sameas-wikidata`) and, for a GeoNames URI whose record cannot be read, from the one Wikidata item stating that GeoNames id in P1566 (`rule:geonames-wikidata-p1566`). Where GND and Wikidata both pick a place, the report compares them. A Wikidata label search for labels GND leaves ambiguous runs in the reconciliation test but not yet in stage 4, a deliberate shortcut named in `pipeline/reconcile.py` with SPARQL and a P31 class filter as its upgrade.
+4. Wikidata, for coordinates GND lacks and as an agreement check. Coordinates come from the Wikidata link in the GND record (`rule:gnd-sameas-wikidata`) and, for a GeoNames URI whose record cannot be read, from the one Wikidata item stating that GeoNames id in P1566 (`rule:geonames-wikidata-p1566`). Comparing GND and Wikidata where both pick a place is planned for stage 4, and so far only the reconciliation test below (`pipeline/recontest.py`) does it. A Wikidata label search for labels GND leaves ambiguous runs in the reconciliation test but not yet in stage 4, a deliberate shortcut named in `pipeline/reconcile.py` with SPARQL and a P31 class filter as its upgrade.
 5. Rest. The label stays an entity without coordinates. The target is one reason per label from this list:
    - ambiguous, with the candidates the region rule could not decide between;
    - not found, no authority candidate at all;
@@ -58,17 +58,17 @@ Each run regenerates these fields:
 - resolved share, by distinct labels and weighted by records;
 - share per tier of the cascade;
 - shares per provider and per granularity of the resolved place;
-- agreement between GND and Wikidata where both pick a place;
+- agreement between GND and Wikidata where both pick a place, which stage 4 does not compute yet;
 - the rest by reason, with the candidates of ambiguous labels;
-- precision per tier, on a judged sample.
+- precision per tier, estimated by agentic review (an agent, not a person) of a sample.
 
 The report is to live in `data/spacetime/recon/`, which is not yet built. Until then stage 4 writes `resolution.json`, `unresolved.jsonl` (with reason and hit count) and `reconcile-report.json` per sample under `data/spacetime/<sample>/`, and the reconciliation test below writes its own report.
 
-Judged precision so far: the region rule picked the right place for 25 of 29 sampled labels (Wilson 95 % 69.4–94.5 %), and place names taken in German from the authority named the right identity in 30 of 30 cases, both in the fresh-context agentic review (an agent, not a person) of commit fa2205f on 2026-11-30.
+The precision estimates so far come from one agentic review (an agent, not a person) with fresh context of commit fa2205f on 2026-11-30. In it the region rule picked the right place for 25 of 29 sampled labels (Wilson 95 % 69.4–94.5 %), and place names taken in German from the authority named the right identity in 30 of 30 cases.
 
 ## Reconciliation test of frequent place labels, 2026-11-30
 
-`pipeline/recontest.py` resolved the 929 spatial labels that cover 90 % of the non-placeholder spatial values of the whole export (plus frequent `coverage` labels) against lobid-GND and Wikidata, with GeoNames read by id through Wikidata P1566. All answers are frozen in `data/spacetime/recontest/cache/`; results in `data/spacetime/recontest/summary.json`, `report.md` and `labels.jsonl`. Shares are of tested values.
+`pipeline/recontest.py` ran on sample stage S3, the 770,175 records OPEN by aggregation rights ([data.md](data.md#open-by-aggregation-rights)). It resolved the 929 `spatial` labels that cover 90 % of the 223,015 non-placeholder `spatial` values of S3 (plus frequent `coverage` labels) against lobid-GND and Wikidata, with GeoNames read by id through Wikidata P1566. All answers are frozen in `data/spacetime/recontest/cache/`; results in `data/spacetime/recontest/summary.json`, `report.md` and `labels.jsonl`. Shares are of tested values.
 
 | | GND | Wikidata | Either |
 |---|---|---|---|
@@ -86,7 +86,7 @@ The test set the order of the cascade: lobid-GND first, because its qualifiers a
 
 ## Open cases by reason
 
-The cases known so far that the cascade leaves open or decides wrongly:
+The cascade leaves the following known cases open or decides them wrongly. The list is the reconciliation part of the P4 case list, which [benchmark.md](benchmark.md#prompts) links instead of repeating, and the hierarchy groups that the wording alone marks as P4 stand in [case-catalogue.md](case-catalogue.md#case-groups-per-prompt).
 
 - Ambiguous: München and Weimar, unresolved in GND and Wikidata, and the 82 labels on which GND and Wikidata pick different places in the reconciliation test (`data/spacetime/recontest/labels.jsonl`).
 - Compound label: comma-joined values of READ-COOP ("Gemeinde Magdalensberg, Kaernten, Österreich") and Künstlerhaus-Archiv ("Reichenberg, Gewerbemuseum"), which neither service resolves.
@@ -97,4 +97,4 @@ The cases known so far that the cascade leaves open or decides wrongly:
 
 ## LLM for the rest
 
-An LLM enters only after the cascade, and only for rest labels that have candidates to choose from. Ambiguous labels, compound labels and historical or foreign names form the case group of prompt P4 in [benchmark.md](benchmark.md), where the prompt is scored against the region rule and the reranker. A label without any candidate gives P4 nothing to choose and stays without coordinates. Every LLM choice is a proposal with origin `llm-agent`, and its coordinate still comes from the chosen authority record.
+An LLM enters only after the cascade, and only for rest labels that have candidates to choose from. Ambiguous labels, compound labels and historical or foreign names, listed under [Open cases by reason](#open-cases-by-reason), join the hierarchy groups of [case-catalogue.md](case-catalogue.md#case-groups-per-prompt) in the case group of prompt P4 in [benchmark.md](benchmark.md#prompts), where the prompt is scored against the region rule and the reranker. A label without any candidate gives P4 nothing to choose and stays without coordinates. Every LLM choice is a proposal with origin `llm-agent`, and its coordinate still comes from the chosen authority record.

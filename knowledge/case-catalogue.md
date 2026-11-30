@@ -18,7 +18,7 @@ template:
 knowledge-sources:
   institutions:
     Kulturpool: https://www.kulturpool.at
-related: [data, pipeline, data-model, benchmark, plan]
+related: [data, reconciliation, pipeline, data-model, benchmark, plan]
 ---
 
 # Case catalogue
@@ -33,7 +33,7 @@ The values are those the institutions wrote into the date fields (`created`, `da
 
 The script reads the export form through the reader and value access of `analysis/eda.py` and the field rules of `pipeline/normalise.py`, and imports the pipeline's parsers read-only. No API, LLM or network is used.
 
-- Dates are the literal strings of the five date fields. 82,947 entity values (Freud TimeSpans and others) are skipped. An empty literal counts as a placeholder ([data.md](data.md#known-artefacts-and-placeholders)) whether it is written `""` or `{"@value": ""}`. 10,196 of them are bare `""` items, 6,294 of these in `issued`.
+- Dates are the literal strings of the five date fields. 82,947 entity values are skipped, 46,142 in `temporal`, 36,801 in `date` and 4 in `created`. The 5,564 `TimeSpan` entities in `coverage` are not part of this sum. The place pass skips them and counts them separately. An empty literal counts as a placeholder ([data.md](data.md#known-artefacts-and-placeholders)) whether it is written `""` or `{"@value": ""}`. 10,196 of them are bare `""` items, 6,294 of these in `issued`.
 - A `coverage` literal is a date exactly when `timespan.parse_value` returns a span, inverted spans included, as `pipeline/places.py` decides. All other `coverage` values are read as places.
 - The Akademie writes each place twice, with a German and an English role prefix. The English duplicate is dropped when the German one is present (3,158 values), as `pipeline/places.py` does.
 - Subject concepts enter for the Graz Museum only. The 2,741 values are mostly topics and persons ("Architektur", "Geschäft", "Girardi, Alexander"), and only a minority names streets, districts or buildings ("Herrengasse (Graz)", "Graz-Innere Stadt"). The 1,058,560 GND-linked subject concepts of the other providers are no LLM case, because stage 4 keeps such a concept only when its GND record types it as a place.
@@ -61,9 +61,9 @@ Each value gets one class, and a group takes the rule when every non-placeholder
 
 | Class | Dates | Places |
 |---|---|---|
-| `rule:<id>` | a form rule of `timespan.parse_value` | `rule:institution-authority` (a GND, GeoNames, Wikidata or ARCHE URI of the institution), `rule:label-prefix-role`, `rule:vienna-district-gnd`, `rule:gnd-exact-unique-label` (a plain label), `rule:kp-subject-place` (Graz Museum subject with GND link), and the new `rule:holding-institution` for every `currentLocation` value (it names where the object is kept and never places it) |
-| `identifier` | | the new `rule:identifier-not-place`, a shelfmark or inventory number kept as a source value and never reconciled (see below) |
-| P1 | | a qualifier ("bei", "Umgebung", "oder", "near", "env.", "prope"), a distance, altitude or compass point ("5 km N of"), habitat text after ";", a hierarchy level of more than three words, or more than five words |
+| `rule:<id>` | a form rule of `timespan.parse_value` | `rule:institution-authority` (a GND, GeoNames, Wikidata or ARCHE URI of the institution), `rule:label-prefix-role`, `rule:vienna-district-gnd`, `rule:gnd-exact-unique-label` (a plain label), `rule:kp-subject-place` (Graz Museum subject with GND link), and `rule:holding-institution` for every `currentLocation` value (it names where the object is kept and never places it). `rule:institution-authority` is the catalogue's name for the institution's own link, which stage 4 adopts with origin `institution` ([reconciliation.md](reconciliation.md#cascade), tier 1). `rule:holding-institution` is a rule this catalogue proposes and is not registered in `schema/producers.py` |
+| `identifier` | | `rule:identifier-not-place`, a shelfmark or inventory number kept as a source value and never reconciled (see below). The rule is proposed by this catalogue and not registered in `schema/producers.py` |
+| P1 | | a qualifier ("bei", "Umgebung", "nahe", "Gegend", "Raum", "oder", "zwischen", "vermutlich", "u.a.", "near", "env.", "prope"), a distance, altitude or compass point ("5 km N of"), habitat text after ";", a hierarchy level of more than three words, or more than five words |
 | P2 | letters only, unparsed: period, style and epoch names | |
 | P3 | | role prefix that `places.py` has no role for (none occurs); the role dimension below |
 | P4 | | any other hierarchy (comma, " - ", "/", ">", " \| "), whose parents must choose among authority candidates |
@@ -87,7 +87,7 @@ A place value with a digit is an identifier when every letter run of three or mo
 | `currentLocation`, Universitäts- und Landesbibliothek Tirol | 295 | |
 | `spatial`, Brenner-Forum, Naturhistorisches Museum, Wienbibliothek, `currentLocation` Belvedere | 50 | "TVKM 28165-13", "[...] 300 m.", "© 1906" |
 
-Precision was checked by hand on two samples of 30 drawn with a fixed seed. Thirty distinct hit values drawn at random were all identifiers, the esel.at room codes ("AK46") counted as identifiers. Thirty groups drawn with weight by value count were all Wienbibliothek, Volkskundemuseum, Diözesanarchiv and Volkshochschularchiv shelfmarks. Among the 25 `spatial` groups, the Naturhistorisches Museum fragments ("[...] 300 m.", "8000'.") and Wienbibliothek "© 1906" and "[1] Bl." are no identifiers, about 17 of 446 values, but none of them is a place either.
+Precision was estimated in an agentic review (an agent, not a person) of two samples of 30 drawn with a fixed seed. Thirty distinct hit values drawn at random were all identifiers, the esel.at room codes ("AK46") counted as identifiers. Thirty groups drawn with weight by value count were all Wienbibliothek, Volkskundemuseum, Diözesanarchiv and Volkshochschularchiv shelfmarks. Among the 25 `spatial` groups, the Naturhistorisches Museum fragments ("[...] 300 m.", "8000'.") and Wienbibliothek "© 1906" and "[1] Bl." are no identifiers, about 17 of 446 values, but none of them is a place either.
 
 ## Shares per field
 
@@ -108,9 +108,9 @@ Shares of values by group proposal, computed once from the counts, groups in par
 
 The large `rule-partial` shares come from big groups with a few unparsed values: 2 of 481,548 Nationalbibliothek `created` years, 92 inverted MAK and Technisches Museum `coverage` spans among 267,526 ("1801-1787", "1890-1818"), 4,838 ICARUS `issued` days with unknown parts among 90,493 ("1300-99-99", 41 times). Counted per value, the existing rules read 96.0 % of `created`, 94.6 % of `date`, 89.8 % of `issued` (5.6 % are empty literals), 77.7 % of `temporal` and all but 92 `coverage` values.
 
-Of the place values, 880,922 `spatial` values (77.2 %) are ruled, 460,046 by the unique-label lookup, 371,947 by an institution's authority URI, 45,771 as Vienna districts and 3,158 by the Akademie prefix. P4 holds 113,046 and P1 104,446. All 547,048 `currentLocation` values name the holder or its shelfmark, 347,413 as holding institution ("Wiener Konzerthaus Archiv" 40,952, "Gesellschaft der Musikfreunde Wien Archiv" 31,115, "Salzburg Museum" 6,724) and 199,613 as identifiers. Place `coverage` splits into 4,306 Freud Museum places with GeoNames URI, 90 Freud entities with local ids (P4 and P1) and 4,477 Stift Heiligenkreuz persons and organisations ("Lucia Jirgal", "Maria (Mutter Jesu)", "Kaiserlich-Königliche Hof- und Staatsdruckerei (Wien)"), which are discarded as places.
+Of the place values, 880,922 `spatial` values (77.2 %) are ruled, 460,046 by the unique-label lookup, 371,947 by an institution's authority URI, 45,771 as Vienna districts and 3,158 by the Akademie prefix. P4 holds 113,046 and P1 104,446. 547,026 of the 547,048 `currentLocation` values name the holder or its shelfmark, 347,413 as holding institution ("Wiener Konzerthaus Archiv" 40,952, "Gesellschaft der Musikfreunde Wien Archiv" 31,115, "Salzburg Museum" 6,724) and 199,613 as identifiers, and the other 22 are placeholders. Place `coverage` splits into 4,306 Freud Museum places with GeoNames URI, 90 Freud entities with local ids (P4 and P1) and 4,477 Stift Heiligenkreuz persons and organisations (a personal name, "Maria (Mutter Jesu)", "Kaiserlich-Königliche Hof- und Staatsdruckerei (Wien)"), which are discarded as places.
 
-The role is open (P3) for 959,089 `spatial` values, the 4,396 Freud places and all Graz Museum subjects. A rule sets it for 136,155 `spatial` values (publication place) and 3,158 Akademie values (label prefix). No place label carries a role prefix that `pipeline/places.py` lacks.
+The role is open (P3) for 959,101 `spatial` values, the 4,396 Freud places and all Graz Museum subjects. A rule sets it for 136,155 `spatial` values (publication place) and 3,158 Akademie values (label prefix). No place label carries a role prefix that `pipeline/places.py` lacks.
 
 ## Groups for a new rule or P5
 
@@ -130,12 +130,12 @@ The role is open (P3) for 959,089 `spatial` values, the 4,396 Freud places and a
 
 ## Case groups per prompt
 
-Each entry names group, values and records where they differ.
+A number in parentheses after an example is the value count of the signature group the example belongs to, which also holds other values of the same shape. Where values and records differ, both are named.
 
-- P1, places in text. The Naturhistorisches Museum `spatial` localities hold 91,547 values in 49,249 groups ("Brazil, Prope Panurè ad Rio Uaupès.", "Parschlug (Horizon II: Unger's Locality) \| Styria \| Austria" 812). Further groups are Wienbibliothek "Wilmersdorf bei Berlin", "Rodaun bei Wien" (1,289), READ-COOP "Gemeinde St Johann im Wald, Tirol, Österreich" (1,167), Landessammlungen Niederösterreich "Grab 69; Leobersdorf" (507), and esel.at venues "Semper Depot - Atelierhaus der Akademie der bildenden Künste" (487) and "MQ Raum D" (750).
+- P1, places in text. The Naturhistorisches Museum `spatial` localities hold 91,547 values in 49,249 groups ("Brazil, Prope Panurè ad Rio Uaupès.", "Parschlug (Horizon II: Unger's Locality) \| Styria \| Austria" 812). Further groups are Wienbibliothek "Wilmersdorf bei Berlin", "Rodaun bei Wien" (1,289), READ-COOP "Gemeinde St Johann im Wald, Tirol, Österreich" (1,167), Landessammlungen Niederösterreich "Grab 69; Leobersdorf" (507), and the esel.at venue "Semper Depot - Atelierhaus der Akademie der bildenden Künste" (487). The esel.at venue "MQ Raum D" (750 values) is misclassified into P1, because the qualifier test reads "Raum" as a vague area, whereas here it most likely names a room of the MuseumsQuartier in Vienna.
 - P2, times in text. Belvedere style names "Realismus", "Spätbarock" (3,244), Gesellschaft für Mittelalter- und Neuzeitarchäologie "Late Middle Ages" (2,578 values in 1,596 records), Ubi erat lupa "antik" (2,267), Salzburg Museum "Hallstattzeit" (2,027 in `date` and in `temporal`), Kuratorium Pfahlbauten "Neolithikum" (483), and the Naturhistorisches Museum geological chains "Tithonian \| Late Jurassic \| Jurassic \| Mesozoic \| Phanerozoic" (6,870). The largest P2 group, Nationalbibliothek `temporal` "Geschichte" (23,186 of 25,634 values), holds subject headings and is a discard candidate.
 - P3, role of a place field. The `spatial` values without documented role, led by Naturhistorisches Museum (213,230), Nationalbibliothek (190,332), esel.at (140,215), Wien Museum (43,839), Vorarlberger Landesbibliothek (42,147), Wiener Konzerthausgesellschaft (40,952) and Volkskundemuseum Wien (32,155), and the Freud Museum `coverage` places.
-- P4, choice among authority candidates. READ-COOP "Gemeinde Reith, Tirol, Österreich" (14,003) and "Gemeinde Loka, Untersteiermark (Spodnja Štajerska), Slowenien" (2,435), Naturhistorisches Museum "Ernstbrunn region \| Lower Austria \| AUSTRIA" (5,181), "Brazil, Brasilia." (4,956), "Wien, Österreich" (3,296) and "AUT / BL Oberösterreich / PB Gmunden / MG Hallstatt / KG Hallstatt / Salzberg / Gräberfeld" (2,968), Volkshochschularchiv "Rax, Niederösterreich" (2,985), Archiv österreichischer Landschaftsarchitektur "1220 Wien, Österreich" (2,660), Künstlerhaus "Wien, Künstlerhaus" (2,206), Wienbibliothek "Frankfurt, Main", "Princeton, NJ" (1,447). The Vorarlberger Landesbibliothek writes hierarchies without separator ("Tirol Oberinntal Fiss"), which the unique-label lookup will rule and then likely miss.
+- P4, choice among authority candidates. The groups here are hierarchies that the wording marks as P4. The labels stage 4 leaves open with candidates join them in the P4 case list of [reconciliation.md](reconciliation.md#open-cases-by-reason). READ-COOP "Gemeinde Reith, Tirol, Österreich" (14,003) and "Gemeinde Loka, Untersteiermark (Spodnja Štajerska), Slowenien" (2,435), Naturhistorisches Museum "Ernstbrunn region \| Lower Austria \| AUSTRIA" (5,181), "Brazil, Brasilia." (4,956), "Wien, Österreich" (3,296) and "AUT / BL Oberösterreich / PB Gmunden / MG Hallstatt / KG Hallstatt / Salzberg / Gräberfeld" (2,968), Volkshochschularchiv "Rax, Niederösterreich" (2,985), Archiv österreichischer Landschaftsarchitektur "1220 Wien, Österreich" (2,660), Künstlerhaus "Wien, Künstlerhaus" (2,206), Wienbibliothek "Frankfurt, Main", "Princeton, NJ" (1,447). The Vorarlberger Landesbibliothek writes hierarchies without separator ("Tirol Oberinntal Fiss"), which the unique-label lookup will rule and then likely miss.
 - P5, complex date strings. The P5 groups of the table above that no new rule covers.
 
 ## Limits
@@ -143,4 +143,4 @@ Each entry names group, values and records where they differ.
 - P4 is a lower bound and `rule:gnd-exact-unique-label` an upper bound, because the catalogue sees no authority candidates.
 - The signature and the class tests are heuristics fitted to this holding. A new provider can bring forms that fall into the wrong class until a test names them.
 - Creator life dates, titles and descriptions are not inventoried. Places and times named in text outside the date and place fields belong to the gazetteer match `rule:gazetteer-text` of [pipeline.md](pipeline.md#enrichment-in-detail) and to P1 and P2 over title and description ([benchmark.md](benchmark.md#prompts)).
-- The precision of the identifier test rests on two samples of 30. The other class tests were checked on the examples in this document only.
+- The precision of the identifier test rests on the agentic review of two samples of 30. The other class tests were tried on the examples in this document only.
