@@ -56,15 +56,16 @@ Stage 7 writes one record node per line, entity nodes, relation nodes and run no
 
 ## Running
 
-Stage 7 merges the relations, so relations are built from the stage 1 to 5 output before the merge, and the vault and the site follow the merge:
+The network step reads the merged graph, and the merge includes the relations, so the merge runs twice. This is safe because relations never change records:
 
 ```
 python scripts/sample.py
-python -m pipeline.run --source S1 --stage normalise,places,time,reconcile,extract
-python network/build.py --source S1
+python -m pipeline.run --source S1 --stage normalise,places,time,reconcile,extract,build
+python network/build.py --graph data/graph/S1 --source S1 --out data/network/S1
+python network/check_relations.py
 python -m pipeline.run --source S1 --stage build,report
-python network/build_vault.py
+python network/build_vault.py --network data/network/S1
 python site/build_site_data.py --graph data/graph/S1
 ```
 
-The `--source` names follow the samples; `graz-museum` stays as an alias of S0. Until `network` reads the stage 1 to 5 records and the statement ids of `spacetime` (lane NETWORK-02), the relations in the merged graph do not resolve against its entities and statements.
+The `--source` names follow the samples; `graz-museum` stays as an alias of S0. Relations cite statement ids of the merged graph; values the graph has no statements for yet (persons, themes, periods) are cited as `kp:sourceValues`.
