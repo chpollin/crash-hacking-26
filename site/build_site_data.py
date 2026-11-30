@@ -372,14 +372,17 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("graph", nargs="?", type=Path, default=DEFAULT_INPUT)
+    ap.add_argument("graph", nargs="?", type=Path, default=None)
+    # knowledge/pipeline.md calls the builder with --graph data/graph/<sample>; summary.json in that
+    # directory is not a shard and is skipped by input_files.
+    ap.add_argument("--graph", dest="graph_opt", type=Path, default=None)
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--bin-years", type=int, default=10)
     args = ap.parse_args(argv)
     if args.bin_years < 1:
         ap.error("--bin-years must be at least 1")
     try:
-        result = build(args.graph, args.out, args.bin_years)
+        result = build(args.graph_opt or args.graph or DEFAULT_INPUT, args.out, args.bin_years)
     except Refused as e:
         print(f"refused: {e}", file=sys.stderr)
         return 2
