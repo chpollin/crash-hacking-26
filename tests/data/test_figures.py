@@ -25,6 +25,14 @@ def test_tokens_and_ramp_ends() -> None:
     assert figures.ramp(t, 1) == t["heat-max"].lower()
 
 
+def test_origin_and_licence_tokens_come_from_declarations() -> None:
+    # tokens.css quotes "--noplace-line:" inside a comment; the declaration must win
+    t = tokens()
+    assert t["auth"] == "#2a78d6"
+    assert t["lic-nc"] == "#8fca9f"
+    assert t["noplace-line"] == "#7b8794"
+
+
 def test_slug_matches_the_graph_collection_key() -> None:
     # stage-7 graph ids, e.g. kp:collection/ooe-landes-kultur-gmbh
     assert figures.slug("OÖ Landes-Kultur GmbH") == "ooe-landes-kultur-gmbh"

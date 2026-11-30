@@ -65,6 +65,8 @@ VOCABS = ("GND", "GeoNames", "AAT", "ULAN", "Iconclass", "Wikidata", "VIAF", "AR
 WIDTHS = ("day", "≤1 y", "2-10 y", "11-50 y", "51-100 y", "101-500 y", ">500 y")
 UNPLACEABLE = frozenset({"OÖ Landes-Kultur GmbH"})
 OPEN_FOR_LLM = "url(#llmopen)"
+# a rule placement: aqua hatching, the hatched form the cube uses for rule origin (plan.md, Decisions, Colours)
+RULE_HATCH = "url(#rulehatch)"
 GRANULARITY = (
     "address",
     "street",
@@ -188,7 +190,8 @@ def L(text: str) -> str:
 
 
 def load_tokens(path: Path) -> dict[str, str]:
-    text = path.read_text(encoding="utf-8")
+    # comments may quote a token ("--noplace-line: ..."), so they go before the declarations are read
+    text = re.sub(r"/\*.*?\*/", "", path.read_text(encoding="utf-8"), flags=re.S)
     tokens = dict(re.findall(r"--([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;", text))
     missing = {
         "ground",
@@ -201,6 +204,11 @@ def load_tokens(path: Path) -> dict[str, str]:
         "noplace-line",
         "heat-min",
         "heat-max",
+        "auth",
+        "rule",
+        "lic-open",
+        "lic-by",
+        "lic-nc",
     } - tokens.keys()
     if missing:
         sys.exit(
@@ -288,6 +296,10 @@ class Svg:
         st = f' stroke="{stroke}" stroke-width="1"' if stroke else ""
         if fill == OPEN_FOR_LLM:
             st = f' stroke="{self.t["llm"]}" stroke-width="1.2" stroke-dasharray="3 2"'
+        elif fill == RULE_HATCH:
+            st = f' stroke="{self.t["rule"]}" stroke-width="1"'
+        elif fill == self.t["lic-nc"]:
+            st = f' stroke="{self.t["lic-by"]}" stroke-width="1"'
         title = f"<title>{escape(tip)}</title>" if tip else ""
         self.parts.append(
             f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{rx}" fill="{fill}"{st}>{title}</rect>'
@@ -321,7 +333,9 @@ class Svg:
             f'font-family="{FONT}" role="img" aria-label="{escape(self.title)}">'
             f'<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
             f'<rect width="6" height="6" fill="{t["ground"]}"/><line x1="0" y1="0" x2="0" y2="6" stroke="{t["noplace-line"]}" stroke-width="2"/></pattern>'
-            f'<pattern id="llmopen" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="{t["ground"]}"/></pattern></defs>'
+            f'<pattern id="llmopen" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="{t["ground"]}"/></pattern>'
+            f'<pattern id="rulehatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+            f'<rect width="6" height="6" fill="{t["ground"]}"/><line x1="0" y1="0" x2="0" y2="6" stroke="{t["rule"]}" stroke-width="2.5"/></pattern></defs>'
             f'<rect width="100%" height="100%" fill="{t["ground"]}"/><title>{escape(self.title)}</title>'
             f"<desc>{escape(' '.join([*self.notes, self.source]))}</desc>"
         )
@@ -590,12 +604,12 @@ def holding_figures(
     providers = eda["providers"][:TOP_PROVIDERS]
     recs = eda["records_per_provider"]
     src = _source("analysis/eda.py", stage, n)
-    lic_fills = [t["ink"], ramp(t, 0.55), ramp(t, 0.25)]
+    lic_fills = [t["lic-open"], t["lic-by"], t["lic-nc"]]
     quad_fills = [t["ink"], ramp(t, 0.55), "url(#hatch)", t["noplace-fill"]]
     origin = {
         "Institution": t["ink"],
-        "Authority": t["muted"],
-        "Rule": "url(#hatch)",
+        "Authority": t["auth"],
+        "Rule": RULE_HATCH,
         "Open for LLM": OPEN_FOR_LLM,
         "No place": t["noplace-fill"],
     }
