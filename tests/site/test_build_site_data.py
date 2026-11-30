@@ -526,6 +526,18 @@ def test_placement_link_is_the_records_own() -> None:
     assert p["sameAs"] == own["@id"]
     assert p["sameAsProducer"] == "rule:vienna-district-gnd"
 
+    # The same authority URI can stand for a different claim on the shared entity.
+    st["kp:reconciliationLink"] = own
+    place["schema:sameAs"][-1] = {
+        "@id": own["@id"],
+        "kp:origin": "institution",
+        "kp:status": "stated-by-source",
+        "kp:producer": "kulturpool:edm",
+    }
+    _, out = _build(_write(nodes))
+    r = next(r for r in _bin_records(out) if r["id"] == rec["schema:identifier"])
+    assert r["placement"]["link"] == link
+
     rec["kp:placementLink"] = "https://d-nb.info/gnd/does-not-resolve"
     try:
         _build(_write(nodes))
@@ -545,13 +557,33 @@ def test_s2_placement_link_producers() -> None:
 
     if not S2.is_dir():
         pytest.skip("data/graph/S2 not present")
-    res, _ = _build(S2)
+    res, out = _build(S2)
     assert res["meta"]["linkProducers"] == {
-        "kulturpool:edm": 1426,
-        "rule:authority-within": 3,
-        "rule:gnd-exact-unique-label": 1116,
-        "rule:gnd-provider-region": 127,
-        "rule:gnd-sameas-wikidata": 245,
-        "rule:gnd-unqualified-name": 84,
-        "rule:vienna-district-gnd": 54,
+        "kulturpool:edm": 1027,
+        "rule:gnd-exact-unique-label": 1668,
+        "rule:gnd-provider-region": 130,
+        "rule:gnd-sameas-wikidata": 2,
+        "rule:gnd-unqualified-name": 110,
+        "rule:vienna-district-gnd": 118,
     }
+    placements = {r["id"]: r["placement"] for r in _bin_records(out)}
+    austria = placements["c8610e0e-42bb-403c-bd39-fa88cc5f6174"]
+    assert austria["originKey"] == "rule-link"
+    assert austria["link"] == {
+        "uri": "https://d-nb.info/gnd/4043271-3",
+        "origin": "rule",
+        "status": "proposal",
+        "producer": "rule:gnd-exact-unique-label",
+    }
+    graz = placements["b3ffef5e-ac63-4997-944e-919513f4dd57"]
+    assert graz["originKey"] == "authority"
+    assert graz["link"] == {
+        "uri": "https://sws.geonames.org/2778067/",
+        "origin": "institution",
+        "status": "stated-by-source",
+        "producer": "kulturpool:edm",
+    }
+    paris = placements["cec7acbd-8730-4e0a-bfd8-d31e9e386aed"]
+    assert paris["originKey"] == "rule-link"
+    assert paris["link"]["origin"] == "institution"
+    assert paris["coordinateBridge"] == "rule:municipal-unit-settlement"

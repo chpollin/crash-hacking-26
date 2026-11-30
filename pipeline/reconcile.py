@@ -111,7 +111,7 @@ from pipeline.recontest import (
     in_extent,
     settle,
 )
-from schema.producers import LEVEL_RANK
+from schema.producers import LEVEL_RANK, MUNICIPAL_UNIT_RULE
 
 USER_AGENT = "crash-hacking-26-pipeline/0.1"
 GND_PREFIX = "https://d-nb.info/gnd/"
@@ -1374,7 +1374,8 @@ class Reconciler:
         self.weight[place_id] += row["mentions"]
         if row["granularityGuess"]:
             self.label_guess.setdefault(place_id, row["granularityGuess"])
-        return {"placeId": place_id, "isPlace": True, "via": via, "reason": None}
+        # Keep the authority selected for this key before the entity merges rewrite placeId.
+        return {"placeId": place_id, "isPlace": True, "via": via, "reason": None, "linkUri": _id_uri(place_id)}
 
     def _geo(
         self,
@@ -2105,11 +2106,16 @@ def run(sample: str, offline: bool = False, fetcher: Fetcher | None = None) -> d
     # A place has one entity: materialised parents join the places the records name through the
     # authorities' own links, a GeoNames unit joins the settlement of its name it lies within.
     remap = reconciler.merge(linked=True)
-    remap = _chain(remap, reconciler.merge(pairs=reconciler.same_place_units()))
-    merged += sum(1 for old, new in remap.items() if old != new)
+    unit_pairs = reconciler.same_place_units()
+    units = {unit for unit, _ in unit_pairs}
+    final_remap = _chain(remap, reconciler.merge(pairs=unit_pairs))
+    merged += sum(1 for old, new in final_remap.items() if old != new)
     for result in resolution.values():
         if result["placeId"]:
-            result["placeId"] = remap.get(result["placeId"], result["placeId"])
+            pid = result["placeId"]
+            if remap.get(pid, pid) in units:
+                result["coordinateBridge"] = MUNICIPAL_UNIT_RULE
+            result["placeId"] = final_remap.get(pid, pid)
     reconciler.assign_granularity()
     within_stats.update(reconciler.consistent_levels())
     renamed += reconciler.german_names() + reconciler.drop_repeated_qualifiers() + reconciler.disambiguate_names()

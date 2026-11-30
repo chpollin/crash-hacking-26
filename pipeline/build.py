@@ -36,8 +36,8 @@ Each record carries `kp:placedBy`, the statement that positions it (finest
 place with authority coordinates; ties institution > authority > rule >
 llm-agent; a country never places a record with another place statement),
 `kp:placementOrigin`, the weakest origin along statement, place link and
-coordinate, and `kp:placementLink`, the sameAs link that supplies the
-coordinate (`placement`).
+coordinate, and `kp:placementLink`, the URI of the placing statement's
+reconciliation link when known, otherwise the place's coordinate link.
 `kp:timeSpan` is the primary span (creation, publication or collecting, never
 depicted) and `kp:timeSpans` lists every span with its role. Places enter the
 graph with their kp:within ancestors; stage 7 also fails on a kp:within link
@@ -77,6 +77,7 @@ from pipeline._common import (
 from pipeline.normalise import SAMPLES_DIR, raw_fields, read_sample
 from pipeline.roles import SPATIAL_PRINTER_MIXED
 from schema.producers import (
+    LABEL_RULES,
     STMT_HASH_LENGTH,
     check_relation_rule,
     initial_status,
@@ -160,6 +161,7 @@ def _statements(
     resolution: dict,
     gazetteer: list[dict],
     proposals: list[dict],
+    entities: dict[str, dict] | None = None,
 ) -> list[tuple[dict, str]]:
     """(statement, producer) pairs; the producer is also written to kp:producer."""
     pairs, seen = [], set()
@@ -180,6 +182,8 @@ def _statements(
             continue
         seen.add(dedup)
         producer = mention["roleRule"]
+        entity = (entities or {}).get(resolved["placeId"], {})
+        link = reconciliation_link(mention["placeKey"], resolved, entity)
         add(
             {
                 "kp:predicate": mention["predicate"],
@@ -191,6 +195,7 @@ def _statements(
                 "kp:producer": producer,
                 "kp:concerns": INSTITUTION_FIELD_CONCERNS,
                 "kp:humanVerified": False,
+                **({"kp:reconciliationLink": link} if link else {}),
             },
             producer,
         )
@@ -266,18 +271,58 @@ COORDINATE_IN_CHAIN = True
 ORIGIN_STRENGTH = ("institution", "authority", "rule", "llm-agent")
 # sameAs entries derived from another link of the same entity (not its identity).
 DERIVED_LINK_RULES = frozenset({"rule:gnd-sameas-wikidata", "rule:geonames-wikidata-p1566", "rule:authority-within"})
-AUTHORITY_PREFIXES = ("https://d-nb.info/gnd/", "https://sws.geonames.org/", "http://www.wikidata.org/entity/")
+AUTHORITY_BY_KIND = {
+    "gnd": "https://d-nb.info/gnd/",
+    "geonames": "https://sws.geonames.org/",
+    "wikidata": "http://www.wikidata.org/entity/",
+}
+AUTHORITY_PREFIXES = tuple(AUTHORITY_BY_KIND.values())
 
 
 def _norm(uri: str) -> str:
-    return uri.rstrip("/") if uri.startswith(AUTHORITY_PREFIXES[1]) else uri
+    return uri.rstrip("/") if uri.startswith(AUTHORITY_BY_KIND["geonames"]) else uri
+
+
+def reconciliation_link(place_key: str, resolved: dict, entity: dict) -> dict | None:
+    """Authority URI used by this reconciliation, with the producer of this match."""
+    via = resolved.get("via")
+    if via != "institution-uri" and via not in LABEL_RULES:
+        return None
+    producer = "kulturpool:edm" if via == "institution-uri" else via
+    links = entity.get("schema:sameAs", [])
+    uri = resolved.get("linkUri")
+    if uri is None:
+        # Older stage outputs record the path but omit the selected authority URI.
+        links = [s for s in links if s.get("kp:status") != "doubted"]
+        kind, _, local = place_key.partition(":")
+        if kind in AUTHORITY_BY_KIND:
+            uri = AUTHORITY_BY_KIND[kind] + local
+        elif via in LABEL_RULES:
+            gnd = [s for s in links if s["@id"].startswith(AUTHORITY_BY_KIND["gnd"])]
+            candidates = [s for s in gnd if s.get("kp:producer") == via] or gnd
+            if len(candidates) == 1:
+                uri = candidates[0]["@id"]
+    same = next((s for s in links if uri and _norm(s["@id"]) == _norm(uri)), None)
+    if same is None:
+        return None
+    link = {
+        "@id": same["@id"],
+        "kp:origin": origin_of(producer),
+        "kp:status": initial_status(producer),
+        "kp:producer": producer,
+    }
+    if bridge := resolved.get("coordinateBridge"):
+        link["kp:coordinateBridge"] = bridge
+    return link
 
 
 def placement(statement: dict | None, entity: dict | None) -> tuple[str | None, str | None]:
     """(kp:placementOrigin, kp:placementLink) of the statement that positions a record.
 
     The origin is the weakest along statement -> place link -> coordinate
-    (knowledge/data-model.md, Statement). `kp:placementLink` is the sameAs
+    (knowledge/data-model.md, Statement). When the placing statement gives its
+    own reconciliation link, use that claim before the coordinate's origin.
+    Otherwise `kp:placementLink` is the sameAs
     link that supplies the coordinate (the entry whose URI the coordinates
     were derived from), or that URI itself when the entity is the authority
     record. When that link was derived from another link of the entity
@@ -289,12 +334,19 @@ def placement(statement: dict | None, entity: dict | None) -> tuple[str | None, 
     """
     if statement is None or entity is None:
         return None, None
+    origins = [statement["kp:origin"], *(["authority"] if COORDINATE_IN_CHAIN else [])]
     links = [s for s in entity.get("schema:sameAs", []) if s["@id"].startswith(AUTHORITY_PREFIXES)]
-    own = [s for s in links if s.get("kp:producer") not in DERIVED_LINK_RULES]
-    identity = min(own or links, key=lambda s: (ORIGIN_STRENGTH.index(s["kp:origin"]), s["@id"]), default=None)
     source = _norm(entity.get("schema:geo", {}).get("prov:wasDerivedFrom", ""))
     coordinate = next((s for s in links if _norm(s["@id"]) == source), None)
-    origins = [statement["kp:origin"], *(["authority"] if COORDINATE_IN_CHAIN else [])]
+    if link := statement.get("kp:reconciliationLink"):
+        origins.append(link["kp:origin"])
+        if coordinate and coordinate.get("kp:producer") in DERIVED_LINK_RULES:
+            origins.append(coordinate["kp:origin"])
+        if bridge := link.get("kp:coordinateBridge"):
+            origins.append(origin_of(bridge))
+        return max(origins, key=ORIGIN_STRENGTH.index), link["@id"]
+    own = [s for s in links if s.get("kp:producer") not in DERIVED_LINK_RULES]
+    identity = min(own or links, key=lambda s: (ORIGIN_STRENGTH.index(s["kp:origin"]), s["@id"]), default=None)
     if coordinate:
         origins.append(coordinate["kp:origin"])
     if identity and (coordinate is None or coordinate.get("kp:producer") in DERIVED_LINK_RULES):
@@ -619,7 +671,7 @@ def _record(record: dict, mentions: list[dict], spans: dict, resolution: dict, g
     then run to its end, and restarting it per record would cost O(n^2) at S3.
     """
     pairs = _statements(
-        record, mentions, resolution, gazetteer.get(record["id"], []), proposals.get(record["id"], [])
+        record, mentions, resolution, gazetteer.get(record["id"], []), proposals.get(record["id"], []), entities
     )
     fields = record_fields(record)
     raw_record = _raw_for(raw, record["id"])

@@ -17,7 +17,7 @@ import re
 import shutil
 import sys
 import tempfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -242,8 +242,8 @@ def placed_by(record: dict, places: dict) -> dict | None:
 
 
 def placement_origin(record: dict, stmt: dict, place: dict) -> tuple[str, dict]:
-    """(origin, link) of a placement as the graph states them; the link is the place's sameAs
-    statement whose URI is the record's kp:placementLink. Stage 7 computes
+    """(origin, link) of a placement as the graph states them; the placing statement's own
+    reconciliation takes precedence over the shared place's entry for that URI. Stage 7 computes
     kp:placementOrigin, the weakest along statement, place link and coordinate (data-model.md,
     Record); the exporter reads it and never recomputes it (CURATE-02). It refuses a placement
     without it, with an unknown value, or one stronger than its own statement, which no weakest
@@ -266,6 +266,24 @@ def placement_origin(record: dict, stmt: dict, place: dict) -> tuple[str, dict]:
             f"{rid}: kp:placementLink {uri!r} is not a sameAs link of its place "
             f"{stmt.get('kp:object')}"
         )
+    own = stmt.get("kp:reconciliationLink")
+    if own is not None:
+        if not isinstance(own, dict) or not isinstance(own.get("@id"), str) or norm_uri(own["@id"]) != norm_uri(uri):
+            raise Refused(f"{rid}: kp:reconciliationLink does not match kp:placementLink {uri!r}")
+        link = {
+            "uri": own["@id"],
+            "origin": own.get("kp:origin"),
+            "status": own.get("kp:status"),
+            "producer": own.get("kp:producer"),
+        }
+        if (
+            (link["origin"], link["status"]) not in (("institution", "stated-by-source"), ("rule", "proposal"))
+            or not isinstance(link["producer"], str)
+            or not link["producer"]
+        ):
+            raise Refused(f"{rid}: invalid kp:reconciliationLink provenance")
+        if STRENGTH.index(origin) < STRENGTH.index(link["origin"]):
+            raise Refused(f"{rid}: kp:placementOrigin is stronger than its kp:reconciliationLink")
     return origin, link
 
 
@@ -337,7 +355,8 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
     proposals: dict[tuple[str, int], int] = defaultdict(int)
     # Placement links per place and their producers over all placed records: a place is linked
     # in the drawer head by the link its records use, not by the first one it lists.
-    place_links: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    place_links: dict[str, Counter] = defaultdict(Counter)
+    links_by_key: dict[tuple, dict] = {}
     link_producers: dict[str, int] = defaultdict(int)
     proposal_pids: set[str] = set()
     years: list[int] = []
@@ -375,7 +394,9 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
             if stmt is not None:
                 origin, link = placement_origin(node, stmt, places[stmt["kp:object"]])
                 slot = origin_slot(node, origin)
-                place_links[stmt["kp:object"]][norm_uri(link["uri"])] += 1
+                key = (norm_uri(link["uri"]), link["origin"], link["producer"], link["status"])
+                place_links[stmt["kp:object"]][key] += 1
+                links_by_key[key] = link
                 link_producers[link["producer"] or "unknown"] += 1
             span = node.get("kp:timeSpan") or {}
             y = span.get("kp:begin")
@@ -481,9 +502,9 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                     # The `o` slot: origin, or rule-link / rule-text by kp:placementRuleKind.
                     "originKey": slot,
                     "linkOrigin": link["origin"],
-                    # The sameAs statement behind kp:placementLink: which link placed it, and who
-                    # made that link.
+                    # The link behind kp:placementLink and its producer.
                     "link": link,
+                    "coordinateBridge": (stmt.get("kp:reconciliationLink") or {}).get("kp:coordinateBridge"),
                     "status": stmt.get("kp:status"),
                     "sourceField": stmt.get("kp:sourceField"),
                     "verbatim": stmt.get("kp:verbatim"),
@@ -568,9 +589,9 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
             )
         ]
     for pid, counts in place_links.items():
-        # The link most of the place's records use, ties by URI.
-        uri = min(counts, key=lambda u: (-counts[u], u))
-        link = places[pid]["_links"][uri]
+        # The link most of the place's records use, ties by URI and provenance.
+        key = min(counts, key=lambda k: (-counts[k], tuple(value or "" for value in k)))
+        link = links_by_key[key]
         places[pid]["sameAs"] = link["uri"]
         places[pid]["sameAsStatus"] = link["status"]
         places[pid]["sameAsOrigin"] = link["origin"]

@@ -30,6 +30,7 @@ from pipeline.reconcile import (
     unique_label_match,
     wikidata_coordinates,
 )
+from schema.producers import MUNICIPAL_UNIT_RULE
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "pipeline"
 AUTHORITY = FIXTURES / "authority"
@@ -39,6 +40,33 @@ def test_wkt_lists_longitude_first() -> None:
     assert parse_wkt_point("Point ( +015.450000 +047.066666 )") == (47.066666, 15.45)
     assert parse_wkt_point("POINT(-0.1 51.5)") == (51.5, -0.1)
     assert parse_wkt_point("LINESTRING (1 2, 3 4)") is None
+
+
+@pytest.mark.parametrize(
+    ("key", "via", "bridge", "expected"),
+    [
+        ("label:Österreich", "rule:gnd-exact-unique-label", None, "rule"),
+        ("gnd:4043271-3", "institution-uri", None, "authority"),
+        ("gnd:4043271-3", "institution-uri", MUNICIPAL_UNIT_RULE, "rule"),
+    ],
+)
+def test_placement_keeps_its_reconciliation_link_through_coordinate_crosswalk(
+    key: str, via: str, bridge: str | None, expected: str
+) -> None:
+    """A shared URI retains both claims while Wikidata supplies the coordinates."""
+    gnd, wikidata = GND_PREFIX + "4043271-3", "http://www.wikidata.org/entity/Q40"
+    place = {
+        "schema:sameAs": [
+            {"@id": gnd, "kp:origin": "institution", "kp:producer": "kulturpool:edm"},
+            {"@id": wikidata, "kp:origin": "authority", "kp:producer": "rule:gnd-sameas-wikidata"},
+        ],
+        "schema:geo": {"kp:origin": "authority", "prov:wasDerivedFrom": wikidata},
+    }
+    link = build.reconciliation_link(key, {"via": via, "linkUri": gnd, "coordinateBridge": bridge}, place)
+    assert link is not None
+    assert link["kp:producer"] == ("kulturpool:edm" if via == "institution-uri" else via)
+    assert link.get("kp:coordinateBridge") == bridge
+    assert build.placement({"kp:origin": "institution", "kp:reconciliationLink": link}, place) == (expected, gnd)
 
 
 def _gnd(types: list, name: str, **extra) -> dict:

@@ -104,6 +104,8 @@ LABEL_RULES = (
     # qualified name ("Berlin" against "Berlin (Seedorf, Segeberg)"; pipeline/reconcile.py).
     "rule:gnd-unqualified-name",
 )
+# The final reconciliation merge can join a municipality to its nested settlement.
+MUNICIPAL_UNIT_RULE = "rule:municipal-unit-settlement"
 # Rules that judge a link the institution states: the link keeps origin institution and gets
 # status doubted (rule:institution-link-doubt, pipeline/reconcile.py: the institution's own
 # coordinates or labels contradict the authority record).
@@ -169,6 +171,7 @@ PRODUCERS = {
     **dict.fromkeys(INSTITUTION_RULES, RULE),
     **dict.fromkeys(TIME_RULES, RULE),
     **dict.fromkeys(LABEL_RULES, RULE),
+    MUNICIPAL_UNIT_RULE: RULE,
     **dict.fromkeys(AUTHORITY_RULES, RULE),
     **dict.fromkeys(TEXT_RULES, RULE),
     **dict.fromkeys(LINK_DOUBT_RULES, RULE),
@@ -183,6 +186,7 @@ RULE_ORIGINS = {
     **dict.fromkeys(INSTITUTION_RULES, INSTITUTION),
     **dict.fromkeys(TIME_RULES, RULE),
     **dict.fromkeys(LABEL_RULES, RULE),
+    MUNICIPAL_UNIT_RULE: RULE,
     **dict.fromkeys(AUTHORITY_RULES, AUTHORITY),
     **dict.fromkeys(TEXT_RULES, RULE),
     **dict.fromkeys(LINK_DOUBT_RULES, INSTITUTION),
@@ -363,6 +367,17 @@ def validate_statement(stmt: dict, record_fields: dict, producer: str) -> None:
             f"kp:producer {stmt['kp:producer']!r} is not the statement's producer {producer!r}",
             stmt,
         )
+    if "kp:reconciliationLink" in stmt:
+        link = stmt["kp:reconciliationLink"]
+        if not isinstance(link, dict) or not AUTHORITY_URI.fullmatch(str(link.get("@id", ""))):
+            _fail("kp:reconciliationLink lacks an authority URI", stmt)
+        link_producer = link.get("kp:producer")
+        if link_producer not in ("kulturpool:edm", *LABEL_RULES):
+            _fail(f"Unknown kp:reconciliationLink producer {link_producer!r}", stmt)
+        if (link.get("kp:origin"), link.get("kp:status")) != (origin_of(link_producer), initial_status(link_producer)):
+            _fail("kp:reconciliationLink origin or status does not match its producer", stmt)
+        if link.get("kp:coordinateBridge") not in (None, MUNICIPAL_UNIT_RULE):
+            _fail("Unknown kp:coordinateBridge producer", stmt)
 
     value = record_fields.get(stmt["kp:sourceField"])
     verbatim = stmt["kp:verbatim"]

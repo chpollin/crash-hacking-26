@@ -50,7 +50,7 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
   "kp:timeSpans": ["<every span of the record, same shape as kp:timeSpan, each with its kp:timeRole>"],
   "kp:dateGap": "undated-by-institution | unreadable | depicted-only | no-date-given (only when kp:timeSpan is null)",
   "kp:placedBy": "kp:stmt/<uuid>/<hash> (the statement that positions the record in the cube)",
-  "kp:placementLink": "<the schema:sameAs link of the place that supplies the coordinate>",
+  "kp:placementLink": "<the placing statement’s reconciliation URI when available, otherwise the place’s coordinate-source link>",
   "kp:placementOrigin": "institution | authority | rule | llm-agent (weakest along statement, link and coordinate)",
   "kp:placementRuleKind": "text | link (only when kp:placementOrigin is rule: a rule found the place in free text, or a rule linked the institution's place label to an authority record)",
   "kp:statements": ["<Statement>", "..."]
@@ -75,6 +75,7 @@ Statement ids end in a 12-digit hex content hash of predicate, object, source fi
   "kp:run": "kp:run/<id>",
   "kp:producer": "<entry of the producer register: institution, authority service, model run, rule id, or person>",
   "kp:concerns": "object | depicted_object | person | provenance",
+  "kp:reconciliationLink": {"@id": "<authority URI>", "kp:origin": "institution | rule", "kp:status": "stated-by-source | proposal", "kp:producer": "<producer id>", "kp:coordinateBridge": "<optional rule id>"},
   "kp:humanVerified": false
 }
 ```
@@ -82,6 +83,7 @@ Statement ids end in a 12-digit hex content hash of predicate, object, source fi
 - `kp:concerns` (decided 2026-11-30, emitted from backend's follow-up round on) says what the value is about: the object itself (the photograph, the print), an object it depicts or describes (the plate in the photograph), a person (birth, death, residence) or the object's provenance (gift, purchase, inventory). Only a statement with `object`, or a `kp:depictedPlace` with `depicted_object`, may become `kp:placedBy`; the others are kept and shown in the detail view. Time spans carry the same field, and the primary `kp:timeSpan` always concerns the object. A statement whose verbatim value comes from a field of the institution's record defaults to `object` unless its producer sets `kp:concerns` itself. LLM prompts always set it. The gazetteer rule keeps the default because its matches are filtered for person, provenance and imprint contexts; the benchmark measures how often that holds (text places stay off by default).
 - `kp:origin` says who made the statement. `institution` for values the record carries, including its EDM entity URIs. `authority` for values taken from GND, GeoNames or Wikidata when the record's own value is resolved against them. `rule` for values a deterministic rule found in free text, such as a gazetteer match in title or description; the authority may supply its coordinates, but the claim that the record concerns this place is the rule's. `llm-agent` for anything a model extracted or linked. A link from a place label to an authority record (`schema:sameAs`) made by a matching rule carries origin `rule`, the rule as producer and status `proposal`; a rule never confirms its own match. It becomes `confirmed` only through a person or a rule the human operator has validated and adopted for this kind of decision. The origin of a placement, as the cube and the Trust check count it, is the weakest origin along the chain from the record's statement over the place link to the coordinate.
 - `kp:status` starts as `stated-by-source` for statements with origin `institution` and as `proposal` for those with origin `authority`, `rule` or `llm-agent`; `doubted` marks an institution link whose authority record names another place. Only a person, or a rule the human operator has adopted (`ADOPTED_RULES` in `schema/producers.py`, so far empty), sets `confirmed`; LLM judgements never do (Judged sample).
+- An optional `kp:reconciliationLink` preserves the authority URI and link provenance for the record’s own placing statement. The same URI must occur among the place entity’s `schema:sameAs` entries. Records that name the same place can reach it through different links and producers. `kp:coordinateBridge` records the rule when a GeoNames administrative unit is merged with its same-name settlement. Its origin enters the weakest-link calculation for `kp:placementOrigin`. The coordinate itself retains its authority source.
 - `kp:humanVerified` is true only after a person's decision, recorded as a separate decision node.
 - `kp:span` and `kp:run` are required when the origin is `llm-agent`.
 
@@ -172,4 +174,4 @@ Decided on 2026-11-30 and delivered by backend's STORE-01; until then stage 7 wr
 
 ## Site export
 
-The export the site reads is derived from this graph by `site/build_site_data.py` and specified by `frontend` in `site/DESIGN.md`, section Export contract. It must keep, for every placed record, the statement that places it with its origin and producer, so that the cube can show how a place was made.
+The export the site reads is derived from this graph by `site/build_site_data.py` and specified by `frontend` in `site/DESIGN.md`, section Export contract. It keeps the placing statement, its origin and producer, and the authority link used for that placement. Where a record-local reconciliation link exists, the export carries its provenance and optional coordinate bridge for that record. The drawer shows the link provenance and the authority that supplied the coordinates.
