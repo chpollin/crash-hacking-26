@@ -158,7 +158,18 @@ Valid frame intervals, median and 95th percentile of 60 frames in ms, with the J
 | 20,000 | 158.4 / 291.6 (107.0) | 25.2 / 41.4 (4.9) | 74.6 / 133.4 (10.7) | 8.3 / 8.6 (0.2) |
 | 50,000 | 319.1 / 616.9 (210.3) | 50.1 / 83.2 (13.8) | 125.1 / 199.9 (19.7) | 8.3 / 8.4 (0.0) |
 
-WebGL holds the full display rate of about 120 fps up to 50,000 points with no measurable JavaScript cost. Together with the battery run, which showed WebGL at the 30 fps cap at 223,000 and 770,000 points, this bounds the full-scale rate at no less than 30 fps on this laptop. The uncapped rate at full scale is still open. The next step is to rerun `bench.html?n=223000&r=webgl&frames=240` and `bench.html?n=770000&r=webgl&frames=240` from a local server (`python -m http.server 8137 --bind 127.0.0.1 --directory reference/cube`) on mains power, with the window kept in front and uncovered while each cell runs, and to check that `visibilityStart` and `visibilityEnd` in the result read `visible`.
+WebGL holds the full display rate of about 120 fps up to 50,000 points with no measurable JavaScript cost. The cells at 223,000 and 770,000 points followed in the addendum below.
+
+## Addendum 2026-11-30, evening: WebGL at full scale on mains power
+
+The two missing WebGL cells ran on mains power with 240 frames each, in a visible Chrome window that the human operator had brought to the front. Chrome's occlusion detection still reported that window as hidden, so Chrome was relaunched with `--disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding`. With these switches Chrome renders the page whether or not it judges the window covered, and the measured interval shows whether GPU and compositor keep pace with the display. The result is `reference/cube/results/browser-2026-11-30-webgl-fullscale.json`.
+
+| Points | Frame interval, median / p95 (ms) | JavaScript per frame (ms) | Setup with upload (ms) | Frames |
+|---|---|---|---|---|
+| 223,000 | 8.3 / 8.6 | below 0.1 | 21 | 241 |
+| 770,000 | 8.3 / 8.6 | 0.1 | 37 | 241 |
+
+Two earlier runs per size in the same window gave the same median and 95th percentile. The cube can therefore show every record of the holding as an individual point with WebGL at the full display rate of this laptop, about 120 fps on an Intel Arc integrated GPU, both for the placed and dated share and for all 770,000 records. The measurement covers uniform 3-pixel points with the camera as a uniform. It does not cover marks coloured by origin or sized by count, a text layer, or picking. At full scale picking needs the screen grid or a GPU id buffer, since the regesta `nearest` costs 3 to 16 ms per pointer event in the mains-power run at 223,000 and 770,000 points.
 
 ## Adopt, adapt, replace
 

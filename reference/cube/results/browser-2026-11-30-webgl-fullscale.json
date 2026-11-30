@@ -1,0 +1,61 @@
+{
+ "kind": "browser-webgl-fullscale",
+ "date": "2026-11-30T12:10:55.075Z",
+ "frames": 240,
+ "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+ "hardwareConcurrency": 22,
+ "devicePixelRatio": 2,
+ "viewport": {
+  "width": 1387,
+  "height": 882
+ },
+ "visibilityState": "visible",
+ "hasFocus": false,
+ "seed": 1802857588,
+ "drawingArea": {
+  "width": 1280,
+  "height": 800
+ },
+ "yawStepDeg": 0.5,
+ "abortFrameMs": 5000,
+ "rafWaitMs": 500,
+ "cells": [
+  {
+   "n": 223000,
+   "renderer": "webgl",
+   "status": "ok",
+   "setupMs": 21,
+   "framesRun": 241,
+   "aborted": false,
+   "jsMedian": 0,
+   "jsP95": 0.10000000149011612,
+   "jsMax": 0.19999999925494194,
+   "rafFrames": 241,
+   "rafMedian": 8.300000000000068,
+   "rafP95": 8.599999999999909,
+   "throttled": "no",
+   "api": "webgl2",
+   "visibilityStart": "visible",
+   "visibilityEnd": "visible"
+  },
+  {
+   "n": 770000,
+   "renderer": "webgl",
+   "status": "ok",
+   "setupMs": 36.79999999888241,
+   "framesRun": 241,
+   "aborted": false,
+   "jsMedian": 0.09999999962747097,
+   "jsP95": 0.10000000149011612,
+   "jsMax": 0.2000000011175871,
+   "rafFrames": 241,
+   "rafMedian": 8.300000000000182,
+   "rafP95": 8.599999999999909,
+   "throttled": "no",
+   "api": "webgl2",
+   "visibilityStart": "visible",
+   "visibilityEnd": "visible"
+  }
+ ],
+ "note": "Visible Chrome window (separate profile), laptop on mains power (Win32_Battery BatteryStatus 2), 2026-11-30. Chrome launched with --disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding, because its occlusion detection reported the window as hidden although the human operator had brought it to the front. Display about 120 Hz. Two earlier runs per size in the same session gave the same median 8.3 ms and p95 8.6 ms."
+}
