@@ -41,6 +41,10 @@ Image class OPEN is the first of the five licence classes of the figures. It is 
 
 A provider is a holding institution as named in the aggregation's `dataProvider`. The graph makes each provider a node `kp:collection/<slug>` ([data-model.md](data-model.md#record)), and the figure titles call these nodes collections, so a collection in a figure title is one provider. The text says provider. An institution's own collections named in `isPartOf` ("Graphische Sammlung") are a different unit and are named as such where they occur.
 
+The S2 sample includes all 35 providers with OPEN records in the November export. Ten contribute their entire OPEN holding and the other 25 contribute 300 records each. Across the 7,892 sampled objects, 5,014 have a date and 3,090 have a primary placement. These groups overlap at 2,333 objects. Twelve providers have no object with both a date and a placement. Of those twelve, eight have placed objects without dates. Four providers have no placed object in S2.
+
+The local full OPEN graph has 631,954 dated records and 188,371 placed records. Its site export counts 177,365 with both, 454,589 with a date alone, 11,006 with a place alone and 127,215 with neither. These are counts before interface filters. Three providers have no primary placement in this build: Museum für Dorfkultur Großengersdorf, Museum Horn and Universität für angewandte Kunst Wien. The [build recipe](pipeline.md#build-a-local-full-open-site) identifies the authority and model inputs used for this graph.
+
 ## Sources
 
 The holding reaches the project in two forms, and the pipeline needs both.

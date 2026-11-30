@@ -28,6 +28,16 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-11-30 Build and measure the local full OPEN holding
+
+Explore now exposes coverage across every collection before interface filters. In S2 it compares the sample with its verified full OPEN denominator. In the local full OPEN build the same table reports the actual holding. Comparing the date and place columns exposed eight S2 providers whose only placed objects have no date. See the [provider definition and counts](data.md#provider-and-collection).
+
+The full OPEN graph and its website were built locally. The source archive, graph, detail files and type index were compared by record ID and provider. The [build instructions](pipeline.md#build-a-local-full-open-site) identify the authority inputs, and the [measurements](testing.md#full-open-build-and-desktop-measurements) record the cost of serving this export.
+
+### 2026-11-30 Publish the verified S2 milestone
+
+The [public S2 demo](https://chpollin.github.io/crash-hacking-26/) serves the release made from `219a0e3`. All 886 release files matched the published Git tree at `0d313e7`. The [Pages deployment](https://github.com/chpollin/crash-hacking-26/actions/runs/46496235257) and independent browser checks verified the public Map, Space-time cube and Explore routes.
+
 ### 2026-11-30 Verify linked collection histograms and S2 loading
 
 An independent Chromium review checked the named histograms at 1280 and 360 pixels. The first collection uses a navy square and the second a plum circle, with both accents scoped to the comparison. The histograms align their decade axis and scale. They retain the named series and link populated decades to the records. The exact table is generated when opened. Switching between counts and percentages keeps the existing chart bars. See the [comparison requirement](specification.md#functional-requirements) and [site design](../site/DESIGN.md).

@@ -25,7 +25,7 @@
     margin-block-end: var(--space-2);
     font-size: var(--step--1);
   }
-  .explore-path button + button::before {
+  .explore-path[aria-label] button + button::before {
     content: "›";
     display: inline-block;
     margin-inline-end: var(--space-2);
@@ -100,6 +100,59 @@
   }
   .explore-status {
     margin-block: var(--space-2);
+  }
+  .coverage-dialog {
+    inline-size: min(45rem, calc(100% - var(--space-4)));
+    padding: var(--space-4);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    color: var(--ink);
+    background: var(--ground);
+  }
+  .coverage-dialog::backdrop {
+    background: var(--veil);
+  }
+  .coverage-dialog header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .coverage-dialog header button {
+    min-block-size: 2rem;
+  }
+  .coverage-note {
+    margin: 0 0 var(--space-2);
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+  .coverage-scroll {
+    max-block-size: min(65dvh, 39rem);
+    overflow: auto;
+  }
+  .coverage-table {
+    inline-size: 100%;
+    min-inline-size: 30rem;
+    border-spacing: 0;
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+  }
+  .coverage-table :is(th, td) {
+    padding: var(--space-1) var(--space-2);
+    border-block-end: 1px solid var(--hairline);
+    text-align: end;
+  }
+  .coverage-table th:first-child {
+    text-align: start;
+    padding-inline-start: 0;
+  }
+  .coverage-table thead th {
+    position: sticky;
+    inset-block-start: 0;
+    background: var(--ground);
+  }
+  .coverage-table th[scope="row"] {
+    font-weight: 500;
   }
   .explore .marks {
     margin-block-start: var(--space-2);

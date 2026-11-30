@@ -3,6 +3,7 @@ import { h, nRecords, replaceKeepingFocus, safeUrl, years } from "../shared/dom.
 import { objectTypeEvidence, placementEvidence } from "../shared/panel.js";
 import { collectionYears, createAtlas, inTimelinePeriod, timelinePeriod } from "./atlas.js";
 import { createComparison } from "./comparison.js";
+import { createCoverage } from "./coverage.js";
 import { createModelList } from "./model-list.js";
 import { createPager } from "./pager.js";
 
@@ -44,8 +45,10 @@ function createExplore(ctx) {
     ...(store.state.compareReturnPart ? { teil: store.state.compareReturnPart === "all" ? null : store.state.compareReturnPart } : {}),
     compareReturnPart: null,
   }) });
-  const compareEntry = h("div", { class: "explore-path", hidden: Object.keys(providers).length < 2 }, compareButton);
-  const browse = h("section", { "aria-labelledby": "explore-title" }, path, compareEntry, title, intervalCount, status, atlas.element, list, pager.element, recordList, recordPager.element);
+  compareButton.hidden = Object.keys(providers).length < 2;
+  const coverage = createCoverage(model.meta);
+  const actions = h("div", { class: "explore-path" }, compareButton, coverage.open);
+  const browse = h("section", { "aria-labelledby": "explore-title" }, path, actions, title, intervalCount, status, atlas.element, list, pager.element, recordList, recordPager.element);
   const evidence = createModelList({
     open: ctx.open,
     retry: ctx.retryModelRecords,
@@ -57,7 +60,7 @@ function createExplore(ctx) {
     open: (collection, patch) => navigate({ ...COLLECTIONS, exploreCollection: collection, compareMode: false, ...patch }),
     back: () => navigate({ ...COLLECTIONS, compareMode: false }),
   });
-  const element = h("div", { class: "explore" }, browse, comparison.element, evidence.element);
+  const element = h("div", { class: "explore" }, browse, comparison.element, evidence.element, coverage.dialog);
   const focusTarget = () => store.state.modelList ? evidence.element : store.state.compareMode ? comparison.title : title;
 
   function navigate(patch, restoreAtlas = null) {
@@ -177,6 +180,7 @@ function createExplore(ctx) {
       compareButton.textContent = state.comparePair && state.exploreCollection ? "Back to comparison" : "Compare collections";
       const collection = collections.find(group => group.key === state.exploreCollection);
       const overview = state.exploreCollection == null;
+      coverage.open.hidden = !overview || !Object.keys(providers).length;
       const interval = timelinePeriod(state.exploreInterval);
       const decades = collection?.children.filter(group => !interval || inTimelinePeriod(group.key, interval)) ?? [];
       const decade = decades.find(group => group.key === state.exploreDecade);

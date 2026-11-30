@@ -70,7 +70,7 @@ The benchmark is a level of its own: per task and case group it estimates whethe
 - The provenance checks in standard vocabulary (SHACL, SPARQL, round trip) until backend's refactoring adds them to stage 7.
 - Samples beyond the largest one built and validated, and the full material; stage 7 and `check_relations.py` are written to run at any sample size, but a run counts only where its report exists.
 - Representativeness of the samples. They take the smallest hashes per provider and favour easier providers, so error rates are probably optimistic for MAK, WIFAR, Volkskundemuseum and Wien Museum.
-- Full-holdings rendering and performance on readers' devices. The S2 measurements below cover one local Chromium installation. Earlier renderer experiments are documented in [cube-reference.md](cube-reference.md#measured-limits).
+- Performance on readers' devices and across the full 177-provider export. The S2 and full OPEN measurements below cover local desktop Chromium. Earlier renderer experiments are documented in [cube-reference.md](cube-reference.md#measured-limits).
 - Visual quality and accessibility of the site beyond the walk-throughs.
 
 ## S2 browser measurements
@@ -89,7 +89,36 @@ The longer path opened Start, Map, the Austria records, the cube, Explore and th
 
 Independent Chromium checks at 1280 × 800 and 360 × 740 exercised Map, Space-time cube and Explore. With the default filters, all three showed 171 records for the exact catalogue term *Handzeichnung*. Restricting the missing-type results in Explore gave 261 undated records or 148 without a place. The two scopes can overlap.
 
+## Full OPEN build and desktop measurements
+
+The local S3 rebuild used the November nightly archive and cached authority lookups. The [build recipe](pipeline.md#build-a-local-full-open-site) includes the verification command. The source, graph, site details and object-type index agreed on the identifiers and providers of all 770,175 records. Each record occurs in one of 3,798 geographic detail files or one of 32 supplementary Explore files. Optional packs contain additional copies of existing geographic files.
+
+| Local stage | Elapsed seconds |
+|---|---:|
+| Normalise, places, time | 143, 62, 76 |
+| Offline reconciliation, extraction | 21, 70 |
+| Validated graph merge | 258 |
+| Graph report | 70 |
+| Geographic site export with detail packs | 346 |
+| Explore and object-type export | 83 |
+
+The graph occupies 1.52 GB and the website's data occupy 662.14 MB across 4,282 files (decimal units). The main index is 1.26 MB. The optional object-type index is 110.13 MB and the largest Explore detail file, for OÖ Landes-Kultur GmbH, is 74.26 MB. Each of these files loads when requested. Measuring the overview alone excludes the cost of those actions.
+
+The pipeline and the two site exports took 17 min 41 s elapsed with the graph report running alongside the geographic export. Two further integrity checks brought the elapsed time to 21 min 54 s. In three fresh Chromium sessions per export at 1280 × 800, Playwright served uncompressed local files. The values below are medians to a visible result on the same machine.
+
+| Action | S2 sample | Full OPEN |
+|---|---:|---:|
+| Open Explore | 243 ms | 522 ms |
+| Open collection coverage | 66 ms | 105 ms |
+| Open Albertina records without a place for 1900–1909 | 50 ms | 1,740 ms |
+
+The last action matched four records in S2 and 2,903 in full OPEN. It loads the collection-wide Explore file for the Albertina, 103,874 bytes in S2 and 48,266,558 bytes in full OPEN. The size of that request makes collection details a candidate for partitioning by date or scope. Run `node tests/site/full-open-browser.cjs site sample data/open/manifest.json` and `node tests/site/full-open-browser.cjs data/site/full-open full data/open/manifest.json` to repeat the two measurements.
+
+A separate desktop Chromium session accessed the local HTTP server on port 8775. Explore, Map and Space-time cube rendered at 1280 × 800. Opening Object type took 3,812 ms to display its options on one cold request of 110,132,066 bytes. The local server served the index uncompressed.
+
 ## How to run
+
+For the [local full OPEN build](pipeline.md#build-a-local-full-open-site), run `node tests/site/full-open-browser.cjs data/site/full-open full data/open/manifest.json`. To measure the same desktop path on S2, use `node tests/site/full-open-browser.cjs site sample data/open/manifest.json`. Both open Explore in fresh Chromium contexts, read the 35 coverage rows and drill into an Albertina period, decade and record group. The optional harvest manifest supplies independent expected OPEN counts.
 
 Read the pytest summary together with the skip reasons (`python -m pytest -q -rs`). The S2 placement-link check needs the local S2 graph, and the full site recount needs its generated site export. Both are outside Git. The small geographic and collection-group examples run against the production JavaScript model with Node and hand-counted fixture data. They check the data passed to the views. Browser checks cover what the reader can select, see and open.
 

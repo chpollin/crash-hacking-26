@@ -108,6 +108,22 @@ python network/build.py --graph data/graph/S2 --source S2 --out data/network/S2
 python network/check_relations.py --graph data/graph/S2 --network data/network/S2
 python -m pipeline.run --source S2 --stage build,report
 python site/build_site_data.py --graph data/graph/S2 --out site/data --detail-packs
-python site/build_explore_records.py --graph data/graph/S2 --out site/data
+python site/build_explore_records.py --graph data/graph/S2 --out site/data --full-open-stats data/samples/stats.json
 python site/build_model_records.py --graph data/graph/S2 --out site/data --pilot pipeline/frozen/deepseek-s2-pilot --pilot pipeline/frozen/deepseek-s2-extension
 ```
+
+### Build a local full OPEN site
+
+The local S3 site uses the OPEN records of the frozen nightly archive. Its graph and website have separate output directories from the S2 demo. Stages 4 and 5 use the local authority cache. The published S2 graph also includes a reviewed place-name expansion and DeepSeek replay specific to that sample. The local S3 website uses the stage 7 merge without network relations.
+
+```powershell
+python -m pipeline.run --source S3 --stage normalise,places,time,reconcile,extract --offline
+python -m pipeline.run --source S3 --stage build,report --without-relations --offline
+robocopy site data/site/full-open /E /XD data __pycache__ /XF .gitignore
+python site/build_site_data.py --graph data/graph/S3 --out data/site/full-open/data --detail-packs
+python site/build_explore_records.py --graph data/graph/S3 --out data/site/full-open/data
+python site/verify_full_open.py --archive data/raw/records_export_full.tar.gz --graph data/graph/S3 --out data/site/full-open/data --mark
+python -m http.server 8775 --bind 127.0.0.1 --directory data/site/full-open
+```
+
+The scope check compares the OPEN record identifiers and their providers with the graph, the detail files used by all three views and the object-type index. After it passes, Explore identifies this export as the full OPEN holding. The S2 coverage view instead shows its sample and the corresponding OPEN denominators.

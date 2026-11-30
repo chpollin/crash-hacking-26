@@ -97,6 +97,67 @@ def test_wrong_aggregate_refuses_without_publishing(tmp_path: Path) -> None:
     assert not (tmp_path / "explore-records").exists()
 
 
+def test_full_open_totals_require_matching_open_s2_snapshot(tmp_path: Path) -> None:
+    graph = tmp_path / "graph-s2.jsonl"
+    nodes = list(site.nodes([GRAPH]))
+    works = [node for node in nodes if "schema:CreativeWork" in site.types(node)]
+    context = [node for node in nodes if "schema:CreativeWork" not in site.types(node)]
+    graph.write_text(
+        "\n".join(json.dumps(node) for node in context + works[:explore.S2_N]),
+        encoding="utf-8",
+    )
+    index = site.build(graph, tmp_path, 10)
+    meta = index["meta"]
+    rights = sorted(explore.OPEN_RIGHTS)
+    names = {slug: row["name"] for slug, row in meta["providers"].items()}
+    records = [
+        {
+            "kp_id": node["schema:identifier"],
+            "content": {
+                "dataProvider": names[
+                    node["schema:provider"].removeprefix("kp:collection/")
+                ],
+                "edmRights": f"https://{rights[0]}/",
+            },
+        }
+        for node in works[:explore.S2_N]
+    ]
+    sample_path = tmp_path / "S2.jsonl"
+    sample_path.write_text(
+        "\n".join(json.dumps(row) for row in records), encoding="utf-8"
+    )
+    stats_path = tmp_path / "stats.json"
+    stats = {
+        "open_rights": rights,
+        "open_records": len(works),
+        "stages": {"S2": len(records), "S3": len(works)},
+        "providers": {"Graz Museum": {"open": len(works), "records": len(works) + 1}},
+    }
+    stats_path.write_text(json.dumps(stats), encoding="utf-8")
+    explore.build(graph, tmp_path, stats_path)
+    index_path = tmp_path / "bins.json"
+    published = index_path.read_bytes()
+    providers = json.loads(published)["meta"]["providers"]
+    assert providers["graz-museum"]["fullOpenRecords"] == len(works) > len(records)
+
+    stats["selected_rights"] = "all"
+    stats_path.write_text(json.dumps(stats), encoding="utf-8")
+    with pytest.raises(site.Refused, match="expected stats from the OPEN sampler"):
+        explore.build(graph, tmp_path, stats_path)
+    del stats["selected_rights"]
+    stats_path.write_text(json.dumps(stats), encoding="utf-8")
+    sample_path.write_text(
+        json.dumps({**records[0], "kp_id": "unrelated"}), encoding="utf-8"
+    )
+    with pytest.raises(site.Refused, match="graph does not match OPEN S2 record"):
+        explore.build(graph, tmp_path, stats_path)
+    assert index_path.read_bytes() == published
+
+    explore.build(graph, tmp_path)
+    providers = json.loads(index_path.read_bytes())["meta"]["providers"]
+    assert all("fullOpenRecords" not in row for row in providers.values())
+
+
 def test_object_type_memberships_cover_each_record_once(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> None:

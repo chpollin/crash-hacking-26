@@ -172,7 +172,7 @@ Derivation: FR-03, [relations.md](relations.md) (correspondence).
 | Start page (`site/index.html`, `site/shared/start.js`) | entry into the views of the whole holding, without a demo cube (plan.md › No demo) | site export | built |
 | Map with time band (`site/geo/`) | places over time, semantic zooming, list of a selection | `data/graph/<sample>/` via the site export | built; Europe map and shared time scale in UI-02 |
 | Cube view | the same selection with time as vertical axis | site export | the Space-time cube view (`site/geo/cube.js`); the start-page cube was removed with the demo |
-| Explore (`site/explore/`) | collection chronology matrix, aligned decade distributions for two collections, and groups of undated and unplaced objects with source details | aggregate export, bin files and per-collection companions | built in S2 |
+| Explore (`site/explore/`) | collection chronology matrix, collection coverage, aligned decade distributions for two collections, and groups of undated and unplaced objects with source details | aggregate export, bin files and per-collection companions | S2 demo and local full OPEN export |
 | Detail panel | provenance, source and licence of a record | record, statements | built; relations not yet shown |
 | LLM Lab | benchmark runs, single cases and the judges' verdicts | run and judgement files of [benchmark.md](benchmark.md#run-files) | planned (LAB-01) |
 | Categorial cube | all records by category over time | collection, `dcType`, subject | proposed |

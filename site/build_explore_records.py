@@ -4,6 +4,8 @@ After build_site_data.py, run with --graph and --out for the same sample.
 Dated placements already have full records in the bins. The other records
 are exported per collection without changing the aggregate counts. A graph
 with object types also gets one lazily loaded membership row per object.
+For an S2 graph, --full-open-stats accepts the OPEN sampler's stats.json
+alongside its S2.jsonl and adds full OPEN counts by provider.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ import build_site_data as site
 
 sys.path.insert(0, str(site.REPO))
 from pipeline._common import canonical_json, sha256_text, write_atomic
+from scripts.sample import OPEN_RIGHTS, S2_N, is_open, text
 
 FOLDER = "explore-records"
 TYPE_FOLDER = "object-types"
@@ -51,7 +54,65 @@ def _check_dated_types(out: Path, type_rows: list[list]) -> None:
             )
 
 
-def build(graph: Path, out: Path) -> dict[str, int]:
+def _full_open_counts(
+    stats_path: Path, record_providers: dict[str, str], providers: dict[str, dict]
+) -> dict[str, int]:
+    """Require the OPEN snapshot and the matching S2 records before adding totals."""
+    stats = json.loads(stats_path.read_bytes())
+    if stats.get("selected_rights", stats.get("open_rights")) != sorted(OPEN_RIGHTS):
+        raise site.Refused(f"{stats_path}: expected stats from the OPEN sampler")
+
+    totals: dict[str, int] = {}
+    for name, row in stats["providers"].items():
+        count, total = row["open"], row["records"]
+        if (
+            type(count) is not int
+            or type(total) is not int
+            or not 0 <= count <= total < 2**53
+        ):
+            raise site.Refused(f"{stats_path}: invalid OPEN count for {name}")
+        if count:
+            totals[name] = count
+    corpus = sum(totals.values())
+    if corpus != stats["open_records"] or corpus != stats["stages"]["S3"]:
+        raise site.Refused(f"{stats_path}: provider OPEN counts disagree with corpus total")
+
+    sample_counts = {row["name"]: row["records"] for row in providers.values()}
+    expected_counts = {name: min(S2_N, count) for name, count in totals.items()}
+    if (
+        len(sample_counts) != len(providers)
+        or sample_counts != expected_counts
+        or stats["stages"]["S2"] != len(record_providers)
+        or sum(sample_counts.values()) != len(record_providers)
+    ):
+        raise site.Refused(f"{stats_path}: S2 provider counts do not match bins.json")
+
+    sample_path = stats_path.with_name("S2.jsonl")
+    remaining = record_providers.copy()
+    counts: Counter[str] = Counter()
+    with sample_path.open(encoding="utf-8") as sample:
+        for line in sample:
+            record = json.loads(line)
+            content = record["content"]
+            uid = record["kp_id"]
+            name = (
+                text(content.get("dataProvider"))
+                or record.get("institution_id")
+                or "unknown"
+            )
+            if remaining.pop(uid, None) != name or not is_open(
+                content.get("edmRights"), OPEN_RIGHTS
+            ):
+                raise site.Refused(
+                    f"{sample_path}: graph does not match OPEN S2 record {uid}"
+                )
+            counts[name] += 1
+    if remaining or counts != sample_counts:
+        raise site.Refused(f"{sample_path}: graph does not match OPEN S2 records")
+    return {slug: totals[row["name"]] for slug, row in providers.items()}
+
+
+def build(graph: Path, out: Path, full_open_stats: Path | None = None) -> dict[str, int]:
     """Validate against the index before publishing the optional provider pointers."""
     index_path = out / "bins.json"
     index = json.loads(index_path.read_bytes())
@@ -165,6 +226,18 @@ def build(graph: Path, out: Path) -> dict[str, int]:
             "Graph clusters do not match the collection, date and place counts in bins.json"
         )
 
+    providers = meta["providers"]
+    if full_open_stats is not None:
+        record_providers = {
+            row[0]: providers[meta["providerOrder"][row[1]]]["name"] for row in type_rows
+        }
+        counts = _full_open_counts(full_open_stats, record_providers, providers)
+        for slug, row in providers.items():
+            row["fullOpenRecords"] = counts[slug]
+    else:
+        for row in providers.values():
+            row.pop("fullOpenRecords", None)
+
     if has_types:
         expected_cells = Counter(
             {
@@ -199,10 +272,15 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--graph", type=Path, required=True)
     parser.add_argument("--out", type=Path, default=site.DEFAULT_OUT)
+    parser.add_argument(
+        "--full-open-stats",
+        type=Path,
+        help="OPEN sampler stats.json beside the S2.jsonl used for this graph",
+    )
     args = parser.parse_args(argv)
     try:
-        composition = build(args.graph, args.out)
-    except (site.Refused, KeyError, OSError, ValueError) as exc:
+        composition = build(args.graph, args.out, args.full_open_stats)
+    except (site.Refused, AttributeError, KeyError, OSError, TypeError, ValueError) as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 2
     print(f"Explore record composition: {composition}")
