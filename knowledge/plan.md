@@ -134,6 +134,9 @@ The register of decisions of the human operator. Each entry is dated; the journa
 Questions that stay with the human operator after the principles; the details the orchestrator derived from them are in the journal entry of 2026-11-30 "Details derived from the principles".
 
 - Push, and a public demo link through GitHub Pages after it.
+- Where the export of the full material is hosted; frontend's plan keeps it well under 1 GB as served (`mission-control/handover/frontend-phase-2.md`).
+- UI language: German until decided.
+- Review of the Phase 1 choices built as recommended and of the open points for the UI feedback session ([site/DESIGN.md](../site/DESIGN.md)).
 - Content acceptance of [data.md](data.md) and [api.md](api.md).
 - Personas and user stories in [specification.md](specification.md#epics-and-user-stories).
 - Larger LLM runs on the cluster beyond S1 (access is set up).

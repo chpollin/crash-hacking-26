@@ -22,13 +22,21 @@ related: [project, specification, plan, data-model, operators]
 
 ## Open
 
+- The collaboration with the AI operators `backend` and `frontend` ended on 2026-11-30 (CLOSE-01). Their final state and the open work are in `mission-control/lanes.md` and `mission-control/handover/` (backend.md, frontend.md, frontend-phase-1.md to -3.md); the shared notes of that day are kept verbatim in `mission-control/handover/notes-2026-11-30/`.
+- Not committed at the close, check the working tree first: frontend's Phase 0 of FRONTEND-PLAN-01 (`site/`, `tests/site/golden.mjs`, `test_golden.py`) with the UI-REVIEW-01 fixes; backend's LLM-01 on S1 (`pipeline/dhinfra.py`, `pipeline/llm_bench.py`, their tests and `tests/fixtures/benchmark/`) and its curation round (pipeline and register changes, `kp:edmType` emission). The handover files say what of it is verified.
 - Questions with the human operator: [plan.md](plan.md#open) is the only list.
-- Lanes: `BACKEND-01` and `FRONTEND-01` run; their next steps and blockers stand in their reports in `mission-control/lanes.md` and their rows in `mission-control/board.md`.
-- Decided in the contract but not yet in a committed graph: `kp:concerns`, IIIF fields, sharded storage, PROV-O and Web Annotation with SHACL ([data-model.md](data-model.md)); the first two are in backend's uncommitted round.
-- `case-catalogue.md` is linked from INDEX, data.md and benchmark.md but not yet in the repository (backend's DISTILL commit).
+- Decided in the contract but not yet in a committed graph: `kp:concerns` and the IIIF fields are emitted in S2; `kp:edmType` and `kp:dcType`, sharded storage, PROV-O and Web Annotation with SHACL are not ([data-model.md](data-model.md)).
 - Scale at full material is not measured ([cube-reference.md](cube-reference.md#measured-limits)).
 
 ## Entries
+
+### 2026-11-30 Design review and close of the operator collaboration
+
+- Trigger: the human operator asked for a critical analysis of interface and design by subagents, then ended the collaboration with the AI operators and asked to secure the knowledge.
+- Found: three independent fresh-context reviews (visual design, usability and accessibility, trust communication; agentic review, not a human judgement). The drawer's provenance chain named another link than the placing one, with the reason "same name", for most placed S2 records, because the exporter took one link per place instead of the record's `kp:placementLink`. The status tag "Vorschlag, ungeprüft" stood on every record. Counts were estimates that changed when a drawer opened. The band used two scales and capped the undated block. Gap reasons of the graph were not shown. A country unit was drawn at its centroid. Records of one place were scattered as a cloud. A review of the backend documents recounted most figures exactly and found the judge rule letting a model judge its own value. Data defects: shifted gazetteer spans, chained rights URIs, Wien without a Land level and as two nodes.
+- Decided: the judge rule with two models (plan.md › LLM judges, Later row); `kp:edmType` and `kp:dcType` on the record (data-model.md) for the facet Objektart; the planner's recommendations for Phase 1 built as recommended and open for the human operator's review (site/DESIGN.md › Open points); exact counts from exported cells; the export sized for all records and well under the host's limit.
+- Changed: plan.md, data-model.md, INDEX.md, specification.md; the review findings routed to frontend (Phase 0 and 1) and backend (curation round, next pipeline round); CLOSE-01 sent to both operators; the shared notes copied into `mission-control/handover/notes-2026-11-30/`.
+- Evidence: commits 47eec92, 5913344, ac08615, 3cf5562, 9cdc080 and the operators' CLOSE-01 commits; the review reports in the orchestrator's session.
 
 ### 2026-11-30 Curate and distill after the evening decisions
 
