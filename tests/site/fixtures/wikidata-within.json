@@ -1,0 +1,2445 @@
+{
+ "note": "Frozen Wikidata answers for kp:within in the cube stub: the P131 hierarchy above the stub places. Coordinates come only from P625 here.",
+ "endpoint": "https://query.wikidata.org/sparql",
+ "retrieved": "2026-11-30T11:49:28Z",
+ "items": [
+  "http://www.wikidata.org/entity/Q13298",
+  "http://www.wikidata.org/entity/Q250880",
+  "http://www.wikidata.org/entity/Q262563",
+  "http://www.wikidata.org/entity/Q613954",
+  "http://www.wikidata.org/entity/Q624710",
+  "http://www.wikidata.org/entity/Q1604327",
+  "http://www.wikidata.org/entity/Q1817435",
+  "http://www.wikidata.org/entity/Q2799136"
+ ],
+ "ancestors": {
+  "query": "SELECT ?item ?anc ?ancLabel ?coord ?p31 WHERE { VALUES ?item { wd:Q13298 wd:Q250880 wd:Q262563 wd:Q613954 wd:Q624710 wd:Q1604327 wd:Q1817435 wd:Q2799136 } ?item wdt:P131+ ?anc . OPTIONAL { ?anc wdt:P625 ?coord } OPTIONAL { ?anc wdt:P31 ?p31 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"de\". } }",
+  "bindings": [
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q250880"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q6256"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262563"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q6256"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q613954"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q6256"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q624710"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q6256"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1604327"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q6256"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1817435"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q6256"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q2799136"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q6256"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q6256"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q250880"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q123480"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262563"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q123480"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q613954"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q123480"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q624710"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q123480"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1604327"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q123480"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1817435"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q123480"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q2799136"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q123480"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q123480"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q250880"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3624078"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262563"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3624078"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q613954"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3624078"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q624710"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3624078"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1604327"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3624078"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1817435"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3624078"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q2799136"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3624078"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3624078"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q250880"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q4209223"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262563"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q4209223"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q613954"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q4209223"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q624710"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q4209223"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1604327"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q4209223"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1817435"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q4209223"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q2799136"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q4209223"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q4209223"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q250880"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q127693126"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262563"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q127693126"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q613954"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q127693126"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q624710"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q127693126"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1604327"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q127693126"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1817435"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q127693126"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q2799136"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q127693126"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(14.0 48.0)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q127693126"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Österreich"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q250880"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262882"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262563"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262882"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q613954"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262882"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q624710"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262882"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1604327"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262882"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1817435"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262882"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q2799136"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262882"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q250880"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q667509"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262563"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q667509"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q613954"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q667509"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q624710"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q667509"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1604327"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q667509"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1817435"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q667509"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q2799136"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q667509"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q250880"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q871419"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262563"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q871419"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q613954"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q871419"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q624710"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q871419"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1604327"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q871419"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1817435"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q871419"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q2799136"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q871419"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q250880"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1549591"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262563"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1549591"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q613954"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1549591"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q624710"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1549591"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1604327"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1549591"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1817435"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1549591"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q2799136"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1549591"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q250880"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13539802"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262563"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13539802"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q613954"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13539802"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q624710"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13539802"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1604327"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13539802"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1817435"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13539802"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q2799136"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13539802"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q250880"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.166666666 47.25)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q82794"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Steiermark"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262563"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.166666666 47.25)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q82794"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Steiermark"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q613954"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.166666666 47.25)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q82794"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Steiermark"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q624710"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.166666666 47.25)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q82794"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Steiermark"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1604327"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.166666666 47.25)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q82794"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Steiermark"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1817435"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.166666666 47.25)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q82794"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Steiermark"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q2799136"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.166666666 47.25)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q82794"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Steiermark"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.166666666 47.25)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q82794"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Steiermark"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q250880"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.166666666 47.25)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q261543"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Steiermark"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262563"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.166666666 47.25)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q261543"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Steiermark"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q613954"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.166666666 47.25)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q261543"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Steiermark"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q624710"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.166666666 47.25)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q261543"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Steiermark"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1604327"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.166666666 47.25)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q261543"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Steiermark"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1817435"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.166666666 47.25)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q261543"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Steiermark"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q2799136"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.166666666 47.25)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q261543"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Steiermark"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.166666666 47.25)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q261543"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Steiermark"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262563"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q250880"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.4408 47.0719)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q486972"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Innere Stadt"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262563"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q250880"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.4408 47.0719)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q676050"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Innere Stadt"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262563"
+    },
+    "anc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q250880"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.4408 47.0719)"
+    },
+    "p31": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1852119"
+    },
+    "ancLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Innere Stadt"
+    }
+   }
+  ]
+ },
+ "parents": {
+  "query": "SELECT ?node ?parent ?country WHERE { VALUES ?node { wd:Q40 wd:Q13298 wd:Q41358 wd:Q250880 wd:Q262563 wd:Q613954 wd:Q624710 wd:Q1604327 wd:Q1817435 wd:Q2799136 } OPTIONAL { ?node wdt:P131 ?parent } OPTIONAL { ?node wdt:P17 ?country } }",
+  "bindings": [
+   {
+    "node": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "country": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "country": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "parent": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    },
+    "country": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "parent": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q41358"
+    },
+    "country": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q518101"
+    },
+    "parent": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q250880"
+    },
+    "country": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "parent": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262563"
+    },
+    "country": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "parent": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262563"
+    },
+    "country": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "parent": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q250880"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q613954"
+    },
+    "country": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "parent": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q624710"
+    },
+    "country": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "parent": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1604327"
+    },
+    "country": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "parent": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1817435"
+    },
+    "country": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "parent": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    }
+   },
+   {
+    "node": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q2799136"
+    },
+    "country": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q40"
+    },
+    "parent": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    }
+   }
+  ]
+ }
+}

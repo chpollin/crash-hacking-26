@@ -288,6 +288,40 @@ def test_rule_origin_is_counted_apart() -> None:
     assert r["placement"]["origin"] == "rule"
 
 
+def test_within_chains_reach_the_country() -> None:
+    """Semantic zoom: every street climbs kp:within to a country; every chain member is a drawn
+    place and no chain repeats a place."""
+    res, _ = _build(STUB)
+    places = res["places"]
+    streets = [k for k, p in places.items() if p["granularity"] == "street"]
+    assert streets
+    for k in streets:
+        chain = places[k]["within"]
+        assert chain and places[chain[-1]]["granularity"] == "country", (k, chain)
+    for k, p in places.items():
+        assert k not in p["within"] and len(set(p["within"])) == len(p["within"]), k
+        for w in p["within"]:
+            assert w in places and places[w]["lat"] is not None, (k, w)
+
+
+def test_record_placed_only_at_graz_stays_at_graz() -> None:
+    """kp:within widens aggregation upward only; a record stating just "Graz" is never moved down
+    to a finer place."""
+    nodes = _stub_nodes()
+    graz = "kp:place/wd-Q13298"
+    only_graz = {
+        n["schema:identifier"]
+        for n in nodes
+        if n.get("@type") == "schema:CreativeWork"
+        and {s["kp:object"] for s in n["kp:statements"]} == {graz}
+    }
+    assert only_graz
+    _, out = _build(STUB)
+    for r in _bin_records(out):
+        if r["id"] in only_graz:
+            assert r["placement"]["place"] == "wd-Q13298", r["id"]
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):

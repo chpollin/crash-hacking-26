@@ -6,7 +6,8 @@ kp:StubMarker node on its first line.
 
 Coordinates come only from Wikidata P625, fetched once by SPARQL and frozen in
 wikidata-coords.json next to this script. Reruns read that cache and touch the network only with
---refresh.
+--refresh. The enclosing places behind kp:within (Wikidata P131 with P625) are frozen the same way
+in wikidata-within.json.
 
     python -X utf8 tests/site/fixtures/make_stub.py [--records data/graz-museum/records] [--refresh]
 """
@@ -29,6 +30,7 @@ sys.path.insert(0, str(REPO / "site"))
 from build_site_data import preview_allowed  # noqa: E402  shared rights rule
 
 CACHE = HERE / "wikidata-coords.json"
+WITHIN_CACHE = HERE / "wikidata-within.json"
 OUT = HERE / "graph-stub.jsonl"
 SPARQL = "https://query.wikidata.org/sparql"
 # Generic client name, no personal data (project privacy rule).
@@ -126,6 +128,58 @@ def load_cache(gnd_ids: list[str], refresh: bool) -> dict:
     return cache
 
 
+def ancestor_query(items: list[str]) -> str:
+    values = " ".join(f"wd:Q{qnum(i)}" for i in items)
+    return (
+        "SELECT ?item ?anc ?ancLabel ?coord ?p31 WHERE { VALUES ?item { "
+        + values
+        + " } "
+        "?item wdt:P131+ ?anc . OPTIONAL { ?anc wdt:P625 ?coord } "
+        "OPTIONAL { ?anc wdt:P31 ?p31 } "
+        'SERVICE wikibase:label { bd:serviceParam wikibase:language "de". } }'
+    )
+
+
+def parent_query(nodes: list[str]) -> str:
+    # A separate VALUES query, because a path pattern `?item wdt:P131* ?child . ?child wdt:P131
+    # ?parent` times out on the public endpoint.
+    values = " ".join(f"wd:Q{qnum(i)}" for i in nodes)
+    return (
+        "SELECT ?node ?parent ?country WHERE { VALUES ?node { " + values + " } "
+        "OPTIONAL { ?node wdt:P131 ?parent } OPTIONAL { ?node wdt:P17 ?country } }"
+    )
+
+
+def load_within_cache(items: list[str], refresh: bool) -> dict:
+    """Frozen P131 hierarchy above the stub places: Q1 the transitive ancestors with label,
+    P625 and P31, Q2 the direct P131 parents and P17 of every item and ancestor."""
+    if WITHIN_CACHE.exists() and not refresh:
+        cache = json.loads(WITHIN_CACHE.read_text(encoding="utf-8"))
+        if sorted(cache["items"]) != sorted(items):
+            sys.exit("within cache was built for other items; rerun with --refresh")
+        return cache
+    today = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    q1 = ancestor_query(items)
+    anc_bindings = sparql(q1)["results"]["bindings"]
+    nodes = sorted(set(items) | {b["anc"]["value"] for b in anc_bindings}, key=qnum)
+    q2 = parent_query(nodes)
+    cache = {
+        "note": (
+            "Frozen Wikidata answers for kp:within in the cube stub: the P131 hierarchy above the "
+            "stub places. Coordinates come only from P625 here."
+        ),
+        "endpoint": SPARQL,
+        "retrieved": today,
+        "items": items,
+        "ancestors": {"query": q1, "bindings": anc_bindings},
+        "parents": {"query": q2, "bindings": sparql(q2)["results"]["bindings"]},
+    }
+    WITHIN_CACHE.write_text(
+        json.dumps(cache, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+    )
+    return cache
+
+
 def parse_point(wkt: str) -> tuple[float, float]:
     m = re.fullmatch(r"Point\(([-\d.eE]+) ([-\d.eE]+)\)", wkt.strip())
     if not m:
@@ -136,6 +190,129 @@ def parse_point(wkt: str) -> tuple[float, float]:
 
 def qnum(uri: str) -> int:
     return int(uri.removeprefix(WD_PREFIX).removeprefix("Q"))
+
+
+def add_within(places: dict[str, dict], graz_item: str, refresh: bool) -> list[str]:
+    """Add kp:within to every stub place and Place nodes for its coordinated P131 ancestors.
+
+    Granularity rule for an ancestor that is not already a stub place:
+      - the item equal to Graz's P17 country -> country;
+      - a label starting with "Graz-" or "Graz " (not Graz itself) -> district;
+      - any other P131 ancestor of Graz below the country -> region;
+      - anything else has no rule and gets no node.
+    An ancestor gets a node only with exactly one P625 point: none means it cannot be drawn, several
+    mean a line or area (as with the Mur). kp:within names the nearest ancestors along P131 that
+    have a node, walking through those without one; a place whose item has no P131 in Wikidata has
+    no kp:within. Returns report lines for what Wikidata did not provide."""
+
+    def item_of(pid: str) -> str:
+        return WD_PREFIX + pid.removeprefix("kp:place/wd-")
+
+    def pid_of(item: str) -> str:
+        return f"kp:place/wd-Q{qnum(item)}"
+
+    items = sorted((item_of(p) for p in places), key=qnum)
+    cache = load_within_cache(items, refresh)
+    label_of: dict[str, str] = {}
+    coords: dict[str, set[str]] = {}
+    for b in cache["ancestors"]["bindings"]:
+        a = b["anc"]["value"]
+        label_of[a] = b["ancLabel"]["value"]
+        coords.setdefault(a, set())
+        if "coord" in b:
+            coords[a].add(b["coord"]["value"])
+    parents: dict[str, set[str]] = {}
+    countries: set[str] = set()
+    for b in cache["parents"]["bindings"]:
+        node = b["node"]["value"]
+        if "parent" in b:
+            parents.setdefault(node, set()).add(b["parent"]["value"])
+        if node == graz_item and "country" in b:
+            countries.add(b["country"]["value"])
+    if len(countries) != 1:
+        sys.exit(f"Wikidata gives Graz {len(countries)} P17 countries, expected one")
+    country = countries.pop()
+
+    def closure(item: str) -> set[str]:
+        out, todo = set(), list(parents.get(item, ()))
+        while todo:
+            p = todo.pop()
+            if p not in out:
+                out.add(p)
+                todo.extend(parents.get(p, ()))
+        return out
+
+    graz_ancestors = closure(graz_item)
+    report: list[str] = []
+    for a in sorted(coords, key=qnum):
+        if pid_of(a) in places:
+            continue
+        name = label_of[a]
+        if a == country:
+            gran = "country"
+        elif a != graz_item and name.startswith(("Graz-", "Graz ")):
+            gran = "district"
+        elif a in graz_ancestors:
+            gran = "region"
+        else:
+            report.append(f"no granularity rule for {a} {name!r}; no node")
+            continue
+        if len(coords[a]) != 1:
+            report.append(f"{a} {name!r} has {len(coords[a])} P625 points; no node")
+            continue
+        if name == f"Q{qnum(a)}":
+            report.append(f"{a} has no German label")
+        lat, lon = parse_point(next(iter(coords[a])))
+        places[pid_of(a)] = {
+            "@id": pid_of(a),
+            "@type": "schema:Place",
+            "schema:name": name,
+            "kp:granularity": gran,
+            "schema:sameAs": [
+                {
+                    "@id": a,
+                    "kp:origin": "authority",
+                    "kp:status": "stated-by-source",
+                    "kp:rule": "Wikidata P131 ancestor of a stub place",
+                }
+            ],
+            "schema:geo": {
+                "schema:latitude": lat,
+                "schema:longitude": lon,
+                "kp:origin": "authority",
+                "prov:wasDerivedFrom": a,
+            },
+            "kp:humanVerified": False,
+        }
+
+    for pid, p in places.items():
+        item = item_of(pid)
+        nearest, todo, seen = set(), list(parents.get(item, ())), {item}
+        while todo:
+            a = todo.pop()
+            if a in seen:
+                continue
+            seen.add(a)
+            if pid_of(a) in places:
+                nearest.add(a)
+            else:
+                todo.extend(parents.get(a, ()))
+        if not nearest:
+            if p["kp:granularity"] != "country":
+                report.append(
+                    f"{item} {p['schema:name']!r} has no enclosing place with a node"
+                )
+            continue
+        # Deepest ancestor first, so the transitive walk in build_site_data takes the finest level.
+        p["kp:within"] = [
+            {
+                "@id": pid_of(a),
+                "kp:origin": "authority",
+                "prov:wasDerivedFrom": item,
+            }
+            for a in sorted(nearest, key=lambda a: (-len(closure(a)), qnum(a)))
+        ]
+    return report
 
 
 def year(seconds: int) -> int:
@@ -398,6 +575,10 @@ def main() -> None:
                 )
                 agent_count += 1
 
+    # After the string matching, so ancestor names (country, region) add no simulated statements.
+    for line in add_within(places, graz_item, args.refresh):
+        print(line)
+
     # kp:producer (data-model.md, Statement): the institution for its own fields, the stand-in run
     # for the simulated agent statements.
     for r in records:
@@ -417,7 +598,9 @@ def main() -> None:
                 "the EDM fields spatial and subject; subject places are resolved GND -> Wikidata (P227) and get "
                 "coordinates from Wikidata P625 only, frozen in wikidata-coords.json. The link of 'Graz' to Wikidata "
                 "was made by an exact-label rule (German label, country Austria, instance of city) and is therefore "
-                "a proposal. Statements with origin llm-agent are simulated by whole-word string matching of "
+                "a proposal. kp:within and the enclosing places (district, region, country) follow the "
+                "Wikidata P131 chain with P625 coordinates, frozen in wikidata-within.json. "
+                "Statements with origin llm-agent are simulated by whole-word string matching of "
                 "resolved place names (run kp:run/stub-string-match); no language model was called."
             ),
         },
