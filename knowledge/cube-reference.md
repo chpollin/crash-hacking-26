@@ -144,6 +144,22 @@ Frame interval while the camera turns, median and 95th percentile of 60 frames i
 
 The cube can show every record as an individual point at full scale with WebGL. On this laptop, on battery and with an integrated GPU, a turning camera kept the 30 fps cap at 223,000 points, more than the placed and dated records, and at 770,000 points, the whole holding, with the 95th percentile within 0.3 ms of the cap and less than 0.2 ms of JavaScript per frame. The run cannot say how far above 30 fps WebGL would go, because the power state capped every renderer. Canvas 2D and SVG cannot show individual points at this scale. Canvas reaches about 5 fps at 223,000 points and SVG about 15 fps already at 10,000. Three things stay open for point mode. The first is a rerun on mains power for the uncapped rate. The second is picking, which a linear scan cannot do at full scale within a frame, so it needs the screen grid or an id buffer. The third is the cost of real marks with colour by origin and size instead of uniform 3-pixel points, which this benchmark does not draw.
 
+## Addendum 2026-11-30, later: mains power, partial
+
+The suite ran a third time in a visible Chrome window with the laptop on mains power, so the 30 fps cap of the run above no longer applied and the display's refresh of 8.3 ms (about 120 Hz) bounds the interval. The result is `reference/cube/results/browser-2026-11-30-mains.json`. From the 100,000-point cells on, Chrome reported the window as hidden, `requestAnimationFrame` stopped, and those cells, among them WebGL at 223,000 and 770,000 points, have no valid frame interval. The screen was not locked. Another window covering the bench window is the likely cause, not established. Restoring the window through the DevTools protocol did not make it visible again.
+
+Valid frame intervals, median and 95th percentile of 60 frames in ms, with the JavaScript time per frame in brackets.
+
+| Points | SVG, regesta | Canvas `fillRect` | Canvas `arc` | WebGL `POINTS` |
+|---|---|---|---|---|
+| 2,000 | 16.5 / 24.9 (9.4) | 8.3 / 8.5 (0.6) | 16.8 / 25.2 (3.1) | 8.3 / 8.5 (0.1) |
+| 5,000 | 41.4 / 124.9 (24.8) | 8.3 / 8.4 (1.2) | 16.6 / 17.0 (2.4) | 8.3 / 8.5 (0.1) |
+| 10,000 | 49.7 / 75.0 (31.8) | 8.4 / 16.8 (2.2) | 16.7 / 33.3 (3.2) | 8.3 / 8.4 (0.0) |
+| 20,000 | 158.4 / 291.6 (107.0) | 25.2 / 41.4 (4.9) | 74.6 / 133.4 (10.7) | 8.3 / 8.6 (0.2) |
+| 50,000 | 319.1 / 616.9 (210.3) | 50.1 / 83.2 (13.8) | 125.1 / 199.9 (19.7) | 8.3 / 8.4 (0.0) |
+
+WebGL holds the full display rate of about 120 fps up to 50,000 points with no measurable JavaScript cost. Together with the battery run, which showed WebGL at the 30 fps cap at 223,000 and 770,000 points, this bounds the full-scale rate at no less than 30 fps on this laptop. The uncapped rate at full scale is still open. The next step is to rerun `bench.html?n=223000&r=webgl&frames=240` and `bench.html?n=770000&r=webgl&frames=240` from a local server (`python -m http.server 8137 --bind 127.0.0.1 --directory reference/cube`) on mains power, with the window kept in front and uncovered while each cell runs, and to check that `visibilityStart` and `visibilityEnd` in the result read `visible`.
+
 ## Adopt, adapt, replace
 
 | Element (regesta source) | Decision | Reason and target |

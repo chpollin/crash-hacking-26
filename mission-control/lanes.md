@@ -122,6 +122,21 @@ Completed; contract and final report in [lanes-history.md](lanes-history.md#cube
 
 Completed; contract and final report in [lanes-history.md](lanes-history.md#regesta-01).
 
+### Report (follow-up A6, 2026-11-30)
+
+```
+Lane ID: regesta, Cube Reference Analysis (REGESTA-01, follow-up A6: uncapped WebGL frame rate)
+State: BLOCKED
+Result: Suite rerun on mains power in a visible Chrome window. Valid frame intervals up to 50,000 points: WebGL 8.3 ms (display rate, about 120 fps) at every size, Canvas fillRect 8.3 ms up to 10,000, 25 ms at 20,000, 50 ms at 50,000; SVG 16.5 ms at 2,000, 50 ms at 10,000. From 100,000 points on, the window was reported hidden and the cells stalled, so WebGL at 223,000 and 770,000 points has no uncapped measurement. Earlier battery run: WebGL held the 30 fps cap at both sizes, so the full-scale rate is at least 30 fps.
+Evidence: knowledge/cube-reference.md (Measured limits; Addendum 2026-11-30; Addendum 2026-11-30, later); reference/cube/results/browser-2026-11-30-mains.json, browser-2026-11-30-visible.json, browser-2026-11-30.json, node-2026-11-30.json; earlier commits 7770b70, 2b050a6, 20591fe.
+Verification: frame intervals read from the result JSON in this session; cells with "rAF stalled" or visibility "hidden" excluded. No independent check of the addenda.
+Deviation: none beyond the stalled cells.
+Next action: on mains power, start python -m http.server 8137 --bind 127.0.0.1 --directory reference/cube, open http://127.0.0.1:8137/bench.html?n=223000&r=webgl&frames=240 and then ?n=770000&r=webgl&frames=240 in a Chrome window kept in front and uncovered, check visibilityStart and visibilityEnd read "visible", add the rates as a dated addendum to knowledge/cube-reference.md.
+Attention: reden, the human operator has to keep the bench window in front and uncovered for about a minute.
+Blocker: the bench window must stay visible during the two cells, which only the human operator can ensure.
+Proposal: none
+```
+
 ## DATA-03
 
 - Operator: `data`, Data and API
