@@ -110,13 +110,14 @@ The register of decisions of the human operator. Each entry is dated; the journa
 
 | Date | Subject | Decision | Later row |
 |---|---|---|---|
-| 2026-11-30 | Map | Central Europe, extendable to Europe; places outside are compressed towards the edge. | refined by Base map |
+| 2026-11-30 | Map | Central Europe, extendable to Europe; places outside are compressed towards the edge. | superseded by Europe map |
 | 2026-11-30 | Records without place | Part of the result, with their own view next to the map and their time distribution. | |
 | 2026-11-30 | Design | Variant B (map with time band) with C's composition bar and dashed proposal ring. | |
 | 2026-11-30 | Colours | Origin is encoded by hue in cube, figures and slides: institution dark ink, authority blue `#2a78d6`, rule aqua `#1baf7a` with hatching, LLM orange `#eb6834`, without place light-grey outline, open for LLM orange dashed outline. Licence classes as steps of one green; quantities and ordered classes (completeness, precision, granularity, counts) as steps of one violet, placeholders and missing values in light grey; time and collections without hue (amended the same day: every figure in colour). Light mode validated for colour-vision deficiency (all pairs); dark mode still to validate. Supersedes the grey scheme of FIGURES-02. | |
 | 2026-11-30 | Time scale | Band and cube share one compressed scale; the cube's height is the range chosen in the band, by default the dense core of the data, older records as "› N früher" stacks. | |
 | 2026-11-30 | Counts | One total "N von M" in the chip line with a tooltip listing what the filters hide; part counts only where their part is (band halves, undated block, facets); chips read "− …" / "+ …" for removed or added origins. | |
-| 2026-11-30 | Base map | The window is limited to the data extent; places outside get edge markers. A world map can follow later; this part is frontend's choice where the human operator did not choose. | |
+| 2026-11-30 | Base map | The window is limited to the data extent; places outside get edge markers. A world map can follow later; this part is frontend's choice where the human operator did not choose. | superseded by Europe map |
+| 2026-11-30 | Europe map | The map and the floor of the cube in the main view show the whole of Europe; places outside Europe get edge markers. The start page keeps its Graz floor map for the Graz Museum cube. | |
 
 ### Organisation
 
