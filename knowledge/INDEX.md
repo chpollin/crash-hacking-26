@@ -32,7 +32,7 @@ Knowledge base of crash-hacking-26, following the Promptotyping document functio
 | [data-model.md](data-model.md) | Specification | What is the JSON-LD contract between the stages, including provenance, storage and the judged sample? |
 | [data.md](data.md) | Material | What does the holding contain, under which rights, and how are its fields used per provider? |
 | [api.md](api.md) | Material | How do the Kulturpool API and the nightly export behave? |
-| [case-catalogue.md](case-catalogue.md) (in preparation) | Material | Which patterns do the date and place values of every record follow, and which go to a rule, an LLM prompt, a placeholder or discard? |
+| [case-catalogue.md](case-catalogue.md) | Material | Which patterns do the date and place values of every record follow, and which go to a rule, an LLM prompt, a placeholder or discard? |
 | [relations.md](relations.md) | Domain knowledge | Which relations between records do the data support, measured how? |
 | [reconciliation.md](reconciliation.md) | Domain knowledge | By which cascade of rules is a place label linked to an authority place, what does each run report, and which cases stay open? |
 | [pipeline.md](pipeline.md) | Architecture | Which stages turn records into one JSON-LD graph, in which order, owned by whom? |

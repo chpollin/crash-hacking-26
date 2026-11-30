@@ -137,7 +137,6 @@ Questions that stay with the human operator after the principles; the details th
 - Content acceptance of [data.md](data.md) and [api.md](api.md).
 - Personas and user stories in [specification.md](specification.md#epics-and-user-stories).
 - Larger LLM runs on the cluster beyond S1 (access is set up).
-- Downloads for the site (file, source and size in the FRONTEND-01 report of `mission-control/lanes.md`): three Natural Earth 1:50m files for the Europe map (coastline, rivers, land boundaries; about 1.2 MB, public domain), and OpenSeadragon for deep zoom.
 - New views: cube floors other than the map (proposed: collections as tiles, object type × origin) and a view of all records (proposed: point cloud, columns over Europe, holding overview).
 - A refinement of the place roles by collection type, which backend will propose after a sample check; until then the decided default (Place roles) stays.
 - Whether themes and periods become graph entities.
