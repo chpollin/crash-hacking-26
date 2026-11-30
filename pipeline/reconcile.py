@@ -11,8 +11,9 @@ Input: `data/spacetime/<sample>/places.jsonl` (stage 2). Output:
 Raw authority responses are cached under `data/spacetime/cache/` (shared by
 all samples), wrapped with url, status and retrieval time. `--offline` reads
 only that cache and treats a miss as unresolved, so reruns need no network
-and give identical output. Requests are sequential, at most five per second,
-with timeouts and backoff (stdlib urllib on purpose, python-style HTTP).
+and give identical output. Requests are sequential and
+at least one second apart (API courtesy, CLAUDE.md; every answer is cached), with
+timeouts and backoff (stdlib urllib on purpose, python-style HTTP).
 
 Order per place key, first match wins:
 1. An authority URI the institution delivers (key `gnd:`, `geonames:`,
@@ -21,7 +22,16 @@ Order per place key, first match wins:
    lobid hit within PlaceOrGeographicName whose preferredName equals the label,
    NFC, case-sensitive), or `rule:vienna-district-gnd` for Vienna district
    labels rewritten to the GND form "Wien-<Bezirk>" in stage 2 (same match
-   test). Both adopt the GND id with origin `authority`, status `confirmed`.
+   test). The exact hit must also be unique among its competitors: a keyword
+   query on preferredName and variantName (`gnd_label_candidates`, every page
+   read) returns every GND place named the label or "label (qualifier)", and a
+   settlement-like homonym ("Zimpel (Breslau)" against "Zimpel", Maribor's
+   variant "Marburg (Maribor)") leaves the label unresolved, reason
+   `competing-gnd-candidates`; see `competing_candidates` for what does not
+   compete. When the phrase search's first page holds no exact hit but more
+   pages exist, the keyword query finds the exact name wherever it ranks.
+   Both rules adopt the GND id with origin `rule`, status `proposal`: a rule
+   never confirms its own match (knowledge/data-model.md, Statement).
    Placeholders never reach this stage. A Wikidata label search was not added:
    it is neither cheap (two requests per label) nor unique enough without a
    class filter (deliberate shortcut, upgrade: SPARQL with P31 filter).
@@ -39,6 +49,21 @@ gives or of the Wikidata link in the GND record's own sameAs
 the Wikidata item that states that GeoNames id in P1566, if exactly one does
 (`rule:geonames-wikidata-p1566`). Natural units (rivers, landscapes) get no
 point (the Wikidata point of the Mur lies in Salzburg).
+
+Hierarchy (`kp:within`, ZOOM-01): after the merge every entity asks its
+authority for its direct parent, in this order: Wikidata P131 (else P17) of
+its Wikidata link, the GeoNames parentADM4...parentCountry chain of its
+GeoNames link, the GND superior relations (hierarchicalSuperiorOf..., then
+broaderTermPartitive). A parent the run does not hold yet is materialised as
+an entity with name, granularity and authority coordinates, with a sameAs by
+`rule:authority-within`; a parent Wikidata names by P227 or P1566 that the run
+holds under its GND or GeoNames id is that entity. The chain is followed to
+the country, at most WITHIN_MAX_DEPTH steps, never through a cycle. A label
+that names its own parent ("Neutorgasse (Graz)", a Vienna district) gets an
+institution link to the resolved parent label; a Graz Museum subject concept
+GND does not know becomes a place without coordinates when its qualifier
+resolves to a place. kp:within never moves a record: it only adds coarser
+levels for zooming.
 
 Granularity: `rule:gnd-type-granularity` (GRANULARITY), `rule:geonames-feature-
 granularity` (feature code), `rule:wikidata-class-granularity` (P31 table),
@@ -70,6 +95,7 @@ from pipeline._common import (
     read_jsonl,
     sample_out,
     sha256_text,
+    slugify,
     write_json,
     write_jsonl,
 )
@@ -139,6 +165,27 @@ WIKIDATA_CLASSES = {
     "Q79007": "street", "Q174782": "street",
     "Q82794": "region", "Q5107": "region", "Q107425": "region", "Q4022": "region", "Q165": "region",
 }  # fmt: skip
+# rule:gnd-exact-unique-label: the label query is paged LABEL_PAGE_SIZE at a time.
+LABEL_PAGE_SIZE = 100
+LABEL_MAX_PAGES = 10
+QUALIFIED_NAME = re.compile(r"^(?P<base>.+?)\s+\((?P<qualifier>[^()]+)\)$")
+COMPETITOR_TYPES = frozenset(
+    {
+        "TerritorialCorporateBodyOrAdministrativeUnit",
+        "NameOfSmallGeographicUnitLyingWithinAnotherGeographicUnit",
+        "BuildingOrMemorial",
+        "WayBorderOrLine",
+    }
+)
+CONTAINER_TYPES = frozenset({"AdministrativeUnit", "MemberState", "Country", "ReligiousTerritory"})
+NON_COMPETING_QUALIFIER = re.compile(
+    r"Region|Sektor|Bezirk|Kreis|Fluss|^Gau$|^(?:Nord|Süd|Ost|West|Mitte|Zentrum)(?:ost|west)?$", re.IGNORECASE
+)
+# kp:within (ZOOM-01): the direct parent comes from Wikidata P131 (else P17), then
+# the GeoNames parentADM chain, then the GND superior relations; WITHIN_RULE names
+# the step in the sameAs entry of each enclosing place it materialises.
+WITHIN_RULE = "rule:authority-within"
+WITHIN_MAX_DEPTH = 8
 GN = "{http://www.geonames.org/ontology#}"
 WGS = "{http://www.w3.org/2003/01/geo/wgs84_pos#}"
 
@@ -228,7 +275,7 @@ def gnd_id(uri: str) -> str | None:
 class Fetcher:
     """Sequential, rate-limited HTTP GET with a frozen file cache."""
 
-    def __init__(self, cache_root: Path = CACHE, offline: bool = False, min_interval: float = 0.2) -> None:
+    def __init__(self, cache_root: Path = CACHE, offline: bool = False, min_interval: float = 1.0) -> None:
         self.cache_root = cache_root
         self.offline = offline
         self.min_interval = min_interval
@@ -310,6 +357,35 @@ class Fetcher:
         url = f"https://lobid.org/gnd/search?{query}"
         return self.get("lobid-search", hashlib.sha1(url.encode("utf-8")).hexdigest(), url)
 
+    def gnd_label_candidates(self, label: str) -> list[dict] | None:
+        """Every GND place whose preferred or variant name is the label or "label (qualifier)".
+
+        The keyword fields match whole names, so the hits are few; all pages are
+        read (LABEL_PAGE_SIZE each, at most LABEL_MAX_PAGES). None when a page is
+        missing (offline miss or HTTP failure), so the caller cannot mistake a
+        gap for uniqueness.
+        """
+        phrase = label.replace("\\", "\\\\").replace('"', '\\"')
+        prefix = "".join(c if c.isalnum() else "\\" + c for c in label) + r"\ \(*"
+        query = (
+            f'preferredName.keyword:"{phrase}" OR variantName.keyword:"{phrase}" '
+            f"OR preferredName.keyword:{prefix} OR variantName.keyword:{prefix}"
+        )
+        members: list[dict] = []
+        for page in range(LABEL_MAX_PAGES):
+            params = {"q": query, "filter": "type:PlaceOrGeographicName", "format": "json", "size": LABEL_PAGE_SIZE}
+            if page:
+                params["from"] = page * LABEL_PAGE_SIZE
+            url = f"https://lobid.org/gnd/search?{urllib.parse.urlencode(params)}"
+            body = self.get("lobid-label", hashlib.sha1(url.encode("utf-8")).hexdigest(), url)
+            if not isinstance(body, dict):
+                return None
+            members.extend(body.get("member", []))
+            if len(members) >= body.get("totalItems", 0) or not body.get("member"):
+                return members
+        self.stats["label-candidates-truncated"] += 1
+        return members
+
     def wikidata(self, qid: str) -> dict | None:
         return self.get(
             "wikidata",
@@ -345,6 +421,69 @@ def unique_label_match(search_body: dict | None, label: str) -> tuple[str | None
     if len(exact) == 1:
         return gnd_id(exact[0]), 1
     return None, len(exact)
+
+
+def _nfc(text: str) -> str:
+    return unicodedata.normalize("NFC", text)
+
+
+def _outside_extent(member: dict) -> bool:
+    """Whether a GND record's own point lies outside the map extent (knowledge/plan.md, Map)."""
+    for geometry in member.get("hasGeometry", []):
+        for wkt in geometry.get("asWKT", []):
+            if point := parse_wkt_point(wkt):
+                return not (EXTENT["lat"][0] <= point[0] <= EXTENT["lat"][1] and EXTENT["lon"][0] <= point[1] <= EXTENT["lon"][1])
+    return False
+
+
+def competing_candidates(members: list[dict], label: str, exact_id: str) -> list[str]:
+    """GND ids, other than the exact preferredName hit, that the label could equally name.
+
+    A competitor is a settlement-like GND record (COMPETITOR_TYPES, and none of
+    CONTAINER_TYPES) whose preferred or variant name is the label itself or
+    the label with a qualifier, "Zimpel (Breslau)" against "Zimpel". Not
+    competing: GND's region and direction constructs of the same place ("Wien
+    (Region, Nordost)", "Berlin (Ost)"), qualifiers with digits (periods and
+    district numbers, "Graz (9. Bezirk)"), districts of the place named
+    "<label>-<part>" ("Hamburg-Altstadt"), natural units ("Wien (Fluss)") and
+    administrative containers named after the place ("Landkreis Salzburg"),
+    places whose own GND point lies outside the map extent ("Paris (Ontario)":
+    the map decision of knowledge/plan.md bounds what a label can mean), and,
+    when the exact hit is a state (GND type Country or MemberState: Wien,
+    Berlin, Deutschland), its qualified forms, which GND uses for historical
+    and partial territories of that state ("Deutschland (Östliche Länder)").
+    """
+    wanted = _nfc(label)
+    exact = next((m for m in members if m.get("id") == exact_id), {})
+    state = bool({"Country", "MemberState"} & set(exact.get("type", [])))
+    found = []
+    for member in members:
+        if _outside_extent(member):
+            continue
+        if state and QUALIFIED_NAME.match(_nfc(member.get("preferredName", ""))):
+            continue
+        if member.get("id") == exact_id or member.get("id") in found:
+            continue
+        types = set(member.get("type", []))
+        if not types & COMPETITOR_TYPES or types & CONTAINER_TYPES:
+            continue
+        preferred = _nfc(member.get("preferredName", ""))
+        own = QUALIFIED_NAME.match(preferred)
+        if own and own["base"] == wanted and not _competing_qualifier(own["qualifier"]):
+            continue  # a part or period of the place itself
+        if re.match(rf"{re.escape(wanted)}-\s?\S", preferred):
+            continue  # "Hamburg-Altstadt": a district of the place itself
+        for name in [member.get("preferredName", ""), *member.get("variantName", [])]:
+            name = _nfc(name)
+            qualified = QUALIFIED_NAME.match(name)
+            if name == wanted or (qualified and qualified["base"] == wanted and _competing_qualifier(qualified["qualifier"])):
+                found.append(member["id"])
+                break
+    return found
+
+
+def _competing_qualifier(qualifier: str) -> bool:
+    return not (NON_COMPETING_QUALIFIER.search(qualifier) or any(c.isdigit() for c in qualifier))
 
 
 def wikidata_coordinates(body: dict | None) -> tuple[float, float] | None:
@@ -485,12 +624,120 @@ def _ordered(entity: dict) -> dict:
         "@type",
         "schema:name",
         "kp:granularity",
+        "kp:within",
         "schema:sameAs",
         "schema:geo",
         "kp:institutionGeo",
         "kp:humanVerified",
     )
     return {k: entity[k] for k in keys if k in entity}
+
+
+def _norm_uri(uri: str) -> str:
+    """GeoNames URIs with and without the trailing slash are one URI."""
+    return uri if not uri.startswith(GEONAMES_PREFIX) else uri.rstrip("/") + "/"
+
+
+def _id_uri(place_id: str) -> str | None:
+    """The authority URI a place id is built from, or None for a label id."""
+    for prefix, base in (("kp:place/gnd-", GND_PREFIX), ("kp:place/wikidata-", WIKIDATA_PREFIX)):
+        if place_id.startswith(prefix):
+            return base + place_id[len(prefix) :]
+    if place_id.startswith("kp:place/geonames-"):
+        return f"{GEONAMES_PREFIX}{place_id[len('kp:place/geonames-') :]}/"
+    return None
+
+
+def _add_within(entity: dict, parent: str, origin: str, derived: str) -> bool:
+    """Add one kp:within link once; whether it was new."""
+    links = entity.setdefault("kp:within", [])
+    if any(w["@id"] == parent and w["kp:origin"] == origin for w in links):
+        return False
+    links.append({"@id": parent, "kp:origin": origin, "prov:wasDerivedFrom": derived})
+    links.sort(key=lambda w: (w["kp:origin"] != "institution", w["@id"]))
+    return True
+
+
+def wikidata_ids(body: dict | None, prop: str) -> list[str]:
+    """String values of an external-id property (P227 GND, P1566 GeoNames) of a Wikidata body."""
+    found = []
+    for entity in (body or {}).get("entities", {}).values():
+        for claim in entity.get("claims", {}).get(prop, []):
+            value = claim.get("mainsnak", {}).get("datavalue", {}).get("value")
+            if isinstance(value, str) and claim.get("rank") != "deprecated":
+                found.append(value)
+    return found
+
+
+def wikidata_parent(body: dict | None) -> str | None:
+    """The Q id a Wikidata item is located in (P131), else its country (P17); None for a country.
+
+    Among several P131 values the preferred rank wins, then the first value
+    without an end time (P582), in the order Wikidata lists them.
+    """
+    for entity in (body or {}).get("entities", {}).values():
+        claims = entity.get("claims", {})
+        classes = {(c.get("mainsnak", {}).get("datavalue", {}).get("value") or {}).get("id") for c in claims.get("P31", [])}
+        if any(WIKIDATA_CLASSES.get(q) == "country" for q in classes):
+            return None
+        own = entity.get("id")
+        for prop in ("P131", "P17"):
+            ranked = [c for c in claims.get(prop, []) if c.get("rank") != "deprecated"]
+            current = [c for c in ranked if "P582" not in c.get("qualifiers", {})] or ranked
+            current.sort(key=lambda c: c.get("rank") != "preferred")
+            for claim in current:
+                qid = (claim.get("mainsnak", {}).get("datavalue", {}).get("value") or {}).get("id")
+                if qid and qid != own:
+                    return qid
+    return None
+
+
+def geonames_parents(rdf: str | None, gid: str) -> list[str]:
+    """GeoNames ids enclosing a feature, nearest first: parentADM4 ... parentADM1, parentCountry."""
+    if not rdf:
+        return []
+    try:
+        root = ET.fromstring(rdf)
+    except ET.ParseError:
+        return []
+    feature = root.find(f"{GN}Feature")
+    if feature is None:
+        return []
+    found = []
+    for tag in ("parentADM4", "parentADM3", "parentADM2", "parentADM1", "parentCountry"):
+        node = feature.find(f"{GN}{tag}")
+        if node is not None:
+            ref = node.get("{http://www.w3.org/1999/02/22-rdf-syntax-ns#}resource", "")
+            pid = ref.rstrip("/").rpartition("/")[2]
+            if pid.isdigit() and pid != gid and pid not in found:
+                found.append(pid)
+    return found
+
+
+def institution_parent_label(row: dict) -> str | None:
+    """The enclosing place a label names itself: "Neutorgasse (Graz)" -> Graz, "Wien-Leopoldstadt" -> Wien."""
+    if match := QUALIFIED_NAME.match(row["name"]):
+        return match["qualifier"].strip()
+    if row["granularityGuess"] == "district" and row["reconcileLabel"].startswith("Wien-"):
+        return "Wien"
+    return None
+
+
+def _parent_row(label: str) -> dict:
+    """A stage-2-shaped row for a parent label no record states on its own."""
+    return {
+        "key": f"label:{label}",
+        "name": label,
+        "reconcileLabel": label,
+        "slug": slugify(label),
+        "granularityGuess": None,
+        "candidateOnly": False,
+        "authorities": {},
+        "institutionIds": [],
+        "mentions": 0,
+        "byField": {},
+        "institutionCoordinates": None,
+    }
 
 
 class Reconciler:
@@ -503,6 +750,8 @@ class Reconciler:
         self.geo_rule: dict[str, str] = {}
         self.weight: Counter = Counter()
         self.label_guess: dict[str, str] = {}
+        self.homonyms: dict[str, list[str]] = {}
+        self.materialised: set[str] = set()
 
     def _geonames_point(self, gid: str) -> tuple[tuple[float, float] | None, str | None, str | None, str]:
         """(point, name, granularity, derivedFrom) of a GeoNames id, with the P1566 fallback."""
@@ -524,6 +773,20 @@ class Reconciler:
                 )
         return None, name, geonames_granularity(code), ""
 
+    def _exact_by_keyword(self, label: str) -> tuple[str | None, int]:
+        members = self.fetcher.gnd_label_candidates(label) or []
+        exact = sorted({m["id"] for m in members if _nfc(m.get("preferredName", "")) == _nfc(label)})
+        return (gnd_id(exact[0]), 1) if len(exact) == 1 else (None, len(exact))
+
+    def _competitors(self, label: str, gid: str) -> list[str] | None:
+        """Competing GND ids for a label whose exact preferredName hit is gid; None if unknown."""
+        members = self.fetcher.gnd_label_candidates(label)
+        if members is None:
+            return None
+        exact = {m["id"] for m in members if _nfc(m.get("preferredName", "")) == _nfc(label)}
+        others = sorted(exact - {GND_PREFIX + gid})
+        return others + competing_candidates(members, label, GND_PREFIX + gid)
+
     def resolve(self, row: dict) -> dict:
         """Resolution of one place row: placeId, isPlace, via, and the entity built or extended."""
         key, label = row["key"], row["reconcileLabel"]
@@ -536,12 +799,23 @@ class Reconciler:
             district = row["granularityGuess"] == "district" and label.startswith("Wien-")
             # GND spells the first district "Wien- Innere Stadt" and the others "Wien-Leopoldstadt".
             candidates = [label, label.replace("Wien-", "Wien- ", 1)] if district else [label]
-            gid, hits = None, 0
+            gid, hits, competing = None, 0, None
             for candidate in candidates:
-                gid, found = unique_label_match(self.fetcher.gnd_search(candidate), candidate)
+                body = self.fetcher.gnd_search(candidate)
+                gid, found = unique_label_match(body, candidate)
+                if not gid and not found and (body or {}).get("totalItems", 0) > len((body or {}).get("member", [])):
+                    # The first page holds no exact hit, but more pages exist: the keyword
+                    # query finds an exact name wherever it ranks.
+                    gid, found = self._exact_by_keyword(candidate)
                 hits = max(hits, found)
                 if gid:
+                    competing = self._competitors(candidate, gid)
                     break
+            if gid and competing is None:
+                return self._unresolved(row, "gnd-label-candidates-unavailable", hits)
+            if gid and competing:
+                self.homonyms[label] = competing
+                return self._unresolved(row, f"competing-gnd-candidates ({len(competing) + 1})", hits)
             if gid:
                 gnd_origin = "rule"
                 via = "rule:vienna-district-gnd" if district else "rule:gnd-exact-unique-label"
@@ -593,7 +867,8 @@ class Reconciler:
                 _append_same(entity, uri, "institution", "stated-by-source", "kulturpool:edm")
         if gid and gnd_origin == "rule":
             # rule:gnd-exact-unique-label / rule:vienna-district-gnd adopt the GND id and confirm the match.
-            _append_same(entity, GND_PREFIX + gid, "authority", "confirmed", via)
+            # A rule's own match is a proposal with origin rule (knowledge/data-model.md, Statement).
+            _append_same(entity, GND_PREFIX + gid, "rule", "proposal", via)
         self._geo(entity, gnd_record, gid, authorities, kind, local)
         if kind == "geonames":
             self._link_wikidata(entity, local)
@@ -622,7 +897,7 @@ class Reconciler:
                 entity,
                 gnd_wikidata,
                 "authority",
-                "confirmed",
+                "proposal",
                 "rule:gnd-sameas-wikidata",
             )
         if "schema:geo" in entity or natural:
@@ -650,7 +925,7 @@ class Reconciler:
                         entity,
                         derived,
                         "authority",
-                        "confirmed",
+                        "proposal",
                         "rule:geonames-wikidata-p1566",
                     )
                 return
@@ -684,9 +959,167 @@ class Reconciler:
                 entity,
                 WIKIDATA_PREFIX + hits[0]["title"],
                 "authority",
-                "confirmed",
+                "proposal",
                 "rule:geonames-wikidata-p1566",
             )
+
+    def _uri_index(self) -> dict[str, str]:
+        """Authority URI -> place id, from every entity's id and sameAs."""
+        index: dict[str, str] = {}
+        for pid in sorted(self.entities, key=_id_rank):
+            for uri in [_id_uri(pid), *(s["@id"] for s in self.entities[pid]["schema:sameAs"])]:
+                if uri and uri.startswith((GND_PREFIX, GEONAMES_PREFIX, WIKIDATA_PREFIX)):
+                    index.setdefault(_norm_uri(uri), pid)
+        return index
+
+    def _authority_parent(self, entity: dict) -> tuple[str, str] | None:
+        """(parent URI, URI of the record that states it) by WITHIN_PREFERENCE, or None."""
+        uris = [_id_uri(entity["@id"]), *(s["@id"] for s in entity["schema:sameAs"])]
+        wikidata = sorted({u for u in uris if u and u.startswith(WIKIDATA_PREFIX)})
+        geonames = sorted({_norm_uri(u) for u in uris if u and u.startswith(GEONAMES_PREFIX)})
+        gnd = sorted({u for u in uris if u and u.startswith(GND_PREFIX)})
+        for uri in wikidata[:1]:
+            body = self.fetcher.wikidata(uri[len(WIKIDATA_PREFIX) :])
+            parent = wikidata_parent(body)
+            if parent:
+                return WIKIDATA_PREFIX + parent, uri
+        for uri in geonames[:1]:
+            gid = uri[len(GEONAMES_PREFIX) :].strip("/")
+            parents = geonames_parents(self.fetcher.geonames(gid), gid)
+            if parents:
+                return f"{GEONAMES_PREFIX}{parents[0]}/", uri
+        for uri in gnd[:1]:
+            record = self.fetcher.gnd(uri[len(GND_PREFIX) :])
+            for key in ("hierarchicalSuperiorOfPlaceOrGeographicName", "broaderTermPartitive"):
+                for superior in (record or {}).get(key, []):
+                    if str(superior.get("id", "")).startswith(GND_PREFIX):
+                        return superior["id"], uri
+        return None
+
+    def _materialise(self, uri: str, child_level: str | None) -> str | None:
+        """An enclosing place as entity, with name, granularity and authority coordinates; its id or None."""
+        uri = _norm_uri(uri)
+        if uri.startswith(WIKIDATA_PREFIX):
+            qid = uri[len(WIKIDATA_PREFIX) :]
+            body = self.fetcher.wikidata(qid)
+            name, level = wikidata_facts(body)
+            point, place_id = wikidata_coordinates(body), f"kp:place/wikidata-{qid}"
+            # Wikidata states the GND and GeoNames ids of the item: a place the run already
+            # holds under one of them is the same place.
+            others = [GND_PREFIX + g for g in wikidata_ids(body, "P227")]
+            others += [f"{GEONAMES_PREFIX}{g}/" for g in wikidata_ids(body, "P1566")]
+        elif uri.startswith(GEONAMES_PREFIX):
+            gid = uri[len(GEONAMES_PREFIX) :].strip("/")
+            point, name, code = geonames_facts(self.fetcher.geonames(gid))
+            level, place_id, others = geonames_granularity(code), f"kp:place/geonames-{gid}", []
+        else:
+            gid = uri[len(GND_PREFIX) :]
+            record = self.fetcher.gnd(gid)
+            name, level = (record or {}).get("preferredName"), granularity(record or {})
+            point, place_id = None, f"kp:place/gnd-{gid}"
+            for geometry in (record or {}).get("hasGeometry", []):
+                point = point or next(filter(None, map(parse_wkt_point, geometry.get("asWKT", []))), None)
+            others = [s["id"] for s in (record or {}).get("sameAs", []) if s.get("id", "").startswith(WIKIDATA_PREFIX)]
+        if not name:
+            return None
+        index = self._uri_index()
+        for other in others:
+            if _norm_uri(other) in index:
+                existing = index[_norm_uri(other)]
+                _append_same(self.entities[existing], uri, "authority", "proposal", WITHIN_RULE)
+                return existing
+        entity = self.entities.setdefault(place_id, _new_entity(place_id, name))
+        _append_same(entity, uri, "authority", "proposal", WITHIN_RULE)
+        # An enclosing unit of a class the tables do not know is counted one level up
+        # from its child: a district for a street or building, else a region (shortcut,
+        # upgrade: extend WIKIDATA_CLASSES from the report's unknown classes).
+        entity["kp:granularity"] = level or ("district" if child_level in ("street", "building", "address") else "region")
+        if point:
+            entity["schema:geo"] = _geo_node(point, uri)
+            self.geo_rule[place_id] = "within-parent"
+        self.materialised.add(place_id)
+        return place_id
+
+    def hierarchy(self) -> Counter:
+        """Add `kp:within` links from the authorities, following each chain up to the country.
+
+        Every entity, including each enclosing place materialised on the way,
+        asks its authority for its direct parent (WITHIN_PREFERENCE). A link
+        that would close a cycle or exceed WITHIN_MAX_DEPTH is not added.
+        """
+        stats: Counter = Counter()
+        queue = sorted(self.entities, key=_id_rank)
+        depth = dict.fromkeys(queue, 0)
+        seen: set[str] = set()
+        while queue:
+            pid = queue.pop(0)
+            if pid in seen:
+                continue
+            seen.add(pid)
+            entity = self.entities[pid]
+            if entity.get("kp:granularity") == "country" or depth[pid] >= WITHIN_MAX_DEPTH:
+                continue
+            found = self._authority_parent(entity)
+            if not found:
+                continue
+            parent_uri, derived = found
+            parent = self._uri_index().get(_norm_uri(parent_uri)) or self._materialise(
+                parent_uri, entity.get("kp:granularity")
+            )
+            if parent is None or parent == pid or pid in self._ancestors(parent):
+                stats["skippedCycleOrUnnamed"] += 1
+                continue
+            if _add_within(entity, parent, "authority", derived):
+                stats["authority"] += 1
+            depth.setdefault(parent, depth[pid] + 1)
+            queue.append(parent)
+        return stats
+
+    def _ancestors(self, pid: str) -> set[str]:
+        found, todo = set(), [pid]
+        while todo:
+            for within in self.entities[todo.pop()].get("kp:within", []):
+                if within["@id"] not in found:
+                    found.add(within["@id"])
+                    todo.append(within["@id"])
+        return found
+
+    def institution_parents(self, rows: list[dict], resolution: dict[str, dict]) -> list[tuple[str, str, str]]:
+        """(child id, parent id, derivedFrom) for place labels that name their enclosing place.
+
+        "Neutorgasse (Graz)" names Graz in its qualifier; a Vienna district label
+        rewritten to "Wien-<Bezirk>" in stage 2 names Wien. The parent label is
+        resolved like any label. A Graz Museum subject concept that GND does not
+        know becomes a place without coordinates once its qualifier resolves to
+        a place, so it can stand within that place.
+        """
+        resolved = {row["reconcileLabel"]: resolution[row["key"]]["placeId"] for row in rows
+                    if resolution[row["key"]].get("via")}  # fmt: skip
+        links = []
+        for row in rows:
+            parent_label = institution_parent_label(row)
+            if not parent_label:
+                continue
+            parent = resolved.get(parent_label, False)
+            if parent is False:
+                before = set(self.entities)
+                result = self.resolve(_parent_row(parent_label))
+                parent = result["placeId"] if result.get("via") else None
+                for stray in set(self.entities) - before - {parent}:
+                    del self.entities[stray]  # an unresolved parent label is no place of the graph
+                    self.label_guess.pop(stray, None)
+                resolved[parent_label] = parent
+            if parent is None:
+                continue
+            result = resolution[row["key"]]
+            if not result["isPlace"]:
+                if not row["candidateOnly"]:
+                    continue
+                result.update(self._unresolved(row, "subject-place-by-qualifier", 0))
+            derived = next((u for u in row["institutionIds"] if u), None) or next(iter(row["byField"]), "spatial")
+            links.append((result["placeId"], parent, derived))
+        return links
+
 
     def merge(self) -> dict[str, str]:
         """Join entities that share an authority URI; returns old id -> surviving id.
@@ -828,11 +1261,21 @@ def run(sample: str, offline: bool = False, fetcher: Fetcher | None = None) -> d
                     "providers": row["byProvider"],
                 }
             )
+    requests_before = fetcher.stats["fetched"]
+    links = reconciler.institution_parents(rows, resolution)
     reconciler.assign_granularity()
     remap = reconciler.merge()
     for result in resolution.values():
         if result["placeId"]:
             result["placeId"] = remap[result["placeId"]]
+    within_stats = Counter()
+    for child, parent, derived in links:
+        child, parent = remap[child], remap[parent]
+        if child != parent and child not in reconciler._ancestors(parent):
+            within_stats["institution"] += _add_within(reconciler.entities[child], parent, "institution", derived)
+    within_stats.update(reconciler.hierarchy())
+    for result in resolution.values():
+        if result["placeId"]:
             result["hasGeo"] = "schema:geo" in reconciler.entities[result["placeId"]]
     entities = [_ordered(reconciler.entities[pid]) for pid in sorted(reconciler.entities)]
     write_jsonl(out / "entities.jsonl", entities)
@@ -853,7 +1296,18 @@ def run(sample: str, offline: bool = False, fetcher: Fetcher | None = None) -> d
         "institutionGeoOnly": sorted(e["schema:name"] for e in entities if "kp:institutionGeo" in e)[:50],
         "geoFrom": dict(Counter(reconciler.geo_rule.values()).most_common()),
         "byGranularity": dict(Counter(e.get("kp:granularity") or "none" for e in entities).most_common()),
-        "subjectCandidatesNotPlaces": len(not_places),
+        "subjectCandidatesNotPlaces": len(not_places) - sum(
+            1 for r in resolution.values() if r.get("reason") == "subject-place-by-qualifier"
+        ),
+        "subjectPlacesByQualifier": sum(1 for r in resolution.values() if r.get("reason") == "subject-place-by-qualifier"),
+        "labelsWithCompetingGndCandidates": len(reconciler.homonyms),
+        "competingGndCandidates": dict(sorted(reconciler.homonyms.items())),
+        "within": {
+            "linksAdded": dict(sorted(within_stats.items())),
+            "entitiesWithWithin": sum(1 for e in entities if e.get("kp:within")),
+            "enclosingPlacesMaterialised": len(reconciler.materialised),
+            "requestsForHierarchy": fetcher.stats["fetched"] - requests_before,
+        },
         "outsideMapExtent": [
             {
                 "id": e["@id"],

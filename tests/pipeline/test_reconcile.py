@@ -22,7 +22,9 @@ from pipeline import (
     timespan,
 )
 from pipeline.reconcile import (
+    GND_PREFIX,
     Fetcher,
+    competing_candidates,
     granularity,
     parse_wkt_point,
     unique_label_match,
@@ -143,6 +145,32 @@ def test_label_rule_needs_one_exact_hit() -> None:
     assert unique_label_match(body, "graz") == (None, 0)
 
 
+@pytest.mark.parametrize(
+    ("label", "competitors"),
+    [
+        # "Zimpel" in Saxony has a homonym "Zimpel (Breslau)": the label names neither for sure.
+        ("Zimpel", ["https://d-nb.info/gnd/7548109-1"]),
+        # Maribor states "Marburg (Maribor)", Marburg an der Drau "Marburg (Drau)".
+        ("Marburg", ["https://d-nb.info/gnd/4114985-3", "https://d-nb.info/gnd/84460-3"]),
+        # GND's region constructs "Wien (Region, Nordost)" and the river "Wien (Fluss)" do not compete.
+        ("Wien", []),
+        ("Graz", []),
+        # "Hamburg-Altstadt" ("Hamburg (Altstadt)") is a district of Hamburg itself.
+        ("Hamburg", []),
+        # Strict uniqueness: the village "Salzburg (Coppenbrügge)" and Ocna Sibiului ("Salzburg
+        # (Rumänien)") compete, so the label stays unresolved (open decision: a region rule).
+        ("Salzburg", ["https://d-nb.info/gnd/4105249-3", "https://d-nb.info/gnd/7543511-1"]),
+    ],
+)
+def test_label_rule_counts_qualified_and_variant_homonyms(label: str, competitors: list[str]) -> None:
+    fetcher = Fetcher(cache_root=AUTHORITY, offline=True)
+    gid, hits = unique_label_match(fetcher.gnd_search(label), label)
+    assert hits == 1
+    members = fetcher.gnd_label_candidates(label)
+    assert members is not None, f"frozen label query for {label} is missing from the fixture"
+    assert sorted(competing_candidates(members, label, GND_PREFIX + gid)) == competitors
+
+
 def test_offline_miss_is_unresolved_not_fetched() -> None:
     fetcher = Fetcher(cache_root=AUTHORITY, offline=True)
     assert fetcher.gnd("0000000-0") is None
@@ -163,6 +191,7 @@ def _run_all(root: Path, monkeypatch: pytest.MonkeyPatch) -> dict:
     monkeypatch.setattr(_common, "OUT", root / "spacetime")
     monkeypatch.setattr(build, "GRAPH_OUT", root / "graph")
     monkeypatch.setattr(build, "NETWORK", root / "network")
+    monkeypatch.setattr(build, "SAMPLES", SAMPLES)
     monkeypatch.delenv("DHINFRA_BASE_URL", raising=False)
     monkeypatch.delenv("DHINFRA_API_KEY", raising=False)
     normalise.run("S1-mini", SAMPLES, retrieved=RETRIEVED)
@@ -216,6 +245,22 @@ def test_offline_pipeline_end_to_end(offline_run: dict) -> None:
     for record in records:
         for stmt in record["kp:statements"]:
             assert "kp:run" not in stmt or stmt["kp:run"] in runs
+    # kp:within: every link resolves to a place of the graph, and the chains reach a country.
+    assert any(p.get("kp:within") for p in places_.values())
+    for place in places_.values():
+        for within in place.get("kp:within", []):
+            assert within["@id"] in places_ and within["kp:origin"] in {"institution", "authority"}
+    assert any(p.get("kp:granularity") == "country" for p in places_.values())
+    # The placement origin is never stronger than the placing statement.
+    strength = ("institution", "authority", "rule", "llm-agent")
+    for record in records:
+        if record["kp:placedBy"]:
+            placing = next(s for s in record["kp:statements"] if s["@id"] == record["kp:placedBy"])
+            assert strength.index(record["kp:placementOrigin"]) >= strength.index(placing["kp:origin"])
+            assert record["kp:placementLink"]
+        else:
+            assert record["kp:placementOrigin"] is None
+        assert record["kp:timeSpan"] is None or record["kp:timeSpan"]["kp:timeRole"] != "depicted"
 
 
 def test_rerun_is_byte_identical(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -275,3 +320,105 @@ def test_placed_by_prefers_finest_then_origin() -> None:
     ]
     assert build.placed_by(statements, entities) == "s3"
     assert build.placed_by(statements[3:], entities) is None
+
+
+def test_country_never_places_beside_another_place() -> None:
+    # Wienbibliothek: spatial "Wien" (no coordinates in this case) beside the GND heading "Österreich".
+    entities = {
+        "kp:place/gnd-4043271-3": {"kp:granularity": "country", "schema:geo": {}},
+        "kp:place/label-wien": {"kp:granularity": "settlement"},
+        "kp:place/gnd-4066009-6": {"kp:granularity": "settlement", "schema:geo": {}},
+    }
+    country = {"@id": "s1", "kp:object": "kp:place/gnd-4043271-3", "kp:predicate": "kp:publicationPlace",
+               "kp:origin": "institution"}  # fmt: skip
+    wien = {**country, "@id": "s2", "kp:object": "kp:place/label-wien"}
+    assert build.placed_by([country, wien], entities) is None
+    assert build.placed_by([country], entities) == "s1"
+    assert build.placed_by([country, {**wien, "kp:object": "kp:place/gnd-4066009-6"}], entities) == "s2"
+
+
+def test_placed_by_tie_break_institution_authority_rule_llm() -> None:
+    entities = {"kp:place/gnd-4066009-6": {"kp:granularity": "settlement", "schema:geo": {}}}
+    origins = ["llm-agent", "rule", "authority", "institution"]
+    statements = [
+        {"@id": f"s{n}", "kp:object": "kp:place/gnd-4066009-6", "kp:predicate": "kp:place", "kp:origin": origin}
+        for n, origin in enumerate(origins)
+    ]
+    for keep in range(len(origins), 0, -1):
+        assert build.placed_by(statements[:keep], entities) == f"s{keep - 1}"
+
+
+def test_authority_hierarchy_steps() -> None:
+    fetcher = Fetcher(cache_root=AUTHORITY, offline=True)
+    # Wikidata P131: Graz -> Steiermark -> Österreich, which has no parent.
+    assert reconcile.wikidata_parent(fetcher.wikidata("Q13298")) == "Q41358"
+    assert reconcile.wikidata_parent(fetcher.wikidata("Q41358")) == "Q40"
+    assert reconcile.wikidata_parent(fetcher.wikidata("Q40")) is None
+    # GeoNames states the whole chain of the MAK building, nearest first, ending at Austria (2782113).
+    assert reconcile.geonames_parents(fetcher.geonames("8604499"), "8604499")[-1] == "2782113"
+
+
+@pytest.mark.parametrize(
+    ("name", "label", "guess", "parent"),
+    [
+        ("Neutorgasse (Graz)", "Neutorgasse (Graz)", "street", "Graz"),
+        ("1. Bezirk: Innere Stadt, Wien", "Wien-Innere Stadt", "district", "Wien"),
+        ("Graz", "Graz", "settlement", None),
+    ],
+)
+def test_institution_parent_from_the_label(name: str, label: str, guess: str, parent: str | None) -> None:
+    row = {"name": name, "reconcileLabel": label, "granularityGuess": guess}
+    assert reconcile.institution_parent_label(row) == parent
+
+
+def test_build_checks_verbatims_against_the_raw_export(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # A stage-1 record and its mentions that drifted together from the export pass the stage-1
+    # check; the raw export check must still fail.
+    _run_all(tmp_path, monkeypatch)
+    out = tmp_path / "spacetime" / "S1-mini"
+    for name in ("records.jsonl", "mentions.jsonl"):
+        path = out / name
+        path.write_text(path.read_text(encoding="utf-8").replace('"Graz"', '"Grax"'), encoding="utf-8")
+    with pytest.raises(SystemExit, match="Raw export: .*Grax"):
+        build.run("S1-mini")
+
+
+def test_build_fails_on_stale_relation_evidence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    result = _run_all(tmp_path, monkeypatch)
+    records = [n["@id"] for n in result["graph"] if n["@type"] == "schema:CreativeWork"]
+    network = tmp_path / "network" / "S1-mini"
+    network.mkdir(parents=True)
+    relation = {
+        "@id": "kp:rel/samePlace/x", "@type": "kp:Relation", "kp:relationType": "kp:samePlace",
+        "kp:source": records[0], "kp:target": records[1], "kp:basis": "kp:place/gnd-0000000-0",
+        "kp:evidence": [records[0].replace("kp:record/", "kp:stmt/") + "/99"],
+        "kp:origin": "institution", "kp:status": "stated-by-source", "kp:humanVerified": False,
+    }  # fmt: skip
+    (network / "relations.jsonl").write_text(json.dumps(relation) + "\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="stale"):
+        build.run("S1-mini")
+    # The first merge of the run order reads no relations.
+    assert build.run("S1-mini", with_relations=False)["relations"]["source"] is None
+
+
+def test_summary_counts_levels_without_placement() -> None:
+    # A Graz Museum street without coordinates within Graz: the record reaches the settlement
+    # level through kp:within, is not placed, and counts once per level.
+    places = [
+        {"@id": "kp:place/label-neutorgasse-graz", "kp:granularity": "street",
+         "kp:within": [{"@id": "kp:place/gnd-4021912-4", "kp:origin": "institution", "prov:wasDerivedFrom": "subject"}]},
+        {"@id": "kp:place/gnd-4021912-4", "kp:granularity": "settlement", "schema:geo": {},
+         "kp:within": [{"@id": "kp:place/wikidata-Q40", "kp:origin": "authority",
+                        "prov:wasDerivedFrom": "http://www.wikidata.org/entity/Q13298"}]},
+        {"@id": "kp:place/wikidata-Q40", "kp:granularity": "country", "schema:geo": {}},
+    ]  # fmt: skip
+    node = {
+        "@id": "kp:record/x", "schema:provider": "kp:collection/volkskundemuseum-wien", "schema:name": "x",
+        "kp:timeSpan": None, "kp:timeSpans": [], "kp:placedBy": None, "kp:placementOrigin": None,
+        "kp:statements": [{"@id": "kp:stmt/x/1", "kp:object": "kp:place/label-neutorgasse-graz",
+                           "kp:predicate": "kp:depictedPlace", "kp:origin": "institution",
+                           "kp:status": "stated-by-source", "kp:sourceField": "spatial", "kp:verbatim": "Neutorgasse"}],
+    }  # fmt: skip
+    totals = build._summary("t", [node], places, {})["totals"]
+    assert totals["reachesLevel:settlement"] == 1 and totals["reachesLevel:country"] == 1
+    assert "placed" not in totals and "placedByPrinterLikePlace" not in totals

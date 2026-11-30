@@ -14,6 +14,13 @@ order; `--stage` also takes a comma-separated list. `fixture` writes
 tests/fixtures/pipeline/graph-sample.jsonl from the built S0 graph and is
 never part of `all`. Stage reports go to stdout as JSON; the exit code is 1
 when a stage collected errors.
+
+Run order with the network step (knowledge/pipeline.md, Running):
+    python -m pipeline.run --source S1 --stage normalise,places,time,reconcile,extract
+    python network/build.py --graph data/graph/S1 --source S1 --out data/network/S1
+    python -m pipeline.run --source S1 --stage build,report
+Stage 7 fails when relations cite statements of an earlier graph; build with
+`--without-relations` first when the network step needs a fresh graph.
 """
 
 from __future__ import annotations
@@ -72,6 +79,11 @@ def main(argv: list[str] | None = None) -> int:
         help="extract writes planned LLM requests only",
     )
     parser.add_argument("--batch-size", type=int, default=10)
+    parser.add_argument(
+        "--without-relations",
+        action="store_true",
+        help="build without reading data/network/<sample>/ (first merge, before the network step)",
+    )
     args = parser.parse_args(argv)
     sample = normalise.canonical_sample(args.source)
 
@@ -91,7 +103,7 @@ def main(argv: list[str] | None = None) -> int:
             report = extract.run(sample, args.batch_size, dry_run=args.dry_run, offline=args.offline)
             failed |= bool(report["llm"].get("errors"))
         elif stage == "build":
-            report = build.run(sample)
+            report = build.run(sample, with_relations=not args.without_relations)
         elif stage == "report":
             report = measure.run(sample)
         else:

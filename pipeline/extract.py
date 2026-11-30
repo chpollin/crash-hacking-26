@@ -1,4 +1,4 @@
-"""Stage 5: places from title and description, first by a deterministic gazetteer, then by the cluster LLM.
+"""Stage 5: places from title, description and subject, first by a deterministic gazetteer, then by the cluster LLM.
 
 Input: `data/spacetime/<sample>/` records, mentions, resolution and entities of
 stages 1 to 4. Only records that are not yet placed take part, where placed
@@ -8,15 +8,49 @@ names the holding institution (MAK, Salzburg Museum) or a shelfmark.
 
 Gazetteer (`rule:gazetteer-text`, written to `gazetteer.jsonl`): the names of
 the places stage 4 resolved with coordinates at granularity settlement or
-finer are searched in title and description, exact case and token-bounded,
-outside the Graz Museum boilerplate sentence. A name must have at least four
-characters, must not be a placeholder, must not stand for two different
-places, and must not be in STOPLIST (place names that are also common German
-words, collected from the S1/S2 matches). A GND name with a qualifier,
-"Herrengasse (Graz)", is searched as "Herrengasse" and counts only when the
-qualifier "Graz" occurs in the same record. A match becomes a statement with
-predicate `kp:place`, origin `authority`, status `proposal`, `kp:verbatim`
-and `kp:span`; the gazetteer never confirms.
+finer are searched in title, description and subject, exact case and
+token-bounded, outside the Graz Museum boilerplate sentence. A name must have
+at least four characters, must not be a placeholder, must not stand for two
+different places, and must not be in STOPLIST (place names that are also
+common German words, collected from the S1/S2 matches). A GND name with a
+qualifier, "Herrengasse (Graz)", is searched as "Herrengasse" and counts only
+when the qualifier "Graz" occurs in the same record. A building without such
+a qualifier ("Künstlerhaus", a GeoNames building) takes as qualifier the
+nearest resolved settlement of the sample within BUILDING_RADIUS_KM of its
+authority coordinates, so the Vienna "Künstlerhaus" needs "Wien" in the
+record; a building with no settlement nearby is not searched.
+
+A match is dropped (and counted by reason in the report) when its context
+shows it does not place the object; the patterns come from the agentic review of
+the S2 gazetteer sample (2026-11-30, 20 false positives in 106 matches):
+- `district-name`: "Wien Umgebung" is a district, not Wien;
+- `compound-part`: the second part of a hyphen compound ("Hessen-Darmstadt");
+- `person-origin`: "aus/von <Ort>" in a portrait title, "geb./gest. ... in
+  <Ort>", "<Ort> geboren", and a place after a titled person ("Prof. Eduard
+  Novotny, Wien");
+- `quoted-title`: inside a quoted work title ("Eine Nacht in Venedig", „…“,
+  "…", »…«), unless the quote opens the field value or is marked
+  "(Originaltitel)", which is the object's own title;
+- `imprint`: publisher and printer phrases ("Wien: Universal Edition" at a
+  sentence start in a description, "Verlag …, Wien", "Druck: …", "gedruckt
+  von A. Pustet, Salzburg", "Illustrirte Frauen-Zeitung, Berlin") and
+  citations ("…, Leipzig 1857", "Amsterdam o. J.");
+- `provenance`: holding and donation phrases ("Schatzkammer zu Wien",
+  "Kunstgewerbemuseum, Berlin", "National Gallery in London", "Sammlung …",
+  "Geschenk von …", "… geschenkt");
+- `theatre-an-der-wien`: "Theater an der Wien" names the river, not the city;
+- `style-reference`: "im Stil von Pompeji";
+- `conditional-name`: a name in CONDITIONAL_NAMES whose required context is
+  missing ("Münster" is also the common noun for a minster);
+- `land-not-city`: a Land name (LAND_NAMES) after "<place>, " or "<place> (",
+  which there names the state ("Saalfelden, Salzburg").
+Within one field value the most specific match wins: a match is dropped when
+a finer match stands in the same value ("Wien I, Hofburg" keeps the Hofburg),
+and a place after "bei" is dropped when another place precedes it ("Schloss
+Laxenburg bei Wien"). A match becomes a statement with predicate `kp:place`,
+origin `rule` (the rule claims the place; the authority supplies only the
+coordinates), status `proposal`, `kp:verbatim` and `kp:span`; the gazetteer
+never confirms.
 
 LLM (written only as a plan in dry mode): records still not placed after the
 gazetteer, with a non-empty title or description, go in batches of N (default
@@ -45,6 +79,7 @@ never written, printed or logged (CLAUDE.md, Rules).
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 from collections import Counter
@@ -76,6 +111,36 @@ STOPLIST = frozenset(
     }
 )  # fmt: skip
 GAZETTEER_FIELDS = ("title", "description", "subject")
+# Finest first; a match is dropped when a finer one stands in the same field value.
+FINENESS = ("address", "building", "street", "district", "settlement")
+BUILDING_RADIUS_KM = 15.0
+# Land names that after "<place>, " or "<place> (" name the state, not the city.
+LAND_NAMES = frozenset(
+    {"Salzburg", "Tirol", "Kärnten", "Steiermark", "Vorarlberg", "Burgenland", "Niederösterreich", "Oberösterreich"}
+)
+# Names that are also common nouns: they match only with the context given here.
+# "Münster" in "Freiburg im Breisgau, Münster und Mainz" is the minster (S2 agentic review).
+CONDITIONAL_NAMES = {"Münster": re.compile(r"^\s*(?:\(\s*Westf|/\s*Westf|in Westf|i\.\s?W\.)")}
+PORTRAIT = re.compile(r"\b(?:Porträt|Portrait|Bildnis|Brustbild)", re.IGNORECASE)
+LIFE_EVENT = re.compile(
+    r"\b(?:geb\.|geboren|gest\.|gestorb\.|gestorben|verst\.|verstorben)[^;()\n]{0,40}?\b(?:in|zu)\s+$"
+)
+TITLED_PERSON = re.compile(r"\b(?:Prof\.|Dr\.|Dir\.)\s[^,;()\n]{2,40},\s*$")
+QUOTES = re.compile(r'„[^“”"\n]*[“”"]|“[^”\n]*”|»[^«\n]*«|«[^»\n]*»|"[^"\n]*"')
+PUBLISHER = re.compile(r"[Vv]erlag|\bDruck\b|\bDruckerei|gedruckt|\bEdition\b|Society|Zeitung|Zeitschrift|Journal")
+HOLDING = re.compile(
+    r"(?:Museum|museum|Museums|Múzeum|Muzéum|Gallery|Galerie|Pinakothek|Sammlung|Sammlungen|Schatzkammer|"
+    r"Domschatz|Bibliothek|Archiv)\b[^,;()\n]{0,25}?(?:,\s*|\s+(?:in|zu|aus)\s+|\s+)$"
+)
+PROVENANCE = re.compile(r"Geschenk|geschenkt|Spende|gestiftet|Nachlass|angekauft|Auktion|Auction|übereignet")
+# A citation: "Amsterdam o. J.", or a year after the place where a page, number or
+# volume follows or precedes ("Bd. 2, München 1624, S. 29"); an event "Florenz 1598" stays.
+CITATION_AFTER = re.compile(r"^,?\s+(?:o\.\s?J\.|1[4-9]\d\d\b,?\s*(?:S\.|Nr\.|Seite|Bd\.|Taf))")
+CITATION_BEFORE = re.compile(r"\b(?:Bd\.|Vol\.|Seite|Aufl\.|Nr\.)")
+MUNICIPALITY = re.compile(r"(?:Markt|Stadt)?[Gg]emeinde\s+\S+[,(]\s*$")
+# Labels before a quote that is the object's own title or inscription.
+OWN_TEXT_LABEL = re.compile(r"(?:Originaltitel|Titel|datiert|Aufschrift|Beschriftung|Inschrift)\s*:?\s*$")
+WINDOW = 60
 SAMPLE_SIZE = 100
 CONTEXT = 60
 QUALIFIED = re.compile(r"^(?P<base>.+?)\s+\((?P<qualifier>[^()]+)\)$")
@@ -333,7 +398,7 @@ def process_batches(
             try:
                 raw = call_batch(client, model, todo, json_schema)
                 answer = parse_answer(raw)
-            except Exception as exc:  # foreign call: skip-and-log, never abort the run
+            except Exception as exc:  # noqa: BLE001 - foreign call: skip-and-log, never abort the run
                 # Only the class name and an HTTP status: an SDK message can quote
                 # the base URL or request headers, which must never reach a file.
                 errors.append(
@@ -399,8 +464,26 @@ def placed_records(sample: str) -> tuple[set[str], set[str]]:
     return placed, structured
 
 
-def gazetteer_names(sample: str) -> tuple[dict[str, tuple[str, str | None]], dict]:
-    """Searchable name -> (place id, required qualifier), and what was left out."""
+def _km(a: dict, b: dict) -> float:
+    """Great-circle distance in km between two schema:geo nodes."""
+    lat1, lon1 = math.radians(a["schema:latitude"]), math.radians(a["schema:longitude"])
+    lat2, lon2 = math.radians(b["schema:latitude"]), math.radians(b["schema:longitude"])
+    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    return 2 * 6371.0 * math.asin(math.sqrt(h))
+
+
+def building_qualifier(entity: dict, settlements: list[dict]) -> str | None:
+    """Name of the nearest settlement within BUILDING_RADIUS_KM of a building, or None.
+
+    Ties go to the name in sort order, so the result does not depend on file order.
+    """
+    near = [(round(_km(entity["schema:geo"], s["schema:geo"]), 3), s["schema:name"]) for s in settlements]
+    near = [n for n in near if n[0] <= BUILDING_RADIUS_KM]
+    return min(near)[1] if near else None
+
+
+def gazetteer_names(sample: str) -> tuple[dict[str, tuple[str, str | None, str]], dict]:
+    """Searchable name -> (place id, required qualifier, granularity), and what was left out."""
     out = sample_out(sample)
     entities = {e["@id"]: e for e in read_jsonl(out / "entities.jsonl")}
     resolution = json.loads((out / "resolution.json").read_text(encoding="utf-8"))
@@ -410,7 +493,23 @@ def gazetteer_names(sample: str) -> tuple[dict[str, tuple[str, str | None]], dic
         "tooShortOrLowercase": 0,
         "stoplist": set(),
         "ambiguous": [],
+        "buildingWithoutSettlement": set(),
     }
+    with_geo = [pid for pid, e in entities.items() if "schema:geo" in e]
+    # Only places the sample's own labels resolved to; enclosing places materialised
+    # for kp:within are not names the sample states.
+    resolved = {r["placeId"] for r in resolution.values() if r.get("placeId")}
+    usable = {
+        pid for pid in with_geo if entities[pid].get("kp:granularity") in GAZETTEER_GRANULARITIES and pid in resolved
+    }
+    # Only settlements the sample's own labels resolved to: an enclosing place
+    # materialised for kp:within ("Inner city") is no name the records use.
+    resolved_ids = {r["placeId"] for r in resolution.values() if r.get("placeId")}
+    settlements = [
+        entities[pid]
+        for pid in sorted(with_geo)
+        if entities[pid].get("kp:granularity") == "settlement" and pid in resolved_ids
+    ]
 
     def add(name: str, place_id: str) -> None:
         name = " ".join(name.split())
@@ -423,10 +522,18 @@ def gazetteer_names(sample: str) -> tuple[dict[str, tuple[str, str | None]], dic
         if name in STOPLIST:
             skipped["stoplist"].add(name)
             return
+        entity = entities[place_id]
+        if qualifier is None and entity.get("kp:granularity") == "building":
+            # A building name is a homonym across cities ("Künstlerhaus" in Wien and
+            # Salzburg); it counts only beside the settlement it stands in.
+            qualifier = building_qualifier(entity, settlements)
+            if qualifier is None or qualifier in name:
+                if qualifier is None:
+                    skipped["buildingWithoutSettlement"].add(name)
+                    return
+                qualifier = None  # "Künstlerhaus Wien" carries its settlement itself
         names.setdefault(name, set()).add((place_id, qualifier))
 
-    with_geo = [pid for pid, e in entities.items() if "schema:geo" in e]
-    usable = {pid for pid in with_geo if entities[pid].get("kp:granularity") in GAZETTEER_GRANULARITIES}
     skipped["coarseOrUnknownGranularity"] = len(with_geo) - len(usable)
     for pid in sorted(usable):
         add(entities[pid]["schema:name"], pid)
@@ -444,10 +551,20 @@ def gazetteer_names(sample: str) -> tuple[dict[str, tuple[str, str | None]], dic
         # A name known both bare and qualified needs no qualifier.
         result[name] = (
             places[0],
-            None if None in qualifiers else sorted(qualifiers)[0],
+            None if None in qualifiers else min(qualifiers),
+            entities[places[0]]["kp:granularity"],
         )
     skipped["stoplist"] = sorted(skipped["stoplist"])
+    skipped["buildingWithoutSettlement"] = sorted(skipped["buildingWithoutSettlement"])
     return result, skipped
+
+
+def known_place_names(sample: str) -> frozenset[str]:
+    """Every place name of the sample, resolved or not, for the `land-not-city` test."""
+    out = sample_out(sample)
+    found = {e["schema:name"] for e in read_jsonl(out / "entities.jsonl")}
+    found |= {row["name"] for row in read_jsonl(out / "places.jsonl")}
+    return frozenset(QUALIFIED.sub(r"\g<base>", n) for n in found)
 
 
 def name_pattern(names: dict) -> re.Pattern | None:
@@ -494,6 +611,12 @@ def gazetteer_sample(sample: str, proposals: list[dict], size: int = SAMPLE_SIZE
     return rows
 
 
+CONTEXT_PATTERNS = (
+    PORTRAIT, LIFE_EVENT, TITLED_PERSON, QUOTES, PUBLISHER, HOLDING, PROVENANCE, CITATION_AFTER, CITATION_BEFORE,
+    OWN_TEXT_LABEL, MUNICIPALITY, *CONDITIONAL_NAMES.values(),
+)  # fmt: skip
+
+
 def gazetteer_run(sample: str, names: dict) -> dict:
     """Run node of the deterministic gazetteer, identified by the hash of its names and settings."""
     settings = {
@@ -501,6 +624,10 @@ def gazetteer_run(sample: str, names: dict) -> dict:
         "stoplist": sorted(STOPLIST),
         "minNameLength": MIN_NAME_LENGTH,
         "granularities": sorted(GAZETTEER_GRANULARITIES),
+        # The context rules are part of the run's identity: a changed pattern is a new run.
+        "contextRules": [p.pattern for p in CONTEXT_PATTERNS],
+        "landNames": sorted(LAND_NAMES),
+        "buildingRadiusKm": BUILDING_RADIUS_KM,
     }
     digest = sha256_text(canonical_json(settings))
     return {
@@ -531,8 +658,122 @@ def llm_dry_run(sample: str, llm: dict) -> dict:
     }
 
 
-def gazetteer_match(record: dict, names: dict[str, tuple[str, str | None]], pattern: re.Pattern) -> list[dict]:
-    """Token-bounded, exact-case matches of gazetteer names in title and description."""
+def _clause_before(text: str, begin: int, item_start: int) -> str:
+    """Up to WINDOW characters before a match, cut at the last clause break of its field value."""
+    before = text[max(item_start, begin - WINDOW) : begin]
+    cut = max(before.rfind(c) for c in ";(/|")
+    return before[cut + 1 :] if cut >= 0 else before
+
+
+def _quoted(text: str, begin: int, item_start: int, item_end: int) -> bool:
+    """Whether the match lies inside a quoted work title of its field value.
+
+    A quote that opens the value, follows "Originaltitel:", "datiert" or a
+    similar label, or is followed by "(Originaltitel)" is the object's own
+    title or inscription, which names what it shows, and does not count.
+    """
+    item = text[item_start:item_end]
+    for quote in QUOTES.finditer(item):
+        a, b = quote.start() + item_start, quote.end() + item_start
+        if a < begin and b > begin:
+            own = (
+                not item[: quote.start()].strip()
+                or OWN_TEXT_LABEL.search(item[: quote.start()])
+                or re.match(r"\s*\(Originaltitel\)", item[quote.end() :])
+            )
+            return not own
+    return False
+
+
+def skip_reason(
+    text: str, begin: int, end: int, name: str, field: str, known: frozenset[str] = frozenset()
+) -> str | None:
+    """Why a gazetteer match does not place the object, or None (reasons in the module docstring)."""
+    item_start = text.rfind("\n", 0, begin) + 1
+    item_end = text.find("\n", end)
+    item_end = len(text) if item_end < 0 else item_end
+    item = text[item_start:item_end]
+    before, after = text[item_start:begin], text[end:item_end]
+    clause = _clause_before(text, begin, item_start)
+    if re.match(r"[\s-]*Umgebung\b", after):
+        return "district-name"
+    if before.endswith("-") and before[:-1][-1:].isalpha():
+        return "compound-part"
+    if name == "Wien" and before.endswith("an der "):
+        return "theatre-an-der-wien"
+    if name in CONDITIONAL_NAMES and not CONDITIONAL_NAMES[name].match(after):
+        return "conditional-name"
+    if (
+        (re.search(r"\b(?:aus|von)\s+$", before) and PORTRAIT.search(item))
+        or LIFE_EVENT.search(clause)
+        or re.match(r"\s+(?:geboren|gestorben)\b", after)
+        or TITLED_PERSON.search(clause)
+    ):
+        return "person-origin"
+    if _quoted(text, begin, item_start, item_end):
+        return "quoted-title"
+    sentence_start = not before.strip() or re.search(r"\.\s+$", before)
+    if (
+        (field == "description" and sentence_start and re.match(r"\s?:\s", after))
+        or (PUBLISHER.search(clause) and not re.search(r"\b(?:in|zu|bei)\s+$", before))
+        or (
+            re.search(r"[,.]\s+$", before)
+            and (CITATION_AFTER.match(after) or (CITATION_BEFORE.search(clause) and re.match(r",?\s+1[4-9]\d\d\b", after)))
+        )
+    ):
+        return "imprint"
+    if HOLDING.search(clause) or PROVENANCE.search(clause) or PROVENANCE.search(after[:WINDOW].split(".")[0]):
+        return "provenance"
+    if re.search(r"\bim\s+Stile?\s+(?:von|aus)\s+$", before):
+        return "style-reference"
+    if name in LAND_NAMES:
+        if re.search(r"\bLand(?:es)?\s+$", before):  # "Notgeldschein des Landes Salzburg"
+            return "land-not-city"
+        previous = re.search(r"(\S+(?:\s\S+)?)\s?[,(]\s*$", before)
+        if previous and (
+            previous[1].strip(".,") in known
+            or previous[1].split()[-1].strip(".,") in known
+            or MUNICIPALITY.search(before)
+            or before.rstrip().endswith("(")
+            and previous[1][:1].isupper()
+        ):
+            return "land-not-city"
+    return None
+
+
+def _most_specific(found: list[dict], text_of: dict[str, str]) -> tuple[list[dict], int]:
+    """Drop matches with a finer match, or an earlier match before "bei", in the same field value."""
+    kept, dropped = [], 0
+    by_item: dict[tuple[str, int], list[dict]] = {}
+    for match in found:
+        text = text_of[match["sourceField"]]
+        by_item.setdefault((match["sourceField"], text.rfind("\n", 0, match["span"][0])), []).append(match)
+    for matches in by_item.values():
+        finest = min(FINENESS.index(m["granularity"]) for m in matches)
+        first = min(m["span"][0] for m in matches)
+        for match in matches:
+            text = text_of[match["sourceField"]]
+            near = re.search(r"\bbei\s+$", text[: match["span"][0]]) and match["span"][0] > first
+            if FINENESS.index(match["granularity"]) > finest or near:
+                dropped += 1
+            else:
+                kept.append(match)
+    return kept, dropped
+
+
+def gazetteer_match(
+    record: dict,
+    names: dict[str, tuple[str, str | None, str]],
+    pattern: re.Pattern,
+    known: frozenset[str] = frozenset(),
+    skipped: Counter | None = None,
+) -> list[dict]:
+    """Token-bounded, exact-case matches of gazetteer names in title, description and subject.
+
+    `skipped` counts the matches dropped by context (skip_reason) and by the
+    most-specific rule.
+    """
+    skipped = Counter() if skipped is None else skipped
     context = "\n".join(
         [
             *record["title"],
@@ -541,9 +782,9 @@ def gazetteer_match(record: dict, names: dict[str, tuple[str, str | None]], patt
             *record["subject"],
         ]
     )
-    found, seen = [], set()
+    candidates, text_of = [], {}
     for field in GAZETTEER_FIELDS:
-        text = field_text(record[field])
+        text = text_of[field] = field_text(record[field])
         start = boilerplate_end(text, record["providerSlug"]) if field == "description" else 0
         # The holding institution's own name ("Volkskundemuseum Wien") names no place of the object.
         own = (
@@ -555,13 +796,14 @@ def gazetteer_match(record: dict, names: dict[str, tuple[str, str | None]], patt
             if any(b <= match.start() < e for b, e in own):
                 continue
             name = match.group(0)
-            place_id, qualifier = names[name]
-            if qualifier and token_bounded_find(context, qualifier, 0) < 0:
+            place_id, qualifier, level = names[name]
+            # The qualifier counts also as adjective ("Wiener Secession", "Grazer Burg").
+            if qualifier and max(token_bounded_find(context, q, 0) for q in (qualifier, qualifier + "er")) < 0:
                 continue
-            if place_id in seen:
+            if reason := skip_reason(text, match.start(), match.end(), name, field, known):
+                skipped[reason] += 1
                 continue
-            seen.add(place_id)
-            found.append(
+            candidates.append(
                 {
                     "recordId": record["id"],
                     "placeId": place_id,
@@ -569,8 +811,18 @@ def gazetteer_match(record: dict, names: dict[str, tuple[str, str | None]], patt
                     "sourceField": field,
                     "span": [match.start(), match.end()],
                     "qualifier": qualifier,
+                    "granularity": level,
                 }
             )
+    kept, dropped = _most_specific(candidates, text_of)
+    skipped["less-specific"] += dropped
+    found, seen = [], set()
+    for match in kept:
+        if match["placeId"] in seen:
+            continue
+        seen.add(match["placeId"])
+        del match["granularity"]
+        found.append(match)
     return found
 
 
@@ -580,13 +832,15 @@ def run(sample: str, batch_size: int = 10, dry_run: bool = False, offline: bool 
     extract_out = out / "extract"
     placed, structured = placed_records(sample)
     names, skipped = gazetteer_names(sample)
+    known = known_place_names(sample)
     pattern = name_pattern(names)
+    dropped: Counter = Counter()
     proposals, gained, still_open, candidates = [], set(), [], 0
     for record in read_jsonl(out / "records.jsonl"):
         if record["id"] in placed:
             continue
         candidates += 1
-        matches = gazetteer_match(record, names, pattern) if pattern else []
+        matches = gazetteer_match(record, names, pattern, known, dropped) if pattern else []
         proposals.extend(matches)
         if matches:
             gained.add(record["id"])
@@ -614,7 +868,8 @@ def run(sample: str, batch_size: int = 10, dry_run: bool = False, offline: bool 
         "gazetteer": {
             "run": run_node["@id"],
             "names": len(names),
-            "namesWithQualifier": sum(1 for _, q in names.values() if q),
+            "namesWithQualifier": sum(1 for _, q, _ in names.values() if q),
+            "matchesDropped": dict(sorted(dropped.items())),
             "skipped": skipped,
             "recordsNotPlaced": candidates,
             "recordsNotPlacedWithoutStructuredPlace": candidates - len(structured - placed),

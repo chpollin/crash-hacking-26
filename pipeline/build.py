@@ -18,7 +18,8 @@ Statements: every non-placeholder place value of the institution becomes a
 statement with the predicate and rule its role gives (`pipeline/roles.py`),
 origin `institution`, status `stated-by-source`; a subject concept only if
 stage 4 found it to be a place. Gazetteer matches become proposals with
-origin `authority` and `kp:span`; LLM values proposals with origin
+origin `rule` (the rule claims the place, the authority gives only its
+coordinates) and `kp:span`; LLM values proposals with origin
 `llm-agent`, `kp:span` and `kp:run`. Records without any place stay in the
 graph with an empty statement list; the institution's seat is never used as
 a fallback place (knowledge/plan.md).
@@ -30,19 +31,33 @@ or a relation pointing outside the graph. Relations are validated against the
 record and group ids of this sample; the network directory is per sample, so
 a dangling endpoint is a contract violation, not a sample mismatch.
 
+Each record carries `kp:placedBy`, the statement that positions it (finest
+place with authority coordinates; ties institution > authority > rule >
+llm-agent; a country never places a record with another place statement),
+`kp:placementOrigin`, the weakest origin along statement, place link and
+coordinate, and `kp:placementLink`, the sameAs link that supplies the
+coordinate (`placement`).
+`kp:timeSpan` is the primary span (creation, publication or collecting, never
+depicted) and `kp:timeSpans` lists every span with its role. Places enter the
+graph with their kp:within ancestors; stage 7 also fails on a kp:within link
+outside the graph or a cycle, on a verbatim that is not in the raw export line
+(`raw_fields`), and on a relation whose evidence or basis does not resolve.
+
 Additions beyond the contract, all pending data-model proposals:
-`kp:subjectTimeSpan`, `kp:placedBy`, `kp:iiifService` and `kp:iiifManifest`
-on records; `@type: kp:Statement` on statements; run nodes for the
-deterministic gazetteer, reconcile and dry LLM runs with `prov:startedAtTime`
-null (their identity is the hash of their inputs, so reruns stay identical); `kp:edtf`, `kp:original`,
-`kp:producer` on time spans; `kp:producer` on sameAs entries; `kp:sourceField` values `currentLocation` and `coverage`; collection
-nodes `kp:collection/<slug>`.
+`kp:iiifService` and `kp:iiifManifest` on records; `@type: kp:Statement` on
+statements; `kp:edtf`, `kp:original`, `kp:producer`, `kp:qualifiers` on time
+spans; `kp:producer` on sameAs entries; `kp:sourceField` values
+`currentLocation` and `coverage`; `kp:institutionGeo` on places; run nodes for
+the deterministic gazetteer, reconcile and dry LLM runs with
+`prov:startedAtTime` null (their identity is the hash of their inputs, so
+reruns stay identical); collection nodes `kp:collection/<slug>`.
 """
 
 from __future__ import annotations
 
 import json
 from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
 
 from pipeline._common import (
@@ -56,6 +71,8 @@ from pipeline._common import (
     write_jsonl,
 )
 from pipeline.extract import ROLE_PREDICATE
+from pipeline.normalise import SAMPLES_DIR, raw_fields, read_sample
+from pipeline.roles import SPATIAL_PRINTER_MIXED
 from schema.producers import (
     initial_status,
     origin_of,
@@ -63,9 +80,11 @@ from schema.producers import (
     validate_relation,
     validate_statement,
     validate_time_span,
+    validate_within,
 )
 
 FIXTURE = REPO / "tests" / "fixtures" / "pipeline" / "graph-sample.jsonl"
+SAMPLES = SAMPLES_DIR
 NETWORK = REPO / "data" / "network"
 SHARD_SIZE = 10_000
 # Placement rule (knowledge/plan.md, 2026-11-30): the finest place with
@@ -82,9 +101,23 @@ PLACEMENT_GRANULARITY = (
     "country",
     None,
 )
-PLACEMENT_ORIGIN = ("institution", "authority", "llm-agent")
+PLACEMENT_ORIGIN = ("institution", "authority", "rule", "llm-agent")
 GAZETTEER_RULE = "rule:gazetteer-text"
 LLM_PRODUCER = "llm:dhinfra"
+
+
+def _raw_by_record(sample: str) -> Iterator[tuple[str, dict]]:
+    """Yield (record id, raw fields) in export order; stage 1 keeps that order."""
+    for line in read_sample(sample, SAMPLES):
+        yield line["kp_id"], raw_fields(line)
+
+
+def _raw_for(raw: Iterator[tuple[str, dict]], record_id: str) -> dict | None:
+    """Advance the raw iterator to record_id (stage 1 may have skipped broken lines)."""
+    for rid, fields in raw:
+        if rid == record_id:
+            return fields
+    return None
 
 
 def record_fields(record: dict) -> dict:
@@ -183,7 +216,14 @@ def _statements(
 
 
 def placed_by(statements: list[dict], entities: dict[str, dict]) -> str | None:
-    """Id of the statement that positions the record (`kp:placedBy`, contract proposal), or None."""
+    """Id of the statement that positions the record (`kp:placedBy`, contract proposal), or None.
+
+    A country never positions a record that has any other place statement: a
+    country heading ("Österreich" as GND subject in the Wienbibliothek spatial)
+    would otherwise stand for a finer place that only lacks coordinates.
+    """
+    located = [s for s in statements if s["kp:predicate"] != "kp:currentPlace"]
+    finer = any(entities.get(s["kp:object"], {}).get("kp:granularity") != "country" for s in located)
     candidates = [
         (
             PLACEMENT_GRANULARITY.index(entities[s["kp:object"]].get("kp:granularity")),
@@ -192,12 +232,65 @@ def placed_by(statements: list[dict], entities: dict[str, dict]) -> str | None:
             s["@id"],
         )
         for n, s in enumerate(statements)
-        if s["kp:predicate"] != "kp:currentPlace" and "schema:geo" in entities.get(s["kp:object"], {})
+        if s in located
+        and "schema:geo" in entities.get(s["kp:object"], {})
+        and not (finer and entities[s["kp:object"]].get("kp:granularity") == "country")
     ]
     return min(candidates)[3] if candidates else None
 
 
-def record_node(record: dict, spans: dict, statements: list[dict], placed: str | None = None) -> dict:
+# Pending decision of the human operator: whether the coordinate itself (always
+# from an authority) counts in the weakest-origin chain. True makes a placement
+# by an institution URI count as authority; provisional.
+COORDINATE_IN_CHAIN = True
+# Origins from strongest to weakest; a placement is as weak as its weakest step.
+ORIGIN_STRENGTH = ("institution", "authority", "rule", "llm-agent")
+# sameAs entries derived from another link of the same entity (not its identity).
+DERIVED_LINK_RULES = frozenset({"rule:gnd-sameas-wikidata", "rule:geonames-wikidata-p1566", "rule:authority-within"})
+AUTHORITY_PREFIXES = ("https://d-nb.info/gnd/", "https://sws.geonames.org/", "http://www.wikidata.org/entity/")
+
+
+def _norm(uri: str) -> str:
+    return uri.rstrip("/") if uri.startswith(AUTHORITY_PREFIXES[1]) else uri
+
+
+def placement(statement: dict | None, entity: dict | None) -> tuple[str | None, str | None]:
+    """(kp:placementOrigin, kp:placementLink) of the statement that positions a record.
+
+    The origin is the weakest along statement -> place link -> coordinate
+    (knowledge/data-model.md, Statement). `kp:placementLink` is the sameAs
+    link that supplies the coordinate (the entry whose URI the coordinates
+    were derived from), or that URI itself when the entity is the authority
+    record. When that link was derived from another link of the entity
+    (`rule:gnd-sameas-wikidata`, `rule:geonames-wikidata-p1566`), the
+    entity's identity link (its strongest underived authority sameAs entry)
+    also enters the chain, since the label reached the coordinate through it.
+    Whether the coordinate's own authority origin counts in the chain is a
+    pending decision of the human operator (COORDINATE_IN_CHAIN).
+    """
+    if statement is None or entity is None:
+        return None, None
+    links = [s for s in entity.get("schema:sameAs", []) if s["@id"].startswith(AUTHORITY_PREFIXES)]
+    own = [s for s in links if s.get("kp:producer") not in DERIVED_LINK_RULES]
+    identity = min(own or links, key=lambda s: (ORIGIN_STRENGTH.index(s["kp:origin"]), s["@id"]), default=None)
+    source = _norm(entity.get("schema:geo", {}).get("prov:wasDerivedFrom", ""))
+    coordinate = next((s for s in links if _norm(s["@id"]) == source), None)
+    origins = [statement["kp:origin"], *(["authority"] if COORDINATE_IN_CHAIN else [])]
+    if coordinate:
+        origins.append(coordinate["kp:origin"])
+    if identity and (coordinate is None or coordinate.get("kp:producer") in DERIVED_LINK_RULES):
+        origins.append(identity["kp:origin"])
+    link = coordinate["@id"] if coordinate else entity.get("schema:geo", {}).get("prov:wasDerivedFrom")
+    return max(origins, key=ORIGIN_STRENGTH.index), link
+
+
+def time_spans(spans: dict) -> list[dict]:
+    """Every span of a record with its role (`kp:timeSpans`); the primary one comes first."""
+    return spans.get("spans") or [span for span in (spans.get("creation"), spans.get("subject")) if span]
+
+
+def record_node(record: dict, spans: dict, statements: list[dict], placed: str | None = None,
+                origin: str | None = None, link: str | None = None) -> dict:  # fmt: skip
     return {
         "@id": f"kp:record/{record['id']}",
         "@type": "schema:CreativeWork",
@@ -213,8 +306,10 @@ def record_node(record: dict, spans: dict, statements: list[dict], placed: str |
         "kp:retrieved": record["retrieved"],
         "kp:attribution": record["attribution"],
         "kp:timeSpan": spans.get("creation"),
-        "kp:subjectTimeSpan": spans.get("subject"),
+        "kp:timeSpans": time_spans(spans),
         "kp:placedBy": placed,
+        "kp:placementOrigin": origin,
+        "kp:placementLink": link,
         "kp:statements": statements,
     }
 
@@ -228,11 +323,25 @@ def _by_record(path: Path) -> dict[str, list[dict]]:
 
 
 def _relations(
-    sample: str, node_ids: set[str], statement_ids: set[str] = frozenset()
+    sample: str,
+    node_ids: set[str],
+    statement_ids: set[str] = frozenset(),
+    entity_ids: set[str] = frozenset(),
+    merge: bool = True,
 ) -> tuple[list[dict], list[dict], dict]:
-    """Relations and group nodes of stage 6 for this sample, validated against the graph."""
+    """Relations and group nodes of stage 6 for this sample, validated against the graph.
+
+    Every `kp:evidence` statement id and every `kp:basis` that names a graph
+    entity (kp:place/, kp:collection/) must resolve in this graph, or the
+    build fails: a relation built on an earlier graph is stale and stage 6
+    must run again (knowledge/pipeline.md, Running). Without a relations
+    file, or with `merge` False (the first merge of the run order), the graph
+    is built without relations.
+    """
     directory = NETWORK / sample
     path = directory / "relations.jsonl"
+    if not merge:
+        return [], [], {"source": None, "note": "first merge: relations not read (--without-relations)"}
     if not path.exists():
         return (
             [],
@@ -245,8 +354,20 @@ def _relations(
     groups = list(read_jsonl(directory / "groups.jsonl")) if (directory / "groups.jsonl").exists() else []
     ids = node_ids | {g["@id"] for g in groups}
     relations = list(read_jsonl(path))
+    stale = []
     for relation in relations:
         validate_relation(relation, ids)
+        missing = [e for e in relation.get("kp:evidence", []) if e not in statement_ids]
+        basis = relation.get("kp:basis")
+        if isinstance(basis, str) and basis.startswith(("kp:place/", "kp:collection/")) and basis not in entity_ids:
+            missing.append(basis)
+        if missing:
+            stale.append(f"{relation['@id']}: {missing[:3]}")
+    if stale:
+        raise ValueError(
+            f"{len(stale)} relations cite statements or entities outside the graph (stale; rerun the network "
+            f"step on this graph): " + "; ".join(stale[:5])
+        )
     used = {r["kp:target"] for r in relations} | {r["kp:source"] for r in relations}
     groups = [g for g in groups if g["@id"] in used]
     return (
@@ -266,8 +387,12 @@ def _relations(
     )
 
 
-def run(sample: str) -> dict:
-    """Merge the stage outputs of a sample into graph shards and return the summary."""
+def run(sample: str, with_relations: bool = True) -> dict:
+    """Merge the stage outputs of a sample into graph shards and return the summary.
+
+    `with_relations` False builds the first merge of the run order, before the
+    network step has built relations on this graph.
+    """
     out = sample_out(sample)
     resolution_path = out / "resolution.json"
     if not resolution_path.exists():
@@ -286,6 +411,7 @@ def run(sample: str) -> dict:
     statement_ids: set[str] = set()
 
     nodes, violations, used = [], [], set()
+    raw = _raw_by_record(sample)
     collections: dict[str, str] = {}
     for record in read_jsonl(out / "records.jsonl"):
         pairs = _statements(
@@ -293,11 +419,20 @@ def run(sample: str) -> dict:
             proposals.get(record["id"], []),
         )  # fmt: skip
         fields = record_fields(record)
+        raw_record = _raw_for(raw, record["id"])
+        if raw_record is None:
+            violations.append(f"Record not in the raw export sample: {record['id']!r}")
+            raw = _raw_by_record(sample)
         for stmt, producer in pairs:
             try:
                 validate_statement(stmt, fields, producer)
             except ValueError as exc:
                 violations.append(str(exc))
+            try:
+                if raw_record is not None:
+                    validate_statement(stmt, raw_record, producer)
+            except ValueError as exc:
+                violations.append(f"Raw export: {exc}")
             if stmt["@id"] in statement_ids:
                 violations.append(f"Statement id is not unique: {stmt['@id']!r}")
             statement_ids.add(stmt["@id"])
@@ -317,12 +452,10 @@ def run(sample: str) -> dict:
                 }
             used.add(stmt["kp:object"])
         statements = [stmt for stmt, _ in pairs]
-        node = record_node(
-            record,
-            spans.get(record["id"], {}),
-            statements,
-            placed_by(statements, entities),
-        )
+        placed = placed_by(statements, entities)
+        placing = next((st for st in statements if st["@id"] == placed), None)
+        origin, link = placement(placing, entities.get(placing["kp:object"]) if placing else None)
+        node = record_node(record, spans.get(record["id"], {}), statements, placed, origin, link)
         for key in (
             "schema:url",
             "kp:preview",
@@ -332,15 +465,22 @@ def run(sample: str) -> dict:
         ):
             if node[key] is not None and not isinstance(node[key], str):
                 violations.append(f"{key} is neither a string nor null: {node['@id']!r}")
-        for key in ("kp:timeSpan", "kp:subjectTimeSpan"):
-            if node[key]:
+        for span in [node["kp:timeSpan"], *node["kp:timeSpans"]]:
+            if span:
                 try:
-                    validate_time_span(node[key], node["@id"])
+                    validate_time_span(span, node["@id"])
                 except ValueError as exc:
                     violations.append(str(exc))
         collections[record["providerSlug"]] = record["provider"]
         nodes.append(node)
 
+    # The enclosing places of every referenced place enter the graph with it (kp:within).
+    todo = sorted(used)
+    while todo:
+        for within in entities[todo.pop()].get("kp:within", []):
+            if within["@id"] not in used and within["@id"] in entities:
+                used.add(within["@id"])
+                todo.append(within["@id"])
     places = [entities[pid] for pid in sorted(used)]
     for place in places:
         try:
@@ -348,7 +488,14 @@ def run(sample: str) -> dict:
         except ValueError as exc:
             violations.append(str(exc))
     try:
-        relations, groups, relation_report = _relations(sample, {n["@id"] for n in nodes}, statement_ids)
+        validate_within({p["@id"]: p for p in places})
+    except ValueError as exc:
+        violations.append(str(exc))
+    try:
+        entity_ids = {p["@id"] for p in places} | {f"kp:collection/{slug}" for slug in collections}
+        relations, groups, relation_report = _relations(
+            sample, {n["@id"] for n in nodes}, statement_ids, entity_ids, merge=with_relations
+        )
     except ValueError as exc:
         violations.append(str(exc))
         relations, groups, relation_report = [], [], {}
@@ -376,8 +523,34 @@ def run(sample: str) -> dict:
     return summary
 
 
+ZOOM_LEVELS = {"country": "country", "region": "region", "settlement": "settlement", "district": "district",
+               "street": "street/building/address", "building": "street/building/address",
+               "address": "street/building/address"}  # fmt: skip
+
+
+def _levels(node: dict, places: dict[str, dict]) -> set[str]:
+    """Zoom levels a record reaches with coordinates, by its own places or their kp:within chain.
+
+    Only places outside kp:currentPlace count, as for the placement.
+    """
+    reached, todo, seen = set(), [], set()
+    todo = [s["kp:object"] for s in node["kp:statements"] if s["kp:predicate"] != "kp:currentPlace"]
+    while todo:
+        pid = todo.pop()
+        if pid in seen or pid not in places:
+            continue
+        seen.add(pid)
+        place = places[pid]
+        if "schema:geo" in place and place.get("kp:granularity") in ZOOM_LEVELS:
+            reached.add(ZOOM_LEVELS[place["kp:granularity"]])
+        todo.extend(w["@id"] for w in place.get("kp:within", []))
+    return reached
+
+
 def _summary(sample: str, nodes: list[dict], places: list[dict], relation_report: dict) -> dict:
     geo_ids = {p["@id"] for p in places if "schema:geo" in p}
+    granularity = {p["@id"]: p.get("kp:granularity") for p in places}
+    by_id = {p["@id"]: p for p in places}
     providers: dict[str, Counter] = {}
     origins, statuses, predicates = Counter(), Counter(), Counter()
     for node in nodes:
@@ -389,9 +562,22 @@ def _summary(sample: str, nodes: list[dict], places: list[dict], relation_report
         stats["withPlaceWithCoordinates"] += any(s["kp:object"] in geo_ids for s in located)
         stats["withCurrentPlaceOnly"] += bool(stmts) and not located
         stats["withTimeSpan"] += bool(node["kp:timeSpan"])
-        stats["withSubjectTimeSpanOnly"] += bool(node["kp:subjectTimeSpan"]) and not node["kp:timeSpan"]
+        stats["withDepictedTimeSpanOnly"] += bool(node["kp:timeSpans"]) and not node["kp:timeSpan"]
         for origin in {s["kp:origin"] for s in located if s["kp:object"] in geo_ids}:
             stats[f"withCoordinatesBy:{origin}"] += 1
+        placing = next((s for s in stmts if s["@id"] == node["kp:placedBy"]), None)
+        if placing:
+            stats["placed"] += 1
+            stats[f"placedBy:{placing['kp:origin']}"] += 1
+            stats[f"placementOrigin:{node['kp:placementOrigin']}"] += 1
+            slug = node["schema:provider"].removeprefix("kp:collection/")
+            if slug in SPATIAL_PRINTER_MIXED and placing["kp:sourceField"] == "spatial":
+                stats["placedByPrinterLikePlace"] += placing["kp:verbatim"] not in node["schema:name"]
+        for level in _levels(node, by_id):
+            stats[f"reachesLevel:{level}"] += 1
+        countries = [s for s in located if granularity.get(s["kp:object"]) == "country" and s["kp:object"] in geo_ids]
+        if countries and any(granularity.get(s["kp:object"]) != "country" for s in located):
+            stats["countryNotPlacing"] += 1
         for stmt in stmts:
             origins[stmt["kp:origin"]] += 1
             statuses[stmt["kp:status"]] += 1
@@ -463,7 +649,14 @@ def build_fixture(sample: str = "S0", size: int = 50, path: Path = FIXTURE) -> d
             chosen.append(node)
             chosen_ids.add(node["@id"])
     chosen.sort(key=lambda n: identifier.get(n["schema:identifier"], ""))
-    places = [by_id[o] for o in sorted(covered | {o for c in chosen for o in objects(c)})]
+    wanted = covered | {o for c in chosen for o in objects(c)}
+    todo = sorted(wanted)
+    while todo:  # the kp:within ancestors, so every link of the fixture resolves in it
+        for within in by_id[todo.pop()].get("kp:within", []):
+            if within["@id"] not in wanted:
+                wanted.add(within["@id"])
+                todo.append(within["@id"])
+    places = [by_id[o] for o in sorted(wanted)]
     collections = sorted({c["schema:provider"] for c in chosen})
     write_jsonl(path, [*chosen, *places, *(by_id[c] for c in collections), *runs])
     return {

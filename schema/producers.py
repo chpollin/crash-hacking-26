@@ -12,8 +12,8 @@ confirms (knowledge/data-model.md, Statement).
 Each statement names its producer in `kp:producer` (knowledge/data-model.md,
 Statement), so the rule that assigned a role or proposed a gazetteer place is
 visible in the graph; `validate_statement` checks that it is the producer the
-pipeline passes. Time spans name their rule in `kp:rule` (pending data-model
-proposal); sameAs entries do not yet name the confirming rule.
+pipeline passes. Time spans name their form rule in `kp:producer` as well, and
+sameAs entries name the rule or service that made the link in `kp:producer`.
 
 The validators raise `ValueError` with the offending node, so that the build
 fails loudly on the first contract violation it meets.
@@ -28,7 +28,10 @@ AUTHORITY = "authority"
 LLM_AGENT = "llm-agent"
 RULE = "rule"
 PERSON = "person"
-CONFIRMING_CLASSES = frozenset({RULE, PERSON})
+# Rules the human operator has validated and adopted to confirm a kind of
+# decision. Empty: no rule confirms its own match (knowledge/data-model.md,
+# Statement); a person confirms.
+ADOPTED_RULES: frozenset[str] = frozenset()
 
 # Rules that read or classify the institution's own values: the statement or
 # span keeps origin `institution` and the source's standing.
@@ -67,13 +70,23 @@ INSTITUTION_RULES = (
     "rule:date-with-note",
     "rule:date-role-prefix",
     "rule:date-phrase",
+    # A copy's own year from a range wider than 150 years (MAK "1590-1867" on "Kopie ..."),
+    # the flag on any other wide range, and the creation field that only repeats temporal.
+    "rule:date-copy-end",
+    "rule:date-wide-range",
+    "rule:date-created-equals-temporal",
     # Granularity guessed from the label alone (pipeline/places.py).
     "rule:label-granularity",
 )
-# Rules that adopt an authority value and thereby confirm the match.
-CONFIRMING_AUTHORITY_RULES = (
+# Rules that match a place label to an authority record: the link is the
+# rule's claim (origin rule, status proposal), never confirmed by the rule.
+LABEL_RULES = (
     "rule:gnd-exact-unique-label",
     "rule:vienna-district-gnd",
+)
+# Rules that read a value an authority record states (its type, its own sameAs,
+# its enclosing place): origin authority, status proposal.
+AUTHORITY_RULES = (
     "rule:gnd-type-granularity",
     "rule:geonames-feature-granularity",
     "rule:wikidata-class-granularity",
@@ -81,9 +94,15 @@ CONFIRMING_AUTHORITY_RULES = (
     "rule:gnd-sameas-wikidata",
     # Adopts the one Wikidata item that states a GeoNames id in P1566.
     "rule:geonames-wikidata-p1566",
+    # The enclosing place an authority record names (Wikidata P131/P17, GeoNames
+    # parentADM, GND superior), for kp:within (pipeline/reconcile.py).
+    "rule:authority-within",
 )
-# Rules that propose an authority place for a record and never confirm.
-PROPOSING_AUTHORITY_RULES = ("rule:gazetteer-text",)
+# Rules that find a place in the record's free text and never confirm. The
+# claim that the record concerns the place is the rule's, so the statement
+# has origin `rule` and starts as a proposal; the authority supplies only the
+# coordinates (knowledge/data-model.md, Statement).
+TEXT_RULES = ("rule:gazetteer-text",)
 
 PRODUCERS = {
     # The Kulturpool export (EDM aggregation) and, earlier, its search document.
@@ -96,8 +115,9 @@ PRODUCERS = {
     # Place extraction on the DHinfra cluster (pipeline/extract.py).
     "llm:dhinfra": LLM_AGENT,
     **dict.fromkeys(INSTITUTION_RULES, RULE),
-    **dict.fromkeys(CONFIRMING_AUTHORITY_RULES, RULE),
-    **dict.fromkeys(PROPOSING_AUTHORITY_RULES, RULE),
+    **dict.fromkeys(LABEL_RULES, RULE),
+    **dict.fromkeys(AUTHORITY_RULES, RULE),
+    **dict.fromkeys(TEXT_RULES, RULE),
     # A person deciding a statement; recorded as a separate decision node.
     "person:operator": PERSON,
 }
@@ -105,13 +125,16 @@ PRODUCERS = {
 # A rule reports the origin of the value it reads.
 RULE_ORIGINS = {
     **dict.fromkeys(INSTITUTION_RULES, INSTITUTION),
-    **dict.fromkeys(CONFIRMING_AUTHORITY_RULES, AUTHORITY),
-    **dict.fromkeys(PROPOSING_AUTHORITY_RULES, AUTHORITY),
+    **dict.fromkeys(LABEL_RULES, RULE),
+    **dict.fromkeys(AUTHORITY_RULES, AUTHORITY),
+    **dict.fromkeys(TEXT_RULES, RULE),
 }
 # Producers whose statements cite a substring of a text field and so carry kp:span.
-SPAN_PRODUCERS = frozenset({"llm:dhinfra", *PROPOSING_AUTHORITY_RULES})
+SPAN_PRODUCERS = frozenset({"llm:dhinfra", *TEXT_RULES})
 
-ORIGINS = frozenset({INSTITUTION, AUTHORITY, LLM_AGENT})
+ORIGINS = frozenset({INSTITUTION, AUTHORITY, RULE, LLM_AGENT})
+# Who may state that one place lies within another (knowledge/data-model.md, Entities).
+WITHIN_ORIGINS = frozenset({INSTITUTION, AUTHORITY})
 STATUSES = frozenset({"stated-by-source", "proposal", "doubted", "confirmed"})
 PREDICATES = frozenset(
     {
@@ -168,25 +191,21 @@ def origin_of(pid: str) -> str:
 
 
 def may_confirm(pid: str) -> bool:
-    """Whether the producer's class confirms rather than proposes."""
-    return producer_class(pid) in CONFIRMING_CLASSES
+    """Whether the producer confirms: a person, or a rule the operator adopted (ADOPTED_RULES)."""
+    return producer_class(pid) == PERSON or pid in ADOPTED_RULES
 
 
 def initial_status(pid: str) -> str:
     """The status a value starts with when this producer makes it.
 
-    The institution states; an LLM agent proposes; a rule that adopts an
-    authority value confirms the match; a rule that only converts the
-    institution's own field keeps the source's standing. A value read from an
-    authority record without a confirming rule stays a proposal.
+    The institution states, and a rule that only converts the institution's
+    own field keeps the source's standing. Everything else proposes: an
+    authority value, a rule's label match or text match, an LLM agent. No
+    rule confirms its own match (knowledge/data-model.md, Statement).
     """
     cls = producer_class(pid)
-    if cls == INSTITUTION:
+    if cls == INSTITUTION or (cls == RULE and RULE_ORIGINS[pid] == INSTITUTION):
         return "stated-by-source"
-    if cls == RULE:
-        if pid in PROPOSING_AUTHORITY_RULES:
-            return "proposal"
-        return "confirmed" if RULE_ORIGINS[pid] == AUTHORITY else "stated-by-source"
     return "proposal"
 
 
@@ -265,6 +284,8 @@ def validate_statement(stmt: dict, record_fields: dict, producer: str) -> None:
         _fail("Status confirmed without a confirming producer", stmt)
     if status == "proposal" and origin == INSTITUTION:
         _fail("An institution states; its statement is never a proposal", stmt)
+    if status == "stated-by-source" and origin != INSTITUTION:
+        _fail(f"Only the institution states; origin {origin!r} cannot be stated-by-source", stmt)
     if stmt["kp:humanVerified"] and cls != PERSON:
         _fail("kp:humanVerified true without a person's decision", stmt)
     if "kp:producer" in stmt and stmt["kp:producer"] != producer:
@@ -335,17 +356,25 @@ def validate_place(entity: dict) -> None:
                 )
             if same["kp:status"] == "confirmed" and not may_confirm(producer):
                 _fail(f"sameAs confirmed by non-confirming producer {producer!r}", entity)
-        # Only a confirming rule or a person confirms a link, and the pipeline's
-        # confirming rules adopt authority values; an institution states, an
-        # agent proposes.
-        if same["kp:status"] == "confirmed" and same["kp:origin"] != AUTHORITY:
-            _fail(f"sameAs confirmed with origin {same['kp:origin']!r}", entity)
+        # Only a person or an adopted rule confirms a link; an institution states.
+        if same["kp:status"] == "confirmed" and (same["kp:origin"] == INSTITUTION or "kp:producer" not in same):
+            _fail(f"sameAs confirmed with origin {same['kp:origin']!r} and no confirming producer", entity)
+        if same["kp:status"] == "stated-by-source" and same["kp:origin"] != INSTITUTION:
+            _fail(f"sameAs stated-by-source with origin {same['kp:origin']!r}", entity)
         is_urn = same["@id"].startswith("urn:") and same["kp:origin"] == INSTITUTION
         if not (AUTHORITY_URI.match(same["@id"]) or is_urn):
             _fail(
                 f"sameAs id {same['@id']!r} is neither an authority URI nor an institution URN",
                 entity,
             )
+    for within in entity.get("kp:within", []):
+        target = str(within.get("@id", ""))
+        if not target.startswith("kp:place/") or target == entity["@id"]:
+            _fail(f"kp:within target {target!r} is not another kp:place", entity)
+        if within.get("kp:origin") not in WITHIN_ORIGINS:
+            _fail(f"kp:within origin {within.get('kp:origin')!r} is neither institution nor authority", entity)
+        if not within.get("prov:wasDerivedFrom"):
+            _fail("kp:within lacks prov:wasDerivedFrom", entity)
     institution_geo = entity.get("kp:institutionGeo")
     if institution_geo is not None:
         if "schema:geo" in entity:
@@ -368,16 +397,43 @@ def validate_place(entity: dict) -> None:
         _fail("Coordinates out of range", entity)
 
 
+def validate_within(places: dict[str, dict]) -> None:
+    """Reject a kp:within link to a place outside `places` and any cycle in the hierarchy.
+
+    `places` maps the place ids of one graph to their entities; the check
+    walks every chain, so a cycle of any length fails.
+    """
+    for pid, entity in places.items():
+        for within in entity.get("kp:within", []):
+            if within["@id"] not in places:
+                _fail(f"kp:within target {within['@id']!r} is not an entity of the graph", entity)
+    state: dict[str, int] = {}  # 1 on the current path, 2 done
+
+    def visit(pid: str) -> None:
+        state[pid] = 1
+        for within in places[pid].get("kp:within", []):
+            target = within["@id"]
+            if state.get(target) == 1:
+                _fail(f"kp:within cycle through {target!r}", places[pid])
+            if target not in state:
+                visit(target)
+        state[pid] = 2
+
+    for pid in sorted(places):
+        if pid not in state:
+            visit(pid)
+
+
 TIME_SPAN_KEYS = frozenset({"kp:begin", "kp:end", "kp:origin", "kp:sourceField"})
 TIME_SPAN_EXTRA = frozenset({"kp:edtf", "kp:original", "kp:producer", "kp:qualifiers", "kp:timeRole"})
-TIME_ROLES = frozenset({"creation", "collecting", "subject"})
+TIME_ROLES = frozenset({"creation", "publication", "depicted", "collecting"})
 
 
 def validate_time_span(span: dict, node_id: str) -> None:
     """Reject a time span that breaks the contract: keys, integer years, order, a registered rule.
 
-    `kp:edtf`, `kp:original` and `kp:rule` are additions beyond the contract
-    (pending data-model proposal); a span made by a rule must name it.
+    A span names its form rule in `kp:producer`, whose origin must be the
+    span's origin; `kp:qualifiers` holds registered rule ids only.
     """
     node = {"@id": node_id}
     if not set(span) >= TIME_SPAN_KEYS or set(span) - TIME_SPAN_KEYS - TIME_SPAN_EXTRA:
@@ -393,7 +449,7 @@ def validate_time_span(span: dict, node_id: str) -> None:
         producer_class(rule)
     if "kp:producer" in span and origin_of(span["kp:producer"]) != span["kp:origin"]:
         _fail(
-            f"Time span rule {span['kp:rule']!r} does not match origin {span['kp:origin']!r}",
+            f"Time span producer {span['kp:producer']!r} does not match origin {span['kp:origin']!r}",
             node,
         )
 

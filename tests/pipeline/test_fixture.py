@@ -8,7 +8,12 @@ import json
 from pathlib import Path
 
 from pipeline.normalise import canonical_record
-from schema.producers import validate_place, validate_statement, validate_time_span
+from schema.producers import (
+    validate_place,
+    validate_statement,
+    validate_time_span,
+    validate_within,
+)
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "pipeline"
 RECORD_KEYS = {
@@ -26,8 +31,10 @@ RECORD_KEYS = {
     "kp:timeSpan",
     "kp:statements",
     # Pending data-model proposals, see pipeline/build.py.
-    "kp:subjectTimeSpan",
+    "kp:timeSpans",
     "kp:placedBy",
+    "kp:placementOrigin",
+    "kp:placementLink",
     "kp:iiifService",
     "kp:iiifManifest",
 }
@@ -98,3 +105,9 @@ def test_verbatim_against_raw_records() -> None:
         }
         for stmt in node["kp:statements"]:
             validate_statement(stmt, fields, stmt["kp:producer"])
+
+
+def test_within_links_resolve_in_the_fixture() -> None:
+    places = {n["@id"]: n for n in load() if n["@type"] == "schema:Place"}
+    validate_within(places)
+    assert any(p.get("kp:within") for p in places.values())

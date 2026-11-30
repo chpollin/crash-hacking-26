@@ -435,7 +435,7 @@ def _add_place(places: dict[str, dict], key: str, mention: dict, record: dict) -
 
 def _finish(place: dict) -> dict:
     """Serialisable row; the most frequent cleaned label names the place."""
-    name = sorted(place["cleaned"].items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
+    name = min(place["cleaned"].items(), key=lambda kv: (-kv[1], kv[0]))[0]
     return {
         "key": place["key"],
         "name": name,

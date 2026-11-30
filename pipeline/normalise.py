@@ -67,7 +67,16 @@ HASH_FIELDS = (
     "coverage",
     "dates",
 )
-OPEN_IMAGE = re.compile(r"creativecommons\.org/(?:publicdomain/(?:zero|mark)/|licenses/by(?:-sa)?/)")
+# Provisional, decision pending with the human operator (knowledge/plan.md, Open:
+# image rule): "open-or-by" shows a preview for Public Domain, CC0, CC BY and
+# CC BY-SA image rights (current behaviour); "open-only" would show it for Public
+# Domain and CC0 only. This one switch is the whole image rule.
+PREVIEW_RULE = "open-or-by"
+PREVIEW_RIGHTS = {
+    "open-or-by": re.compile(r"creativecommons\.org/(?:publicdomain/(?:zero|mark)/|licenses/by(?:-sa)?/)"),
+    "open-only": re.compile(r"creativecommons\.org/publicdomain/(?:zero|mark)/"),
+}
+OPEN_IMAGE = PREVIEW_RIGHTS[PREVIEW_RULE]
 
 
 def canonical_sample(source: str) -> str:
@@ -193,6 +202,22 @@ def _place_values(cho: dict) -> tuple[list[dict], Counter]:
                 }
             )
     return values, shapes
+
+
+def raw_fields(line: dict) -> dict[str, list[str]]:
+    """The text fields statements cite, read straight from an export line's aggregatedCHO.
+
+    Stage 7 checks every verbatim against these values, so a stage-1 record
+    that drifted from the export cannot carry a statement (REVIEW-02 R3). The
+    values pass through the same value normaliser (`texts`, `text_of`) as in
+    canonical_record.
+    """
+    cho = line["content"].get("aggregatedCHO") or {}
+    places, _ = _place_values(cho)
+    fields = {field: texts(cho.get(field)) for field in ("title", "description", "subject", "coverage")}
+    for field in ("spatial", "currentLocation"):
+        fields[field] = [v["label"] for v in places if v["field"] == field]
+    return fields
 
 
 def _subject_concepts(cho: dict) -> list[dict]:

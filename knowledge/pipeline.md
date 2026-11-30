@@ -33,18 +33,22 @@ Stages 2 to 5 run in this order because each narrows what the next has to do: cl
 Places take the first source that applies, and the statement records which one:
 
 1. An authority URI the institution delivers in the place field (origin `institution`).
-2. A cleaned place label resolved against GeoNames, GND or Wikidata (origin `authority`, status `proposal` until a rule or a person confirms it).
-3. A place name found in title or description by a deterministic gazetteer match against the resolved places (origin `rule`, rule id `gazetteer-text`, status `proposal`; the authority supplies only the coordinates).
-4. A place proposed by the cluster LLM from title or description, as a verbatim span (origin `llm-agent`, status `proposal`).
+2. A cleaned place label resolved against GND, Wikidata or GeoNames. A link a registered rule makes, such as `rule:gnd-exact-unique-label` (the label has exactly one GND place and no competing homonym), carries origin `rule`; a link read from an authority record carries origin `authority`. Both stay `proposal`: only a person confirms, because no rule has been adopted as confirming (`ADOPTED_RULES` in `schema/producers.py`).
+3. A place name found in title, description or subject by a deterministic gazetteer match against the places the sample's own labels resolved to (origin `rule`, producer `rule:gazetteer-text`, status `proposal`; the authority supplies only the coordinates). The match skips person origins ("aus X", "geb. in X"), quoted work titles, imprints and publishers, provenance and holding phrases, "Theater an der Wien", a Land after a municipality, and building names without their settlement nearby; within one value the finest place wins.
+4. A place proposed by the cluster LLM from title or description, as a verbatim span (origin `llm-agent`, status `proposal`). Known gap: stage 5 runs after reconciliation and nothing reconciles its labels afterwards, so an LLM place stays an entity without coordinates and cannot yet position a record. A reconcile pass over extracted labels is the upgrade, testable once the LLM step runs live.
 
-Time spans take the date fields in the order the data profile fixes (`created` before `date`, `issued`, `temporal`, `coverage` unless the profile shows otherwise), parse them with documented rules, keep the original string, and mark spans derived from centuries or vague expressions with their rule id.
+`kp:placedBy` takes the finest place, then the strongest origin (institution > authority > rule > llm-agent); a country never places a record that has another place. `kp:placementOrigin` is the weakest origin along statement, sameAs link and coordinate, and `kp:placementLink` names the link the coordinate came from (contract in [data-model.md](data-model.md)). Enclosing places (`kp:within`) come from Wikidata P131, the GeoNames parent chain or GND broader terms, so the cube can aggregate by district, settlement, region and country.
 
-## Measured contribution of the stages, 2026-11-30
+The role of a place statement comes from a per-provider table in `pipeline/roles.py`. For providers the table does not list, `spatial` defaults to `kp:depictedPlace`; this default is undecided, because the spatial values of local museums are often find or holding places ([data.md](data.md)).
 
-From `data/spacetime/<sample>/report.md` (commit c79dccd) and a fresh-context agentic review (fresh-context agent, not a person) of `data/graph/S2`. The samples take the smallest hashes per provider and are dominated by easier providers, so the error rates are probably optimistic for MAK, WIFAR, Volkskundemuseum and Wien Museum.
+Time spans parse every date field with documented rules, keep the original string and the EDTF form, give each span a role and mark spans derived from centuries, open bounds ("vor 1900") or vague expressions with their rule id. Which span is the record's primary one is fixed in [data-model.md](data-model.md).
+
+## Measured contribution of the stages, 2026-11-30 (historical)
+
+These figures describe the graph of commit c79dccd, before the stricter label and gazetteer rules; current figures stand in `data/spacetime/<sample>/report.md` and `data/graph/<sample>/summary.json`. From `data/spacetime/<sample>/report.md` (commit c79dccd) and a fresh-context agentic review (fresh-context agent, not a person) of `data/graph/S2`. The samples take the smallest hashes per provider and are dominated by easier providers, so the error rates are probably optimistic for MAK, WIFAR, Volkskundemuseum and Wien Museum.
 
 - Before any LLM, the rule stages place about 40 % of records with coordinates (S1 374 of 924, S2 3,237 of 7,892): an institution URI about 11–13 %, a resolved place label about 24 %, the gazetteer about 4–6 %.
-- The gazetteer finds a place in 6.8 % (S1) and 9.4 % (S2) of the records without a structured place; its precision before tightening was 81 % (20 false of 106: imprints, provenance, "aus X", holding institutions, homonyms).
+- The gazetteer finds a place in 6.8 % (S1) and 9.4 % (S2) of the records without a structured place; its precision before tightening was 81 % (20 false of 106: imprints, provenance, "aus X", holding institutions, homonyms). The tightening removed those 20, but a fresh-context agentic review of 42 further S2 matches outside that sample again found 34 correct (81 %, Wilson 95 % 67–90 %): the rules fit the judged sample, and imprints, provenance phrases and a Land in brackets after a multi-word place still slip through.
 - About 59 % of records remain without a place for the LLM step. Their texts are short (about 214 characters), about 466 requests per 10,000 records at ten records per request.
 - `currentLocation` holds mostly shelfmarks and never places a record.
 - Agentic review (fresh-context agent, not a person) on S2: time spans 0 of 100 wrong, 6 imprecise; placements 4 of 100 wrong, 2 uncertain homonyms, 8 coarse.
@@ -52,17 +56,18 @@ From `data/spacetime/<sample>/report.md` (commit c79dccd) and a fresh-context ag
 
 ## Merge and validation
 
-Stage 7 writes one record node per line, entity nodes, relation nodes and run nodes, all with `schema/context.jsonld`. It fails when a statement has no origin, a coordinate has no authority origin, an LLM value is not a verbatim span, a producer is not registered, or a relation points to a record outside the graph. Its summary reports per provider how many records have a place and a time span, by origin, and how many relations of each type exist.
+Stage 7 writes one record node per line, entity nodes, relation nodes and run nodes, all with `schema/context.jsonld`. It fails when a statement has no origin, a coordinate has no authority origin, a verbatim value is not found in the raw export line (an institution value as a whole list item, an LLM value as a token-bounded span), a producer is not registered or a rule-made value claims more than `proposal`, or a relation points to a record, statement or place outside the graph. Its summary reports per provider how many records have a place and a time span, by origin, and how many relations of each type exist.
 
 ## Running
 
-The network step reads the merged graph, and the merge includes the relations, so the merge runs twice. This is safe because relations never change records:
+The network step reads the merged graph, and the merge includes the relations, so the merge runs twice. This is safe because relations never change records. The first merge runs without relations, because stage 7 fails on relations whose evidence cites statements of an older graph:
 
 ```
 python scripts/sample.py
-python -m pipeline.run --source S1 --stage normalise,places,time,reconcile,extract,build
+python -m pipeline.run --source S1 --stage normalise,places,time,reconcile,extract
+python -m pipeline.run --source S1 --stage build --without-relations
 python network/build.py --graph data/graph/S1 --source S1 --out data/network/S1
-python network/check_relations.py
+python network/check_relations.py --graph data/graph/S1 --network data/network/S1
 python -m pipeline.run --source S1 --stage build,report
 python network/build_vault.py --network data/network/S1
 python site/build_site_data.py --graph data/graph/S1

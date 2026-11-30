@@ -50,6 +50,14 @@ SPATIAL_UNASSIGNED = {
     "fahrradmuseum-ybbs": "manufacturing place of the bicycle ('Deutschland' for an NSU bicycle)",
 }
 
+# Provider slug -> why its spatial mixes printing and depicted places. The
+# placement stays as it is; the build summary counts records placed by a
+# printer-like place, that is a spatial value the record title does not name
+# ("Wien" on "Andachtsbild: Karnabrunn (Niederösterreich)", S2).
+SPATIAL_PRINTER_MIXED = {
+    "volkskundemuseum-wien": "devotional prints name the printing place (Wien, Augsburg, Einsiedeln) in spatial",
+}
+
 # Label prefix -> predicate; the Akademie states the role in each label.
 LABEL_PREFIX_ROLES = {
     "Dargestellter Ort": "kp:depictedPlace",
@@ -58,6 +66,15 @@ LABEL_PREFIX_ROLES = {
     "place of manufacture": "kp:creationPlace",
 }
 ENGLISH_PREFIXES = frozenset({"depicted site", "place of manufacture"})
+
+# Provider slug -> why a creation field that repeats `temporal` exactly names the
+# depicted time, not the creation (S2: WIFAR "Stephansdom - Riesentor" date 1800,
+# "Portrait" created "nach 1766"). Salzburg Museum and Keltenmuseum Hallein also
+# repeat their date in temporal, for every record ("Notgeldschein ... 1920"), and
+# there the date is the creation date, so they are not listed.
+TEMPORAL_DUPLICATE_DEPICTED = {
+    "wifar-wiener-filmarchiv-der-arbeiterbewegung": "film archive: the date of a still names the time of what it shows",
+}
 
 # Provider slug -> what its creation date field states instead of a creation date.
 DATE_SEMANTICS = {

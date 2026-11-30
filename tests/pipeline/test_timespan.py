@@ -3,6 +3,7 @@
 import pytest
 
 from pipeline.timespan import field_span, parse_value, record_spans
+from schema.producers import validate_time_span
 
 
 @pytest.mark.parametrize(
@@ -87,12 +88,19 @@ def test_unknown_forms_give_nothing(value: str) -> None:
     assert not result.placeholder and result.parsed is None
 
 
-def test_field_order_and_fallback() -> None:
-    # created is a placeholder, so issued gives the creation span.
+def test_primary_span_by_role_and_every_span_kept() -> None:
+    # created is a placeholder; date gives the creation span, which beats issued's publication span.
     spans = record_spans({"created": ["[ohne Jahresangabe]"], "issued": ["1848"], "date": ["1900"]}, 2026)
-    assert spans["creation"]["kp:sourceField"] == "issued"
-    assert spans["creation"]["kp:original"] == "1848"
+    assert spans["creation"]["kp:sourceField"] == "date" and spans["creation"]["kp:timeRole"] == "creation"
+    assert [(s["kp:sourceField"], s["kp:timeRole"]) for s in spans["spans"]] == [
+        ("date", "creation"),
+        ("issued", "publication"),
+    ]
     assert spans["skippedReasons"] == ["placeholder:created"]
+    # Without a creation field, the publication span is primary; depicted time never is.
+    only = record_spans({"issued": ["1848"], "temporal": ["Geschichte 1848"]}, 2026)
+    assert only["creation"]["kp:timeRole"] == "publication"
+    assert [s["kp:timeRole"] for s in only["spans"]] == ["publication", "depicted"]
 
 
 def test_temporal_is_subject_time_never_creation() -> None:
@@ -164,3 +172,72 @@ def test_period_names_are_counted_not_resolved() -> None:
 def test_collecting_role() -> None:
     span = record_spans({"date": ["1989-04-16"]}, 2026, "collecting")["creation"]
     assert span["kp:timeRole"] == "collecting"
+
+
+@pytest.mark.parametrize(
+    ("value", "begin", "end"),
+    [
+        # Albertina: a date wholly in parentheses is a date, not a placeholder.
+        ("(1915)", 1915, 1915),
+        ("(1. Hälfte 16. Jahrhundert)", 1501, 1550),
+    ],
+)
+def test_parenthesised_dates_parse(value: str, begin: int, end: int) -> None:
+    result = parse_value(value)
+    assert not result.placeholder and (result.parsed.begin, result.parsed.end) == (begin, end)
+    assert "rule:date-bracketed" in result.qualifiers
+    assert parse_value("(Herstellungszeit, unbekannt)").placeholder  # Volkskundemuseum
+
+
+@pytest.mark.parametrize(
+    ("value", "begin", "end"),
+    [
+        ("1400 v. Chr.", -1399, -1399),  # WIFAR created
+        ("-1400", -1399, -1399),  # the same year written bare
+        ("-100/200", -99, 200),  # WIFAR date beside temporal "100 v. Chr. - 200 n. Chr."
+        ("100 v. Chr. - 200 n. Chr.", -99, 200),
+        ("2300-800 v. Chr.", -2299, -799),  # the era covers both ends
+        ("-0400-1870", -399, 1870),  # MAK coverage
+    ],
+)
+def test_bce_has_one_astronomical_convention(value: str, begin: int, end: int) -> None:
+    parsed = parse_value(value).parsed
+    assert (parsed.begin, parsed.end) == (begin, end) and parsed.rule == "rule:date-bce"
+
+
+def test_open_side_is_always_a_qualifier() -> None:
+    before, _, _ = field_span("created", ["vor 1883"], 2026)
+    assert before["kp:edtf"] == "../1883" and before["kp:begin"] == before["kp:end"] == 1883
+    assert "rule:date-before" in before["kp:qualifiers"]
+    after, _, _ = field_span("created", ["nach 1822", "1830"], 2026)
+    assert "rule:date-after" in after["kp:qualifiers"] and "1822/.." in after["kp:edtf"]
+
+
+def test_copy_range_gives_the_copy_year_and_wide_ranges_are_flagged() -> None:
+    title = "Kopie einer Schale aus Achat mit Deckel und emaillierter Goldfassung (um 1600)"  # MAK
+    span = record_spans({"coverage": ["1590-1867"]}, 2026, title=title)["creation"]
+    assert (span["kp:begin"], span["kp:end"], span["kp:producer"]) == (1867, 1867, "rule:date-copy-end")
+    assert span["kp:original"] == "1590-1867" and "rule:date-coverage-period" in span["kp:qualifiers"]
+    wide = record_spans({"coverage": ["1701-1900"]}, 2026, title="Blumenstrauß / Blumenstudie")["creation"]
+    assert (wide["kp:begin"], wide["kp:end"]) == (1701, 1900) and "rule:date-wide-range" in wide["kp:qualifiers"]
+    narrow = record_spans({"coverage": ["1701-1800"]}, 2026, title=title)["creation"]
+    assert narrow["kp:producer"] == "rule:date-coverage-period"
+
+
+def test_created_equal_to_temporal_is_depicted_time_for_listed_providers() -> None:
+    # WIFAR: created and temporal both "100 v. Chr. - 200 n. Chr." (a still's depicted time).
+    dates = {"created": ["100 v. Chr. - 200 n. Chr."], "temporal": ["100 v. Chr. - 200 n. Chr."]}
+    spans = record_spans(dates, 2026, duplicate_is_depicted=True)
+    assert spans["creation"] is None
+    assert spans["creationReasons"] == ["created-equals-temporal:created"]
+    assert spans["subject"]["kp:timeRole"] == "depicted"
+    assert "rule:date-created-equals-temporal" in spans["subject"]["kp:qualifiers"]
+    validate_time_span(spans["subject"], "kp:record/x")
+    # Salzburg Museum repeats every date in temporal; there the date stays the creation date.
+    kept = record_spans({"date": ["1920"], "temporal": ["1920"]}, 2026)
+    assert kept["creation"]["kp:begin"] == 1920 and kept["creation"]["kp:timeRole"] == "creation"
+
+
+def test_issued_is_publication_time() -> None:
+    span = record_spans({"issued": ["1848"]}, 2026)["creation"]
+    assert span["kp:timeRole"] == "publication"

@@ -38,7 +38,7 @@ def test_payload_drops_boilerplate(record: dict) -> None:
 
 
 def _names(*pairs: tuple[str, str]) -> tuple[dict, re.Pattern]:
-    names = {name: (pid, None) for name, pid in pairs}
+    names = {name: (pid, None, "settlement") for name, pid in pairs}
     return names, extract.name_pattern(names)
 
 
@@ -53,9 +53,9 @@ def test_gazetteer_is_token_bounded_and_skips_boilerplate(record: dict) -> None:
 
 
 def test_gazetteer_qualifier_must_co_occur(record: dict) -> None:
-    names = {"Neutorgasse": ("kp:place/x", "Linz")}
+    names = {"Neutorgasse": ("kp:place/x", "Linz", "street")}
     assert extract.gazetteer_match(record, names, extract.name_pattern(names)) == []
-    names = {"Neutorgasse": ("kp:place/x", "Graz")}  # "Graz" is a spatial value of the record
+    names = {"Neutorgasse": ("kp:place/x", "Graz", "street")}  # "Graz" is a spatial value of the record
     assert len(extract.gazetteer_match(record, names, extract.name_pattern(names))) == 1
 
 

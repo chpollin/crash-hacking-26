@@ -15,6 +15,7 @@ from schema.producers import (
     validate_relation,
     validate_statement,
     validate_time_span,
+    validate_within,
 )
 
 DESCRIPTION = (
@@ -65,15 +66,18 @@ def llm_stmt(**changes) -> dict:
 
 def test_register_classes_and_status() -> None:
     assert producer_class("kulturpool:edm") == "institution"
-    assert origin_of("rule:gnd-exact-unique-label") == "authority"
+    # A label rule's match is the rule's proposal; no rule confirms its own match (REVIEW-02 R1).
+    assert origin_of("rule:gnd-exact-unique-label") == "rule"
+    assert initial_status("rule:gnd-exact-unique-label") == "proposal"
     assert origin_of("rule:date-year") == "institution"
+    assert initial_status("rule:date-year") == "stated-by-source"
     assert initial_status("kulturpool:search") == "stated-by-source"
     assert initial_status("llm:dhinfra") == "proposal"
-    assert initial_status("rule:gnd-exact-unique-label") == "confirmed"
     assert initial_status("authority:gnd") == "proposal"
-    assert may_confirm("rule:gnd-type-granularity") and may_confirm("person:operator")
     assert origin_of("rule:gnd-sameas-wikidata") == "authority"
-    assert initial_status("rule:gnd-sameas-wikidata") == "confirmed"
+    assert initial_status("rule:gnd-sameas-wikidata") == "proposal"
+    assert may_confirm("person:operator")
+    assert not may_confirm("rule:gnd-type-granularity") and not may_confirm("rule:gnd-exact-unique-label")
     assert not may_confirm("llm:dhinfra")
 
 
@@ -152,8 +156,9 @@ def place(**geo_changes) -> dict:
         "schema:sameAs": [
             {
                 "@id": "https://d-nb.info/gnd/4021912-4",
-                "kp:origin": "authority",
-                "kp:status": "confirmed",
+                "kp:origin": "rule",
+                "kp:status": "proposal",
+                "kp:producer": "rule:gnd-exact-unique-label",
             }
         ],
         "schema:geo": geo,
@@ -206,8 +211,8 @@ def test_llm_span_inside_a_word_rejected() -> None:
         validate_statement(stmt, fields, "llm:dhinfra")
 
 
-@pytest.mark.parametrize("origin", ["llm-agent", "institution"])
-def test_confirmed_same_as_needs_authority_origin(origin: str) -> None:
+@pytest.mark.parametrize("origin", ["llm-agent", "institution", "rule"])
+def test_confirmed_same_as_needs_a_confirming_producer(origin: str) -> None:
     entity = place()
     entity["schema:sameAs"] = [
         {
@@ -256,7 +261,7 @@ def gazetteer_stmt(**changes) -> dict:
         **{
             "kp:predicate": "kp:place",
             "kp:object": "kp:place/gnd-4119874-8",
-            "kp:origin": "authority",
+            "kp:origin": "rule",
             "kp:status": "proposal",
             "kp:span": [at, at + len("Schlossberg")],
             "kp:producer": "rule:gazetteer-text",
@@ -268,9 +273,14 @@ def gazetteer_stmt(**changes) -> dict:
 
 
 def test_gazetteer_proposes_with_span_and_never_confirms() -> None:
-    assert origin_of("rule:gazetteer-text") == "authority"
+    # A gazetteer match in free text is the rule's claim (origin rule), not the authority's.
+    assert origin_of("rule:gazetteer-text") == "rule"
     assert initial_status("rule:gazetteer-text") == "proposal"
     validate_statement(gazetteer_stmt(), FIELDS, "rule:gazetteer-text")
+    with pytest.raises(ValueError, match="does not match producer"):
+        validate_statement(gazetteer_stmt(**{"kp:origin": "authority"}), FIELDS, "rule:gazetteer-text")
+    with pytest.raises(ValueError, match="cannot be stated-by-source"):
+        validate_statement(gazetteer_stmt(**{"kp:status": "stated-by-source"}), FIELDS, "rule:gazetteer-text")
     stmt = gazetteer_stmt()
     del stmt["kp:span"]
     with pytest.raises(ValueError, match="kp:span"):
@@ -309,6 +319,11 @@ def test_time_span_contract() -> None:
         validate_time_span({**span, "kp:extra": 1}, "kp:record/x")
     with pytest.raises(ValueError, match="not registered"):
         validate_time_span({**span, "kp:producer": "rule:guess"}, "kp:record/x")
+    # A producer whose origin is not the span's raises ValueError (not KeyError).
+    with pytest.raises(ValueError, match="does not match origin"):
+        validate_time_span({**span, "kp:producer": "rule:gazetteer-text"}, "kp:record/x")
+    with pytest.raises(ValueError, match="role"):
+        validate_time_span({**span, "kp:timeRole": "subject"}, "kp:record/x")
 
 
 def test_relation_outside_graph_rejected() -> None:
@@ -344,3 +359,24 @@ def test_institution_geo_stays_apart_from_authority_geo() -> None:
     entity["kp:institutionGeo"] = {**entity["kp:institutionGeo"], "kp:origin": "authority"}
     with pytest.raises(ValueError, match="origin institution"):
         validate_place(entity)
+
+
+def test_within_links_need_origin_source_target_and_no_cycle() -> None:
+    # Graz (GND 4021912-4) lies within Steiermark (GND 4057138-5) by the GND superior relation.
+    graz = {**place(), "kp:within": [{"@id": "kp:place/gnd-4057138-5", "kp:origin": "authority",
+                                      "prov:wasDerivedFrom": "https://d-nb.info/gnd/4021912-4"}]}  # fmt: skip
+    validate_place(graz)
+    steiermark = {**place(), "@id": "kp:place/gnd-4057138-5", "schema:name": "Steiermark"}
+    validate_within({graz["@id"]: graz, steiermark["@id"]: steiermark})
+    with pytest.raises(ValueError, match="not an entity of the graph"):
+        validate_within({graz["@id"]: graz})
+    cyclic = {**steiermark, "kp:within": [{**graz["kp:within"][0], "@id": graz["@id"]}]}
+    with pytest.raises(ValueError, match="cycle"):
+        validate_within({graz["@id"]: graz, cyclic["@id"]: cyclic})
+    for broken, message in (
+        ({"kp:origin": "llm-agent"}, "neither institution nor authority"),
+        ({"prov:wasDerivedFrom": None}, "wasDerivedFrom"),
+        ({"@id": graz["@id"]}, "not another kp:place"),
+    ):
+        with pytest.raises(ValueError, match=message):
+            validate_place({**graz, "kp:within": [{**graz["kp:within"][0], **broken}]})

@@ -14,7 +14,7 @@ first step that gives it such a place with authority coordinates:
 | institution label | a non-placeholder place value | - | institution |
 | institution URI | - | the value's own authority URI has coordinates | institution, coordinates authority |
 | resolved label | - | a registered rule matched the label to an authority with coordinates | institution, link authority |
-| gazetteer | a resolved place name in title or description | yes, by construction | authority (proposal) |
+| gazetteer | a resolved place name in title or description | yes, by construction | rule (proposal), coordinates authority |
 | LLM pending | records still without coordinates that have text and go to the LLM in dry mode | - | llm-agent (not run) |
 
 The gazetteer share among records without a structured place estimates what
@@ -27,6 +27,7 @@ from __future__ import annotations
 import json
 from collections import Counter
 
+from pipeline import build
 from pipeline._common import read_jsonl, sample_out, write_atomic, write_json
 from pipeline.roles import DATE_SEMANTICS, SPATIAL_PUBLICATION, SPATIAL_UNASSIGNED
 
@@ -194,6 +195,7 @@ def run(sample: str) -> dict:
         "providersSpatialUnassigned": sorted(p for p, s in slugs.items() if s in SPATIAL_UNASSIGNED),
         "providersDateSemantics": {p: DATE_SEMANTICS[s] for p, s in sorted(slugs.items()) if s in DATE_SEMANTICS},
         "llmDryRun": stage_reports["extract-report"].get("llm", {}),
+        **_graph_counts(sample),
         "byProvider": {
             provider: {
                 **_gains(items),
@@ -212,6 +214,27 @@ def run(sample: str) -> dict:
     return report
 
 
+def _graph_counts(sample: str) -> dict:
+    """Placements by kp:placementOrigin and zoom levels reached, from the built graph's summary.
+
+    The placement origin is the weakest along statement, place link and
+    coordinate (knowledge/data-model.md), so it can only be read from the
+    merged graph; without a build the keys are empty.
+    """
+    path = build.GRAPH_OUT / sample / "summary.json"
+    totals = json.loads(path.read_text(encoding="utf-8"))["totals"] if path.exists() else {}
+
+    def pick(prefix: str) -> dict:
+        return {k.removeprefix(prefix): v for k, v in sorted(totals.items()) if k.startswith(prefix)}
+
+    return {
+        "placed": totals.get("placed", 0),
+        "placementsByOrigin": pick("placementOrigin:"),
+        "placementsByStatementOrigin": pick("placedBy:"),
+        "recordsReachingLevel": pick("reachesLevel:"),
+    }
+
+
 def _pct(value: float) -> str:
     return f"{100 * value:.1f} %"
 
@@ -220,9 +243,11 @@ def _markdown(report: dict) -> str:
     lines = [
         f"# Enrichment report {report['sample']}",
         "",
-        f"{report['records']} records. A record counts at the first step that gives it a place outside "
-        "`kp:currentPlace`, and at the first step that gives it such a place with authority coordinates. "
-        "LLM pending is a dry-run count, not a result.",
+        (
+            f"{report['records']} records. A record counts at the first step that gives it a place outside "
+            "`kp:currentPlace`, and at the first step that gives it such a place with authority coordinates. "
+            "LLM pending is a dry-run count, not a result."
+        ),
         "",
         "| Step | Gain place | Gain place with coordinates |",
         "|---|---|---|",
@@ -235,18 +260,32 @@ def _markdown(report: dict) -> str:
     time = report["time"]
     lines += [
         "",
-        f"- With place: {report['withPlace']}; with coordinates: {report['withPlaceWithCoordinates']}; "
-        f"without place: {report['withoutPlace']} (current place only: {report['currentPlaceOnly']}, "
-        f"only placeholders: {report['onlyPlaceholderPlaces']}).",
-        f"- Placeholder share of spatial and coverage values: {_pct(report['placeholderShare'])}; "
-        f"currentLocation values that are only a shelfmark: {report['currentLocationShelfmarkOnly']}.",
-        f"- Gazetteer among records without structured place: {report['gazetteerAmongWithoutStructuredPlace']} "
-        f"of {report['withoutStructuredPlace']} ({_pct(report['gazetteerShareAmongWithoutStructuredPlace'])}).",
-        f"- Time span (creation, or collecting for flagged providers): {time['withCreationSpan']} ({_pct(time['withCreationSpanShare'])}), by field "
-        f"{time['creationByField']}; subject span only: {time['subjectSpanOnly']}.",
-        f"- Spatial read as publication place: {', '.join(report['providersSpatialPublication']) or 'none'}; "
-        f"as unassigned place: {', '.join(report['providersSpatialUnassigned']) or 'none'}.",
+        (
+            f"- With place: {report['withPlace']}; with coordinates: {report['withPlaceWithCoordinates']}; "
+            f"without place: {report['withoutPlace']} (current place only: {report['currentPlaceOnly']}, "
+            f"only placeholders: {report['onlyPlaceholderPlaces']})."
+        ),
+        (
+            f"- Placeholder share of spatial and coverage values: {_pct(report['placeholderShare'])}; "
+            f"currentLocation values that are only a shelfmark: {report['currentLocationShelfmarkOnly']}."
+        ),
+        (
+            f"- Gazetteer among records without structured place: {report['gazetteerAmongWithoutStructuredPlace']} "
+            f"of {report['withoutStructuredPlace']} ({_pct(report['gazetteerShareAmongWithoutStructuredPlace'])})."
+        ),
+        (
+            f"- Time span (creation, or collecting for flagged providers): {time['withCreationSpan']} ({_pct(time['withCreationSpanShare'])}), by field "
+            f"{time['creationByField']}; subject span only: {time['subjectSpanOnly']}."
+        ),
+        (
+            f"- Spatial read as publication place: {', '.join(report['providersSpatialPublication']) or 'none'}; "
+            f"as unassigned place: {', '.join(report['providersSpatialUnassigned']) or 'none'}."
+        ),
         f"- Date semantics flagged: {report['providersDateSemantics'] or 'none'}.",
+        (
+            f"- Placed records (graph): {report['placed']}; by placement origin {report['placementsByOrigin']}; "
+            f"records reaching each zoom level: {report['recordsReachingLevel']}."
+        ),
         "",
         "| Provider | Records | Place | Coordinates | via URI | via label | via gazetteer | Time span | Placeholder share |",
         "|---|---|---|---|---|---|---|---|---|",

@@ -2,18 +2,19 @@
 
 Input: `data/spacetime/<sample>/records.jsonl` (stage 1). Output:
 `data/spacetime/<sample>/timespans.jsonl`, one line per record with the
-creation span, the subject span and the reasons when a field gave none.
+primary span, every span with its role, and the reasons when a field gave none.
 
-Semantics (decided by the coordinator from DATA-01, knowledge/data.md):
-- The creation span takes the first field that yields one, in the order
-  `created` -> `issued` -> `date` -> `coverage`. The first three match
-  Kulturpool's derivation of its index dates; `coverage` is last because MAK
-  states its period only there ("1701-1800" in 99.6 % of its records, which
-  Kulturpool does not derive). Coverage values that do not parse are place
-  labels or Freud entities and are skipped without counting as unknown.
-- `temporal` names the time an object is about ("Geschichte 1848",
-  "Hallstattzeit") and becomes the separate subject span, never the creation
-  span.
+Semantics (decided by the coordinator from DATA-01, knowledge/data.md, and the
+contract's time roles):
+- Every date field gives its own span: `created`, `date` and `coverage` the
+  creation time, `issued` the publication time, `temporal` the depicted time
+  (the time an object is about, "Geschichte 1848", "Hallstattzeit"). The
+  primary span (kp:timeSpan) is chosen by role, creation > publication >
+  collecting, within a role in the field order `created` -> `date` ->
+  `coverage`, and is never the depicted span. `coverage` comes last because
+  MAK states its period only there ("1701-1800" in 99.6 % of its records,
+  which Kulturpool does not derive). Coverage values that do not parse are
+  place labels or Freud entities and are skipped without counting as unknown.
 - Title and description are never read: OÖ Landes-Kultur titles carry taxon
   author years ("Linnaeus, 1758").
 
@@ -25,10 +26,15 @@ Each value is parsed by the rules below, one per date string class of
 knowledge/data.md (Time, "Formats of the date strings"); every rule id is
 registered in `schema/producers.py`. The most interpretive form rule of a span
 is its `kp:producer` (RULE_RANK); qualifier classes that change no year are
-listed in `kp:qualifiers`; `kp:timeRole` says whether the span is creation,
-collecting (OÖ Landes-Kultur specimens, pipeline/roles.py DATE_SEMANTICS) or
-subject time. Years are astronomical (1 BCE = 0), so "100 v. Chr." gives -99;
-a bare negative number is taken as written.
+listed in `kp:qualifiers`; `kp:timeRole` takes the contract's roles: creation,
+publication (a span from `issued`), collecting (OÖ Landes-Kultur specimens,
+pipeline/roles.py DATE_SEMANTICS) or depicted (`temporal`, the time an object
+is about). Years are astronomical (1 BCE = 0), so "100 v. Chr." gives -99.
+A bare negative year counts historically like "v. Chr.": "-100" is 100 BCE and
+gives -99 too, because WIFAR states "-100/200" beside "100 v. Chr. - 200 n.
+Chr."; an era after the second year of a range covers both ("2300-800 v.
+Chr."). A value wholly in parentheses, "(1915)" (Albertina), is a date with
+rule:date-bracketed, not a note.
 
 | Rule | Class, example | Span |
 |---|---|---|
@@ -46,7 +52,10 @@ a bare negative number is taken as written.
 | rule:date-century-part | "2. Hälfte 18. Jahrhundert", "letztes Drittel des 15. Jahrhunderts", "Anfang/Mitte/Ende 18. Jh." | half, quarter, third; Anfang 1701-1730, Mitte 1735-1765, Ende 1771-1800 |
 | rule:date-bce | "ca 800 v. Chr.", "100 v. Chr. - 200 n. Chr." | astronomical years |
 | rule:date-approximate | "um 1900", "um 1860-1870" | as the bare form, EDTF `~` |
-| rule:date-before / rule:date-after | "vor 1883", "nach 1904", "1745ff." | that year only (shortcut: the cube needs a point; EDTF `../1883` keeps the open side) |
+| rule:date-before / rule:date-after | "vor 1883", "nach 1904", "1745ff." | that year only (shortcut: the cube needs a point; EDTF `../1883` keeps the open side, and the rule is always in kp:qualifiers so a reader sees the open side whichever rule names the span) |
+| rule:date-copy-end | a span wider than 150 years on a copy ("Kopie", "Fotografie", "Reproduktion" ... in the title; MAK "1590-1867") | the end year, the copy's own date |
+| rule:date-wide-range (qualifier) | any other span wider than 150 years ("1701-1900") | kept, flagged |
+| rule:date-created-equals-temporal (qualifier on the subject span) | a creation field that repeats `temporal` exactly (WIFAR) | no creation span from that field |
 | rule:date-coverage-period | any form in `coverage` (MAK "1701-1800") | the form's span; the form rule goes to kp:qualifiers |
 | rule:date-bracketed (qualifier) | "[1786]", "[1770-1801]", "[s.a. ca. 1848]" | cataloguer-supplied |
 | rule:date-uncertain (qualifier) | "1553?", "1887 (?)", "vermutlich 1889" | EDTF `?` |
@@ -67,9 +76,11 @@ from collections import Counter
 from dataclasses import dataclass
 
 from pipeline._common import read_jsonl, sample_out, write_json, write_jsonl
-from pipeline.roles import DATE_SEMANTICS
+from pipeline.roles import DATE_SEMANTICS, TEMPORAL_DUPLICATE_DEPICTED
 
 CREATION_FIELDS = ("created", "issued", "date", "coverage")
+# The primary span's role in order of preference (knowledge/data-model.md, Record); depicted never is.
+PRIMARY_ROLES = ("creation", "publication", "collecting")
 SUBJECT_FIELD = "temporal"
 # Fields whose unparsed values are not counted as unknown date formats.
 LENIENT_FIELDS = frozenset({"coverage"})
@@ -166,6 +177,28 @@ QUALIFIER_RULES = (
     "rule:date-role-prefix",
     "rule:date-phrase",
 )
+# A creation span wider than this is a copy's range or a catalogue period (MAK coverage).
+WIDE_RANGE_YEARS = 150
+COPY_TITLE = re.compile(r"^(?:Kopie|Fotografie|Photographie|Reproduktion|Kupferstich|Abguss|Nachbildung|Lichtdruck)\b")
+# Report keys for the span classes the S2 agentic review asked to count, per provider.
+TIME_FIX_COUNTS = {
+    "openEndedBefore": "rule:date-before",
+    "openEndedAfter": "rule:date-after",
+    "copyEnd": "rule:date-copy-end",
+    "wideRange": "rule:date-wide-range",
+    "bracketed": "rule:date-bracketed",
+    "bce": "rule:date-bce",
+}
+# Unparsed values of a documented class, counted in the report instead of the unknown shapes.
+UNKNOWN_CLASSES = {
+    "five-digit-number": (
+        re.compile(r"^\d{5}$"),
+        (
+            "Künstlerhaus-Archiv date values such as '19158': no documented reading (day+month+year "
+            "or a year with a suffix digit), left unparsed"
+        ),
+    ),
+}
 DAY_RANGE = re.compile(r"^(\d{1,2})\.(?:(\d{1,2})\.)?\s*[-\u2013]\s*(\d{1,2})\.(\d{1,2})\.\s?(\d{4})$")
 PERIOD_NAME = re.compile(r"^[A-ZÄÖÜ][^\d]{2,60}$")
 
@@ -256,6 +289,10 @@ def _single(core: str) -> Parsed | None:
         return Parsed(year, year, edtf, "rule:date-month-name")
     if match := YEAR.match(core):
         year = _era_year(match[1], match[2])
+        if match[1].startswith("-") and not match[2]:
+            # A bare negative year counts historically like "v. Chr." (WIFAR states
+            # "-100/200" beside "100 v. Chr. - 200 n. Chr."): -100 is 100 BCE, year -99.
+            year += 1
         bce = year < 1 or bool(match[2] and _is_bce(match[2]))
         return Parsed(year, year, _y(year), "rule:date-bce" if bce else "rule:date-year", bce)
     if match := DECADE.match(core):
@@ -302,6 +339,8 @@ def _range(core: str) -> Parsed | None:
                 right = str(lp.begin // 100 * 100 + int(right))  # "1875/76", "1858-63"
                 range_rule = "rule:date-range-abbreviated"
             rp = _single(right)
+            if lp and rp and rp.bce and lp.rule == "rule:date-year" and re.fullmatch(r"\d{1,4}", left):
+                lp = _single(f"{left} v. Chr.")  # "2300-800 v. Chr.": the era covers both ends
             if lp and rp:
                 left_edtf = lp.edtf.split("/")[0]
                 right_edtf = rp.edtf.split("/")[-1]
@@ -378,6 +417,10 @@ def parse_value(value: str) -> ValueResult:
     if match := re.match(r"^vermutlich\s+", text, re.IGNORECASE):
         uncertain, text = True, text[match.end() :]
         quals.add("rule:date-phrase")
+    if (match := re.fullmatch(r"\((?P<inner>[^()]+)\)", text)) and re.search(r"\d", match["inner"]):
+        # "(1915)", "(1. Hälfte 16. Jahrhundert)" (Albertina): a date in brackets, not a note.
+        text = match["inner"].strip()
+        quals.add("rule:date-bracketed")
     while match := TRAILING_NOTE.search(text):
         note = match[1].strip().lower()
         if "?" in note or "fraglich" in note:
@@ -443,7 +486,7 @@ def field_span(
     The span's kp:producer is the most interpretive form rule; for `coverage`
     it is `rule:date-coverage-period` (MAK states its dates only there), with
     the form rule kept in kp:qualifiers. `kp:timeRole` says what the time is:
-    creation, collecting (DATE_SEMANTICS providers) or subject (temporal).
+    creation, publication (issued), collecting (DATE_SEMANTICS providers) or depicted (temporal).
     """
     parsed, unknown, quals = [], [], set()
     for value in values:
@@ -467,6 +510,11 @@ def field_span(
         return None, f"after-export:{field}", []
     distinct = list(dict.fromkeys(p.edtf for _, p in parsed))
     producer = _best_rule(*(p.rule for _, p in parsed))
+    # The open side of "vor 1883" / "nach 1904" is always listed, whichever form names the span.
+    if any(e.startswith("../") or "/../" in e for e in distinct):
+        quals.add("rule:date-before")
+    if any(e.endswith("/..") for e in distinct):
+        quals.add("rule:date-after")
     if field == "coverage":
         quals.add(producer)
         producer = "rule:date-coverage-period"
@@ -484,22 +532,61 @@ def field_span(
     return span, None, []
 
 
-def record_spans(dates: dict[str, list[str]], export_year: int, time_role: str = "creation") -> dict:
-    """Creation span (first field in CREATION_FIELDS that yields one) and subject span.
+def _copy_or_wide(span: dict, title: str) -> dict:
+    """A creation span wider than WIDE_RANGE_YEARS: the copy's own year, or a flag.
 
-    `time_role` is "collecting" for providers whose date field states a
-    collecting date (pipeline/roles.py DATE_SEMANTICS); the span keeps it in
-    kp:timeRole instead of passing as creation time.
+    MAK states "1590-1867" for a copy: the original's date to the copy's. A
+    title that names the object as a copy (COPY_TITLE) gives the end year as
+    creation span (`rule:date-copy-end`); any other wide span keeps its range
+    and gets the qualifier `rule:date-wide-range`.
     """
-    creation, reasons, unknown = None, [], {}
+    if span["kp:end"] - span["kp:begin"] <= WIDE_RANGE_YEARS:
+        return span
+    if COPY_TITLE.match(title):
+        quals = sorted({*span["kp:qualifiers"], span["kp:producer"]})
+        return {**span, "kp:begin": span["kp:end"], "kp:edtf": _y(span["kp:end"]),
+                "kp:producer": "rule:date-copy-end", "kp:qualifiers": quals}  # fmt: skip
+    return {**span, "kp:qualifiers": sorted({*span["kp:qualifiers"], "rule:date-wide-range"})}
+
+
+def record_spans(
+    dates: dict[str, list[str]],
+    export_year: int,
+    time_role: str = "creation",
+    title: str = "",
+    duplicate_is_depicted: bool = False,
+) -> dict:
+    """Every span of a record with its role, and the primary span for the cube's time axis.
+
+    Each date field gives its own span: `created`, `date` and `coverage` the
+    creation time, `issued` the publication time, `temporal` the depicted time;
+    `time_role` "collecting" (pipeline/roles.py DATE_SEMANTICS) makes the date
+    fields collecting time. The primary span (`creation` key, kp:timeSpan) is
+    chosen by role, creation > publication > collecting, within a role by
+    CREATION_FIELDS order, and is never the depicted span. `spans` lists every
+    span, primary first (kp:timeSpans). A date field whose values equal
+    `temporal` exactly gives no span when `duplicate_is_depicted` (providers
+    in roles.TEMPORAL_DUPLICATE_DEPICTED: WIFAR states a still's depicted time
+    "100 v. Chr. - 200 n. Chr." in both), reason
+    `created-equals-temporal:<field>`; the depicted span then carries the rule
+    `rule:date-created-equals-temporal`. `title` feeds the copy rule.
+    """
+    found, reasons, unknown = [], [], {}
+    temporal = sorted(v.strip() for v in dates.get(SUBJECT_FIELD) or [])
+    equal_to_temporal = False
     for field in CREATION_FIELDS:
         values = dates.get(field) or []
         if not values:
             continue
-        span, reason, bad = field_span(field, values, export_year, time_role)
+        if duplicate_is_depicted and temporal and sorted(v.strip() for v in values) == temporal:
+            reasons.append(f"created-equals-temporal:{field}")
+            equal_to_temporal = True
+            continue
+        role = "publication" if field == "issued" and time_role == "creation" else time_role
+        span, reason, bad = field_span(field, values, export_year, role)
         if span:
-            creation = span
-            break
+            found.append(_copy_or_wide(span, title))
+            continue
         if field in LENIENT_FIELDS and reason and reason.startswith("unknown-format"):
             reasons.append(f"not-a-date:{field}")
             continue
@@ -507,13 +594,18 @@ def record_spans(dates: dict[str, list[str]], export_year: int, time_role: str =
             reasons.append(reason)
         if bad:
             unknown[field] = bad
+    found.sort(key=lambda span: PRIMARY_ROLES.index(span["kp:timeRole"]))  # stable: field order within a role
+    creation = found[0] if found else None
     subject, subject_reason, subject_bad = None, None, []
     if dates.get(SUBJECT_FIELD):
-        subject, subject_reason, subject_bad = field_span(SUBJECT_FIELD, dates[SUBJECT_FIELD], export_year, "subject")
+        subject, subject_reason, subject_bad = field_span(SUBJECT_FIELD, dates[SUBJECT_FIELD], export_year, "depicted")
+        if subject and equal_to_temporal:
+            subject["kp:qualifiers"] = sorted({*subject["kp:qualifiers"], "rule:date-created-equals-temporal"})
         if subject_bad:
             unknown[SUBJECT_FIELD] = subject_bad
     return {
         "creation": creation,
+        "spans": [*found, *([subject] if subject else [])],
         "creationReasons": reasons if not creation else [],
         "skippedReasons": reasons if creation else [],
         "subject": subject,
@@ -529,12 +621,17 @@ def run(sample: str) -> dict:
     rules, classes, subject_rules, roles_ = Counter(), Counter(), Counter(), Counter()
     unknown_examples: dict[str, Counter] = {}
     period_names: Counter = Counter()
+    unknown_classes: Counter = Counter()
+    fixes: Counter = Counter()
     providers: dict[str, Counter] = {}
     provider_rules: dict[str, Counter] = {}
     for record in read_jsonl(out / "records.jsonl"):
         export_year = int(record["exportDate"][:4])
         role = "collecting" if record["providerSlug"] in DATE_SEMANTICS else "creation"
-        spans = record_spans(record["dates"], export_year, role)
+        spans = record_spans(
+            record["dates"], export_year, role, " ".join(record["title"]),
+            record["providerSlug"] in TEMPORAL_DUPLICATE_DEPICTED,
+        )  # fmt: skip
         rows.append({"id": record["id"], **spans})
         stats = providers.setdefault(record["provider"], Counter())
         per_rule = provider_rules.setdefault(record["provider"], Counter())
@@ -548,9 +645,17 @@ def run(sample: str) -> dict:
             for rule in [span["kp:producer"], *span["kp:qualifiers"]]:
                 classes[rule] += 1
                 per_rule[rule] += 1
+            rules_of = {span["kp:producer"], *span["kp:qualifiers"]}
+            for key, rule in TIME_FIX_COUNTS.items():
+                if rule in rules_of:
+                    stats[key] += 1
+                    fixes[key] += 1
         else:
             for reason in spans["creationReasons"] or ["absent"]:
                 reasons[reason] += 1
+        if any(r.startswith("created-equals-temporal") for r in spans["creationReasons"] + spans["skippedReasons"]):
+            stats["createdEqualsTemporal"] += 1
+            fixes["createdEqualsTemporal"] += 1
         if spans["subject"]:
             subject_rules[spans["subject"]["kp:producer"]] += 1
             stats["subject"] += 1
@@ -560,6 +665,10 @@ def run(sample: str) -> dict:
             for value in values:
                 if parse_value(value).period_name:
                     period_names[value] += 1
+                    continue
+                known = next((k for k, (pattern, _) in UNKNOWN_CLASSES.items() if pattern.match(value.strip())), None)
+                if known:
+                    unknown_classes[(known, record["provider"])] += 1
                     continue
                 shape = f"{field}: {date_shape(value)}"
                 unknown_shapes[shape] += 1
@@ -579,6 +688,11 @@ def run(sample: str) -> dict:
         "noTimeSpanReasons": dict(reasons.most_common()),
         "periodNamesCounted": {"values": sum(period_names.values()), "top": dict(period_names.most_common(15))},
         "periodNamesNote": "period names are counted only; a period gazetteer (PeriodO) is not approved",
+        "openEndedAndRangeRules": dict(sorted(fixes.items())),
+        "unknownClasses": [
+            {"class": name, "provider": provider, "values": n, "note": UNKNOWN_CLASSES[name][1]}
+            for (name, provider), n in sorted(unknown_classes.items())
+        ],
         "unknownFormats": [
             {"shape": shape, "count": n, "examples": [v for v, _ in unknown_examples[shape].most_common(3)]}
             for shape, n in unknown_shapes.most_common(40)
