@@ -15,7 +15,7 @@ Outputs in data/samples/ (with --licensed in data/samples_licensed/), over the s
 
 Selection is deterministic, so a larger stage always contains the smaller one.
 
-Usage: python scripts/sample.py [output folder] [--licensed]
+Usage: python scripts/sample.py [output folder] [--licensed | --all]
 """
 
 import gzip
@@ -57,6 +57,8 @@ def rights_key(uri):
 
 
 def is_open(uri, allowed=None):
+    if SELECTED is None and allowed is None:
+        return True  # --all: every record is material, the image rights are decided in the pipeline
     # Some providers send malformed statements such as ".../zero/1.0/deed.dehttps%3A//.../zero/1.0/deed.de".
     # Split them into their parts, drop the "deed" suffix, and count the record as OPEN only when every part is
     # an open statement; this reproduces the API's OPEN count for the Akademie der bildenden Künste.
@@ -106,7 +108,7 @@ def main():
         (OUT / f"{name}.jsonl").write_text("".join(line + "\n" for line in lines), encoding="utf-8")
     stats = {
         "export": str(EXPORT),
-        "selected_rights": sorted(SELECTED),
+        "selected_rights": sorted(SELECTED) if SELECTED else "all",
         "records": sum(totals.values()),
         "open_records": sum(opens.values()),
         "stages": {"S0": len(s0), "S1": len(s1), "S2": len(s2), "S3": sum(opens.values())},
@@ -131,6 +133,10 @@ if __name__ == "__main__":
     import sys
 
     args = sys.argv[1:]
+    if "--all" in args:
+        args.remove("--all")
+        SELECTED = None
+        OUT = Path("data/samples_all")
     if "--licensed" in args:
         args.remove("--licensed")
         SELECTED = LICENSED_RIGHTS

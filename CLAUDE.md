@@ -4,7 +4,7 @@ Agent instructions for crash-hacking-26. Read the section Open at the beginning 
 
 ## Rules
 
-- The material is every Kulturpool record whose digital object is OPEN (Public Domain or CC0), widened on 2026-11-30 to CC BY, CC BY-SA, CC BY-NC and CC BY-NC-SA (`knowledge/plan.md`). Metadata are CC0 for every record. Whether a preview image may be shown is decided by the rights of the digital object; the exact rule (rights of `isShownBy` against the record's `edmRights`) is open with the human operator, see `knowledge/plan.md`. Every record keeps its `id`, `dataProvider`, object rights and retrieval date.
+- The material is every Kulturpool record: metadata are CC0 for all of them, and the rights of the image decide only whether it is shown (table in `knowledge/plan.md`, Material). Every data point carries its Kulturpool id, holding institution, source link (`isShownAt`), metadata licence, image rights with URI, attribution where a CC licence asks for it, and retrieval date; a record without source link or rights statement fails stage 7.
 - An LLM proposes; only a person or a registered rule confirms. Every LLM value is a verbatim span of the record text and is checked against it. Coordinates that the pipeline adds come from authority records, never from a model; whether institution-delivered coordinates without an authority link are kept is open with the human operator. The full contract is `knowledge/data-model.md`.
 - Every statement records how it was made: origin, producer, run, verbatim value, source field, status.
 - Every LLM run records model, prompt hash, temperature, seed and raw answer, and its results are frozen in a cache so that reruns need no network.

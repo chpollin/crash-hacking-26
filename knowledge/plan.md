@@ -6,7 +6,20 @@ Understand the data before fixing place roles, time semantics and relation types
 
 ## Material
 
-The material is every Kulturpool record whose digital object carries an admitted licence, read from the `edmRights` of the record's aggregation. Admitted since 2026-11-30 are OPEN (Public Domain Mark, CC0) and the Creative Commons licences without a no-derivatives clause (CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA). Metadata are CC0 for every record. The sample stages below are still built from OPEN alone; `scripts/sample.py --licensed` builds the same stages over the widened selection into `data/samples_licensed/` (counts in its `stats.json`). Whether the pipeline moves to the widened selection is open.
+Every Kulturpool record is material. Kulturpool publishes the metadata of every record under CC0, so place, time, title and relations of all records may be used, analysed and published. The rights of the digital object decide only whether its image is shown.
+
+| Rights of the image (`isShownBy`, else the aggregation) | Image in the site | Condition |
+|---|---|---|
+| Public Domain Mark, CC0 | shown | none |
+| CC BY, CC BY-SA | shown | attribution line |
+| CC BY-NC, CC BY-NC-SA | shown | attribution line; the project is non-commercial |
+| CC BY-ND, CC BY-NC-ND | shown unchanged as delivered (thumbnail) | attribution line; no cropping, overlay or other adaptation |
+| rightsstatements NoC-NC | shown | the project is non-commercial |
+| rightsstatements InC, InC-EDU, NKC, other or missing | not shown | link to the institution's page only |
+
+Every data point carries its source and licence: the Kulturpool identifier, the holding institution, the link to the object at the institution (`isShownAt`), the metadata licence (CC0), the rights of the image with their URI, and for CC licences the attribution line. A record without a source link or without a rights statement fails stage 7. This reading of "everything that is allowed" is the orchestrator's (2026-11-30); the human operator can narrow it.
+
+The sample stages below are built from OPEN alone so far; `scripts/sample.py --licensed` builds them over the CC licences without ND, `scripts/sample.py --all` over every record (`data/samples_all/`). The demo runs on S2 OPEN (principle G6); the move of the pipeline to all records follows after the demo.
 
 ## Sample stages
 
@@ -38,6 +51,7 @@ The register of decisions of the human operator. Each entry is dated; the journa
 | 2026-11-30 | Repository | Public at `chpollin/crash-hacking-26`; pushing stays with the human operator. |
 | 2026-11-30 | Material, widened | Records under CC BY-NC may be used as well. Read by the orchestrator as admitting the Creative Commons licences without a no-derivatives clause (CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA) next to OPEN; `scripts/sample.py --licensed` builds this selection into `data/samples_licensed/`. Still outside: ND licences, rightsstatements NoC-NC and InC (open question below). |
 | 2026-11-30 | Placement origin | The coordinate counts in the weakest-origin chain (statement, link, coordinate). Since every coordinate comes from an authority record, no placement has origin `institution`; the strongest placement origin is `authority`. Whether the institution delivered the place statement or the authority link stays visible as statement and link origin. |
+| 2026-11-30 | Material, all | Everything that is allowed: every record (metadata CC0), images by the rights of the image per the table under Material; every data point linked to its source and licensed. Supersedes the widening to CC licences without ND. |
 | 2026-11-30 | API load | The Kulturpool API is used sparingly: the export and local data first, API calls only for checks, sequential with pauses, never in parallel bursts. |
 
 ## Open
@@ -50,7 +64,6 @@ The register of decisions of the human operator. Each entry is dated; the journa
 - Place role table per provider, as `spacetime` applies it (basis: [data.md](data.md), Place roles per provider).
 - The open questions of the site design (`site/DESIGN.md`) and of the relations ([relations.md](relations.md), Open questions).
 - Persons, themes and object types as entities in the graph.
-- Whether the widened material also takes CC BY-ND, CC BY-NC-ND and rightsstatements NoC-NC (No Copyright, non-commercial use only), and whether the S-stages of the pipeline move to the widened selection or stay OPEN.
 - Image rule by the rights of the digital object (`isShownBy`), and institution-delivered coordinates.
 - External sources: PeriodO, street geocoders, ZOBODAT; a GeoNames account.
 - Whether a matching rule (such as `rule:gnd-exact-unique-label`) is validated and adopted so that its links count as confirmed; until then they are proposals.
