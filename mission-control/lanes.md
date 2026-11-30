@@ -7,11 +7,12 @@ One section per lane. The contract stays fixed once approved; the operator keeps
 - Operator: `data`, Data and API
 - Zweck: You know exactly what Kulturpool delivers and how the API behaves, so that every later step builds on documented facts.
 - Abnahme: inhaltlich
-- Inputs: `data/open/*.jsonl.gz` and `data/open/manifest.json` (all OPEN search documents), `data/graz-museum/records/*.json` (search document plus EDM object record), the API at `https://api.kulturpool.at` and its documentation pages, the nightly export described in `knowledge/data.md` (download only after the human operator approves it).
+- Inputs: `data/open/*.jsonl.gz` and `data/open/manifest.json` (all OPEN search documents), `data/graz-museum/records/*.json` (search document plus EDM object record), the API at `https://api.kulturpool.at` and its documentation pages, the nightly export in `data/raw/records_export_full.tar.gz` (approved and downloaded by the orchestrator on 2026-11-30), the samples S0 to S3 in `data/samples/` defined in `knowledge/plan.md`.
 - Goal: a field-by-field inventory of the records across all providers, covering fill rates, value formats and examples per field, especially every date field (`dateMin`, `dateMax`, `created`, `date`, `temporal`, `issued`) and every place field (`spatial`, `coverage`, place names in title and description), the entity URIs in the EDM records and their authorities, and the behaviour of the API (endpoints, parameters, filter syntax, paging, limits, the object endpoint, OAI-PMH, the export).
+- Questions the profile of S1 and S2 must answer, because the human operator decides place roles, time semantics and relation types from them: which places occur and at which granularity (country, region, settlement, district, street, building, address, unknown), and which of them carry an authority URI; which roles the place fields express (depicted, creation, current, publication); which time formats occur and what a date refers to (creation, depicted event, publication, acquisition); how many records lack a place or a date, per provider; which fields could link records (creator, subject, series, parts, identifiers).
 - Outputs: `knowledge/data.md` extended with the inventory, `knowledge/api.md` new, the analysis scripts in `analysis/`, results in `data/analysis/`.
 - Verification: every figure in the documents is reproducible by a named script; a fresh-context subagent re-runs one script and compares.
-- Next action: wait for `data/open/manifest.json`, then profile the fields.
+- Next action: profile S1 as soon as `data/samples/S1.jsonl` exists, starting with places and dates.
 
 ### Report
 
