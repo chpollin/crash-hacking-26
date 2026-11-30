@@ -104,7 +104,7 @@ The register of decisions of the human operator. Each entry is dated; the journa
 | Date | Subject | Decision | Later row |
 |---|---|---|---|
 | 2026-11-30 | Cluster | Set up after place cleaning, reconciliation and the gazetteer step run on S1 and S2; until then the LLM step runs dry. | |
-| 2026-11-30 | LLM benchmark | superseded by LLM judges |
+| 2026-11-30 | LLM benchmark | LLM work is measured against a gold standard the human operator annotates (about 20 records per case group), which is also Trust check 3. One prompt per task (places in text, times in text, the two combined, role of a place field, choice among authority candidates, complex date strings), each compared with its deterministic alternative; models deepseek-v4.1-flash and glm-5.3-flash, thinking off unless the benchmark shows a gain. A view "LLM-Labor" shows the runs and serves the annotation. | superseded by LLM judges |
 | 2026-11-30 | LLM judges | There is no human gold standard. Samples of rule and LLM values are judged by LLMs on the DHinfra cluster (LLM as a judge): a judge model other than the model that produced the value, the record text as evidence, verdicts supported, unsupported or contradicted, agreement between two judges reported. The verdicts are estimates labelled as LLM judgements; they confirm nothing, so every rule and LLM value stays a proposal and no rule is adopted as confirming (principle 2). | |
 
 ### Display and design
