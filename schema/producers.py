@@ -46,6 +46,7 @@ PRODUCERS = {
     # Reconciliation rules (pipeline/reconcile.py).
     "rule:gnd-exact-unique-label": RULE,
     "rule:gnd-type-granularity": RULE,
+    "rule:gnd-sameas-wikidata": RULE,
     # A person deciding a statement; recorded as a separate decision node.
     "person:operator": PERSON,
 }
@@ -59,6 +60,8 @@ RULE_ORIGINS = {
     "rule:iso-date": INSTITUTION,
     "rule:gnd-exact-unique-label": AUTHORITY,
     "rule:gnd-type-granularity": AUTHORITY,
+    # Adopts the Wikidata link a matched GND record states in its own sameAs.
+    "rule:gnd-sameas-wikidata": AUTHORITY,
 }
 
 ORIGINS = frozenset({INSTITUTION, AUTHORITY, LLM_AGENT})
@@ -142,12 +145,26 @@ def _fail(message: str, node: dict) -> None:
     raise ValueError(f"{message}: {node.get('@id', node)!r}")
 
 
-def validate_statement(stmt: dict, record_fields: dict, producer: str | None = None) -> None:
+def _items(value: object) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [value]
+    return [str(item) for item in value]
+
+
+def validate_statement(stmt: dict, record_fields: dict, producer: str) -> None:
     """Reject a statement that breaks the contract in knowledge/data-model.md.
 
-    `record_fields` maps a source field name to its text (string or list of
-    strings, joined by `field_text`). `producer` is the internal producer id;
-    a `confirmed` statement without a confirming producer is rejected.
+    `record_fields` maps a source field name to its value (string or list of
+    strings). `producer` is the internal producer id and is required, so no
+    statement passes without a registered maker.
+
+    A non-LLM verbatim must equal one whole item of the field (after strip),
+    because the institution states labels, not substrings of them. An LLM
+    verbatim must be the text at its span in `field_text`, inside one list
+    item and bounded by non-alphanumeric characters, so "ra" in "Graz" or
+    "lend" in "Kalender" fails.
     """
     for key in ("@id", "kp:predicate", "kp:object", "kp:origin", "kp:status", "kp:sourceField", "kp:verbatim"):
         if key not in stmt:
@@ -167,18 +184,19 @@ def validate_statement(stmt: dict, record_fields: dict, producer: str | None = N
         _fail(f"Unknown sourceField {stmt['kp:sourceField']!r}", stmt)
     if not isinstance(stmt.get("kp:humanVerified"), bool):
         _fail("kp:humanVerified must be a boolean", stmt)
-    if producer is not None:
-        cls = producer_class(producer)
-        if cls != PERSON and origin_of(producer) != origin:
-            _fail(f"Origin {origin!r} does not match producer {producer!r}", stmt)
-    if status == "confirmed" and (producer is None or not may_confirm(producer)):
+    if not isinstance(producer, str):
+        _fail("Statement has no producer", stmt)
+    cls = producer_class(producer)
+    if cls != PERSON and origin_of(producer) != origin:
+        _fail(f"Origin {origin!r} does not match producer {producer!r}", stmt)
+    if status == "confirmed" and not may_confirm(producer):
         _fail("Status confirmed without a confirming producer", stmt)
-    if stmt["kp:humanVerified"] and (producer is None or producer_class(producer) != PERSON):
+    if stmt["kp:humanVerified"] and cls != PERSON:
         _fail("kp:humanVerified true without a person's decision", stmt)
 
-    text = field_text(record_fields.get(stmt["kp:sourceField"]))
+    value = record_fields.get(stmt["kp:sourceField"])
     verbatim = stmt["kp:verbatim"]
-    if not isinstance(verbatim, str) or not verbatim:
+    if not isinstance(verbatim, str) or not verbatim.strip():
         _fail("Verbatim must be a non-empty string", stmt)
     if origin == LLM_AGENT:
         span, run = stmt.get("kp:span"), stmt.get("kp:run")
@@ -186,14 +204,19 @@ def validate_statement(stmt: dict, record_fields: dict, producer: str | None = N
             _fail("llm-agent statement lacks kp:span [begin, end]", stmt)
         if not (isinstance(run, str) and run.startswith("kp:run/")):
             _fail("llm-agent statement lacks kp:run", stmt)
-        if text[span[0] : span[1]] != verbatim:
-            _fail("Verbatim is not the source text at kp:span", stmt)
-    else:
-        if verbatim not in text:
-            _fail(f"Verbatim {verbatim!r} not in source field {stmt['kp:sourceField']!r}", stmt)
-        span = stmt.get("kp:span")
-        if span is not None and text[span[0] : span[1]] != verbatim:
-            _fail("Verbatim is not the source text at kp:span", stmt)
+        _check_span(stmt, field_text(value), span, verbatim)
+    elif verbatim not in {item.strip() for item in _items(value)}:
+        _fail(f"Verbatim {verbatim!r} is not a whole item of source field {stmt['kp:sourceField']!r}", stmt)
+
+
+def _check_span(stmt: dict, text: str, span: list[int], verbatim: str) -> None:
+    begin, end = span
+    if not 0 <= begin < end <= len(text) or text[begin:end] != verbatim:
+        _fail("Verbatim is not the source text at kp:span", stmt)
+    if "\n" in verbatim:
+        _fail("Span crosses a list-item boundary", stmt)
+    if (begin > 0 and text[begin - 1].isalnum()) or (end < len(text) and text[end].isalnum()):
+        _fail("Span is not token-bounded", stmt)
 
 
 def validate_place(entity: dict) -> None:
@@ -221,6 +244,14 @@ def validate_place(entity: dict) -> None:
             _fail(f"sameAs origin {same.get('kp:origin')!r} unknown", entity)
         if same.get("kp:status") not in STATUSES:
             _fail(f"sameAs status {same.get('kp:status')!r} unknown", entity)
+        # Only a confirming rule or a person confirms a link, and the pipeline's
+        # confirming rules adopt authority values; an institution states, an
+        # agent proposes.
+        if same["kp:status"] == "confirmed" and same["kp:origin"] != AUTHORITY:
+            _fail(f"sameAs confirmed with origin {same['kp:origin']!r}", entity)
+        is_urn = same["@id"].startswith("urn:") and same["kp:origin"] == INSTITUTION
+        if not (AUTHORITY_URI.match(same["@id"]) or is_urn):
+            _fail(f"sameAs id {same['@id']!r} is neither an authority URI nor an institution URN", entity)
     geo = entity.get("schema:geo")
     if geo is None:
         return

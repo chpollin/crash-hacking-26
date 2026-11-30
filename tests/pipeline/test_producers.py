@@ -65,6 +65,8 @@ def test_register_classes_and_status() -> None:
     assert initial_status("rule:gnd-exact-unique-label") == "confirmed"
     assert initial_status("authority:gnd") == "proposal"
     assert may_confirm("rule:gnd-type-granularity") and may_confirm("person:operator")
+    assert origin_of("rule:gnd-sameas-wikidata") == "authority"
+    assert initial_status("rule:gnd-sameas-wikidata") == "confirmed"
     assert not may_confirm("llm:dhinfra")
 
 
@@ -91,14 +93,14 @@ def test_valid_statements_pass() -> None:
 )
 def test_unknown_values_rejected(key: str, value: str) -> None:
     with pytest.raises(ValueError):
-        validate_statement(institution_stmt(**{key: value}), FIELDS)
+        validate_statement(institution_stmt(**{key: value}), FIELDS, "kulturpool:search")
 
 
 def test_confirmed_by_llm_agent_rejected() -> None:
     with pytest.raises(ValueError, match="confirming producer"):
         validate_statement(llm_stmt(**{"kp:status": "confirmed"}), FIELDS, "llm:dhinfra")
     with pytest.raises(ValueError, match="confirming producer"):
-        validate_statement(institution_stmt(**{"kp:status": "confirmed"}), FIELDS)
+        validate_statement(institution_stmt(**{"kp:status": "confirmed"}), FIELDS, "kulturpool:search")
 
 
 def test_llm_value_not_at_span_rejected() -> None:
@@ -118,7 +120,7 @@ def test_llm_statement_needs_span_and_run() -> None:
 
 
 def test_institution_value_not_in_field_rejected() -> None:
-    with pytest.raises(ValueError, match="not in source field"):
+    with pytest.raises(ValueError, match="not a whole item"):
         validate_statement(institution_stmt(**{"kp:verbatim": "Wien"}), FIELDS, "kulturpool:search")
 
 
@@ -162,3 +164,58 @@ def test_coordinates_without_authority_origin_rejected(origin: str) -> None:
 def test_coordinates_without_authority_uri_rejected() -> None:
     with pytest.raises(ValueError, match="derived"):
         validate_place(place(**{"prov:wasDerivedFrom": "https://example.org/geo"}))
+
+
+def test_producer_is_required() -> None:
+    with pytest.raises(ValueError, match="no producer"):
+        validate_statement(institution_stmt(), FIELDS, None)
+
+
+def test_institution_substring_of_item_rejected() -> None:
+    # "ra" occurs in "Graz" but is not a label the institution states.
+    with pytest.raises(ValueError, match="whole item"):
+        validate_statement(institution_stmt(**{"kp:verbatim": "ra"}), FIELDS, "kulturpool:search")
+
+
+def test_llm_span_across_list_items_rejected() -> None:
+    fields = {"description": ["Blick auf Graz", "Wien im Hintergrund"]}
+    text = "\n".join(fields["description"])
+    probe = "z" + "\n" + "W"
+    at = text.index(probe)
+    stmt = llm_stmt(**{"kp:verbatim": probe, "kp:span": [at, at + 3]})
+    with pytest.raises(ValueError, match="list-item boundary"):
+        validate_statement(stmt, fields, "llm:dhinfra")
+
+
+def test_llm_span_inside_a_word_rejected() -> None:
+    fields = {"description": ["Ein Kalender von 1890"]}
+    at = "Ein Kalender von 1890".index("lend")
+    stmt = llm_stmt(**{"kp:verbatim": "lend", "kp:span": [at, at + 4]})
+    with pytest.raises(ValueError, match="token-bounded"):
+        validate_statement(stmt, fields, "llm:dhinfra")
+
+
+@pytest.mark.parametrize("origin", ["llm-agent", "institution"])
+def test_confirmed_same_as_needs_authority_origin(origin: str) -> None:
+    entity = place()
+    entity["schema:sameAs"] = [
+        {"@id": "https://d-nb.info/gnd/4021912-4", "kp:origin": origin, "kp:status": "confirmed"}
+    ]
+    with pytest.raises(ValueError, match="sameAs confirmed"):
+        validate_place(entity)
+
+
+def test_same_as_id_must_be_authority_uri_or_institution_urn() -> None:
+    entity = place()
+    entity["schema:sameAs"] = [
+        {"@id": "https://example.org/place/1", "kp:origin": "institution", "kp:status": "stated-by-source"}
+    ]
+    with pytest.raises(ValueError, match="neither an authority URI"):
+        validate_place(entity)
+    entity["schema:sameAs"] = [{"@id": "urn:GrazMuseum5:place:x", "kp:origin": "llm-agent", "kp:status": "proposal"}]
+    with pytest.raises(ValueError, match="neither an authority URI"):
+        validate_place(entity)
+    entity["schema:sameAs"] = [
+        {"@id": "urn:GrazMuseum5:place:x", "kp:origin": "institution", "kp:status": "stated-by-source"}
+    ]
+    validate_place(entity)

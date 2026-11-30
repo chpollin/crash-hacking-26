@@ -23,8 +23,10 @@ Rules, each registered in `schema/producers.py`:
   status `confirmed`. The search reads the first 50 hits ranked by lobid; a
   homonym ranked lower would be missed (deliberate shortcut, upgrade: page
   through `totalItems`).
+- `rule:gnd-sameas-wikidata`: the Wikidata link a GND record states in its
+  own sameAs enters with origin `authority`, status `confirmed`.
 - Coordinates only from GND `hasGeometry` (WKT "Point ( lon lat )") or, via
-  the GND record's own sameAs, from Wikidata P625; never from a model.
+  that confirmed Wikidata link, from Wikidata P625; never from a model.
 - `rule:gnd-type-granularity` maps GND types to granularity, see GRANULARITY.
 """
 
@@ -39,6 +41,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -51,15 +54,20 @@ CACHE = OUT / "cache"
 
 # GND type -> granularity, most specific first (building > street > district
 # > settlement > region > country). The mapping per type:
-# - BuildingOrMemorial: a building or monument -> building.
+# - BuildingOrMemorial: a building or monument -> building, except where GND
+#   files a square or street as a structure: broaderTermInstantial "Platz" or
+#   "Straße", or a first name word ending in a street word ("Hauptplatz
+#   (Graz)") -> street.
 # - WayBorderOrLine: GND's class for streets and ways (observed for
 #   "Herrengasse (Graz)") -> street.
 # - NameOfSmallGeographicUnitLyingWithinAnotherGeographicUnit: a named place
 #   inside a settlement -> street if the name holds a street word, else district.
-# - TerritorialCorporateBodyOrAdministrativeUnit: a municipality or
-#   administrative unit -> country when GND also types it `Country`, else
-#   settlement. Graz districts such as "Graz-Lend" carry this type too and
-#   therefore come out as settlement (known limitation; GND does not mark them).
+# - TerritorialCorporateBodyOrAdministrativeUnit: -> country when GND also
+#   types it `Country`; -> district when it lies inside a settlement, which GND
+#   shows by a hierarchicalSuperiorOfPlaceOrGeographicName that is a
+#   settlement, a variantName with "/ Bezirk" ("Graz / Bezirk (4)"), or a
+#   preferredName "<Settlement>-<X>" or "<Settlement>- <X>" ("Graz-Lend",
+#   "Graz- Innere Stadt"); -> settlement otherwise.
 # - NaturalGeographicUnit: river, mountain, landscape -> region.
 # A record typed only PlaceOrGeographicName gets no granularity.
 GRANULARITY_ORDER = ("building", "street", "district", "settlement", "region", "country")
@@ -76,19 +84,43 @@ def parse_wkt_point(wkt: str) -> tuple[float, float] | None:
     return round(lat, 6), round(lon, 6)
 
 
-def granularity(types: list[str], name: str) -> str | None:
+def _has_street_word(text: str) -> bool:
+    lowered = unicodedata.normalize("NFC", text).lower()
+    return any(word in lowered for word in STREET_WORDS)
+
+
+def _is_district(record: dict, superior_is_settlement: Callable[[str], bool], settlement_names: frozenset) -> bool:
+    for superior in record.get("hierarchicalSuperiorOfPlaceOrGeographicName", []):
+        sid = gnd_id(superior.get("id", ""))
+        if sid and superior_is_settlement(sid):
+            return True
+    if any("/ Bezirk" in variant for variant in record.get("variantName", [])):
+        return True
+    prefix = re.match(r"^(.+?)-\s?\S", record.get("preferredName", ""))
+    return bool(prefix) and prefix[1] in settlement_names
+
+
+def granularity(
+    record: dict,
+    superior_is_settlement: Callable[[str], bool] = lambda _gid: False,
+    settlement_names: frozenset = frozenset(),
+) -> str | None:
+    """Granularity of a GND record by rule:gnd-type-granularity (see GRANULARITY)."""
+    types, name = record.get("type", []), record.get("preferredName", "")
     found = set()
     if "BuildingOrMemorial" in types:
-        found.add("building")
+        broader = {b.get("label") for b in record.get("broaderTermInstantial", [])}
+        first_word = re.split(r"[\s(]", name.strip(), maxsplit=1)[0].lower()
+        street_like = bool(broader & {"Platz", "Straße"}) or first_word.endswith(STREET_WORDS)
+        found.add("street" if street_like else "building")
     if "WayBorderOrLine" in types:
         found.add("street")
     if "NameOfSmallGeographicUnitLyingWithinAnotherGeographicUnit" in types:
-        lowered = unicodedata.normalize("NFC", name).lower()
-        found.add("street" if any(word in lowered for word in STREET_WORDS) else "district")
-    if "TerritorialCorporateBodyOrAdministrativeUnit" in types:
-        found.add("country" if "Country" in types else "settlement")
+        found.add("street" if _has_street_word(name) else "district")
     if "Country" in types:
         found.add("country")
+    elif "TerritorialCorporateBodyOrAdministrativeUnit" in types:
+        found.add("district" if _is_district(record, superior_is_settlement, settlement_names) else "settlement")
     if "NaturalGeographicUnit" in types:
         found.add("region")
     for level in GRANULARITY_ORDER:
@@ -263,6 +295,7 @@ def reconcile(source: str, offline: bool = False, fetcher: Fetcher | None = None
     resolution: dict[str, dict] = {}
     unresolved: list[dict] = []
     not_places: list[str] = []
+    gnd_records: dict[str, dict] = {}
     for key in sorted(mentions_by_key):
         mentions = mentions_by_key[key]
         label = mentions[0]["label"]
@@ -289,17 +322,21 @@ def reconcile(source: str, offline: bool = False, fetcher: Fetcher | None = None
             continue
         place_id = f"kp:place/gnd-{gid}" if gid else f"kp:place/label-{slugify(label)}"
         entity = places.setdefault(place_id, _new_entity(place_id, record, label))
+        if record:
+            gnd_records[place_id] = record
         _add_same_as(entity, mentions, gid, gnd_origin)
         if record and "schema:geo" not in entity:
             geo, _ = _geo(fetcher, gid, record)
             wikidata = _wikidata_of(record)
             if wikidata:
-                # Read from the GND record's own sameAs; no confirming rule, so a proposal.
-                _append_same(entity, wikidata, "authority", "proposal")
+                # rule:gnd-sameas-wikidata adopts the GND record's own Wikidata link
+                # and confirms it, so coordinates derived from it rest on a confirmed link.
+                _append_same(entity, wikidata, "authority", "confirmed")
             if geo:
                 entity["schema:geo"] = geo
         resolution[key] = {"placeId": place_id, "isPlace": True, "gndProducer": gnd_origin}
 
+    _assign_granularity(places, gnd_records, fetcher)
     entities = [_ordered(places[pid]) for pid in sorted(places)]
     write_jsonl(OUT / f"entities-{source}.jsonl", entities)
     write_json(OUT / f"resolution-{source}.json", resolution)
@@ -317,18 +354,42 @@ def reconcile(source: str, offline: bool = False, fetcher: Fetcher | None = None
     }
 
 
+def _assign_granularity(places: dict[str, dict], gnd_records: dict[str, dict], fetcher: Fetcher) -> None:
+    """Apply rule:gnd-type-granularity once all GND records of the run are known.
+
+    The settlement names for the "<Settlement>-<X>" pattern are the superiors
+    a record names plus every unhyphenated administrative unit of the run, so
+    the result does not depend on the order in which places were resolved.
+    """
+    settlement_names = {
+        r["preferredName"]
+        for r in gnd_records.values()
+        if "TerritorialCorporateBodyOrAdministrativeUnit" in r.get("type", [])
+        and "Country" not in r.get("type", [])
+        and "-" not in r.get("preferredName", "")
+    }
+
+    def superior_is_settlement(gid: str) -> bool:
+        types = (fetcher.gnd(gid) or {}).get("type", [])
+        return "TerritorialCorporateBodyOrAdministrativeUnit" in types and "Country" not in types
+
+    for place_id, record in gnd_records.items():
+        superiors = {
+            s["label"] for s in record.get("hierarchicalSuperiorOfPlaceOrGeographicName", []) if s.get("label")
+        }
+        level = granularity(record, superior_is_settlement, frozenset(settlement_names | superiors))
+        if level:
+            places[place_id]["kp:granularity"] = level
+
+
 def _new_entity(place_id: str, record: dict | None, label: str) -> dict:
-    entity = {
+    return {
         "@id": place_id,
         "@type": "schema:Place",
         "schema:name": (record or {}).get("preferredName") or label,
         "schema:sameAs": [],
         "kp:humanVerified": False,
     }
-    level = granularity(record.get("type", []), entity["schema:name"]) if record else None
-    if level:
-        entity["kp:granularity"] = level
-    return entity
 
 
 def _append_same(entity: dict, uri: str, origin: str, status: str) -> None:

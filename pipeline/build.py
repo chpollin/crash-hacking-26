@@ -129,6 +129,7 @@ def build(source: str) -> dict:
     for proposal in proposals:
         by_record.setdefault(proposal["recordId"], []).append(proposal)
 
+    run_ids = {run["@id"] for run in runs}
     nodes, violations, used = [], [], set()
     origins, statuses = Counter(), Counter()
     collections: dict[str, str] = {}
@@ -139,6 +140,8 @@ def build(source: str) -> dict:
                 validate_statement(stmt, record_fields(record), producer)
             except ValueError as exc:
                 violations.append(str(exc))
+            if "kp:run" in stmt and stmt["kp:run"] not in run_ids:
+                violations.append(f"Statement names a run without a run node: {stmt['@id']!r} {stmt['kp:run']!r}")
             used.add(stmt["kp:object"])
             origins[stmt["kp:origin"]] += 1
             statuses[stmt["kp:status"]] += 1

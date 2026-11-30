@@ -23,26 +23,55 @@ def test_wkt_lists_longitude_first() -> None:
     assert parse_wkt_point("LINESTRING (1 2, 3 4)") is None
 
 
+def _gnd(types: list, name: str, **extra) -> dict:
+    return {"type": ["PlaceOrGeographicName", *types], "preferredName": name, **extra}
+
+
+GRAZ_SUPERIOR = [{"id": "https://d-nb.info/gnd/4021912-4", "label": "Graz"}]
+
+
 @pytest.mark.parametrize(
-    ("types", "name", "expected"),
+    ("record", "expected"),
     [
-        (["PlaceOrGeographicName", "BuildingOrMemorial"], "Landhaus Graz", "building"),
-        (["PlaceOrGeographicName", "WayBorderOrLine"], "Herrengasse (Graz)", "street"),
-        (["NameOfSmallGeographicUnitLyingWithinAnotherGeographicUnit"], "Kaiser-Franz-Josef-Kai", "street"),
-        (["NameOfSmallGeographicUnitLyingWithinAnotherGeographicUnit"], "Stadtpark Graz (Graz)", "district"),
+        (_gnd(["BuildingOrMemorial"], "Landhaus Graz", broaderTermInstantial=[{"label": "Palast"}]), "building"),
+        (_gnd(["BuildingOrMemorial"], "Hauptplatz (Graz)", broaderTermInstantial=[{"label": "Platz"}]), "street"),
+        (_gnd(["BuildingOrMemorial"], "Jakominiplatz (Graz)"), "street"),
+        (_gnd(["WayBorderOrLine"], "Herrengasse (Graz)"), "street"),
+        (_gnd(["NameOfSmallGeographicUnitLyingWithinAnotherGeographicUnit"], "Kaiser-Franz-Josef-Kai"), "street"),
+        (_gnd(["NameOfSmallGeographicUnitLyingWithinAnotherGeographicUnit"], "Stadtpark Graz (Graz)"), "district"),
         (
-            ["NameOfSmallGeographicUnitLyingWithinAnotherGeographicUnit", "BuildingOrMemorial"],
-            "Schlossberg Graz",
+            _gnd(
+                ["NameOfSmallGeographicUnitLyingWithinAnotherGeographicUnit", "BuildingOrMemorial"],
+                "Schlossberg Graz",
+                broaderTermInstantial=[{"label": "Park"}, {"label": "Festung"}],
+            ),
             "building",
         ),
-        (["TerritorialCorporateBodyOrAdministrativeUnit"], "Graz", "settlement"),
-        (["TerritorialCorporateBodyOrAdministrativeUnit", "Country"], "Österreich", "country"),
-        (["NaturalGeographicUnit"], "Mur", "region"),
-        (["PlaceOrGeographicName"], "Graz (Region)", None),
+        (_gnd(["TerritorialCorporateBodyOrAdministrativeUnit"], "Graz"), "settlement"),
+        (
+            _gnd(
+                ["TerritorialCorporateBodyOrAdministrativeUnit"],
+                "Graz- Sankt Leonhard",
+                hierarchicalSuperiorOfPlaceOrGeographicName=GRAZ_SUPERIOR,
+            ),
+            "district",
+        ),
+        (
+            _gnd(["TerritorialCorporateBodyOrAdministrativeUnit"], "Graz-Geidorf", variantName=["Graz / Bezirk (3)"]),
+            "district",
+        ),
+        (_gnd(["TerritorialCorporateBodyOrAdministrativeUnit"], "Graz- Innere Stadt"), "district"),
+        (_gnd(["TerritorialCorporateBodyOrAdministrativeUnit"], "Bruck-Mürzzuschlag"), "settlement"),
+        (_gnd(["TerritorialCorporateBodyOrAdministrativeUnit", "Country"], "Österreich"), "country"),
+        (_gnd(["NaturalGeographicUnit"], "Mur"), "region"),
+        (_gnd([], "Graz (Region)"), None),
     ],
 )
-def test_granularity_mapping(types: list, name: str, expected: str | None) -> None:
-    assert granularity(types, name) == expected
+def test_granularity_mapping(record: dict, expected: str | None) -> None:
+    def superior_is_settlement(gid: str) -> bool:
+        return gid == "4021912-4"
+
+    assert granularity(record, superior_is_settlement, frozenset({"Graz"})) == expected
 
 
 def test_label_rule_needs_one_exact_hit() -> None:

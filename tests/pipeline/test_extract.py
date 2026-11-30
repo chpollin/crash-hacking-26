@@ -123,3 +123,52 @@ def test_process_batches_with_fake_client(record: dict, tmp_path: Path) -> None:
     # The answer is frozen: a replay without a client gives the same result.
     replay = extract.process_batches(None, "test-model", [record], 10, json_schema=True, out=tmp_path)
     assert replay["kept"] == result["kept"] and len(client.calls) == 1
+
+
+def test_cache_key_includes_model(record: dict) -> None:
+    assert extract.cache_key(record, "model-a") != extract.cache_key(record, "model-b")
+
+
+def test_client_error_message_is_not_stored(record: dict, tmp_path: Path) -> None:
+    class Leaky(Exception):
+        status_code = 401
+
+    def fail(**_kwargs):
+        raise Leaky(f"401 for http://127.0.0.1:9/v1 with key {SECRET}")
+
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=fail)))
+    result = extract.process_batches(client, "test-model", [record], 10, json_schema=False, out=tmp_path)
+    assert result["errors"] == [{"records": [record["id"]], "error": "Leaky", "status": 401}]
+    assert SECRET not in json.dumps(result)
+
+
+def test_verify_rejects_value_inside_a_word(record: dict) -> None:
+    # "Graz" occurs in the description only inside "Grazer".
+    places = [{"verbatim": "Graz", "field": "description", "role": "depicted", "granularity": "settlement"}]
+    kept, rejected = extract.verify_places(record, places, "kp:run/test")
+    assert not kept and rejected[0]["reason"] in {"not-token-bounded", "only-in-boilerplate"}
+
+
+def test_build_fails_on_statement_without_run_node(
+    record: dict, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from pipeline import build
+
+    monkeypatch.setattr(build, "OUT", tmp_path)
+    (tmp_path / "records").mkdir()
+    (tmp_path / "records" / "graz-museum.jsonl").write_text(
+        json.dumps(record, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    (tmp_path / "resolution-graz-museum.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "entities-graz-museum.jsonl").write_text("", encoding="utf-8")
+    kept, _ = extract.verify_places(
+        record,
+        [{"verbatim": "Schlossberg", "field": "description", "role": "depicted", "granularity": "district"}],
+        "kp:run/missing",
+    )
+    (tmp_path / "extract").mkdir()
+    (tmp_path / "extract" / "graz-museum.jsonl").write_text(
+        json.dumps(kept[0], ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    with pytest.raises(SystemExit, match="run without a run node"):
+        build.build("graz-museum")

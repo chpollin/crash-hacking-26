@@ -111,8 +111,9 @@ def payload_record(record: dict) -> dict:
     return {"id": record["id"], "title": field_text(record["title"]), "description": description[start:].strip()}
 
 
-def cache_key(record: dict) -> str:
-    return sha256_text(f"{record['id']}|{record['contentHash']}|{PROMPT_SHA256}")
+def cache_key(record: dict, model: str | None) -> str:
+    """Frozen-answer key: record id, contentHash, prompt hash and model id."""
+    return sha256_text(f"{record['id']}|{record['contentHash']}|{PROMPT_SHA256}|{model or 'unset'}")
 
 
 def selected(records: list[dict]) -> list[dict]:
@@ -149,7 +150,7 @@ def plan(source: str, records: list[dict], batch_size: int, out: Path = EXTRACT_
                 "seed": 0,
                 "promptSha256": PROMPT_SHA256,
                 "records": [r["id"] for r in batch],
-                "cacheKeys": [cache_key(r) for r in batch],
+                "cacheKeys": [cache_key(r, model) for r in batch],
                 "messages": messages,
             }
         )
@@ -167,6 +168,18 @@ def plan(source: str, records: list[dict], batch_size: int, out: Path = EXTRACT_
         "roughTokensPerRecordCharsDiv4": round((per_record + len(SYSTEM_PROMPT) / batch_size) / 4, 1),
         "planned": path.as_posix(),
     }
+
+
+def token_bounded_find(text: str, value: str, start: int) -> int:
+    """First occurrence at or after start whose neighbours are not letters or
+    digits, the same boundary `validate_statement` demands; -1 if none."""
+    at = text.find(value, start)
+    while at >= 0:
+        end = at + len(value)
+        if (at == 0 or not text[at - 1].isalnum()) and (end == len(text) or not text[end].isalnum()):
+            return at
+        at = text.find(value, at + 1)
+    return -1
 
 
 def parse_answer(raw: str) -> dict:
@@ -193,14 +206,21 @@ def verify_places(record: dict, places: list, run: str) -> tuple[list[dict], lis
                 reason = "unknown-field"
             elif place.get("role") not in ROLES:
                 reason = "unknown-role"
-            elif "�" in verbatim or "Ã" in verbatim:
+            elif "\ufffd" in verbatim or "Ã" in verbatim:
                 reason = "mojibake"
         if reason is None:
             text = field_text(record[field])
             start = boilerplate_end(text, record["providerSlug"]) if field == "description" else 0
-            at = text.find(verbatim, start)
-            if at < 0:
-                reason = "only-in-boilerplate" if verbatim in text else "not-verbatim-in-field"
+            at = token_bounded_find(text, verbatim, start)
+            if "\n" in verbatim:
+                reason = "crosses-list-item"
+            elif at < 0:
+                if verbatim not in text:
+                    reason = "not-verbatim-in-field"
+                elif verbatim not in text[start:]:
+                    reason = "only-in-boilerplate"
+                else:
+                    reason = "not-token-bounded"
         if reason:
             rejected.append({"recordId": record["id"], "value": place, "reason": reason, "run": run})
             continue
@@ -240,18 +260,26 @@ def process_batches(
     cache_dir = out / "cache"
     kept, rejected, errors = [], [], []
     for batch in batches(records, batch_size):
-        todo = [r for r in batch if not (cache_dir / f"{cache_key(r)}.json").exists()]
+        todo = [r for r in batch if not (cache_dir / f"{cache_key(r, model)}.json").exists()]
         if todo and client is not None:
             try:
                 raw = call_batch(client, model, todo, json_schema)
                 answer = parse_answer(raw)
             except Exception as exc:  # foreign call: skip-and-log, never abort the run
-                errors.append({"records": [r["id"] for r in todo], "error": f"{type(exc).__name__}: {exc}"})
+                # Only the class name and an HTTP status: an SDK message can quote
+                # the base URL or request headers, which must never reach a file.
+                errors.append(
+                    {
+                        "records": [r["id"] for r in todo],
+                        "error": type(exc).__name__,
+                        "status": getattr(exc, "status_code", None),
+                    }
+                )
                 continue
             by_id = {item.get("id"): item for item in answer.get("records", []) if isinstance(item, dict)}
             for record in todo:
                 write_json(
-                    cache_dir / f"{cache_key(record)}.json",
+                    cache_dir / f"{cache_key(record, model)}.json",
                     {
                         "recordId": record["id"],
                         "contentHash": record["contentHash"],
@@ -265,7 +293,7 @@ def process_batches(
                     },
                 )
         for record in batch:
-            path = cache_dir / f"{cache_key(record)}.json"
+            path = cache_dir / f"{cache_key(record, model)}.json"
             if not path.exists():
                 continue
             frozen = json.loads(path.read_text(encoding="utf-8"))
