@@ -1,179 +1,84 @@
 # Site design: space-time cube
 
-Design document of the cube under `site/`, owned by the operator `cube` (lane `CUBE-01`). It holds the interface plan, the export contract the site reads, and the operator's feedback. Nothing here is accepted until the human operator says so under `## Operator feedback`.
+Design document of the cube under `site/`, owned by the operator `cube` (lanes `CUBE-01`, `CUBE-02`). It holds the design as built, the export contract of `site/data/` (only here; `knowledge/data-model.md` points to it), the checks and the human operator's feedback. The decisions themselves live in the decision register [knowledge/plan.md, Decisions so far](../knowledge/plan.md#decisions-so-far); this document keeps only their consequences for the site.
 
 ## Agent briefing
 
-No-build regime: ES modules, plain CSS with cascade layers, prebuilt JSON, vendored fonts, no runtime CDN, no API call at runtime. Skill `web-style` and the vault yardstick "UI-Praxis für agentisch erzeugte Frontends" apply. The design system is taken over from `chpollin/regesta-assertive-edition` (`css/tokens.css`, `knowledge/design.md`, code MIT): white ground, warm grey ink, one accent `#0097a7` for selection, Instrument Sans for the interface. Colour values live only in `site/css/tokens.css`.
+No-build regime: ES modules, plain CSS with cascade layers, prebuilt JSON, vendored fonts (Inter, OFL), no runtime CDN, no API call at runtime. Skill `web-style` and the vault yardstick "UI-Praxis für agentisch erzeugte Frontends" apply. Colour values live only in `site/css/tokens.css`. Regime trigger: none of the Vite thresholds holds (one page, no npm module graph). Camera, projection and fit are ported from `chpollin/regesta-assertive-edition` (`js/itinerary.js`, `js/map.js`, code MIT).
 
-Regime trigger: none of the Vite thresholds holds (one page, no npm module graph, no typechecking requested).
+Run: `python -X utf8 site/build_site_data.py --graph data/graph/<sample>` (or no argument for the stub), then serve the repository root (`python -m http.server 8772`) and open `/site/`.
 
-## Interface plan
+## Decisions and their consequences for the site
 
-```text
-Interface plan: space-time cube of the OPEN Kulturpool records
+Source: [knowledge/plan.md, Decisions so far](../knowledge/plan.md#decisions-so-far), and the acceptance of CUBE-02 ("B mit C-Elementen") in `mission-control/lanes.md`.
 
-Readers and tasks
-  jury and public: see where and when the objects are, open one place-and-time group to its records,
-                   follow a record to Kulturpool, see whether its place came from the institution,
-                   an authority file or an LLM
-  operator:        check the LLM-placed records alone, judge one against its record text
+| Decision | Consequence in the site |
+|---|---|
+| Map covers Central Europe, outliers compressed | floor window default lon 5–20, lat 45–55.5 with a compressed rim; wheel, pinch, +/− and "Hierher zoomen" narrow it (URL `fenster=`) |
+| Records without place get their own view | composition bar (four disjoint parts), the lower half of the time band and the provider × decade matrix; never placed at an institution's seat |
+| Design B with C's elements | map with time band and matrix; C's composition bar on top; filled mark = stated or confirmed, hollow dashed ring in the LLM colour = proposal; colour only for the LLM |
+| Finest place positions a record, also an LLM's | exporter default `--placement finest`; LLM placements drawn as hollow dashed rings; the drawer shows origin, field, verbatim, span, run and producer, and "Institution nennt: …" when the institution names a coarser place |
+| Begin year, span as vertical line | `y` = begin year; spans drawn in the Würfel view |
+| OÖ Landes-Kultur specimens filtered out by default | chip "Naturkunde-Belege" unpressed; URL `naturkunde=1` shows them |
+| Publication places as their own layer | role `kp:publicationPlace`, fifth entry of `r` (`meta.roleOrder`); chip "Erscheinungsort" unpressed by default |
+| Relation types deferred | no relation control yet |
 
-Parts, in order
-  1. filter bar (left, 19rem)  purpose: narrow by origin, provider, time and place; count what is shown
-                               main element: form (origin chips as the key of the mark colours, count line)
-  2. cube (centre)             purpose: places on the ground, time rising; one mark per place and time bin
-                               main element: figure (canvas), tool row above it: Würfel | Karte | Zeit, zoom
-  3. records (right, on demand) purpose: the records of an opened mark, each with its placement and links
-                               main element: list
-  Subpages: none.  Kept fixed: nothing exists yet.  Removed from the regesta cube: persons, routes,
-  flagged jumps, decades, the regest card.
+## Design as built (CUBE-01, commit 85ef88a and later)
 
-First worked-out slice
-  Graz Museum stub (315 real records): open a mark, read a record, follow it to Kulturpool, switch to LLM only.
-
-Main figure
-  Shows: places (ground plan, equirectangular around the median, far places compressed beyond the 95 % core,
-         as in the regesta cube), time (vertical, begin year of the record's time span), one disc per
-         place × time bin, area by record count, a pie of the placement origins.
-  Terms: Institution, Normdatei, LLM-Vorschlag, Ort, Zeitraum, Datensatz, ohne Ort.
-  Counting: records; mode composition: every placed record lies in exactly one bin with exactly one placement
-            origin, so Institution + Normdatei + LLM = shown on the map; plus "ohne Ort" for records without
-            coordinates. Total at one place: the count line.
-  Legend: in the control that selects the encoding (the three origin chips carry colour swatch and count).
-  Small selections (at most 2,000 records shown): the bins' record files are loaded and each record is drawn
-  at its own begin year; marks coinciding in place and year are one disc sized by count.
-
-Budget
-  Text: no prose in the view except one line under the title; tooltips one line of numbers.
-  Levels per record entry: title row with years / placement line (origin, field, verbatim) / links + provider.
-  Levels above the first entry: title / count line / filter groups.
-  Links inside an entry: text links only.
-
-Shown to the person            Evidence only
-  title, provider, years,        Kulturpool UUID, run id, prompt hash, content hash, authority URIs
-  placement origin and verbatim  (behind the place name as link title), retrieval date (in the record file)
-
-To take away
-  nothing in the first slice
-
-States
-  Empty: "Keine Datensätze für diese Auswahl." with a reset button.
-  Error: data file missing → the count line says "Daten nicht geladen" and the list stays empty.
-  Long or dense: record list scrolls inside the panel; labels on the floor only for the five largest places.
-
-Wireframe, entry view at 1280 px
-  +-------------------------------------------------------------------------------+
-  | Kulturpool im Raum-Zeit-Würfel                                   STUB-DATEN   |
-  +-----------------+-------------------------------------------+-----------------+
-  | 315 von 315 ... | [Würfel|Karte|Zeit]  [+][-]               | (on open)       |
-  | [■ Institution] |                                           | Graz-Innere St. |
-  | [■ Normdatei  ] |          cube                             | 1880–1889, 41   |
-  | [■ LLM-Vorschl] |                                           | ▸ record list   |
-  | Zeitraum von bis|                                           |                 |
-  | Ort  [search  ] |                                           |                 |
-  | Bestand list    |                                           |                 |
-  | Orte list (text equivalent of the marks, by count)          |                 |
-  +-----------------+-------------------------------------------+-----------------+
-  | Kulturpool · institutions · DHinfra.at acknowledgement                        |
-  +-------------------------------------------------------------------------------+
-  Below 56rem: cube, records, filters stacked.
-
-Open direction questions for the operator
-  1. Time axis on the begin year of the span (recommended) or on its middle.
-  2. Network relations of a record appear only once `network` delivers; no control until then.
-```
-
-## Human operator decisions, relayed by the coordinator (SYNC-01, 2026-11-30, paraphrase)
-
-They override the plan above where they conflict.
-
-- Map extent: Central Europe, extendable to Europe; places outside are compressed towards the edge. Implemented as a fixed floor window (default lon 5 to 20, lat 45 to 55.5) that zooms onto a region (wheel, +/−, "Hierher zoomen"; URL `fenster=`), so the Graz stub separates districts and streets when zoomed in.
-- Records without a place are part of the result and get their own view next to the map: count per collection and spread over time. Never placed on an institution's seat. Export key `meta.unplacedBy`.
-- Place role (depicted, creation, current) and time semantics are not fixed yet: the role is a filter (chips with counts, bin key `r`), and a time span is drawn as a vertical extent in point mode.
+- Header: title, one line, the stub tag while `meta.stub` is true, the view switch Karte | Würfel | Liste (Liste is the text equivalent: a table of the shown marks).
+- Composition bar: all records in four disjoint parts (Auf der Karte, Nur Datum, Nur Ort, Weder Ort noch Datum) that sum to the count line; a part is a selector (`teil=`) for the band and the matrix.
+- Filter row: origin chips whose glyph is the key (filled disc Institution, disc with ring Normdatei, hollow dashed ring LLM-Vorschlag), role chips, Naturkunde-Belege, provider select, place search.
+- Map: one floor surface, Central Europe inset when zoomed in. Right column: provider × decade matrix of the selected population (single-hue log scale, undated column apart).
+- Time band: mirrored histogram on one piecewise scale (before 1400 one slot, 1400–1800 compressed, 1800 on linear), records on the map above, without place below, undated pair apart, each half with its own maximum; range handles and two number inputs.
+- Drawer for an opened mark: per record title and years / placement line / links Kulturpool and Institution, preview and attribution where the rights allow.
+- Palette (B): ink `#1d232b`, muted `#55606e`, hairline `#dde2e7`, accent `#0e7c86` for selection only, LLM `#b86a00`, no-place fill `#d5dbe2` with outline `#7b8794`.
 
 ## Export contract (`site/data/`)
 
-Built by `site/build_site_data.py` from graph JSONL (the stub `tests/site/fixtures/graph-stub.jsonl` until `spacetime` delivers). It follows the "Site export" section of `knowledge/data-model.md`.
+Built by `site/build_site_data.py` from graph JSONL/JSON-LD (one file or a folder of shards; `summary.json` is skipped). Refused at the trust boundary: an `llm-agent` place statement without `kp:span` and `kp:run`, a place whose `schema:geo` origin is not `authority`, a drawable place without granularity.
 
 `bins.json`
 
 ```json
 {
-  "meta": {"generated": "<ISO>", "source": "<input path>", "stub": true, "binYears": 10,
-           "records": 315, "placed": 300, "unplaced": 15, "years": [1880, 1930],
-           "origins": {"institution": 0, "authority": 0, "agent": 0},
-           "roles": [<depicted>, <creation>, <current>, <unassigned>],
-           "unplacedBy": {"<slug>": {"n": 15, "years": {"1889": 3}}},
-           "providers": {"<slug>": {"name": "Graz Museum", "records": 315, "placed": 300}}},
-  "places": {"<placeKey>": {"name": "Graz-Innere Stadt", "granularity": "district", "lat": 47.07, "lon": 15.44,
-             "sameAs": "<authority URI>", "geoFrom": "<authority URI>"}},
+  "meta": {"generated": "<ISO>", "source": "<input path>", "stub": false, "binYears": 10, "placementRule": "finest",
+           "records": 924, "placed": 290, "unplaced": 634, "undated": 372, "years": [1500, 2023],
+           "composition": {"placeDate": 290, "dateOnly": 262, "placeOnly": 112, "neither": 260},
+           "origins": {"institution": 264, "authority": 26, "agent": 0},
+           "roles": [109, 9, 30, 121, 21], "roleOrder": ["depicted", "creation", "current", "unassigned", "publication"],
+           "unplacedBy": {"<slug>": {"n": 15, "years": {"1889": 3}, "placeOnly": 2}},
+           "providers": {"<slug>": {"name": "Graz Museum", "records": 315, "placed": 315}},
+           "acknowledgement": "<DHinfra.at sentence>", "attribution": "<Kulturpool line>"},
+  "places": {"<placeKey>": {"name", "granularity", "lat", "lon", "sameAs", "sameAsStatus", "geoFrom"}},
   "bins": [{"id": "<placeKey>-1880", "place": "<placeKey>", "y0": 1880, "y1": 1889, "n": 12,
-            "o": [<institution>, <authority>, <agent>], "r": [<depicted>, <creation>, <current>, <unassigned>],
-            "prov": {"<slug>": 12}}]
+            "o": [<institution>, <authority>, <agent>], "r": [<one count per roleOrder entry>], "prov": {"<slug>": 12}}],
+  "proposals": [{"place": "<placeKey>", "y0": 1880, "n": 3}]
 }
 ```
 
-`bins/<id>.json`: `{"bin": "<id>", "records": [{"id", "title", "provider", "providerName", "url", "kp", "preview", "rights", "retrieved", "begin", "end", "timeOrigin", "timeField", "y", "placement": {"place", "predicate", "origin", "status", "sourceField", "verbatim", "span", "run", "humanVerified"}}]}`. `kp` is `https://kulturpool.at/objekte/<id>`; `preview` is null unless the object rights allow showing the image; `y` is the year the record is drawn at.
+- `composition` parts are disjoint and sum to `records`. In `unplacedBy`, `n` = dated without place (`years`) + placed but undated (`placeOnly`) + neither.
+- `proposals` holds finer LLM proposals of placed records; it is filled only under `--placement trusted`.
+- `bins/<id>.json`: `{"bin", "records": [{"id", "title", "provider", "providerName", "url", "kp", "preview", "rights", "attribution", "retrieved", "begin", "end", "timeOrigin", "timeField", "y", "placement": {"place", "predicate", "origin", "status", "sourceField", "verbatim", "span", "run", "producer", "humanVerified"}, "proposal": {…} | null, "also": [{"place", "name", "origin", "status", "sourceField", "verbatim"}]}]}`. `kp` is `https://kulturpool.at/objekte/<uuid>`; `preview` is null unless the object rights allow showing the image.
+- Placement rule `finest`: of a record's place statements whose place has authority coordinates, the finest granularity wins, ties institution, authority, agent. Rule `trusted` (origin first) stays for comparison.
 
-Placement rule: of a record's place statements whose place has authority coordinates, the finest granularity wins; ties go institution, authority, agent. The placement origin is that statement's `kp:origin` (`llm-agent` is counted as `agent`).
+Test inputs: `tests/site/fixtures/graph-stub.jsonl` (Graz Museum, coordinates via GND → Wikidata, frozen in `wikidata-coords.json`; its LLM statements are a string-match stand-in, run `kp:run/stub-string-match`); `data/site/stub-graph/` = that stub plus all other OPEN search documents without place statements (`tests/site/fixtures/make_open_stub.py`). Real input: `data/graph/S0`, `S1`; the site switches to S2 when it exists.
 
-## Findings from the checks of the first slice, 2026-11-30
+## Checks
 
-Independent walk-through (fresh-context subagent, read-only): all 315 records match the harvest in link, title, rights, preview and retrieval date; all 68 agent verbatims stand at their spans; coordinates equal the frozen Wikidata answer. Defects and their state:
-
-- A finer LLM proposal displaced the institution's own place without showing it. Fixed: the bin record carries `also` (the record's other place statements) and the entry adds "Institution nennt: …" to agent placements.
-- The Graz link to Wikidata is an exact-label proposal, shown like an authority link. Fixed: places carry `sameAsStatus`; the place name's title says "Normdatei-Zuordnung über gleichen Namen, ungeprüft".
-- The stub's simulated LLM step reads boundary mentions ("zwischen … Herrengasse und …") as depicted places. Stated in the stub tag; real extraction belongs to `spacetime`.
-- Open: no attribution line for CC BY / CC BY-SA previews (not triggered by the CC0 stub; needs an attribution field in the data model); a stale `rec=` stays in the URL; panel years follow `created`, which can contradict a year in the title.
-
-Fresh reader (screenshots only) understood place, time, the origin colours and the way to the source. Open from its list: mark size and the vertical span lines have no reading instruction; "Normdatei" does not say which authority; the floor labels of coinciding places overlap; at phone width the origin key lies below the figure. These go into the design round CUBE-02.
+- First slice (2026-11-30, independent walk-through): all 315 stub records match the harvest in link, title, rights, preview and retrieval date; all 68 LLM verbatims stand at their spans; coordinates equal the frozen Wikidata answer. Fixed from it: a finer LLM proposal hid the institution's place ("Institution nennt" since 778d26f); a label-rule link to Wikidata looked like an authority link (`sameAsStatus`).
+- Design B (2026-11-30): density check within the work profile at 1280 and 360 px for the entry view and an opened mark; on S1 a double count of placed-but-undated records was found and fixed (2ba00ac). Screenshots `data/site/design/app-b-*.png` (stub) and `app-b-s1-*.png` (S1).
+- CUBE-02 variants (A cube with time wall, B map and time band, C confirmed or proposed): prototypes in `site/prototype/`, screenshots `data/site/design/{a,b,c}-*.png`, contrast table `data/site/design/contrast.md`, independent web-style review recommended B with C's composition bar and proposal ring.
+- Open from the checks: a stale `rec=` stays in the URL; the drawer's years follow `created`, which can contradict a year in the title; keyboard paths of band handles and matrix cells are untested.
 
 ## Open questions for the human operator
 
-1. Where does a mark sit when a record has several places: at the finest place (now, so an LLM refinement such as a street moves the record off the institution's "Graz") or at the most trusted place (institution first, so in the Graz Museum stub no record is placed by an LLM at all, and LLM proposals only refine in the panel)? Recommendation: most trusted place for the position, finest place as a second mark only in the LLM view, because a Trust interface should not let an unchecked proposal move a record.
-2. Time axis on the begin year of the span (now) or its middle.
-
-## Design round CUBE-02: three text-free variants, 2026-11-30
-
-Commission of the human operator (via coordinator): "ich will zuerst ein sehr gutes Design und UI haben. Ohne Text. Nur die Strukturen und Farben und Fonts." Prototypes under `site/prototype/` (`index.html` links them; serve the repository root, e.g. `python -m http.server 8772`, and open `/site/prototype/`). Screenshots at 1280×800 and 360×740 in `data/site/design/` (not versioned), contrast table `data/site/design/contrast.md`.
-
-Shared for all three: white ground; every text replaced by bars whose height is the cap height of its type size and whose length follows the real string; only a font specimen in the footer. Real data: the map shows the Graz stub (315 records, 77 place × year groups); the time views show all 770,175 OPEN records from `data/site/prototype/open-agg.json` (built by `site/prototype/aggregate_open.py` from `data/open/`: with `dateMin` and a place label 193,060; with `dateMin` only 342,000; place label only 11,437; neither 223,678). One piecewise time scale in all views: an "earlier" slot before 1400, 1400–1800 compressed to 15 % of the height, 1800–2030 linear, a break mark at 1800; the undated block keeps the same area per record as the decade bars.
-
-| | A Würfel mit Zeitwand | B Karte und Zeitband | C Belegt oder vorgeschlagen |
-|---|---|---|---|
-| Main figure | oblique cube; records without place as bars on the cube's back wall, undated as a shelf below the floor | top-down map with Central Europe inset; full-width mirrored time band (with place above, without below, undated set apart); provider × decade matrix right | composition bar of all records on top (four disjoint parts, primary filter); cube left, a time column on the cube's own time axis right |
-| Origin encoding | pie discs: institution ink, authority blue, LLM ochre + outer ring | institution slate, authority blue + white dot, LLM amber + hatch | monochrome: institution solid, authority solid + ring, LLM hollow dashed ochre ring |
-| Fonts | Instrument Sans | Inter | Instrument Sans, Junicode for record titles |
-| Detail | right panel | right drawer | sheet over the right edge, proposals first |
-| Weakness (builder's own) | wall dominates and suggests a relation between two populations | map mostly empty floor; drawer covers the matrix | cube smaller under composition bar and undated foot |
-
-All origin colours reach 3:1 as marks against white; against each other they stay below 3:1 in A and B, so each variant adds a form cue (ring, hatch, hollow). Authority marks do not occur in the stub (authority = 0), so that cue is not seen in the images.
-
-Independent review against the web-style rules (fresh-context subagent, screenshots only, 2026-11-30): B serves the tasks best (all four dimensions as linked overviews, the majority without place visible in the band, flat and readable); carry over C's composition bar as the band's selector, C's hollow dashed ring for proposals, and the cube as a switch in B's view control instead of the start view; from A the collection list with share bars. Failures it names: A colours institution and authority alone (1.50:1) and has four levels in the sidebar; B nests three frames around the map and puts the filters 1,150 px down on the phone; C has no collection overview (rule 42), leaves the left of the cube empty at 1280 px, and uses one grey ramp for two meanings. Its double-count concern on origin split bars does not arise in the data: each record has exactly one placement, so origin parts are disjoint by construction (export contract, placement rule).
-
-Open questions for the human operator:
-
-1. Which variant leads (the review recommends B with C's composition bar and proposal ring), and which elements of the others go into it?
-2. Origin by colour (A, B) or by fill and outline with colour only for the LLM (C)? Recommendation: C's encoding, because "hollow = proposal" reads as unconfirmed without a key.
-3. The records without place (the majority): on the cube's own time axis (A, C) or in a separate horizontal band (B)?
-4. Compressed time scale before 1800: acceptable, or a linear axis with the early centuries folded into one slot?
-
-## Decision CUBE-02, 2026-11-30 (relayed by the coordinator, paraphrase)
-
-The human operator chose "B mit C-Elementen": variant B (map with time band and provider × decade matrix) leads, with C's composition bar on top and C's proposal encoding (filled = stated or confirmed, hollow dashed ring = proposal, colour only for the LLM). Records without place stay in B's separate band.
-
-Decisions of the human operator in the question round DECISIONS-02 (knowledge/plan.md, relayed by the coordinator, paraphrase), replacing the provisional defaults of the same day:
-
-- Placement: the finest place with authority coordinates positions a record, also when an LLM proposed it (builder default `finest`; `--placement trusted` stays for comparison and yields `proposals` rings). LLM-made placements are marked visibly by the hollow dashed ring, and the drawer shows how the place was made: origin, producer, run, verbatim and span.
-- Time: the point at the begin year, the span as a vertical line.
-- OÖ Landes-Kultur natural history specimens stay in the data and are filtered out of the cube by default, switchable.
-- Wienbibliothek publication places get the role `kp:publicationPlace` (appended as the fifth entry of `r`, see `meta.roleOrder`) and appear as their own switchable layer.
-- Relation types and the full set of place roles are deferred; relations stay generic in the interface.
-
-Test input until `spacetime` delivers `data/graph/<sample>/`: `data/site/stub-graph/` = the Graz stub plus all other OPEN search documents as records with time span and without place statements (`tests/site/fixtures/make_open_stub.py`), so the composition bar, band and matrix show the real holding: 315 records on the map, 534,745 with date only, 235,115 with neither (by `dateMin`; place labels without authority coordinates count as no place).
+1. Karte view: the marks of one place's years are fanned out around it, and at Central Europe scale Wien's fan reaches the Graz label. Proposal: in Karte one mark per place (all years), the years in the band and the Würfel view.
+2. Default window: Central Europe (decided) or fitted to the shown data when it is much smaller (the Graz stub)?
+3. "Nur Ort" (place label without coordinates in a date-less record): does it need a list of the labels to reconcile?
+4. Compressed time scale before 1800: acceptable, or linear with the early centuries folded into one slot?
 
 ## Operator feedback
 
-- 2026-11-30, paraphrase via coordinator: "B mit C-Elementen" (see Decision CUBE-02). Rule: 39, 42. Status: open, being built.
-- 2026-11-30, paraphrase via coordinator: finest place positions a record, LLM placements marked; specimens hidden by default; publication places as a layer (DECISIONS-02). Rule: 7, 38. Status: open, being built.
+- 2026-11-30, paraphrase via coordinator: "ich will zuerst ein sehr gutes Design und UI haben. Ohne Text. Nur die Strukturen und Farben und Fonts." Rule: none. Status: fixed in 46db0a6 (three variants).
+- 2026-11-30, paraphrase via coordinator: "B mit C-Elementen". Rule: 39, 42. Status: fixed in 85ef88a.
+- 2026-11-30, paraphrase via coordinator: finest place positions a record, LLM placements marked; specimens hidden by default; publication places as a layer. Rule: 7, 38. Status: fixed in e87cbd4 and 85ef88a.
