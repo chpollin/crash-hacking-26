@@ -245,16 +245,24 @@ def test_placement_origin_is_read_from_the_graph() -> None:
     }
     res, out = _build(STUB)
     m = res["meta"]
-    assert m["originOrder"] == ["institution", "authority", "llm-agent", "rule"]
+    assert m["originOrder"] == [
+        "institution",
+        "authority",
+        "llm-agent",
+        "rule-link",
+        "rule-text",
+    ]
     for r in _bin_records(out):
         pl = r["placement"]
         assert pl["origin"] == stated[r["id"]]
         if pl["place"] == "wd-Q13298":
             assert pl["linkOrigin"] == "rule" and pl["origin"] in ("rule", "llm-agent")
-            assert pl["ruleKind"] == ("link" if pl["origin"] == "rule" else None)
-    assert m["origins"]["rule"] > 0 and m["origins"]["llm-agent"] > 0
-    assert sum(m["ruleKinds"].values()) == m["origins"]["rule"]
+            assert pl["originKey"] == (
+                "rule-link" if pl["origin"] == "rule" else "llm-agent"
+            )
+    assert m["origins"]["rule-link"] > 0 and m["origins"]["llm-agent"] > 0
     assert len(m["roleOrder"]) == len(res["bins"][0]["r"]) == 5
+    assert len(res["bins"][0]["o"]) == len(m["originOrder"])
     assert sum(m["composition"].values()) == m["records"]
     assert m["composition"]["placeDate"] == m["placed"]
 
@@ -311,10 +319,96 @@ def test_rule_origin_is_counted_apart() -> None:
         st["kp:origin"] = "rule"
         st["kp:status"] = "proposal"
     rec["kp:placementOrigin"] = "rule"
+    rec["kp:placementRuleKind"] = "text"
     res, out = _build(_write(nodes))
-    assert sum(b["o"][3] for b in res["bins"]) == res["meta"]["origins"]["rule"]
+    assert (
+        sum(b["o"][4] for b in res["bins"]) == res["meta"]["origins"]["rule-text"] == 1
+    )
     r = next(r for r in _bin_records(out) if r["id"] == rec["schema:identifier"])
-    assert r["placement"]["origin"] == "rule" and r["placement"]["ruleKind"] == "text"
+    assert r["placement"]["origin"] == "rule"
+    assert r["placement"]["originKey"] == "rule-text"
+    rec.pop("kp:placementRuleKind")
+    try:
+        _build(_write(nodes))
+    except bsd.Refused as e:
+        assert "kp:placementRuleKind" in str(e)
+    else:
+        raise AssertionError(
+            "a rule placement without kp:placementRuleKind must be refused"
+        )
+
+
+def test_record_without_source_or_rights_is_refused() -> None:
+    """Every data point is licensed and linked to its source (plan.md › Material)."""
+    for key in (
+        "schema:url",
+        "schema:provider",
+        "kp:objectRightsUri",
+        "kp:metadataRights",
+    ):
+        nodes = _stub_nodes()
+        rec = next(n for n in nodes if n.get("@type") == "schema:CreativeWork")
+        rec.pop(key)
+        try:
+            _build(_write(nodes))
+        except bsd.Refused as e:
+            assert key in str(e)
+        else:
+            raise AssertionError(f"a record without {key} must be refused")
+    nodes = _stub_nodes()
+    rec = next(n for n in nodes if n.get("kp:preview"))
+    rec["kp:objectRightsUri"] = "http://creativecommons.org/licenses/by-nd/4.0/"
+    try:
+        _build(_write(nodes))
+    except bsd.Refused as e:
+        assert "kp:attribution" in str(e)
+    else:
+        raise AssertionError("a CC-licensed image without attribution must be refused")
+
+
+def test_licence_source_and_shared_images_are_exported() -> None:
+    """Rights URI, metadata licence and the no-derivatives flag reach every point; records
+    sharing one image are marked with the number of records that share it."""
+    nodes = _stub_nodes()
+    recs = [n for n in nodes if n.get("kp:placedBy") and n.get("kp:timeSpan")]
+    a, b = recs[0], recs[1]
+    b["kp:preview"] = a["kp:preview"] = a["kp:preview"] or "https://example.org/i.jpg"
+    a["kp:objectRightsUri"] = "http://creativecommons.org/licenses/by-nd/4.0/"
+    a["kp:attribution"] = "Titel, Urheber, Graz Museum, CC BY-ND 4.0"
+    _, out = _build(_write(nodes))
+    got = {r["id"]: r for r in _bin_records(out)}
+    ra, rb = got[a["schema:identifier"]], got[b["schema:identifier"]]
+    assert ra["noDerivatives"] and not rb["noDerivatives"]
+    assert ra["sharedImage"] == rb["sharedImage"] >= 2
+    assert ra["metadataRights"].endswith("/publicdomain/zero/1.0/")
+    assert ra["rightsUri"] == a["kp:objectRightsUri"] and ra["url"] == a["schema:url"]
+
+
+def test_place_only_list() -> None:
+    """The "Nur Ort" part is listed by place with cells of provider, origin slot and role, so the
+    page filters it like the map; its places are exported with names, and an undated rule
+    placement without a rule kind is refused like a dated one."""
+    nodes = _stub_nodes()
+    recs = [n for n in nodes if n.get("kp:placedBy")]
+    for r in recs[:3]:
+        r.pop("kp:timeSpan", None)
+    res, _ = _build(_write(nodes))
+    m = res["meta"]
+    lst = m["placeOnlyPlaces"]
+    assert sum(x["n"] for x in lst) == m["composition"]["placeOnly"] == 3
+    for x in lst:
+        assert x["place"] in res["places"] and sum(c[3] for c in x["cells"]) == x["n"]
+        assert all(
+            0 <= c[1] < len(m["originOrder"]) and 0 <= c[2] < 5 for c in x["cells"]
+        )
+    rule = next(r for r in recs[:3] if r["kp:placementOrigin"] == "rule")
+    rule.pop("kp:placementRuleKind")
+    try:
+        _build(_write(nodes))
+    except bsd.Refused as e:
+        assert "kp:placementRuleKind" in str(e)
+    else:
+        raise AssertionError("an undated rule placement without a kind must be refused")
 
 
 def test_within_chains_reach_the_country() -> None:
@@ -362,10 +456,13 @@ PIPELINE_SAMPLE = REPO / "tests" / "fixtures" / "pipeline" / "graph-sample.jsonl
 
 
 def _sample_states_origin() -> bool:
-    return (
-        PIPELINE_SAMPLE.exists()
-        and "kp:placementOrigin" in PIPELINE_SAMPLE.read_text(encoding="utf-8")
-    )
+    """The sample meets the record contract the exporter checks (placement origin, rights URI,
+    metadata licence)."""
+    if not PIPELINE_SAMPLE.exists():
+        return False
+    text = PIPELINE_SAMPLE.read_text(encoding="utf-8")
+    keys = ("kp:placementOrigin", "kp:objectRightsUri", "kp:metadataRights")
+    return all(k in text for k in keys)
 
 
 def test_exporter_reads_the_pipeline_sample() -> None:
@@ -376,7 +473,8 @@ def test_exporter_reads_the_pipeline_sample() -> None:
 
     if not _sample_states_origin():
         pytest.skip(
-            "graph-sample.jsonl predates kp:placementOrigin; spacetime rebuild pending"
+            "graph-sample.jsonl predates the record contract (placement origin, rights "
+            "URI, metadata licence); spacetime's rebuild pending"
         )
     res, out = _build(PIPELINE_SAMPLE)
     m = res["meta"]
@@ -386,6 +484,6 @@ def test_exporter_reads_the_pipeline_sample() -> None:
     )
     for r in _bin_records(out):
         pl = r["placement"]
-        assert pl["origin"] in m["originOrder"]
+        assert pl["originKey"] in m["originOrder"]
         if pl["producer"] and str(pl["producer"]).startswith("rule:gazetteer"):
-            assert pl["origin"] in ("rule", "llm-agent"), (r["id"], pl)
+            assert pl["originKey"] in ("rule-text", "llm-agent"), (r["id"], pl)

@@ -42,9 +42,16 @@ GRANULARITY = [
     "building",
     "address",
 ]
-# Order of `o`; `rule` (data-model.md, ORIGIN-RULE of 2026-11-30) is appended so the earlier
-# positions keep their meaning.
-ORIGINS = ["institution", "authority", "llm-agent", "rule"]
+# Order of `o`: the placement origins, with `rule` split by kp:placementRuleKind into a link a
+# rule made (on by default) and a place a rule found in text (off), decision PRINCIPLES-01.
+ORIGINS = ["institution", "authority", "llm-agent", "rule-link", "rule-text"]
+RULE_KINDS = ("link", "text")
+# Rights URIs whose licence forbids derivatives: such an image is shown as delivered, never
+# cropped or overlaid (plan.md › Material).
+_NO_DERIVATIVES = re.compile(r"creativecommons\.org/licenses/[a-z-]*nd[a-z-]*/")
+_CC_LICENCE = re.compile(r"creativecommons\.org/licenses/")
+# Every record carries its source and rights (data-model.md, Record; plan.md › Material).
+REQUIRED = ("schema:url", "schema:provider", "kp:objectRightsUri", "kp:metadataRights")
 # Strength, strongest first, to check the graph's kp:placementOrigin against its statement;
 # stage 7 computes it as the weakest along statement, place link and coordinate.
 STRENGTH = ["institution", "authority", "rule", "llm-agent"]
@@ -189,7 +196,7 @@ def place_statements(record: dict) -> Iterator[dict]:
             )
         if s.get("kp:predicate") not in ROLES:
             continue
-        if s.get("kp:origin") not in ORIGINS:
+        if s.get("kp:origin") not in STRENGTH:
             raise Refused(f"{s.get('@id')}: unknown origin {s.get('kp:origin')!r}")
         if s["kp:origin"] == "llm-agent" and (
             not s.get("kp:span") or not s.get("kp:run")
@@ -244,13 +251,33 @@ def placement_origin(record: dict, stmt: dict, place: dict) -> tuple[str, str | 
     return origin, place["_links"].get(norm_uri(link)) if link else None
 
 
-def rule_kind(origin: str, statement_origin: str) -> str | None:
-    """For a placement of origin `rule`: `text` where a rule found the place in free text (the
-    statement is the rule's), `link` where the statement is someone else's and a rule only linked
-    its place label to the authority record. None for every other origin."""
+def origin_slot(record: dict, origin: str) -> str:
+    """The `o` slot of a placement: its origin, or for origin rule the graph's
+    kp:placementRuleKind (data-model.md, Record), which the exporter reads and never derives."""
     if origin != "rule":
-        return None
-    return "text" if statement_origin == "rule" else "link"
+        return origin
+    kind = record.get("kp:placementRuleKind")
+    if kind not in RULE_KINDS:
+        raise Refused(
+            f"{record.get('@id')}: rule placement without a valid kp:placementRuleKind "
+            f"({kind!r})"
+        )
+    return f"rule-{kind}"
+
+
+def check_source(record: dict) -> None:
+    """Refuse a record without its source link, provider, rights or, for a CC-licensed image,
+    its attribution line: every data point is licensed and linked to its source."""
+    rid = record.get("@id")
+    missing = [k for k in REQUIRED if not record.get(k)]
+    if missing:
+        raise Refused(f"{rid}: missing {', '.join(missing)}")
+    if (
+        record.get("kp:preview")
+        and _CC_LICENCE.search(record["kp:objectRightsUri"])
+        and not record.get("kp:attribution")
+    ):
+        raise Refused(f"{rid}: CC-licensed image without kp:attribution")
 
 
 def finer_proposal(record: dict, places: dict, stmt: dict) -> dict | None:
@@ -279,7 +306,11 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
     providers: dict[str, dict] = {}
     unplaced_by: dict[str, dict] = {}
     origins = [0] * len(ORIGINS)
-    rule_kinds = {"text": 0, "link": 0}
+    # Records per preview URL over all records: records sharing one image count singly and are
+    # marked (PRINCIPLES-01).
+    images: dict[str, int] = defaultdict(int)
+    # Places of the "Nur Ort" part (placed, undated) with counts per provider, for its list.
+    place_only: dict[str, dict] = {}
     roles = [0] * len(ROLES)
     total = placed = undated = 0
     # Four disjoint parts of all records (yardstick rule 38): drawn place and date, date only,
@@ -306,6 +337,9 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
             if "schema:CreativeWork" not in types(node):
                 continue
             total += 1
+            check_source(node)
+            if node.get("kp:preview"):
+                images[node["kp:preview"]] += 1
             uuid = node["schema:identifier"]
             coll = node.get("schema:provider", "")
             slug = coll.removeprefix("kp:collection/") or "unknown"
@@ -315,6 +349,12 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
             prov["records"] += 1
 
             stmt = placed_by(node, places)
+            # Origin and slot are read and checked for every placed record, dated or not.
+            if stmt is not None:
+                origin, link_origin = placement_origin(
+                    node, stmt, places[stmt["kp:object"]]
+                )
+                slot = origin_slot(node, origin)
             span = node.get("kp:timeSpan") or {}
             y = span.get("kp:begin")
             if y is None:
@@ -336,6 +376,15 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                     ub["years"][str(y)] = ub["years"].get(str(y), 0) + 1
                 elif stmt is not None:
                     ub["placeOnly"] += 1
+                    # Counted by provider, origin slot and role, so the page filters the
+                    # "Nur Ort" part like the records on the map.
+                    cell = (
+                        slug,
+                        ORIGINS.index(slot),
+                        ROLES.index(stmt["kp:predicate"]),
+                    )
+                    po = place_only.setdefault(stmt["kp:object"], defaultdict(int))
+                    po[cell] += 1
                 continue
 
             placed += 1
@@ -358,19 +407,13 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                     "_pid": stmt["kp:object"],
                 },
             )
-            origin, link_origin = placement_origin(
-                node, stmt, places[stmt["kp:object"]]
-            )
-            oi = ORIGINS.index(origin)
+            oi = ORIGINS.index(slot)
             ri = ROLES.index(stmt["kp:predicate"])
             b["n"] += 1
             b["o"][oi] += 1
             b["r"][ri] += 1
             b["prov"][slug] = b["prov"].get(slug, 0) + 1
             origins[oi] += 1
-            kind = rule_kind(origin, stmt["kp:origin"])
-            if kind:
-                rule_kinds[kind] += 1
             roles[ri] += 1
 
             prop = finer_proposal(node, places, stmt)
@@ -389,6 +432,11 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                 # human operator): the graph fills kp:preview only where the rights allow it.
                 "preview": node.get("kp:preview"),
                 "rights": rights,
+                "rightsUri": node["kp:objectRightsUri"],
+                "metadataRights": node["kp:metadataRights"],
+                "noDerivatives": bool(
+                    _NO_DERIVATIVES.search(node["kp:objectRightsUri"])
+                ),
                 "attribution": node.get("kp:attribution"),
                 "retrieved": node.get("kp:retrieved"),
                 "begin": span.get("kp:begin"),
@@ -404,7 +452,8 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                     # kp:placementOrigin of the graph; the parts beside it.
                     "origin": origin,
                     "statementOrigin": stmt["kp:origin"],
-                    "ruleKind": kind,
+                    # The `o` slot: origin, or rule-link / rule-text by kp:placementRuleKind.
+                    "originKey": slot,
                     "linkOrigin": link_origin,
                     "status": stmt.get("kp:status"),
                     "sourceField": stmt.get("kp:sourceField"),
@@ -462,6 +511,9 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                 for line in (spool_dir / f"{bid}.jsonl").open(encoding="utf-8")
             ]
             recs.sort(key=lambda r: (r["y"], r["id"]))
+            for r in recs:
+                shared = images.get(r["preview"], 0) if r["preview"] else 0
+                r["sharedImage"] = shared if shared > 1 else None
             (bins_dir / f"{bid}.json").write_text(
                 json.dumps(
                     {"bin": bid, "records": recs},
@@ -474,7 +526,7 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
     finally:
         shutil.rmtree(spool_dir, ignore_errors=True)
 
-    used = {b["_pid"] for b in bins.values()} | proposal_pids
+    used = {b["_pid"] for b in bins.values()} | proposal_pids | set(place_only)
     used |= {w for pid in list(used) for w in places[pid]["within"]}
     epoch = os.environ.get("SOURCE_DATE_EPOCH")
     generated = (
@@ -497,15 +549,19 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
             "placementRule": "kp:placedBy",
             "composition": composition,
             "years": [min(years), max(years)] if years else None,
-            "origins": {
-                "institution": origins[0],
-                "authority": origins[1],
-                "llm-agent": origins[2],
-                "rule": origins[3],
-            },
-            # Prepared, not yet used by the page: origin `rule` covers two cases the human
-            # operator may want apart (CURATE-02); the split is a fifth origin slot then.
-            "ruleKinds": rule_kinds,
+            "origins": dict(zip(ORIGINS, origins, strict=True)),
+            # The "Nur Ort" part (placed, undated) by place, largest first: `n` and `cells` of
+            # [provider slug, `o` index, `r` index, count], so it follows every filter.
+            "placeOnlyPlaces": [
+                {
+                    "place": key_of(pid),
+                    "n": sum(cells.values()),
+                    "cells": [[s, o, r, n] for (s, o, r), n in sorted(cells.items())],
+                }
+                for pid, cells in sorted(
+                    place_only.items(), key=lambda kv: (-sum(kv[1].values()), kv[0])
+                )
+            ],
             "roles": roles,
             "originOrder": ORIGINS,
             "roleOrder": [

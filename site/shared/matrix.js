@@ -13,11 +13,13 @@ const ROW_H = 18;
 const AXIS_H = 18;
 const color = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#000";
 const rgb = (s) => (/^#[0-9a-f]{6}$/i.test(s) ? [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) : [128, 128, 128]);
+const PLACES_SHOWN = 5;
+
 const TITLES = {
   null: "Ohne Ort nach Bestand und Zeit",
   karte: "Auf der Karte nach Bestand und Zeit",
   datum: "Nur Datum nach Bestand und Zeit",
-  ort: "Nur Ort nach Bestand",
+  ort: "Nur Ort nach Bestand und Ort",
   weder: "Weder Ort noch Datum nach Bestand",
 };
 
@@ -37,7 +39,9 @@ export function createMatrix({ onCell }) {
   const plot = h("div", { class: "matrix-plot" }, canvas, tip);
   const empty = h("p", { class: "more", text: "Keine Datensätze für diese Auswahl.", hidden: true });
   const body = h("div", { class: "matrix-body" }, rowsEl, plot);
-  const element = h("section", { class: "matrix", "aria-labelledby": "matrix-title" }, h("div", { class: "matrix-head" }, title, key), body, empty, live);
+  // "Nur Ort": the places of the placed but undated records, largest first (PRINCIPLES-01).
+  const placeList = h("ol", { class: "place-list", "aria-label": "Orte der Datensätze ohne Datum", hidden: true });
+  const element = h("section", { class: "matrix", "aria-labelledby": "matrix-title" }, h("div", { class: "matrix-head" }, title, key), body, placeList, empty, live);
 
   let data = { rows: [], max: 0 };
   let state = null;
@@ -229,6 +233,13 @@ export function createMatrix({ onCell }) {
       data = next;
       state = st;
       title.textContent = TITLES[st.teil] ?? TITLES.null;
+      const shown = (next.places ?? []).slice(0, PLACES_SHOWN);
+      const rest = (next.places ?? []).length - shown.length;
+      placeList.hidden = !shown.length;
+      placeList.replaceChildren(
+        ...shown.map((p) => h("li", {}, h("span", { text: p.name }), h("span", { class: "num", text: num(p.n) }))),
+        ...(rest > 0 ? [h("li", { class: "more", text: `und ${num(rest)} weitere Orte` })] : []),
+      );
       keyHi.textContent = num(next.max);
       key.hidden = !next.max;
       render();

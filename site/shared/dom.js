@@ -82,7 +82,8 @@ function svg(tag, attrs) {
 /**
  * The glyph of a placement origin, the key of the marks: inst = filled ink disc, auth = filled
  * blue disc with an outer ring, llm = hollow dashed ring in the LLM colour (a proposal), rule =
- * hollow dotted ring in the rule colour (a place a text rule found, unchecked), llmOk =
+ * hollow dotted ring in the rule colour (a place a text rule found, unchecked), ruleLink = hollow
+ * solid ring in the rule colour (a rule linked the source's label to the authority), llmOk =
  * filled LLM disc (a confirmed LLM placement). Colours come from shared/tokens.css.
  */
 export function glyph(kind, size = 14) {
@@ -91,6 +92,7 @@ export function glyph(kind, size = 14) {
   if (kind === "inst") el.append(svg("circle", { cx: c, cy: c, r: c - 1.5, fill: "var(--ink)" }));
   else if (kind === "auth") el.append(svg("circle", { cx: c, cy: c, r: c - 3.6, fill: "var(--auth)" }), svg("circle", { cx: c, cy: c, r: c - 0.8, fill: "none", stroke: "var(--auth)", "stroke-width": 1.2 }));
   else if (kind === "rule") el.append(svg("circle", { cx: c, cy: c, r: c - 1.4, fill: "none", stroke: "var(--rule)", "stroke-width": 1.8, "stroke-dasharray": "0.1 2.6", "stroke-linecap": "round" }));
+  else if (kind === "ruleLink") el.append(svg("circle", { cx: c, cy: c, r: c - 1.4, fill: "none", stroke: "var(--rule)", "stroke-width": 1.6 }));
   else if (kind === "llmOk") el.append(svg("circle", { cx: c, cy: c, r: c - 1.5, fill: "var(--llm)" }));
   else el.append(svg("circle", { cx: c, cy: c, r: c - 1.4, fill: "none", stroke: "var(--llm)", "stroke-width": 1.6, "stroke-dasharray": "2.4 1.8" }));
   return el;

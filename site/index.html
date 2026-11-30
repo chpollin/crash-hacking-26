@@ -17,10 +17,10 @@
     <header class="site-head">
       <div class="brand">
         <h1>Kulturpool im Raum-Zeit-Würfel</h1>
-        <p class="lede">Offen lizenzierte Objekte nach Ort und Zeit.</p>
       </div>
       <span class="stub-tag" id="stub-tag" hidden title="Testdaten: echte Datensätze des Graz Museum, Koordinaten aus Wikidata. Die LLM-Vorschläge sind ein Wortabgleich ohne Modell, nicht die Ausgabe der Pipeline.">Stub-Daten</span>
       <div class="views" id="views" role="group" aria-label="Ansicht"></div>
+      <button type="button" class="info-btn" id="info-btn" aria-haspopup="dialog" aria-controls="info" aria-label="Quellen und Danksagung" title="Quellen und Danksagung">i</button>
     </header>
     <main class="app" id="main" tabindex="-1">
       <section class="comp" id="comp" aria-label="Zusammensetzung aller Datensätze"></section>
@@ -32,15 +32,16 @@
       <aside class="drawer" id="drawer" aria-labelledby="records-title" hidden></aside>
       <section class="band" id="band"></section>
     </main>
-    <footer class="site-foot">
-      <p>
-        Metadaten: <a href="https://kulturpool.at">Kulturpool</a> (CC0) und die besitzenden Institutionen.
-        <span lang="en">The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).</span>
-      </p>
-      <details>
-        <summary>Institutionen</summary>
-        <p id="foot-providers">…</p>
-      </details>
-    </footer>
+    <!-- Credits (CLAUDE.md): Kulturpool, the holding institutions and the DHinfra.at
+         acknowledgement, opened from the info button instead of a footer (human operator). -->
+    <dialog class="info" id="info" aria-labelledby="info-title">
+      <header class="info-head">
+        <h2 id="info-title">Quellen und Danksagung</h2>
+        <button type="button" class="close" id="info-close" aria-label="Schließen" title="Schließen (Esc)">×</button>
+      </header>
+      <p>Metadaten: <a href="https://kulturpool.at">Kulturpool</a> (CC0) und die besitzenden Institutionen.</p>
+      <p lang="en">The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).</p>
+      <p class="info-providers"><span class="info-label">Institutionen:</span> <span id="info-providers">…</span></p>
+    </dialog>
   </body>
 </html>

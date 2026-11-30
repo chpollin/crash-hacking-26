@@ -4,7 +4,8 @@
  * record, and the back button leaves the page instead of stepping through its settings.
  *
  * Address: ansicht (a registered view id, absent = the first one), teil (karte|datum|ort|weder: the
- * chosen part of the composition bar, absent = all), herkunft (i,a,l; absent = all), rolle
+ * chosen part of the composition bar, absent = all), herkunft (i,a,l,t,x; absent = the default:
+ * Normdatei and Link durch Regel), rolle
  * (role codes; absent = every role but the publication place), von, bis (years), bestand
  * (provider slugs, absent = all), naturkunde=1 (show the natural history specimens, hidden by
  * default), ort (place filter, a place key), offen (place opened in the Karte view; `ort` is
@@ -15,32 +16,38 @@
 
 /**
  * Origins of a placement by their key in meta.originOrder; the glyph is the key of the marks:
- * filled (institution), filled with a ring (authority), hollow dashed in the LLM colour (LLM
- * proposal), hollow dotted in ink (a deterministic text rule, decision ORIGIN-RULE).
+ * filled (institution), blue with a ring (authority), hollow dashed in the LLM colour (LLM
+ * proposal), a solid aqua ring (a rule linked the source's place label to the authority), a
+ * dotted aqua ring (a rule found the place in text).
+ * - Institution has no chip: the coordinate counts in the weakest-origin chain, so no placement
+ *   is institution (plan.md › Placement origin); the drawer still names what the institution
+ *   delivered.
+ * - LLM proposals and places from text are off by default (PRINCIPLES-01); their chips bring
+ *   them in.
  */
 const ORIGIN_INFO = {
-  institution: { code: "i", label: "Institution", glyph: "inst" },
-  authority: { code: "a", label: "Normdatei", glyph: "auth" },
-  agent: { code: "l", label: "LLM-Vorschlag", glyph: "llm" },
-  // Gazetteer-text placements stay out of the default view until the human operator decides
-  // DATA-03 question 3 (REVIEW-02); the chip brings them in.
-  rule: { code: "t", label: "Textregel", glyph: "rule", off: true },
+  institution: { code: "i", label: "Institution", glyph: "inst", chip: false },
+  authority: { code: "a", label: "Normdatei", glyph: "auth", title: "Ort aus einem Normdatei-Eintrag (GND, GeoNames, Wikidata)" },
+  agent: { code: "l", label: "LLM-Vorschlag", glyph: "llm", off: true, title: "Ein Sprachmodell hat den Ort im Text gefunden, ungeprüft" },
+  ruleLink: { code: "t", label: "Link durch Regel", glyph: "ruleLink", title: "Ortsangabe der Institution, per Regel mit der Normdatei verknüpft, ungeprüft" },
+  ruleText: { code: "x", label: "Ort aus Text", glyph: "rule", off: true, title: "Eine Regel hat den Ortsnamen in Titel oder Beschreibung gefunden, ungeprüft" },
 };
 const DEFAULT_ORIGIN_ORDER = ["institution", "authority", "agent"];
+// Export keys to interface keys; `rule` of an export before the split counts as text.
+const ORIGIN_KEY = { "llm-agent": "agent", "rule-link": "ruleLink", "rule-text": "ruleText", rule: "ruleText" };
 /**
  * The origins in the order of a bin's `o` counts. Filled once from the data by
  * configureOrigins before anything else reads it; every module indexes origins through it.
  */
 export const ORIGINS = [];
 /** Index of each origin key in ORIGINS, -1 when the export has no such origin. */
-export const OI = { institution: -1, authority: -1, agent: -1, rule: -1 };
+export const OI = { institution: -1, authority: -1, agent: -1, ruleLink: -1, ruleText: -1 };
 
 /** The origins shown without any filter: all except those marked off (the text rule). */
 export const originDefault = () => ORIGINS.map((o) => !o.off);
 
 export function configureOrigins(meta) {
-  // The export names the model origin `llm-agent` (data-model.md); the interface keys it `agent`.
-  const order = (Array.isArray(meta.originOrder) && meta.originOrder.length ? meta.originOrder : DEFAULT_ORIGIN_ORDER).map((k) => (k === "llm-agent" ? "agent" : k));
+  const order = (Array.isArray(meta.originOrder) && meta.originOrder.length ? meta.originOrder : DEFAULT_ORIGIN_ORDER).map((k) => ORIGIN_KEY[k] ?? k);
   ORIGINS.splice(0, ORIGINS.length, ...order.map((key, i) => ({ key, ...(ORIGIN_INFO[key] ?? { code: `o${i}`, label: key, glyph: "inst" }) })));
   for (const k of Object.keys(OI)) OI[k] = order.indexOf(k);
 }
@@ -75,11 +82,14 @@ export const NATURKUNDE_SLUG = "ooe-landes-kultur-gmbh";
 /** Default map window, Central Europe (operator's decision): lon 5 to 20, lat 45 to 55.5. */
 export const HOME_WINDOW = Object.freeze([5, 45, 20, 55.5]);
 
-/** Index of a placement origin in ORIGINS; `llm-agent` counts as agent. */
+/** Index of an origin key (export or interface spelling) in ORIGINS. */
 export function originIndex(o) {
   const s = String(o ?? "").replace(/^kp:/, "");
-  return ORIGINS.findIndex((x) => x.key === (s === "llm-agent" ? "agent" : s));
+  return ORIGINS.findIndex((x) => x.key === (ORIGIN_KEY[s] ?? s));
 }
+
+/** Index of a record's placement in ORIGINS: its `o` slot (originKey), else its origin. */
+export const placementIndex = (pl) => originIndex(pl?.originKey ?? pl?.origin);
 
 /** Index of a place role from a predicate; an unknown predicate counts as unassigned. */
 export function roleIndexIn(roles, predicate) {
@@ -155,7 +165,8 @@ export function readState(data, ctx) {
   };
 }
 
-const codes = (on, list, fallback) => (on.every((v, i) => v === fallback[i]) ? null : list.filter((_, i) => on[i]).map((x) => x.code).join(","));
+// An origin without a chip (institution) never enters the address.
+const codes = (on, list, fallback) => (on.every((v, i) => v === fallback[i]) ? null : list.filter((x, i) => on[i] && x.chip !== false).map((x) => x.code).join(","));
 const round3 = (v) => String(Math.round(v * 1000) / 1000);
 
 let pendingWrite = 0;

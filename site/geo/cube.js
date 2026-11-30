@@ -33,6 +33,7 @@ export const CAMERAS = Object.freeze({
 const HEIGHT_MIN = 1.1;
 const HEIGHT_MAX = 3.6;
 const MARGIN = { left: 46, right: 18, top: 18, bottom: 26 };
+const LABEL_BLOCK_R = 6;
 const NAMED_PLACES = 5;
 /** Largest disc radius in px for bins and for single place-years. */
 const R_BIN = 18;
@@ -500,7 +501,7 @@ export function createCube(options) {
       for (const i of order) {
         const s = screen[i];
         for (const [b0, b1, k] of s.g.spans ?? []) {
-          ctx.strokeStyle = k === OI.agent ? c.llm : k === OI.authority ? c.auth : k === OI.rule ? c.rule : c.ink;
+          ctx.strokeStyle = k === OI.agent ? c.llm : k === OI.authority ? c.auth : k === OI.ruleLink || k === OI.ruleText ? c.rule : c.ink;
           line([P(s.fx, toY(b0), s.fz), P(s.fx, toY(Math.min(b1, last) + 0.999), s.fz)]);
         }
       }
@@ -552,13 +553,18 @@ export function createCube(options) {
     const byPlace = new Map();
     for (const s of screen) {
       if (s.g.ring) continue;
-      const e = byPlace.get(s.g.place) ?? { n: 0, x1: -Infinity, ys: [] };
+      const e = byPlace.get(s.g.place) ?? { n: 0, x0: Infinity, x1: -Infinity, top: Infinity, bottom: -Infinity, ys: [] };
       e.n += s.g.n;
+      e.x0 = Math.min(e.x0, s.x - s.r);
       e.x1 = Math.max(e.x1, s.x + s.r);
+      e.top = Math.min(e.top, s.y - s.r);
+      e.bottom = Math.max(e.bottom, s.y + s.r);
       e.ys.push(s.y);
       byPlace.set(s.g.place, e);
     }
-    for (const s of screen) boxes.push({ x0: s.x - s.r, x1: s.x + s.r, y0: s.y - s.r, y1: s.y + s.r });
+    // Marks a name must not cover: the larger ones. A name on its light backing may cover the
+    // smallest marks, else a big mark among many small ones stays unnamed (check on S2).
+    for (const s of screen) if (s.r >= LABEL_BLOCK_R) boxes.push({ x0: s.x - s.r, x1: s.x + s.r, y0: s.y - s.r, y1: s.y + s.r });
     const pointedPlace = pointed !== null && screen[pointed] ? screen[pointed].g.place : null;
     const ranked = [...byPlace.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, NAMED_PLACES);
     for (const [id, e] of ranked) {
@@ -581,7 +587,7 @@ export function createCube(options) {
       ctx.strokeStyle = c.accentText;
       ctx.lineWidth = 1.5;
       ctx.stroke();
-      const e = byPlace.get(s.g.place) ?? { x1: s.x + s.r, ys: [s.y] };
+      const e = byPlace.get(s.g.place) ?? { x0: s.x - s.r, x1: s.x + s.r, top: s.y - s.r, bottom: s.y + s.r, ys: [s.y] };
       placeName(s.g.place, e, P, yF, t, c, text, true);
     }
 
@@ -593,8 +599,23 @@ export function createCube(options) {
     if (!p) return;
     const name = p.name;
     if (t === 1) {
+      const font = strong ? FONT_STRONG : FONT;
+      const fill = strong ? c.accentText : c.ink;
       const y = e.ys.reduce((a, b) => a + b, 0) / e.ys.length;
-      for (const dy of [4, -12, 20]) if (text(name, e.x1 + 6, y + dy, strong ? FONT_STRONG : FONT, strong ? c.accentText : c.ink)) return;
+      ctx.font = font;
+      const w = ctx.measureText(name).width;
+      const cx = (e.x0 + e.x1) / 2 - w / 2;
+      // Right of the cluster first, then left, above and below it, so a large mark crowded by
+      // a neighbour on one side still gets its name (coordinator's check on S2).
+      const spots = [
+        [e.x1 + 6, y + 4],
+        [e.x1 + 6, y - 12],
+        [e.x1 + 6, y + 20],
+        [e.x0 - 6 - w, y + 4],
+        [cx, e.top - 5],
+        [cx, e.bottom + 13],
+      ];
+      for (const [x, yy] of spots) if (text(name, x, yy, font, fill)) return;
       return;
     }
     const [x, z] = proj.toXZ(p.lon, p.lat);
@@ -691,24 +712,40 @@ export function createCube(options) {
     }
     const size = s.r * 2;
     const k = s.g.o.findIndex((v) => v > 0);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(s.x - s.r, s.y - s.r, size, size);
-    ctx.clip();
     const ar = img.naturalWidth / (img.naturalHeight || 1);
-    const w = ar >= 1 ? size * ar : size;
-    const hh = ar >= 1 ? size : size / ar;
-    ctx.drawImage(img, s.x - w / 2, s.y - hh / 2, w, hh);
-    ctx.restore();
+    // Frame box: the square for a cropped preview; for a no-derivatives licence the whole image
+    // fitted inside the square, never cropped, with the frame drawn just outside it.
+    let fx = s.x - s.r;
+    let fy = s.y - s.r;
+    let fw = size;
+    let fh = size;
+    if (s.g.rec?.noDerivatives) {
+      fw = ar >= 1 ? size : size * ar;
+      fh = ar >= 1 ? size / ar : size;
+      ctx.drawImage(img, s.x - fw / 2, s.y - fh / 2, fw, fh);
+      fx = s.x - fw / 2 - 1.5;
+      fy = s.y - fh / 2 - 1.5;
+      fw += 3;
+      fh += 3;
+    } else {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(fx, fy, fw, fh);
+      ctx.clip();
+      const w = ar >= 1 ? size * ar : size;
+      const hh = ar >= 1 ? size : size / ar;
+      ctx.drawImage(img, s.x - w / 2, s.y - hh / 2, w, hh);
+      ctx.restore();
+    }
     // The frame keeps the origin encoding: ink for the institution, double blue for an authority,
     // dashed in the LLM colour, dotted in the rule colour.
     const proposal = k === OI.agent && !s.g.ok;
     ctx.lineWidth = 1.6;
-    ctx.strokeStyle = k === OI.agent ? c.llm : k === OI.authority ? c.auth : k === OI.rule ? c.rule : c.ink;
-    ctx.setLineDash(proposal ? [3, 2] : k === OI.rule ? [0.1, 2.6] : []);
-    ctx.lineCap = k === OI.rule ? "round" : "butt";
-    ctx.strokeRect(s.x - s.r, s.y - s.r, size, size);
-    if (k === OI.authority) ctx.strokeRect(s.x - s.r - 2, s.y - s.r - 2, size + 4, size + 4);
+    ctx.strokeStyle = k === OI.agent ? c.llm : k === OI.authority ? c.auth : k === OI.ruleLink || k === OI.ruleText ? c.rule : c.ink;
+    ctx.setLineDash(proposal ? [3, 2] : k === OI.ruleText ? [0.1, 2.6] : []);
+    ctx.lineCap = k === OI.ruleText ? "round" : "butt";
+    ctx.strokeRect(fx, fy, fw, fh);
+    if (k === OI.authority) ctx.strokeRect(fx - 2, fy - 2, fw + 4, fh + 4);
     ctx.setLineDash([]);
     ctx.lineCap = "butt";
   }
@@ -738,8 +775,14 @@ export function createCube(options) {
     const { x, y, r, g } = s;
     const n = g.n || 1;
     const prop = Math.max(0, by(g, "agent") - (g.ok ?? 0));
-    const rule = by(g, "rule");
-    const hollow = prop + rule;
+    // Unchecked placements as hollow rings from the outside in: LLM proposal (dashed), place a
+    // rule found in text (dotted), label a rule linked to the authority (solid aqua).
+    const rings = [
+      [prop, c.llm, [3, 2], 1.6],
+      [by(g, "ruleText"), c.rule, [0.1, 2.6], 1.8],
+      [by(g, "ruleLink"), c.rule, [], 1.4],
+    ].filter(([v]) => v > 0);
+    const hollow = rings.reduce((acc, [v]) => acc + v, 0);
     const conf = Math.max(0, n - hollow);
     if (hollow > 0) {
       ctx.beginPath();
@@ -747,28 +790,19 @@ export function createCube(options) {
       ctx.fillStyle = c.ground;
       ctx.fill();
     }
-    if (prop > 0) {
+    rings.forEach(([, stroke, dash, lw], i) => {
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, 2 * Math.PI);
-      ctx.setLineDash([3, 2]);
-      ctx.strokeStyle = c.llm;
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-    if (rule > 0) {
-      ctx.beginPath();
-      ctx.arc(x, y, prop > 0 ? Math.max(2, r - 2.6) : r, 0, 2 * Math.PI);
-      ctx.setLineDash([0.1, 2.6]);
-      ctx.lineCap = "round";
-      ctx.strokeStyle = c.rule;
-      ctx.lineWidth = 1.8;
+      ctx.arc(x, y, Math.max(2, r - 2.6 * i), 0, 2 * Math.PI);
+      ctx.setLineDash(dash);
+      ctx.lineCap = dash[0] < 1 ? "round" : "butt";
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lw;
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.lineCap = "butt";
-    }
+    });
     if (conf > 0.01) {
-      const inset = (prop > 0 ? 1.8 : 0) + (rule > 0 ? 2.6 : 0);
+      const inset = 2.6 * rings.length;
       const rc = hollow > 0 ? Math.max(1.8, r * Math.sqrt(conf / n) - inset) : r;
       const auth = by(g, "authority") > 0;
       const rf = auth ? Math.max(1.5, rc - 2.6) : rc;
@@ -916,7 +950,8 @@ export function createCube(options) {
     const parts = [
       [by(g, "institution"), "Institution"],
       [by(g, "authority"), "Normdatei"],
-      [by(g, "rule"), "Textregel, ungeprüft"],
+      [by(g, "ruleLink"), "Link durch Regel, ungeprüft"],
+      [by(g, "ruleText"), "Ort aus Text, ungeprüft"],
       [g.ok ?? 0, "LLM, geprüft"],
       [prop, "LLM-Vorschlag, ungeprüft"],
     ]

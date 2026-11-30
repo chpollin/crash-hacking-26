@@ -25,7 +25,11 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).parent))
-from make_stub import preview_allowed  # stub stand-in for the pipeline gate
+from make_stub import (  # stub stand-ins for the pipeline
+    METADATA_RIGHTS,
+    preview_allowed,
+    rights_uri,
+)
 
 SRC = REPO / "data" / "open"
 OUT = REPO / "data" / "site" / "stub-graph"
@@ -96,6 +100,8 @@ def main() -> None:
                         if preview_allowed(rights)
                         else None,
                         "kp:objectRights": rights,
+                        "kp:objectRightsUri": rights_uri(d),
+                        "kp:metadataRights": METADATA_RIGHTS,
                         "kp:retrieved": manifest["harvested"],
                         "kp:attribution": None,
                         "kp:statements": [],

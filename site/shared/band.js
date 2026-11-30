@@ -103,7 +103,6 @@ export function createBand({ domain, onChange }) {
       const v = data.placed[i];
       const at = (key) => (OI[key] >= 0 ? (v[OI[key]] ?? 0) : 0);
       const agent = at("agent");
-      const rule = at("rule");
       const conf = at("institution") + at("authority");
       ctx.globalAlpha = fade("karte");
       if (conf > 0) {
@@ -124,15 +123,21 @@ export function createBand({ domain, onChange }) {
         ctx.strokeRect(bx + pad + 0.6, base - hc - ha + 0.6, Math.max(0.5, bw - 2 * pad - 1.2), ha - 1.2);
         ctx.setLineDash([]);
       }
-      // Places a text rule found: a dotted outline in the rule colour on top, unchecked like the LLM's.
-      if (rule > 0) {
-        const below = (conf + agent) * kTop + (agent > 0 ? 2 : 0);
-        const hr = Math.max(2, rule * kTop);
+      // Rule placements on top, unchecked like the LLM's: a label a rule linked as a solid
+      // outline, a place a rule found in text as a dotted one, both in the rule colour.
+      let below = (conf + agent) * kTop + (agent > 0 ? 2 : 0);
+      for (const [n, dash] of [
+        [at("ruleLink"), []],
+        [at("ruleText"), [1, 1.5]],
+      ]) {
+        if (n <= 0) continue;
+        const hr = Math.max(2, n * kTop);
         ctx.strokeStyle = c.rule;
         ctx.lineWidth = 1.2;
-        ctx.setLineDash([1, 1.5]);
+        ctx.setLineDash(dash);
         ctx.strokeRect(bx + pad + 0.6, base - below - hr + 0.6, Math.max(0.5, bw - 2 * pad - 1.2), hr - 1.2);
         ctx.setLineDash([]);
+        below += hr + 1;
       }
       const n = data.unplaced[i];
       ctx.globalAlpha = fade("datum");

@@ -19,7 +19,7 @@
  * (the natural history specimens unless their chip is pressed) are left out of every count.
  */
 import { NB, NCOL, UNDATED_COL, bucketOf, colOfBucket } from "./timescale.js";
-import { OI, ORIGINS, hiddenSlugs, originIndex, roleIndexIn, slugOf } from "./state.js";
+import { OI, ORIGINS, hiddenSlugs, placementIndex, roleIndexIn, slugOf } from "./state.js";
 
 export const POINT_MAX = 2000;
 
@@ -126,7 +126,7 @@ export function createModel(data, roles) {
     if (!provTest(f, ig.has("provider"))(slugOf(rec.provider))) return false;
     const pl = rec.placement ?? {};
     if (!ig.has("role") && hasRoles && !f.roles[roleIndex(pl.predicate)]) return false;
-    if (!ig.has("origin") && !f.origins[originIndex(pl.origin)]) return false;
+    if (!ig.has("origin") && !f.origins[placementIndex(pl)]) return false;
     return true;
   }
 
@@ -146,6 +146,10 @@ export function createModel(data, roles) {
     return { slug, years, placeOnly, undated: Math.max(0, (v.n ?? 0) - sum(years.map(([, c]) => c)) - placeOnly) };
   });
   const providerName = (s) => meta.providers?.[s]?.name ?? s;
+  /** The "Nur Ort" part (placed, undated) as cells {place, slug, o, r, n} (meta.placeOnlyPlaces). */
+  const placeOnlyCells = (meta.placeOnlyPlaces ?? []).flatMap((p) => (p.cells ?? []).map(([slug, o, r, n]) => ({ place: p.place, slug, o, r, n })));
+  /** Whether a "Nur Ort" cell passes the filters the records on the map pass (except time). */
+  const placeOnlyOk = (c, f, provOn) => provOn(c.slug) && !!f.origins[c.o] && (!hasRoles || !!f.roles[c.r]) && (!f.place || c.place === f.place);
 
   /**
    * Everything the page shows for a filter state.
@@ -190,7 +194,7 @@ export function createModel(data, roles) {
         o = zeros();
         for (const rec of recs) {
           const pl = rec.placement ?? {};
-          const k = originIndex(pl.origin);
+          const k = placementIndex(pl);
           if (k >= 0) o[k] += 1;
           if (k === OI.agent && pl.humanVerified) ok += 1;
         }
@@ -216,7 +220,7 @@ export function createModel(data, roles) {
         for (const rec of recs) {
           const pl = rec.placement ?? {};
           if (passes(rec, b, f, "origin")) {
-            const k = originIndex(pl.origin);
+            const k = placementIndex(pl);
             if (k >= 0) originCounts[k] += 1;
           }
           if (hasRoles && passes(rec, b, f, "role")) roleCounts[roleIndex(pl.predicate)] += 1;
@@ -245,7 +249,7 @@ export function createModel(data, roles) {
       if (recs) {
         for (const rec of recs) {
           if (!passes(rec, b, f, "time") || !Number.isFinite(rec.y)) continue;
-          const k = originIndex(rec.placement?.origin);
+          const k = placementIndex(rec.placement);
           if (k >= 0) placedHist[bucketOf(rec.y)][k] += 1;
         }
       } else {
@@ -269,14 +273,12 @@ export function createModel(data, roles) {
         if (timeOk(y, f)) dateOnly += c;
       }
       unplacedUndated += u.undated;
-      placeOnlyAll += u.placeOnly;
       // Undated records fall out as soon as a time range is set.
       if (!timeSet) neither += u.undated;
     }
-    // Placed records without a year are not in the bins; meta.unplacedBy counts them per
-    // provider, so they follow the provider and time filters but not the origin, role and place
-    // filters. A deliberate shortcut: the origin and role chip counts are of the records on the
-    // map and never include these; a per-origin and per-role count would need new export keys.
+    // Placed records without a year follow the provider, origin, role and place filters like
+    // the records on the map (cells of meta.placeOnlyPlaces): what is hidden is absent.
+    for (const c of placeOnlyCells) if (placeOnlyOk(c, f, provOn)) placeOnlyAll += c.n;
     const placeOnly = timeSet ? 0 : placeOnlyAll;
 
     const composition = { placeDate: shown, dateOnly, placeOnly, neither, approx };
@@ -332,8 +334,20 @@ export function createModel(data, roles) {
         }
       }
     } else if (teil === "ort") {
-      // Placed but undated: only the undated column, by provider.
-      for (const u of unplaced) add(u.slug, UNDATED_COL, u.placeOnly);
+      // Placed but undated: only the undated column, by provider, and the list of their places,
+      // under the same filters as the composition count.
+      const provOn = provTest(f, false);
+      const byPlace = new Map();
+      for (const c of placeOnlyCells) {
+        if (!placeOnlyOk(c, f, provOn)) continue;
+        add(c.slug, UNDATED_COL, c.n);
+        byPlace.set(c.place, (byPlace.get(c.place) ?? 0) + c.n);
+      }
+      const placeList = [...byPlace]
+        .map(([place, n]) => ({ place, name: places[place]?.name ?? place, n }))
+        .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, "de"));
+      const listRows = [...rows.values()].filter((r) => r.total > 0).sort((a, b) => b.total - a.total);
+      return { rows: listRows, max: Math.max(0, ...listRows.flatMap((r) => r.cells)), places: placeList };
     } else {
       for (const u of unplaced) {
         if (teil !== "weder") for (const [y, c] of u.years) add(u.slug, colOfBucket(bucketOf(y)), c);

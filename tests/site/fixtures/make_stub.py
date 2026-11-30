@@ -65,6 +65,16 @@ _PREVIEW_OPEN = {"cc0", "public domain", "public domain mark", "pdm"}
 _PREVIEW_BY = re.compile(r"^cc by(-sa)?( \d\.\d)?$")
 
 
+METADATA_RIGHTS = "http://creativecommons.org/publicdomain/zero/1.0/"
+
+
+def rights_uri(search: dict) -> str | None:
+    """The aggregation's rights URI from a search document (edmRights, a string or a list)."""
+    v = search.get("edmRights")
+    v = v[0] if isinstance(v, list) and v else v
+    return v if isinstance(v, str) and v else None
+
+
 def preview_allowed(rights: str | None) -> bool:
     r = (rights or "").strip().lower()
     return r in _PREVIEW_OPEN or bool(_PREVIEW_BY.match(r))
@@ -647,6 +657,8 @@ def main() -> None:
             "schema:url": s["isShownAt"],
             "kp:preview": s.get("previewImage") if preview_allowed(rights) else None,
             "kp:objectRights": rights,
+            "kp:objectRightsUri": rights_uri(s),
+            "kp:metadataRights": METADATA_RIGHTS,
             "kp:contentHash": "sha256:"
             + hashlib.sha256(content.encode("utf-8")).hexdigest(),
             "kp:retrieved": r["h"]["retrieved"],
@@ -696,6 +708,11 @@ def main() -> None:
             rec["kp:placedBy"] = ref
             rec["kp:placementOrigin"] = max(chain, key=strength.index)
             rec["kp:placementLink"] = link["@id"] if link else src
+            if rec["kp:placementOrigin"] == "rule":
+                # A rule found the place in text, or only linked the source's label.
+                rec["kp:placementRuleKind"] = (
+                    "text" if st["kp:origin"] == "rule" else "link"
+                )
         lines.append(rec)
 
     with OUT.open("w", encoding="utf-8", newline="\n") as f:

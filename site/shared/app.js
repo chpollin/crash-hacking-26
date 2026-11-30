@@ -64,7 +64,13 @@ export async function start() {
     .map((p) => p.name)
     .filter(Boolean)
     .sort((a, b) => a.localeCompare(b, "de"));
-  document.getElementById("foot-providers").textContent = provNames.join(", ") || "keine Angabe";
+  document.getElementById("info-providers").textContent = provNames.join(", ") || "keine Angabe";
+  const info = document.getElementById("info");
+  const infoBtn = document.getElementById("info-btn");
+  infoBtn.addEventListener("click", () => info.showModal());
+  document.getElementById("info-close").addEventListener("click", () => info.close());
+  // Native dialog: Escape closes it; focus returns to the button that opened it.
+  info.addEventListener("close", () => infoBtn.focus());
 
   const subscribers = new Set();
   const store = {

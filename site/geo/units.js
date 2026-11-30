@@ -4,7 +4,7 @@
  * units and decades (Würfel), or, once the window holds at most RECORD_MAX records, into single
  * records. Counts and origin vectors come from the bins on the fly; there are no extra files.
  */
-import { OI, ORIGINS, originIndex } from "../shared/state.js";
+import { OI, ORIGINS, placementIndex } from "../shared/state.js";
 import { RECORD_MAX, levelOf, unitMapper, unitPlace } from "./zoom.js";
 
 const zeros = () => ORIGINS.map(() => 0);
@@ -88,7 +88,7 @@ export function geoMarks(model, state, v) {
     if (recordLevel && recs && inWin(b.place)) {
       for (const rec of recs) {
         const pl = rec.placement ?? {};
-        const k = originIndex(pl.origin);
+        const k = placementIndex(pl);
         const one = zeros();
         if (k >= 0) one[k] = 1;
         const y = Number.isFinite(rec.y) ? rec.y : b.y0;

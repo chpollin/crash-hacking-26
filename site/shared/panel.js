@@ -6,21 +6,23 @@
  * only where the export filled it (the object rights allow it), with its attribution.
  */
 import { glyph, h, num, safeUrl, years } from "./dom.js";
-import { OI, ORIGINS, hiddenSlugs, originIndex } from "./state.js";
+import { OI, ORIGINS, hiddenSlugs, originIndex, placementIndex } from "./state.js";
 
 const GRANULARITY = { country: "Staat", region: "Region", settlement: "Stadt", district: "Stadtteil", street: "Straße", building: "Gebäude", address: "Adresse" };
 const FIELD = { spatial: "Feld Ort", subject: "Schlagwort", description: "Beschreibung", title: "Titel", creator: "Urheber" };
 const fieldWord = (f) => FIELD[String(f ?? "").replace(/^.*[:/]/, "")] ?? f;
+// Rights names as the graph gives them, spelled out where they are abbreviations.
+const RIGHTS = { PDM: "Public Domain", CC0: "CC0" };
 const local = (s) => String(s ?? "").replace(/^kp:/, "").replace(/^.*\//, "");
 
 function originWord(pl) {
-  const k = originIndex(pl.origin);
-  if (k === OI.agent) return pl.humanVerified ? "LLM-Vorschlag, geprüft" : "LLM-Vorschlag, ungeprüft";
-  if (k === OI.rule) return pl.humanVerified ? "Textregel, geprüft" : "Textregel, ungeprüft";
+  const k = placementIndex(pl);
+  const checked = pl.humanVerified ? "geprüft" : "ungeprüft";
+  if (k === OI.agent || k === OI.ruleLink || k === OI.ruleText) return `${ORIGINS[k].label}, ${checked}`;
   return k >= 0 ? ORIGINS[k].label : "Herkunft unbekannt";
 }
 const glyphOf = (pl) => {
-  const k = originIndex(pl.origin);
+  const k = placementIndex(pl);
   if (k === OI.agent) return pl.humanVerified ? "llmOk" : "llm";
   return k >= 0 ? ORIGINS[k].glyph : null;
 };
@@ -42,7 +44,7 @@ function evidence(pl) {
   let text = null;
   // An institution's own statement adds nothing, even where a mapping rule (rule:kp-spatial-…)
   // turned its field into the statement; field and verbatim already say where it stands.
-  const own = originIndex(pl.origin) === OI.institution;
+  const own = pl.statementOrigin === "institution";
   if (producer.startsWith("rule:") && !own) text = `per Regel ${producer.slice(5)}`;
   else if (originIndex(pl.origin) === OI.agent && (pl.run || producer.includes("run/"))) text = `LLM-Lauf ${local(pl.run || producer)}`;
   const title = [producer ? `Erzeugt von ${producer}` : null, pl.run ? `Lauf ${pl.run}` : null].filter(Boolean).join(" · ") || null;
@@ -54,13 +56,15 @@ const squash = (t) => String(t).replace(/[\s\-–]/g, "");
 
 function entry(rec, places, target, onRec, showProvider) {
   const pl = rec.placement ?? {};
-  const k = originIndex(pl.origin);
+  const k = placementIndex(pl);
   const ev = evidence(pl);
   const parts = [originWord(pl), ev.text, fieldWord(pl.sourceField), pl.verbatim ? `„${pl.verbatim}“` : null];
   if (Array.isArray(pl.span)) parts.push(`Zeichen ${pl.span[0]}–${pl.span[1]}`);
   // The origin shown is the weakest link (data-model.md); where the source's own place label was
   // only linked to the authority by a rule or a model, say which link is unchecked.
-  if (pl.statementOrigin === "institution" && (pl.linkOrigin === "rule" || pl.linkOrigin === "llm-agent"))
+  // "Link durch Regel" already names the unchecked link; it only adds whose label was linked.
+  if (pl.statementOrigin === "institution" && k === OI.ruleLink) parts.push("Ortsangabe der Institution");
+  else if (pl.statementOrigin === "institution" && (pl.linkOrigin === "rule" || pl.linkOrigin === "llm-agent"))
     parts.push(`Ortsangabe der Institution, Verknüpfung mit der Normdatei ${pl.linkOrigin === "rule" ? "per Regel" : "durch ein LLM"}, ungeprüft`);
   // A place found in text (LLM or rule) must not hide the place the source itself names
   // (independent check, 2026-11-30): the institution's own place follows in the same line.
@@ -86,12 +90,19 @@ function entry(rec, places, target, onRec, showProvider) {
       : null;
   const kp = safeUrl(rec.kp);
   const url = safeUrl(rec.url);
+  const metaRights = safeUrl(rec.metadataRights);
+  const rightsUri = safeUrl(rec.rightsUri);
+  // Source and licence of every point (plan.md › Material): the Kulturpool record (its id in
+  // the link and the title), the object at the institution, the metadata licence and the
+  // rights of the object, each linked.
   const links = h(
     "p",
     { class: "rec-links" },
-    kp ? h("a", { href: kp, text: "Kulturpool" }) : null,
+    kp ? h("a", { href: kp, title: `Kulturpool-ID ${rec.id}`, text: "Kulturpool" }) : null,
     url ? h("a", { href: url, text: "Institution" }) : null,
     showProvider ? h("span", { text: rec.providerName ?? rec.provider ?? "" }) : null,
+    metaRights ? h("a", { href: metaRights, title: "Lizenz der Metadaten", text: "Metadaten CC0" }) : null,
+    rec.rights ? (rightsUri ? h("a", { href: rightsUri, title: "Rechte am Objekt", text: `Rechte: ${RIGHTS[rec.rights] ?? rec.rights}` }) : h("span", { text: `Rechte: ${RIGHTS[rec.rights] ?? rec.rights}` })) : null,
   );
   const title = rec.title || "ohne Titel";
   const li = h(
@@ -111,8 +122,13 @@ function entry(rec, places, target, onRec, showProvider) {
   );
   const src = safeUrl(rec.preview);
   if (src) {
+    // Shown whole and as delivered, never cropped or overlaid (required for no-derivatives
+    // licences, kept for every image).
     const img = h("img", { class: "rec-thumb", src, alt: title, loading: "lazy", decoding: "async" });
-    const fig = h("figure", { class: "rec-fig" }, img, rec.attribution ? h("figcaption", { text: String(rec.attribution) }) : null);
+    // Records sharing one image each count once; the caption says the image is shared.
+    const shared = rec.sharedImage > 1 ? `Dasselbe Bild gehört zu ${num(rec.sharedImage)} Datensätzen.` : null;
+    const caption = [rec.attribution ? String(rec.attribution) : null, shared].filter(Boolean).join(" ");
+    const fig = h("figure", { class: "rec-fig" }, img, caption ? h("figcaption", { text: caption }) : null);
     img.addEventListener("error", () => img.remove());
     li.append(fig);
   }

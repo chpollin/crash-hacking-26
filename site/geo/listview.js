@@ -13,11 +13,13 @@ const SHOWN = 200;
 export function createList({ model, onOpen }) {
   const tbody = h("tbody");
   const more = h("p", { class: "more" });
+  // Origin columns: every origin with a chip (institution is decided away, plan.md).
+  const cols = ORIGINS.map((o, k) => k).filter((k) => ORIGINS[k].chip !== false);
   const table = h(
     "table",
     { class: "marks" },
     h("caption", { class: "visually-hidden", text: "Marken auf der Karte" }),
-    h("thead", {}, h("tr", {}, ["Ort", "Jahre", "Datensätze", ...ORIGINS.map((o) => o.label)].map((t, i) => h("th", { scope: "col", class: i > 1 ? "num" : null, text: t })))),
+    h("thead", {}, h("tr", {}, ["Ort", "Jahre", "Datensätze", ...cols.map((k) => ORIGINS[k].label)].map((t, i) => h("th", { scope: "col", class: i > 1 ? "num" : null, text: t })))),
     tbody,
   );
   const element = h("div", { class: "list-view" }, table, more);
@@ -42,10 +44,10 @@ export function createList({ model, onOpen }) {
           first,
           h("td", { class: "num", text: when }),
           h("td", { class: "num", text: `${g.approx ? "~" : ""}${num(g.n)}` }),
-          o.map((x) => h("td", { class: "num", text: num(x) })),
+          cols.map((k) => h("td", { class: "num", text: num(o[k] ?? 0) })),
         );
       });
-      replaceKeepingFocus(tbody, rows.length ? rows : [h("tr", {}, h("td", { colspan: String(3 + ORIGINS.length), class: "more", text: "Keine Datensätze für diese Auswahl." }))]);
+      replaceKeepingFocus(tbody, rows.length ? rows : [h("tr", {}, h("td", { colspan: String(3 + cols.length), class: "more", text: "Keine Datensätze für diese Auswahl." }))]);
       more.textContent = items.length > SHOWN ? `und ${num(items.length - SHOWN)} weitere` : "";
     },
   };

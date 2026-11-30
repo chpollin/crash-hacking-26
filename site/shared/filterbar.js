@@ -25,11 +25,14 @@ export function createFilterBar({ model, state, onChange, onPickPlace }) {
   const toggle = (arr, i) => {
     // The last pressed chip cannot be released: no chip pressed would mean an empty map that
     // the address could not tell from the default.
-    if (arr[i] && arr.filter(Boolean).length === 1) return;
+    const counts = (v, j) => v && !(arr === state.origins && ORIGINS[j].chip === false);
+    if (arr[i] && arr.filter(counts).length === 1) return;
     arr[i] = !arr[i];
     onChange();
   };
-  const originChips = ORIGINS.map((o, i) => chip(o.label, glyph(o.glyph), () => toggle(state.origins, i)));
+  const originChips = ORIGINS.map((o, i) => chip(o.label, glyph(o.glyph), () => toggle(state.origins, i), o.title ?? null));
+  // An origin without a chip (institution, decided away) keeps its slot but no button.
+  originChips.forEach((c, i) => (c.btn.hidden = ORIGINS[i].chip === false));
   // A role no record has stays away, except a layer that is off by default (it is announced by its chip).
   const metaRoles = Array.isArray(meta.roles) ? meta.roles : null;
   const roleChips = roles.map((r, i) => {
