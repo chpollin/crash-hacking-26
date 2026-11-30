@@ -275,6 +275,7 @@ class Detail:
         self.datemin_outside: Counter = Counter()
         self.roles: dict[str, Counter] = defaultdict(Counter)
         self.role_examples: dict[str, list] = defaultdict(list)
+        self.multi_role_values: Counter = Counter()
         self.desc: dict[str, Counter] = defaultdict(Counter)
         self.desc_examples: dict[str, list] = defaultdict(list)
         self.labels: Counter = Counter()
@@ -336,8 +337,13 @@ class Detail:
         for field in DATE_FIELDS:
             for label, _ in eda.values_of(cho.get(field) or []):
                 terms = []
-                if role := eda.split_date_role(label)[0]:
-                    terms.append(role.strip("( ").lower())
+                # some Akademie values hold two roles on two lines ("Aufnahme: 1881 - 1919\nOriginal: um 1650")
+                lines = [ln for ln in label.splitlines() if ln.strip()]
+                if len(lines) > 1:
+                    self.multi_role_values[provider] += 1
+                for ln in lines:
+                    if role := eda.split_date_role(ln)[0]:
+                        terms.append(role.strip("( ").lower())
                 terms += [
                     m.group(1).strip().lower() for m in PAREN_NOTE.finditer(label)
                 ]
@@ -540,6 +546,7 @@ def summarise(d: Detail) -> dict:
         },
         "roles": {p: dict(d.roles[p].most_common(15)) for p in providers if d.roles[p]},
         "role_examples": dict(d.role_examples),
+        "multi_line_date_values": dict(d.multi_role_values),
         "description_dates": {p: dict(d.desc[p]) for p in providers if d.desc[p]},
         "description_examples": dict(d.desc_examples),
         "place_cleaning": d.cleaning(),

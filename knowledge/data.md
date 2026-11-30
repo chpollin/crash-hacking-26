@@ -142,7 +142,7 @@ The search document has no coordinates and no entity identifiers.
 | period name | 5,038 | Hallstattzeit, Samtene Revolution | period lookup |
 | empty string | 3,420 | (Salzburg Museum, Keltenmuseum) | none |
 
-Smaller classes cover German months ("04.1937"), month names ("26. Juni 1898"), century ranges ("16. - 17. Jahrhundert"), uncertain years ("1553?"), abbreviated ranges ("1858-63"), decades ("1790er Jahre"), BCE ("ca 800 v. Chr.", "100 v. Chr. - 200 n. Chr."), day ranges ("16.-27.1.1928") and 156 values the patterns do not cover, mostly typos ("16. Jahrundert") and two-digit years ("16.12.37"). Role prefixes stand before 7,606 Akademie dates, each written in both languages ("Entwurf"/"draft", "Aufnahme"/"photograph", "Original", "Drucklegung"/"printing", "Kopie"/"copy"), and before 1,247 Albertina sketchbook dates ("Skizzenbuch: 14.3.1877 - 14.7.1877").
+Smaller classes cover German months ("04.1937"), month names ("26. Juni 1898"), century ranges ("16. - 17. Jahrhundert"), uncertain years ("1553?"), abbreviated ranges ("1858-63"), decades ("1790er Jahre"), BCE ("ca 800 v. Chr.", "100 v. Chr. - 200 n. Chr."), day ranges ("16.-27.1.1928") and 156 values the patterns do not cover, mostly typos ("16. Jahrundert") and two-digit years ("16.12.37"). Role terms inside the date strings are counted in the next section.
 
 ### Roles inside date strings
 
@@ -150,7 +150,7 @@ Three providers write the role of a date into the date string itself, as a prefi
 
 | Provider | Role terms (values) | Examples |
 |---|---|---|
-| Kunstsammlungen der Akademie | Entwurf/draft 5,328, Aufnahme/photograph 1,980, Original 146, Drucklegung/printing 105, Kopie/copy 47 | "Entwurf: 1817 - 1818", "Aufnahme: vor 1883" |
+| Kunstsammlungen der Akademie | Entwurf/draft 5,329, Aufnahme/photograph 1,984, Original/original 302, Drucklegung/printing 106, Kopie/copy 48 | "Entwurf: 1817 - 1818", "Aufnahme: vor 1883", 12 values with two roles on two lines ("Entwurf: nach 1719" and "Drucklegung: 1853") |
 | Volkskundemuseum Wien | Aufnahmedatum 7,486, datiert 1,242, Herstellungszeit 1,129, Vorlage 578, Druckplatte 109, combinations such as "Aufnahmedatum, datiert" 549 | "vor 1908 (Aufnahmedatum)", "um 1911 (Vorlage)", "1888 (datiert)" |
 | Albertina | Skizzenbuch 2,433, Erstausgabe 152, Ausgabe or Ausgaben 89, Auflage or Neuauflage 70, Abzug 26 | "Skizzenbuch: 1818 - 1820", "1796 (Erstausgabe 1526)" |
 | Internationale Gustav Mahler Gesellschaft | a few dozen event notes (Voraufführung, Konzert, Liederabend, Copyright, Eintragungen) | "08.07.1960, 07.07.1960 (Voraufführung)" |
@@ -198,7 +198,7 @@ Century expressions become their first year, which produces the Albertina peak i
 | Wien Museum | 646 | 567 | `created`/`date` 324, `date`/`issued` 243 | "Contrafactur, wie der Türck Wien belagert, Anno 1529": `created` 1869, `date` 1529 |
 | Wienbibliothek im Rathaus | 2,817 | 109 | `issued`/`temporal` 108 | "Rede, gehalten am Richtplatze …": `temporal` "Geschichte 1817", `issued` 1819 |
 | WIFAR | 3,181 | 54 | `created`/`temporal` 53, `created`/`date` 50 | "Stephansdom - Riesentor": `created` 1880, `date` and `temporal` 1800. "Capistran-Kanzel am Wiener Stephansdom": `created` 1912, `temporal` "ca 1430" |
-| Volkskundemuseum Wien | 471 | 29 | `created`/`temporal` 25 | "Die Teufellitteratur des XVI. Jahrhunderts": `temporal` "Geschichte 1500-1600", `issued` 1893 |
+| Volkskundemuseum Wien | 471 | 29 | `created`/`temporal` 25, `issued`/`temporal` 4 | "Die Teufellitteratur des XVI. Jahrhunderts": `temporal` "Geschichte 1500-1600", `issued` 1893 |
 
 The conflicts are two times of one object, and the examples suggest which. At the Wien Museum `created` is the date of the print or reproduction and `date` the date of the depicted or original state. At Wienbibliothek, the Volkskundemuseum and WIFAR `temporal` is the time the work is about and `created` or `issued` the time it was made. Kulturpool's `dateMin` lies outside the years of all date fields in only 447 of 526,536 compared records, so the aggregator follows the fields closely and inherits their roles.
 
@@ -206,20 +206,20 @@ Recommendation: keep each date field as its own time statement with the role fro
 
 ### Dates in descriptions
 
-`analysis/time_place_detail.py` looks for a day, a month or a season with a year in the description (item 3). 2,359 records have such a date inside the span of their date fields, which refines it, 1,142 have one outside, and 403 have one while no date field is filled.
+`analysis/time_place_detail.py` looks for a day, a month or a season with a year in the description (item 3). 2,359 records have such a date inside the span of their date fields, 1,142 have one outside, and 403 have one while no date field is filled. Lying inside the span does not make a date a refinement of the creation date. In an independent sample of 30 hits, 8 dated the creation and 22 another event, none was misparsed.
 
 | Provider | Records | Inside the field span | Outside | Example |
 |---|---|---|---|---|
 | Graz Museum | 315 | 270 | 12 | `created` "1888 - 1907", description "Die Aufnahme entstand im Dezember 1888 oder März 1889" |
 | Volkskundemuseum Wien | 19,126 | 1,039 | 279 | `created` "1914 (datiert)", description "aus dem Sommer des Jahres 1914" |
 | WIFAR | 3,770 | 240 | 46 | `created` 1835, description "Am siebten Dezember 1835 wurde die erste deutsche Eisenbahnstrecke eröffnet" |
-| Österreichische Galerie Belvedere | 545 | 157 | 9 | `issued` 1909-11-20, description "unter Leitung Alfred Wawras im Künstlerhause am 10. Dezember 1909" |
+| Österreichische Galerie Belvedere | 545 | 157 | 9 | `issued` 1909-11-20, description "unter Leitung Alfred Wawras im Künsterhause am 10. Dezember 1909" |
 | Internationale Gustav Mahler Gesellschaft | 1,752 | 162 | 520 | `temporal` 07.12.1987, description names the composition "Sommer 1908–1909" |
 | Jüdisches Museum Wien | 2,882 | 165 | 248 | `created` "um 1927", description "dem ersten Jüdischen Museum im Juni 1927 … geschenkt" |
 
-A date in a description is often a different event. Mahler descriptions date the performed works, Belvedere descriptions the auction or opening, Jüdisches Museum descriptions the donation, and WIFAR descriptions the depicted event. Only the Graz Museum uses one fixed sentence for the creation ("Die Aufnahme entstand im …"), and 12 of its descriptions contradict the `created` range, for example "Oktober 1875" against 1888–1907.
+A date in a description is mostly a different event. Volkskundemuseum descriptions of memorial pictures give death dates, Mahler descriptions date the performed works, Belvedere descriptions the auction or opening, Jüdisches Museum descriptions the donation or purchase, and WIFAR descriptions the depicted event. The Graz Museum uses one fixed sentence for the creation ("Die Aufnahme entstand im …"), and 12 of its descriptions contradict the `created` range, for example "Oktober 1875" against 1888–1907. Dated documents of museumOrth and the Richard Simoncic-Museum also state their date of issue in the description ("Datiert 1. November 1822").
 
-Recommendation: refine a time span from the description only where a provider's sentence names the creation, as the Graz Museum's does, with its own rule id. Every other description date is an event of its own and enters as a proposal with its role, not as a correction of the date field.
+Recommendation: refine a time span from the description only where a provider's sentence names the creation, as the Graz Museum's and the dated documents' do, with its own rule id per provider. Every other description date is an event of its own and enters as a proposal with its role, not as a correction of the date field.
 
 ### Records without a date
 
@@ -262,7 +262,7 @@ The 10,448 distinct usable place labels (placeholders and dates set aside) shrin
 | place, region, country | 6,308 | "Gemeinde Sulz, Vorarlberg, Österreich" (READ-COOP) |
 | city, then a building or venue | 4,319 | "Wien, Künstlerhaus", "Berlin, Landesausstellungspark" |
 | place, then a qualifier | 2,433 | "Rochester, NY", "London, Canada", "Snape Maltings, Suffolk" |
-| region or town, then a part | about 300 | "Baden, Hotel zum grünen Baum", "Schloss Ambras, Innsbruck" |
+| other combinations | about 300 | "Baden, Hotel zum grünen Baum", "Salzkammergut, Steirisches", "Schloss Ambras, Innsbruck" |
 
 Historical names occur for 44 of the 49 listed former German or Italian names of places now in other states, with 3,937 values in total, led by Brünn (599), Breslau (513), Karlsbad (360), Czernowitz (256, and 60 more as "Czernowitza"), Görz (201) and Lemberg (192). The list is short, so these counts are a lower bound. Language variants of one place are rare as labels: "Wien" stands against 130 "Vienna" and 55 "Vienne", "Prag" (2,343) against "Praha" (268) and "Prague" (16), "Rom" (869) against "Rome" (186). Most language variance sits in the entities, whose `prefLabel` carries several languages for all 42,175 Wien Museum place entities and 765 Mahler place entities, and in the Akademie's bilingual role prefixes (2,670 records).
 
@@ -296,16 +296,16 @@ Four of the five largest providers deliver no usable place. OÖ Landes-Kultur ha
 |---|---|---|---|---|---|
 | Albertina | 137,747 | 18,261 | 0 | 0 | "Beschrifteter Grundriss vom Marsfeld in Paris" |
 | MAK | 82,077 | 10,937 | 762 | 95 | "Fotografie des Interieurs eines Pavillions auf der Weltausstellung in Paris 1867" |
-| Wien Museum | 63,748 | 7,275 | 3,089 | 2,404 | "Josef Kainz (1858-1910) als 'Alceste' in 'Der Misanthrope' von Molière (vermutlich Berlin, …)" |
+| Wien Museum | 63,748 | 7,275 | 3,089 | 2,404 | `Josef Kainz (1858-1910) als "Alceste" in "Der Misanthrope" von Molière (vermutlich Berlin, …` |
 | Salzburg Museum | 6,724 | 2,559 | 0 | 0 | "Stempel, Städtische Leihhaus-Direktion Salzburg" |
 | Volkskundemuseum Wien | 2,951 | 579 | 127 | 1,352 | "Die volkskundlichen Sammlungen von Prag" |
 | Wienbibliothek im Rathaus | 38,584 | 1,325 | 85 | 108 | "Adolph Lehmann's allgemeiner Wohnungs-Anzeiger …", match Wien |
 | Jüdisches Museum Wien | 2,863 | 678 | 40 | 14 | "Fotografie des jüdischen Friedhofs in Teplitz (Böhmen)" |
 | OÖ Landes-Kultur | 184,713 | 532 | 0 | 0 | "Ditrichum crispatissimum (Müll.Hal.) Paris", a false hit |
 
-The matches include homonyms. "Paris" is a botanical author abbreviation in the OÖ taxa, "Leiden" stands in "Leiden Christi", "Horn", "Hagen" and "Fulda" are surnames, "Quelle" a common noun. The counts therefore estimate how far the institutions' own vocabulary reaches into the titles. The share that names a place in the intended sense is measured by the independent check below, and names outside the vocabulary are not found at all.
+The matches include homonyms. "Paris", "Hall" and "Frauenfeld" are botanical or zoological author names in the OÖ taxa, "Leiden" stands in "Leiden Christi", "Horn", "Hagen" and "Fulda" are surnames, "Quelle", "Sommer" and "Essen" common nouns. An independent sample of 100 matched records, stratified by provider, found a place of the record in 66, a real place in another sense in 15 (a title such as "Erzherzog von Österreich", a saint's epithet, an iconographic subject such as the flight to Egypt) and a homonym in 19. Weighted by provider, 69 % of the matches name a place of the record. Precision is highest for the Salzburg Museum (8 of 8) and MAK (18 of 23) and zero for OÖ Landes-Kultur (0 of 8). Names outside the holding's vocabulary are not found at all.
 
-Recommendation: a gazetteer match of title and subject against the reconciled places of the holding gives proposals for about a tenth of the unplaced records, mostly Albertina, MAK and Wien Museum. It needs a homonym stop list per provider, and the LLM step should see only records the match leaves without a place.
+Recommendation: a gazetteer match of title and subject against the reconciled places of the holding gives proposals for 9 % of the unplaced records and correct ones for about 6 %, mostly Albertina, MAK, Wien Museum and Salzburg Museum. It stays a proposal, needs a homonym stop list per provider, excludes OÖ Landes-Kultur, and the LLM step should see only records the match leaves without a place.
 
 ### Places in the EDM records
 
