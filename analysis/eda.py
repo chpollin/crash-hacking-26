@@ -72,7 +72,7 @@ PLACE_AUTHORITIES = ("GND", "GeoNames", "Wikidata", "ARCHE")
 EPOCH_DAY = 86400
 
 PLACEHOLDER = re.compile(
-    r"^\[?\s*(o\.\s?O\.?|s\.\s?l\.?|ohne Ort|unbekannt|unknown|n\.\s?n\.|\?|-|ort unbekannt|o\.O\.u\.J\.)\s*\]?$",
+    r"^\[?\s*(o\.?\s?O\.?|s\.?\s?l\.?|ohne Ort|unbekannt|unknown|n\.\s?n\.|\?|-|ort unbekannt|o\.O\.u\.J\.)\s*\]?$",
     re.I,
 )
 ROLE_PREFIX = re.compile(
@@ -183,6 +183,19 @@ REGIONS = frozenset(
         "Grönland",
         "Mitteleuropa",
         "Kleinasien",
+        "Cornwall",
+        "Tasmanien",
+        "Sudetenland",
+        "Schottland",
+        "Irland",
+        "Sibirien",
+        "Kaukasus",
+        "Pommern",
+        "Ostpreußen",
+        "Elsass",
+        "Lothringen",
+        "Flandern",
+        "Holland",
         "Kaernten",
         "Kärnten",
         "Oberoesterreich",
@@ -223,7 +236,7 @@ PLACE_RULES = (
             # endings of settlement names (Salzburg, Hamburg, Pfannhof)
             r"(kirche|kapelle|kloster|palais|palast|museum|galerie|künstlerhaus|musikverein|theater|bahnhof|brücke|"
             r"friedhof|spital|krankenhaus|rathaus|synagoge|universität|kaserne|landesausstellungspark)\b"
-            r"|\b(Schloss|Burg|Stift|Dom|Tempel|Schule|Hof|Park|Garten|Salon|Oper|Kunstsalon)\b",
+            r"|\b(Schloss|Schloß|Burg|Basilika|Chateau|Château|Castello|Stift|Dom|Tempel|Schule|Hof|Park|Garten|Salon|Oper|Kunstsalon)\b",
             re.I,
         ),
     ),
@@ -322,7 +335,15 @@ DATE_RULES: tuple[tuple[str, re.Pattern, str], ...] = (
 )
 # date classes that mark a value in a place field as a date (MAK and Freud Museum coverage)
 COVERAGE_DATES = frozenset(
-    {"year-range", "year", "day-german", "month-german", "iso-day", "text-with-year"}
+    {
+        "year-range",
+        "year-open-range",
+        "year",
+        "day-german",
+        "month-german",
+        "iso-day",
+        "text-with-year",
+    }
 )
 WIDTH_CLASSES = ("day", "≤1 y", "2-10 y", "11-50 y", "51-100 y", "101-500 y", ">500 y")
 
@@ -581,8 +602,13 @@ class Tally:
         ]
         date_text = any(
             classify_date(lab) not in ("placeholder", "empty")
+            and (
+                p != "coverage"
+                or (ent is not None and ent.get("type") == "TimeSpan")
+                or classify_date(lab) in COVERAGE_DATES
+            )
             for p in DATE_PROPS
-            for lab, _ in values_of(cho.get(p) or [])
+            for lab, ent in values_of(cho.get(p) or [])
         )
         return {
             "place": bool(real_places),

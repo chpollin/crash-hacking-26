@@ -6,9 +6,9 @@ What the Kulturpool holding delivers, field by field, and what its place and dat
 
 The human operator fixes place roles, time semantics and relation types from this profile ([plan.md](plan.md)). The short answers, each worked out in the sections below:
 
-- Places. 27 % of the OPEN records carry a usable place label, 2 % a place with an authority URI. Most labels name settlements, followed by Vienna districts. Countries, regions, buildings, streets and addresses are rare. About 15 % of the place values are placeholders such as "o.O." and "unbekannt".
+- Places. 27 % of the OPEN records carry a usable place label, 2 % a place with an authority URI. Most labels name settlements, followed by Vienna districts. Countries, regions, buildings, streets and addresses are rare. About 15 % of the place values, dates in `coverage` set aside, are placeholders such as "o.O." and "unbekannt".
 - Place roles. Kulturpool defines `dcterms:spatial` as the depicted or thematised place. Only the Akademie der bildenden Künste states roles explicitly. Wienbibliothek uses `spatial` for the place of writing or printing, Belvedere and Künstlerhaus-Archiv for exhibition venues, Mahler for concert cities, MAK `currentLocation` for its own building.
-- Time formats. Single years, year ranges and ISO days dominate, followed by "um" years, cataloguer-bracketed years and century expressions. 83 % of the records carry a date in some field, 69 % a derived `dateMin`. All 82,077 MAK records are dated only in `coverage`.
+- Time formats. Single years, year ranges and ISO days dominate, followed by "um" years, cataloguer-bracketed years and century expressions. 83 % of the records carry a date in some field, 69 % a derived `dateMin`. 81,771 of the 82,077 MAK records are dated only in `coverage`, the other 306 not at all.
 - What dates refer to. Mostly creation (`created`, `date`). OÖ Landes-Kultur dates are specimen collecting dates, Wienbibliothek `issued` dates are publication years, `temporal` names the depicted period. The Akademie prefixes dates with their role ("Entwurf", "Aufnahme", "Drucklegung").
 - Linking fields. GND-identified creators link records within and across providers. Wienbibliothek letters link writer and recipient by GND. Iconclass and GND subjects form dense hubs. Explicit record-to-record relations are almost absent.
 
@@ -53,14 +53,14 @@ Completeness differs more between providers than between fields (`analysis/eda.p
 
 | Place and date | Records | Share |
 |---|---|---|
-| both | 202,648 | 26 % |
-| only a date | 438,202 | 57 % |
-| only a place | 5,693 | 1 % |
+| both | 202,597 | 26 % |
+| only a date | 438,206 | 57 % |
+| only a place | 5,740 | 1 % |
 | neither | 123,632 | 16 % |
 
 These counts (`place_date_quadrants` in `eda_S3.json`) treat placeholders and MAK's `coverage` periods as no place and read all values of each field. The overview plots of `scripts/overview.py` in `data/overview/` read only the first place and date value and count placeholders as places, which gives 222,958 records with both. The most frequent field combinations are place, date, creator and subject together (149,355 records), date and creator only (124,922) and date, creator and description (115,810), plot `field_combinations.png`.
 
-Records with an entity URI per vocabulary (same table and plot). GND dominates for Wienbibliothek (95 %), Österreichische Nationalbibliothek (100 %), Volkskundemuseum (99 %), Albertina (89 %), Akademie (86 %), Belvedere and Graz Museum (100 %, Graz through the `exactMatch` of its subject concepts). Iconclass covers Wien Museum (95 %) and the Jüdisches Museum (94 %). Getty AAT covers Salzburg Museum, Keltenmuseum and MAK (74 %), ULAN the Museum der Moderne Salzburg (99 %). GeoNames appears for MAK (its building), Mahler (89 %), the Freud Museum (67 %) and Belvedere (25 %). Wikidata and VIAF appear only in the ARCHE-hosted collections and the Jüdisches Museum. OÖ Landes-Kultur, READ-COOP, WIFAR and most local museums carry no URI at all.
+Records with an entity URI per vocabulary (same table and plot). GND dominates for Wienbibliothek (95 %), Österreichische Nationalbibliothek (100 %), Volkskundemuseum (99 %), Albertina (89 %), Akademie (86 %), Belvedere and Graz Museum (100 %, Graz through the `exactMatch` of its subject concepts). Iconclass covers Wien Museum (95 %) and the Jüdisches Museum (94 %). Getty AAT covers Salzburg Museum, Keltenmuseum, MAK (74 %) and Albertina (42 %), ULAN the Museum der Moderne Salzburg (99 %). GeoNames appears for MAK (its building), Mahler (89 %), the Freud Museum (67 %) and Belvedere (25 %). Wikidata and VIAF appear only in the ARCHE-hosted collections and the Jüdisches Museum. OÖ Landes-Kultur, READ-COOP, WIFAR and most local museums carry no URI at all.
 
 ## Fields read against their EDM meaning
 
@@ -69,11 +69,11 @@ Kulturpool's guide to EDM (wissen.kulturpool.at, book "Europeana Data Model (EDM
 | Property | Kulturpool definition | Observed use |
 |---|---|---|
 | `dcterms:spatial` | the place or area the object depicts or thematises | depicted place for Graz Museum, READ-COOP and part of Wien Museum. Place of writing or printing for Wienbibliothek, exhibition venue for Belvedere and Künstlerhaus-Archiv, concert city for Mahler, depicted place or place of manufacture by explicit prefix for the Akademie, home village for local museums |
-| `dcterms:temporal` | the period the object depicts or thematises | depicted period for the Volkskundemuseum ("Grönlandreise … 1906", "Samtene Revolution") and the Hallstatt objects of the Salzburg Museum, survey years for READ-COOP, concert years for Mahler |
-| `edm:currentLocation` | current location, institution or storage | MAK (GeoNames of its building, every record), shelf marks for Wienbibliothek, holding locations for Salzburg Museum, Keltenmuseum, Volkskundemuseum and Belvedere |
+| `dcterms:temporal` | the period the object depicts or thematises | depicted period for the Volkskundemuseum ("Grönlandreise … 1906", "Samtene Revolution") and Wienbibliothek ("Geschichte 1848"), survey years for READ-COOP, concert years for Mahler, periods and years for WIFAR. At the Salzburg Museum and the Keltenmuseum `temporal` repeats `date` value for value, so "Hallstattzeit" stands in both |
+| `edm:currentLocation` | current location, institution or storage | MAK (GeoNames of its building, every record), shelf and accession marks for Wienbibliothek and the Volkskundemuseum ("43ACC_OMFV ; 10317 N:33"), holding locations for Salzburg Museum, Keltenmuseum and Belvedere |
 | `dc:coverage` | contextual, temporal or spatial description, discouraged in favour of the specific fields | period as year range for MAK, places and `TimeSpan` entities for the Freud Museum |
 | `dcterms:created` | date or period of creation | creation date for most providers, with role prefixes at the Akademie |
-| `dcterms:issued` | date of publication | publication year for Wienbibliothek and Belvedere |
+| `dcterms:issued` | date of publication | publication year for Wienbibliothek and Belvedere, a further date for Wien Museum (2,018 values, such as "um 1900") and the Volkskundemuseum (167) |
 | `dc:date` | another date significant for the object | creation date for Wien Museum, Salzburg Museum, Keltenmuseum, Künstlerhaus-Archiv and the Freud Museum, collecting date of OÖ specimens |
 
 By this definition, the Wienbibliothek, Belvedere, Künstlerhaus and Mahler use of `spatial` departs from Kulturpool's guide. A place statement from these fields therefore keeps the field and the provider, and the role is assigned per provider from this table.
@@ -163,7 +163,7 @@ Century expressions become their first year, which produces the Albertina peak i
 
 ### Records without a date
 
-235,115 records (31 %) have no `dateMin`, and 129,325 (17 %) no date in any field (`eda_S3.json`, undated bin in `decades.png`). The largest groups without `dateMin` are MAK (all 82,077, dated only in `coverage`), OÖ Landes-Kultur (39 %), the Nationalbibliothek (40 %) and Albertina (21 %). Museum der Moderne Salzburg, Universität Wien, Musealverein Waidhofen/Ybbs, Otto Berger Heimatmuseum, Museum für Dorfkultur Großengersdorf and Museum Horn deliver no date at all.
+235,115 records (31 %) have no `dateMin`, and 129,372 (17 %) no date in any field (`eda_S3.json`, undated bin in `decades.png`). The largest groups without `dateMin` are MAK (all 82,077, dated only in `coverage`), OÖ Landes-Kultur (39 %), the Nationalbibliothek (40 %) and Albertina (21 %). Museum der Moderne Salzburg, Universität Wien, Musealverein Waidhofen/Ybbs, Otto Berger Heimatmuseum, Museum für Dorfkultur Großengersdorf and Museum Horn deliver no date at all.
 
 ## Place
 
@@ -173,17 +173,17 @@ Century expressions become their first year, which produces the Albertina peak i
 
 | Class | Distinct labels | Values | Labels with authority URI | Examples |
 |---|---|---|---|---|
-| settlement | 9,312 | 174,133 | 1,449 | Wien, Berlin, Graz, Rabensburg, Gemeinde Reith, Tirol, Österreich |
-| date in a place field | 4,039 | 81,770 | 0 | 1701-1800 (MAK `coverage`) |
+| settlement | 9,201 | 173,198 | 1,436 | Wien, Berlin, Graz, Rabensburg, Gemeinde Reith, Tirol, Österreich |
+| date in a place field | 4,040 | 81,771 | 0 | 1701-1800 (MAK `coverage`) |
 | district | 128 | 42,569 | 42 | 1. Bezirk: Innere Stadt, Wien, Gemeindebezirk Hietzing |
-| placeholder | 15 | 40,217 | 0 | o.O., unbekannt, [S.l.], [Ohne Ort], [?] |
+| placeholder | 17 | 40,221 | 0 | o.O., unbekannt, [S.l.], [Ohne Ort], [?] |
 | country | 66 | 5,700 | 28 | Deutschland, Herstellungsort: Brasilien |
-| building | 820 | 3,649 | 386 | Künstlerhaus, Kunstsalon Pisko, Schloss Hetzendorf bei Wien |
-| region | 63 | 3,406 | 24 | Galizien, Tirol, Dargestellter Ort: Toskana |
+| building | 922 | 4,545 | 396 | Künstlerhaus, Kunstsalon Pisko, Schloss Hetzendorf bei Wien |
+| region | 69 | 3,440 | 27 | Galizien, Tirol, Dargestellter Ort: Toskana |
 | address | 14 | 549 | 1 | Wien 1., Wipplingerstraße 34, Haus Weihburggasse 22 |
 | street | 48 | 196 | 17 | Wien 1., Heldenplatz |
 
-Settlements carry most place values, and the Vienna districts of the Wien Museum are the only finer level with volume. Labels in square brackets were supplied by the cataloguer (4,396 at Wienbibliothek, 1,364 at the Volkskundemuseum). Of 266,022 `spatial` values, 13,267 carry an authority URI, and 4,306 Freud Museum `coverage` places carry GeoNames ids.
+Settlements carry most place values, and the Vienna districts of the Wien Museum are the only finer level with volume. The class is an upper bound. In an independent sample of 60 distinct labels, 10 were classed wrongly, almost all of them regions or buildings without a listed name or German suffix that fell into the settlement class ("Sudetenland", "Maria am Gestade"), and one French phrase from a letter ("Ce lundi"). The date classes were wrong for 2 of 60 sampled strings. Labels in square brackets were supplied by the cataloguer (4,396 at Wienbibliothek, 1,364 at the Volkskundemuseum). Of 266,022 `spatial` values, 13,267 carry an authority URI, and 4,306 Freud Museum `coverage` places carry GeoNames ids.
 
 ### Place roles per provider
 
@@ -191,9 +191,9 @@ What a label means differs per provider, and only the Akademie states it (1,577 
 
 | Provider | `spatial` content | Role |
 |---|---|---|
-| Wienbibliothek im Rathaus | city of writing or printing, "o.O." in 33,446 records | creation place. 119,690 of the 120,045 letters have a `spatial` value |
+| Wienbibliothek im Rathaus | city of writing or printing, "o.O." in 33,448 records | creation place. 119,690 of the 120,045 letters have a `spatial` value |
 | Wien Museum | district strings in 40 % of the records | not stated |
-| Volkskundemuseum Wien | places and regions, "unbekannt" in 3,951 records | not stated |
+| Volkskundemuseum Wien | places and regions, "unbekannt" in 5,064 records | not stated |
 | Kunstsammlungen der Akademie | prefixed labels | stated in the label |
 | Internationale Gustav Mahler Gesellschaft | concert cities | event place |
 | Österreichische Galerie Belvedere | exhibition venues | exhibition place |
@@ -257,12 +257,13 @@ These values are statements of absence or artefacts and must not become places, 
 |---|---|---|---|
 | o.O. (ohne Ort) | `spatial` | Wienbibliothek | 33,448 |
 | unbekannt | `spatial` | Volkskundemuseum | 5,064 |
-| [S.l.], [s.l.], [Ohne Ort], [?] | `spatial` | Wienbibliothek | 1,703 |
+| [S.l.], [s.l.], [Ohne Ort], [S l.], o O. | `spatial` | Wienbibliothek | 1,704 |
+| [?] | `spatial` | Volkskundemuseum | 2 |
 | [ohne Jahresangabe] | `created`, `issued` | Wienbibliothek | 16,146 |
 | undatiert, ohne Datum | `date`, `temporal`, `created` | Keltenmuseum and others | 1,491 |
 | "photograph: unbekannt", "Entwurf: unbekannt" | `created` | Akademie | 676 |
 | empty string | `date`, `temporal` | Salzburg Museum, Keltenmuseum | 3,420 |
-| year range in `coverage` | `coverage` | MAK | 81,770, a date, not a place |
+| year range in `coverage` | `coverage` | MAK | 81,771, a date, not a place |
 | `dateMin` in year 0 or 118 | search document | Albertina, Salzburg Museum, Wienbibliothek | within the 243 suspect records |
 | `placeholder#…` ids | EDM `spatial`, `creator` | Wien Museum | not resolvable |
 | bare labels as entity ids | EDM `creator` | Albertina | "Anonym", "Französisch" |
