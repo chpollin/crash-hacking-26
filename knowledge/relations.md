@@ -1,6 +1,6 @@
 # Relations
 
-Which relations between records the harvested data support, how often, on what basis and how far each can be trusted, and how they are modelled as statements with origin. The counts come from `python network/survey.py`, which writes `data/network/survey.json`; the network itself is built by `network/build.py` and the knowledge layer by `network/build_vault.py`.
+Which relations between records the harvested data support, how often, on what basis and how far each can be trusted, and how they could be modelled as statements with origin. The relation types listed here are candidates. Which of them are built is decided after the profile of the samples S1 and S2 (step 4 of [plan.md](plan.md)). The counts come from `python network/survey.py`, which writes `data/network/survey.json`; the network itself is built by `network/build.py` and the knowledge layer by `network/build_vault.py`.
 
 ## How a relation arises
 
@@ -8,7 +8,7 @@ Two records are related when they share an entity that each of them names (a pla
 
 A shared key relates records only when it discriminates. A key that every record of a provider carries, such as the place Graz or the photographer Bude in the Graz Museum, links all records with all others and says nothing about any pair. The survey therefore separates hub keys from specific keys by the number of records sharing them (threshold `SPECIFIC` in `network/survey.py`, currently 50). Hubs stay entity nodes that records attach to. Only specific keys are expanded into record pairs.
 
-## Relation types the data support
+## Candidate relation types
 
 | Relation | Basis in the record | Where it occurs | Identity of the key | Assessment |
 |---|---|---|---|---|
@@ -63,9 +63,9 @@ In the Wienbibliothek part read so far, about 117,000 records are letters or car
 
 In the Graz Museum, 295 of the 315 records have at least one specific place-subject link, which makes the street and building subjects the backbone of its network, while person and place in the narrow sense are constant.
 
-## Model
+## Provisional model
 
-Relations are modelled on top of the statements of `knowledge/data-model.md` and never change them.
+Whatever set of relation types is chosen, relations are modelled on top of the statements of `knowledge/data-model.md` and never change them. The current build implements all candidates on the Graz Museum slice and the harvested search documents, so that the decision can be taken on a network one can inspect.
 
 - Each record carries institution statements (`kp:place`, `kp:person`, `kp:theme`, `kp:period`) with origin `institution`, status `stated-by-source`, source field and verbatim value. Until the spacetime stage delivers its graph, `network/build.py` produces these statements from the harvests with an interim adapter in the same shape.
 - A record-record relation is a node of type `kp:Relation` with `kp:relationType` (`kp:sharedPlace`, `kp:sharedPerson`, `kp:sharedTheme`, `kp:sharedPeriod`, `kp:sameDigitalObject`, `kp:sameCollectingEvent`), source and target record, `kp:via` the shared entity, `kp:basis` the statements of both records it rests on, and `kp:rule` the registered rule that derived it.
@@ -78,6 +78,7 @@ The relation node, the predicates for roles beyond `kp:person` (sender, addresse
 
 ## Open questions
 
+- Which candidates are built, decided with the human operator from the S1 and S2 profile.
 - Which authority joins persons across providers. The Wienbibliothek names follow the GND form, which makes a GND lookup for its correspondents a promising first step.
 - Whether the Graz concepts are classified by GND entity type, replacing the label rule.
 - Whether the decade link belongs in the network at all, or only on the cube's time axis.
