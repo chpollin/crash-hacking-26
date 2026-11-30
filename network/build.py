@@ -80,6 +80,9 @@ PAIR_MAX = 10
 # The "Surname, Forename" subject convention for addressees holds in the Wienbibliothek letters; Wien Museum
 # writes comma lists of themes ("Burg, Schloß") and uses "Karte" for maps, which made spurious letter edges.
 LETTER_PROVIDERS = frozenset({"wienbibliothek-im-rathaus"})
+# Providers whose spatial field names the place of publication or writing (knowledge/plan.md, decision of
+# 2026-11-30); the interim adapters give these places the role kp:publicationPlace.
+PUBLICATION_PLACE_PROVIDERS = frozenset({"wienbibliothek-im-rathaus"})
 DATE_FIELDS = (
     "created",
     "date",
@@ -102,6 +105,7 @@ RULES = {
     "graz-place-subject": "a Graz Museum subject concept is a place when survey.place_like(label) holds, otherwise a theme",
     "letter-subject-person": "in a letter of a provider in LETTER_PROVIDERS, a name-like subject (Surname, Forename) is a person; other subjects are themes",
     "edm-entity-type": "an EDM subject entity of type Agent is a person, of type Place a place, otherwise a theme",
+    "publication-place-provider": "the spatial value of a provider in PUBLICATION_PLACE_PROVIDERS is a kp:publicationPlace, otherwise a kp:place",
     "decade-bin": "a period statement for the decade of dateMin when dateMax - dateMin is at most 10 years",
     "decade-bin-created": "a period statement for the decade of the earliest four-digit year of the first date field when its years lie at most 10 apart",
 }
@@ -111,6 +115,7 @@ STATEMENT_RELATION = {
     ("kp:depictedPlace", None): ("kp:samePlace", "same-place"),
     ("kp:creationPlace", None): ("kp:samePlace", "same-place"),
     ("kp:currentPlace", None): ("kp:samePlace", "same-place"),
+    ("kp:publicationPlace", None): ("kp:samePlace", "same-place"),
     ("kp:person", "creator"): ("kp:sameCreator", "same-creator"),
     ("kp:person", None): ("kp:sameSubject", "same-subject"),
     ("kp:theme", None): ("kp:sameSubject", "same-subject"),
@@ -513,7 +518,7 @@ def _search_record(
                 _stmt(
                     rid,
                     len(stmts),
-                    "kp:place",
+                    place_role(provider, applied),
                     ents.string_entity("place", provider, entity_label("place", value)),
                     "spatial",
                     value,
@@ -735,7 +740,7 @@ def _export_record(
                 _stmt(
                     rid,
                     len(stmts),
-                    "kp:place",
+                    place_role(provider, applied),
                     _export_entity(ents, "place", provider, label, entity),
                     "spatial",
                     label,
@@ -880,6 +885,14 @@ def statement_relation(stmt: dict) -> tuple[str, str] | None:
     ) or STATEMENT_RELATION.get((predicate, None))
 
 
+def place_role(provider: str, applied: collections.Counter) -> str:
+    """Role of a spatial statement in the interim adapters; spacetime's normalise stage owns roles in the graph."""
+    if provider in PUBLICATION_PLACE_PROVIDERS:
+        applied[rule("publication-place-provider")] += 1
+        return "kp:publicationPlace"
+    return "kp:place"
+
+
 def _join_key(ents: Entities, eid: str) -> str:
     """Relation key of an entity: its first authority URI when it has one (joins across providers), else its id."""
     same = sorted(s["@id"] for s in ents.nodes.get(eid, {}).get("schema:sameAs", []))
@@ -943,6 +956,7 @@ def project(
         collections.Counter
     )
     stmt_judgement: dict[str, tuple[str, str]] = {}
+    stmt_predicate: dict[str, str] = {}
     references: list[tuple[str, str]] = []
     target_of: dict[str, str] = {}  # isShownAt or Kulturpool URI -> record
     with (out / "records.jsonl").open("w", encoding="utf-8", newline="\n") as fh:
@@ -963,11 +977,17 @@ def project(
                 stmt_judgement[s["@id"]] = (s["kp:origin"], s["kp:status"])
                 rel = statement_relation(s)
                 if rel:
-                    key = _join_key(ents, s["kp:object"])
+                    join = _join_key(ents, s["kp:object"])
+                    key = (
+                        f"{s['kp:predicate']}|{join}"
+                        if rel[0] == "kp:samePlace"
+                        else join
+                    )  # places join only within one role
                     groups[(rel[0], key)].setdefault(rid, []).append(s["@id"])
-                    basis_of.setdefault((rel[0], key), key)
+                    basis_of.setdefault((rel[0], key), join)
                     if key != s["kp:object"]:
                         key_entities[key].add(s["kp:object"])
+                    stmt_predicate[s["@id"]] = s["kp:predicate"]
             for rtype, key, basis, evidence in links:
                 groups[(rtype, key)].setdefault(rid, []).extend(evidence)
                 basis_of.setdefault((rtype, key), basis)
@@ -1015,6 +1035,8 @@ def project(
         }
         if rtype in LINK_FIELD:
             row["kp:sourceField"] = LINK_FIELD[rtype]
+        if rtype == "kp:samePlace" and evidence:
+            row["kp:placeRole"] = stmt_predicate[evidence[0]]
         return row
 
     def relations() -> Iterator[dict]:

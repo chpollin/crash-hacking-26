@@ -280,6 +280,35 @@ def test_relation_origin_is_the_weakest_of_its_basis(tmp_path: Path) -> None:
     )
 
 
+def test_places_join_only_within_one_role(tmp_path: Path) -> None:
+    """A publication place never links a record to one that names the same place in another role."""
+    ents = Entities()
+    items = list(
+        harvest_to_records(
+            GRAZ, tmp_path / "none", None, ents, {}, [], collections.Counter()
+        )
+    )
+    moved = next(
+        s
+        for r, _, _ in items
+        for s in r["kp:statements"]
+        if s["kp:verbatim"] == "Tummelplatz (Graz)"
+    )
+    moved["kp:predicate"] = "kp:publicationPlace"
+    project(items, ents, tmp_path)
+    statements = {s["@id"]: s for r, _, _ in items for s in r["kp:statements"]}
+    places = [
+        r
+        for r in read(tmp_path / "relations.jsonl")
+        if r["kp:relationType"] == "kp:samePlace"
+    ]
+    assert places
+    for rel in places:
+        roles = {statements[s]["kp:predicate"] for s in rel["kp:evidence"]}
+        assert roles == {rel["kp:placeRole"]}
+    assert not [r for r in places if moved["@id"] in r["kp:evidence"]]
+
+
 def test_rule_register_rejects_unknown_rule() -> None:
     assert rule("same-place") == "same-place"
     with pytest.raises(ValueError, match="unregistered rule"):

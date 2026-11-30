@@ -114,10 +114,12 @@ Whatever set of relation types is chosen, relations are modelled on top of the s
 - A relation is a node of type `kp:Relation` with `kp:relationType` (`kp:samePlace`, `kp:sameCreator`, `kp:sameSubject`, `kp:samePeriod`, `kp:partOf`, `kp:correspondence`), `kp:source` and `kp:target` records or a group, `kp:basis` the shared entity, `kp:rule` the registered rule that derived it, origin, status and `kp:humanVerified`.
 - The origin of a relation is the weakest origin among the statements it rests on, ordered institution, authority, llm-agent. A relation resting on one agent-made place statement is an agent relation, however certain the other side is. Its status is `stated-by-source` only when all those statements are, otherwise `proposal`.
 - Correspondence is a person-person edge from sender to addressee with the letters as evidence, derived by its own rule from the creator and subject statements of each letter.
+- Place relations join records only within one place role. Since the decision of 2026-11-30 in [plan.md](plan.md), the Wienbibliothek's places carry the role `kp:publicationPlace`, so a shared place of printing or writing never links a record to one that depicts or was made at that place. Each `kp:samePlace` relation names its role in `kp:placeRole`.
+- The statements a relation rests on are listed in `kp:evidence`, adopted into the data model on 2026-11-30.
 - Hub keys are kept as entity nodes with their record count and are not expanded into pairs. The cube and the vault show them as entities a record belongs to.
 - `kp:humanVerified` is false on every relation until a person decides, as for statements.
 
-The statement ids a relation rests on, the candidate types `kp:sameCollectingEvent` and `kp:sameDigitalObject`, and source fields beyond the current statement enumeration (`isPartOf`, `isShownBy`, `contributor`, `dateMin/dateMax`) are not yet in the shared contract and are proposed in the lane report.
+The candidate types `kp:sameCollectingEvent` and `kp:sameDigitalObject`, and source fields beyond the current statement enumeration (`isPartOf`, `isShownBy`, `contributor`, `dateMin/dateMax`), and `kp:placeRole` on place relations, are not yet in the shared contract and are proposed in the lane report.
 
 ## Open questions
 
