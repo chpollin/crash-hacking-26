@@ -36,7 +36,7 @@ from pathlib import Path
 
 API = "https://api.kulturpool.at/v2/search"
 PAGE_SIZE = 10
-PAUSE = 0.5  # seconds between requests
+PAUSE = 1.0  # seconds between requests (CLAUDE.md, API load rule); providers already sampled are skipped, so a rerun sends nothing
 
 
 def _read_docs(path: Path) -> list[dict]:

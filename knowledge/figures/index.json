@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-30T12:15:07+00:00",
+ "generated": "2026-11-30T12:20:37+00:00",
  "stage": "L3",
  "material": "OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records",
  "overview": [
@@ -60,7 +60,7 @@
   {
    "file": "08-place-sources.svg",
    "title": "Where could each record's place come from?",
-   "caption": "Institution: a place label of the institution, to be reconciled. Normdatei (authority): the institution's place carries an authority URI. Regel (rule): a place name of the holding found in title or subject, a proposal with 69 % precision. LLM: no place found, left to the LLM step. Ohne Ort: not placeable from Kulturpool data (OÖ specimens).",
+   "caption": "Institution: the institution delivers a place value without an authority URI, to be reconciled; counted here regardless of the weakest-origin rule, which the human operator is still deciding. Authority: the institution's place carries an authority URI. Rule: a place name of the holding found in title or subject, a proposal with 69 % precision. Open for LLM: no place found, what remains for the LLM step; no place in this figure was made by an LLM. No place: not placeable from Kulturpool data (OÖ specimens).",
    "source": "analysis/eda.py and analysis/time_place_detail.py"
   },
   {

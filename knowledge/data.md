@@ -197,7 +197,7 @@ Recommendation: keep each date field as its own time statement with the role fro
 
 ### Dates in descriptions
 
-`analysis/time_place_detail.py` looks for a day, a month or a season with a year in the description (item 3). 2,359 records have such a date inside the span of their date fields, 1,142 have one outside, and 403 have one while no date field is filled. Lying inside the span does not make a date a refinement of the creation date. In an independent sample of 30 hits, 8 dated the creation and 22 another event, none was misparsed.
+`analysis/time_place_detail.py` looks for a day, a month or a season with a year in the description (item 3). 2,359 records have such a date inside the span of their date fields, 1,142 have one outside, and 403 have one while no date field is filled. Lying inside the span does not make a date a refinement of the creation date. In an agentic review of 30 hits by a fresh-context subagent, 8 dated the creation and 22 another event, none was misparsed.
 
 | Provider | Records | Inside the field span | Outside | Example |
 |---|---|---|---|---|
@@ -240,7 +240,7 @@ Without inventory numbers, 42,875 of the 131,827 records (33 %) have at least on
 
 ![What do undated records carry, and which routes to a date exist?](figures/12-undated.svg)
 
-Recommendation: parse the date fields in `pipeline/timespan.py` instead of relying on `dateMin`, which places the 103,288 records of the first group; keep "undated by the institution" (placeholder) apart from "no date given" in the undated view; offer creator life spans only as coarse proposals with origin `authority` or `institution` and a visible span; leave inventory years out.
+Recommendation: parse the date fields in `pipeline/timespan.py` instead of relying on `dateMin`, which places the 103,288 records of the first group; keep "undated by the institution" (placeholder) apart from "no date given" in the undated view; offer creator life spans only as coarse proposals with a visible span and origin `rule`, because a span inferred from a lifetime is a rule's claim whether the life dates come from the record or from an authority record; leave inventory years out.
 
 ## Place
 
@@ -260,7 +260,7 @@ Recommendation: parse the date fields in `pipeline/timespan.py` instead of relyi
 | address | 14 | 549 | 1 | Wien 1., Wipplingerstraße 34, Haus Weihburggasse 22 |
 | street | 48 | 196 | 17 | Wien 1., Heldenplatz |
 
-Settlements carry most place values, and the Vienna districts of the Wien Museum are the only finer level with volume. The class is an upper bound. In an independent sample of 60 distinct labels, 10 were classed wrongly, almost all of them regions or buildings without a listed name or German suffix that fell into the settlement class ("Sudetenland", "Maria am Gestade"), and one French phrase from a letter ("Ce lundi"). The date classes were wrong for 2 of 60 sampled strings. Labels in square brackets were supplied by the cataloguer (4,396 at Wienbibliothek, 1,364 at the Volkskundemuseum). Of 266,022 `spatial` values, 13,267 carry an authority URI, and 4,306 Freud Museum `coverage` places carry GeoNames ids.
+Settlements carry most place values, and the Vienna districts of the Wien Museum are the only finer level with volume. The class is an upper bound. In an agentic review of 60 distinct labels by a fresh-context subagent, 10 were classed wrongly, almost all of them regions or buildings without a listed name or German suffix that fell into the settlement class ("Sudetenland", "Maria am Gestade"), and one French phrase from a letter ("Ce lundi"). The date classes were wrong for 2 of 60 sampled strings. Labels in square brackets were supplied by the cataloguer (4,396 at Wienbibliothek, 1,364 at the Volkskundemuseum). Of 266,022 `spatial` values, 13,267 carry an authority URI, and 4,306 Freud Museum `coverage` places carry GeoNames ids.
 
 ![At which granularity do the collections name places?](figures/07-place-granularity.svg)
 
@@ -324,7 +324,7 @@ Four of the five largest providers deliver no usable place. OÖ Landes-Kultur ha
 | Jüdisches Museum Wien | 2,863 | 678 | 40 | 14 | "Fotografie des jüdischen Friedhofs in Teplitz (Böhmen)" |
 | OÖ Landes-Kultur | 184,713 | 532 | 0 | 0 | "Ditrichum crispatissimum (Müll.Hal.) Paris", a false hit |
 
-The matches include homonyms. "Paris", "Hall" and "Frauenfeld" are botanical or zoological author names in the OÖ taxa, "Leiden" stands in "Leiden Christi", "Horn", "Hagen" and "Fulda" are surnames, "Quelle", "Sommer" and "Essen" common nouns. An independent sample of 100 matched records, stratified by provider, found a place of the record in 66, a real place in another sense in 15 (a title such as "Erzherzog von Österreich", a saint's epithet, an iconographic subject such as the flight to Egypt) and a homonym in 19. Weighted by provider, 69 % of the matches name a place of the record. Precision is highest for the Salzburg Museum (8 of 8) and MAK (18 of 23) and zero for OÖ Landes-Kultur (0 of 8). Names outside the holding's vocabulary are not found at all.
+The matches include homonyms. "Paris", "Hall" and "Frauenfeld" are botanical or zoological author names in the OÖ taxa, "Leiden" stands in "Leiden Christi", "Horn", "Hagen" and "Fulda" are surnames, "Quelle", "Sommer" and "Essen" common nouns. An agentic review of 100 matched records by a fresh-context subagent, stratified by provider, found a place of the record in 66, a real place in another sense in 15 (a title such as "Erzherzog von Österreich", a saint's epithet, an iconographic subject such as the flight to Egypt) and a homonym in 19. Weighted by provider, 69 % of the matches name a place of the record. Precision is highest for the Salzburg Museum (8 of 8) and MAK (18 of 23) and zero for OÖ Landes-Kultur (0 of 8). Names outside the holding's vocabulary are not found at all.
 
 Recommendation: a gazetteer match of title and subject against the reconciled places of the holding gives proposals for 9 % of the unplaced records and correct ones for about 6 %, mostly Albertina, MAK, Wien Museum and Salzburg Museum. It stays a proposal, needs a homonym stop list per provider, excludes OÖ Landes-Kultur, and the LLM step should see only records the match leaves without a place.
 
@@ -374,7 +374,7 @@ Creators shared across providers are mostly artists held by Albertina, Akademie,
 
 ![How many entity identifiers recur, and how many link collections?](figures/11-linking-identifiers.svg)
 
-Of the 118,097 Wienbibliothek letters, 101,475 have a GND subject and 112,608 a GND creator. In 94,952 the recipient's surname from the title equals the surname of a GND subject, and in 90,815 of these the writer is a GND creator as well. The letters thus form a correspondence network with authority identifiers for at least 77 % of them. An independent matching with more spelling normalisation found 84.6 % recipient matches, so the true share is somewhat higher.
+Of the 118,097 Wienbibliothek letters, 101,475 have a GND subject and 112,608 a GND creator. In 94,952 the recipient's surname from the title equals the surname of a GND subject, and in 90,815 of these the writer is a GND creator as well. The letters thus form a correspondence network with authority identifiers for at least 77 % of them. A second matching by a fresh-context subagent, with more spelling normalisation, found 84.6 % recipient matches, so the true share is somewhat higher.
 
 ## Known artefacts and placeholders
 
@@ -405,7 +405,7 @@ Before the full harvest, the Graz Museum was harvested with its object records (
 ## Reproducing the figures
 
 ```
-python scripts/harvest_open.py                     # data/open/, search form
+python scripts/harvest_open.py                     # data/open/, search form; API harvest, needs the orchestrator's go
 python scripts/sample.py                           # data/samples/, export form
 python analysis/profile_fields.py                  # data/analysis/field_profile.{json,md}
 python analysis/eda.py --stage S3                  # data/analysis/eda_S3.{json,md}
@@ -414,7 +414,7 @@ python analysis/profile_edm.py --slice data/graz-museum
 python analysis/undated.py --stage S3              # data/analysis/undated_S3.{json,md}
 python analysis/time_place_detail.py --stage S3      # data/analysis/detail_S3.{json,md}
 python analysis/figures.py                         # knowledge/figures/*.svg, collections/<slug>/*.svg, index.json
-python analysis/probe_api.py                       # data/analysis/api_probe.json
+python analysis/probe_api.py                       # data/analysis/api_probe.json; live API probe, needs the orchestrator's go
 python -m pytest tests/data
 ```
 

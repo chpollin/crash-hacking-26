@@ -22,7 +22,7 @@ from pathlib import Path
 
 API = "https://api.kulturpool.at"
 EXPORT = "https://s3.kpool.at/nightly/records_export_full.tar.gz"
-PAUSE = 0.6  # seconds between requests; a full harvest may run against the same API at the same time
+PAUSE = 1.0  # seconds between requests (CLAUDE.md, API load rule); a probe measures live behaviour, so it is not cached and a rerun needs the orchestrator's go
 MAX_BODY = 1_000_000  # never read more than 1 MB of a body, so listings or exports cannot be downloaded by accident
 OUT = Path("data/analysis/api_probe.json")
 HEADERS = (

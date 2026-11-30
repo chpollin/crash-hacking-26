@@ -64,6 +64,7 @@ FIELDS = (
 VOCABS = ("GND", "GeoNames", "AAT", "ULAN", "Iconclass", "Wikidata", "VIAF", "ARCHE")
 WIDTHS = ("day", "≤1 y", "2-10 y", "11-50 y", "51-100 y", "101-500 y", ">500 y")
 UNPLACEABLE = frozenset({"OÖ Landes-Kultur GmbH"})
+OPEN_FOR_LLM = "url(#llmopen)"
 GRANULARITY = (
     "address",
     "street",
@@ -85,6 +86,7 @@ DE = {
     "Authority": "Normdatei",
     "Rule": "Regel",
     "LLM": "LLM",
+    "Open for LLM": "offen für LLM",
     "No place": "ohne Ort",
     "not placeable": "nicht verortbar",
     "OPEN": "OPEN",
@@ -159,6 +161,25 @@ DE = {
     "uncertain-year": "Jahr?",
     "other": "sonstige",
 }
+
+
+NARROW = frozenset("iljtfrI.,:;'|![]() ")
+WIDE = frozenset("mwMW%")
+
+
+def text_width(text: str, size: float) -> float:
+    """Approximate width of a sans-serif label, so legend gaps stay even for narrow words such as Institution."""
+    em = sum(
+        0.28
+        if c in NARROW
+        else 0.85
+        if c in WIDE
+        else 0.66
+        if c.isupper() or c.isdigit()
+        else 0.54
+        for c in text
+    )
+    return em * size
 
 
 def L(text: str) -> str:
@@ -265,6 +286,8 @@ class Svg:
         if w <= 0 or h <= 0:
             return
         st = f' stroke="{stroke}" stroke-width="1"' if stroke else ""
+        if fill == OPEN_FOR_LLM:
+            st = f' stroke="{self.t["llm"]}" stroke-width="1.2" stroke-dasharray="3 2"'
         title = f"<title>{escape(tip)}</title>" if tip else ""
         self.parts.append(
             f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{rx}" fill="{fill}"{st}>{title}</rect>'
@@ -288,7 +311,7 @@ class Svg:
             )
             self.rect(cx, y - 9, 10, 10, fill, stroke=stroke, rx=2)
             self.text(cx + 13, y, label, 11, self.t["muted"])
-            cx += 13 + 6.2 * len(L(label)) + 12
+            cx += 13 + text_width(L(label), 11) + 14
         return y + 12
 
     def render(self) -> str:
@@ -297,7 +320,8 @@ class Svg:
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.w}" height="{self.h}" viewBox="0 0 {self.w} {self.h}" '
             f'font-family="{FONT}" role="img" aria-label="{escape(self.title)}">'
             f'<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
-            f'<rect width="6" height="6" fill="{t["ground"]}"/><line x1="0" y1="0" x2="0" y2="6" stroke="{t["noplace-line"]}" stroke-width="2"/></pattern></defs>'
+            f'<rect width="6" height="6" fill="{t["ground"]}"/><line x1="0" y1="0" x2="0" y2="6" stroke="{t["noplace-line"]}" stroke-width="2"/></pattern>'
+            f'<pattern id="llmopen" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="{t["ground"]}"/></pattern></defs>'
             f'<rect width="100%" height="100%" fill="{t["ground"]}"/><title>{escape(self.title)}</title>'
             f"<desc>{escape(' '.join([*self.notes, self.source]))}</desc>"
         )
@@ -572,7 +596,7 @@ def holding_figures(
         "Institution": t["ink"],
         "Authority": t["muted"],
         "Rule": "url(#hatch)",
-        "LLM": t["llm"],
+        "Open for LLM": OPEN_FOR_LLM,
         "No place": t["noplace-fill"],
     }
     out = {}
@@ -758,7 +782,7 @@ def holding_figures(
         list(origin.values()),
         values,
         absolute=False,
-        note="Institution: a place label of the institution, to be reconciled. Normdatei (authority): the institution's place carries an authority URI. Regel (rule): a place name of the holding found in title or subject, a proposal with 69 % precision. LLM: no place found, left to the LLM step. Ohne Ort: not placeable from Kulturpool data (OÖ specimens).",
+        note="Institution: the institution delivers a place value without an authority URI, to be reconciled; counted here regardless of the weakest-origin rule, which the human operator is still deciding. Authority: the institution's place carries an authority URI. Rule: a place name of the holding found in title or subject, a proposal with 69 % precision. Open for LLM: no place found, what remains for the LLM step; no place in this figure was made by an LLM. No place: not placeable from Kulturpool data (OÖ specimens).",
     )
     classes = {}
     for _prop, cls, v in eda["date_class_total"]:
