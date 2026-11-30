@@ -21,7 +21,8 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
   "kp:contentHash": "<hash of the normalised text fields>",
   "kp:retrieved": "<ISO date of the export or API retrieval>",
   "kp:attribution": "<attribution line for CC BY / CC BY-SA previews, else null>",
-  "kp:timeSpan": {"kp:begin": 1889, "kp:end": 1913, "kp:edtf": "1889/1913", "kp:original": "1889 - 1913", "kp:rule": "rule:date-range", "kp:timeRole": "creation | publication | depicted | collecting", "kp:origin": "institution", "kp:sourceField": "created"},
+  "kp:institutionGeo": "<coordinates the institution delivers without an authority link, kept apart until the human operator decides>",
+  "kp:timeSpan": {"kp:begin": 1889, "kp:end": 1913, "kp:edtf": "1889/1913", "kp:original": "1889 - 1913", "kp:producer": "rule:date-range", "kp:qualifiers": ["um", "nach", "?"], "kp:timeRole": "creation | publication | depicted | collecting", "kp:origin": "institution", "kp:sourceField": "created"},
   "kp:timeSpans": ["<every span of the record, same shape as kp:timeSpan, each with its kp:timeRole>"],
   "kp:placedBy": "kp:stmt/<uuid>/<n> (the statement that positions the record in the cube)",
   "kp:placementLink": "<the schema:sameAs link of the place that supplies the coordinate>",
@@ -37,11 +38,12 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
 ```json
 {
   "@id": "kp:stmt/<uuid>/<n>",
+  "@type": "kp:Statement",
   "kp:predicate": "kp:depictedPlace | kp:creationPlace | kp:publicationPlace | kp:currentPlace | kp:place | kp:person | kp:period | kp:theme",
   "kp:object": "kp:place/<id> | kp:person/<id> | kp:period/<id> | kp:theme/<id>",
   "kp:origin": "institution | authority | rule | llm-agent",
   "kp:status": "stated-by-source | proposal | doubted | confirmed",
-  "kp:sourceField": "spatial | title | description | subject | creator",
+  "kp:sourceField": "spatial | currentLocation | coverage | title | description | subject | creator",
   "kp:verbatim": "<exact string in the source field>",
   "kp:span": [112, 116],
   "kp:run": "kp:run/<id>",
@@ -64,7 +66,7 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
   "schema:name": "Graz",
   "kp:granularity": "country | region | settlement | district | street | building | address",
   "kp:within": [{"@id": "kp:place/<id of the enclosing place>", "kp:origin": "institution | authority", "prov:wasDerivedFrom": "<authority URI>"}],
-  "schema:sameAs": [{"@id": "<authority URI>", "kp:origin": "institution | authority | rule | llm-agent", "kp:status": "..."}],
+  "schema:sameAs": [{"@id": "<authority URI>", "kp:origin": "institution | authority | rule | llm-agent", "kp:status": "...", "kp:producer": "<institution, authority service or rule id>"}],
   "schema:geo": {"schema:latitude": 0.0, "schema:longitude": 0.0, "kp:origin": "authority", "prov:wasDerivedFrom": "<authority URI>"},
   "kp:humanVerified": false
 }
@@ -111,8 +113,11 @@ A key shared by more records than a pair list can carry becomes a group node, an
 
 ```json
 {"@id": "kp:run/<id>", "@type": "prov:Activity", "kp:model": "<model id>", "kp:promptSha256": "<hash>",
- "kp:temperature": 0, "kp:seed": 0, "prov:startedAtTime": "<ISO>", "kp:cache": "data/spacetime/cache/<lookup or model>"}
+ "kp:temperature": 0, "kp:seed": 0, "prov:startedAtTime": "<ISO or null>", "kp:cache": "data/spacetime/cache/<lookup or model>",
+ "kp:configSha256": "<hash of the stage configuration>", "kp:dryRun": true, "kp:plannedRequests": 0}
 ```
+
+Run ids are deterministic (derived from the configuration), and `prov:startedAtTime` is null for them, so that a rerun gives a byte-identical graph. Collections are nodes `kp:collection/<slug>` with the provider name. Stage summaries (`summary.json`) are build output and not part of the contract.
 
 ## Site export
 
