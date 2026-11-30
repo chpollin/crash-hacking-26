@@ -7,12 +7,11 @@
  * sidebar's job, so a cell only reads out (pointer tooltip, arrow keys with a live line). The
  * matrix ignores those two filters and marks them instead, so it keeps showing where the rest lies.
  */
-import { h, num, years } from "./dom.js";
-import { NCOL, UNDATED_COL, colYears, layout } from "./timescale.js";
+import { fitCanvas, h, nRecords, num, token, years } from "./dom.js";
+import { NCOL, UNDATED_COL, axisLabels, colYears, layout } from "./timescale.js";
 
 const ROW_H = 18;
 const AXIS_H = 18;
-const color = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#000";
 const rgb = (s) => (/^#[0-9a-f]{6}$/i.test(s) ? [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) : [128, 128, 128]);
 const PLACES_SHOWN = 5;
 
@@ -31,7 +30,10 @@ export function createMatrix() {
   const ramp = h("span", { class: "ramp", "aria-hidden": "true" }, [0, 0.25, 0.5, 0.75, 1].map((t) => h("i", { style: `--t:${t}` })));
   const key = h("span", { class: "matrix-key", title: "Datensätze je Zelle, logarithmisch" }, keyLo, ramp, keyHi);
   const rowsEl = h("ul", { class: "matrix-rows" });
-  const canvas = h("canvas", { tabindex: "0", role: "grid", "aria-labelledby": "matrix-title", "aria-describedby": "matrix-live" });
+  // An application, not a grid: the cells are not elements; arrow keys move a cursor and the
+  // live line names its cell.
+  const canvas = h("canvas", { tabindex: "0", role: "application", "aria-roledescription": "Matrix", "aria-labelledby": "matrix-title", "aria-describedby": "matrix-live matrix-keys" });
+  const keys = h("p", { class: "visually-hidden", id: "matrix-keys", text: "Pfeiltasten wechseln die Zelle." });
   const tip = h("div", { class: "tip", hidden: true });
   const live = h("p", { class: "visually-hidden", id: "matrix-live", "aria-live": "polite" });
   const plot = h("div", { class: "matrix-plot" }, canvas, tip);
@@ -39,7 +41,7 @@ export function createMatrix() {
   const body = h("div", { class: "matrix-body" }, rowsEl, plot);
   // "Nur Ort": the places of the placed but undated records, largest first (PRINCIPLES-01).
   const placeList = h("ol", { class: "place-list", "aria-label": "Orte der Datensätze ohne Datum", hidden: true });
-  const element = h("section", { class: "matrix", "aria-labelledby": "matrix-title" }, h("div", { class: "matrix-head" }, title, key), body, placeList, empty, live);
+  const element = h("section", { class: "matrix", "aria-labelledby": "matrix-title" }, h("div", { class: "matrix-head" }, title, key), body, placeList, empty, live, keys);
 
   let data = { rows: [], max: 0 };
   let state = null;
@@ -72,29 +74,21 @@ export function createMatrix() {
     const line = lines[r];
     const y = colYears(c);
     const when = y === null ? "ohne Jahr" : y[0] === null ? "vor 1400" : years(y[0], y[1]);
-    const n = line.cells[c];
-    return `${line.label}, ${when}: ${num(n)} ${Math.round(n) === 1 ? "Datensatz" : "Datensätze"}`;
+    return `${line.label}, ${when}: ${nRecords(line.cells[c])}`;
   };
 
   function draw() {
     const w = plot.clientWidth;
     const hh = plot.clientHeight;
     if (!w || !hh) return;
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(hh * dpr);
-    canvas.style.width = `${w}px`;
-    canvas.style.height = `${hh}px`;
-    const ctx = canvas.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, hh);
+    const { ctx } = fitCanvas(canvas, { w, ht: hh });
     const gap = 6;
     const unit = (w - gap - 4) / (36 + 1.5);
     L = layout(0, 36 * unit + 4, 3);
     undX = L.x1 + gap;
     undW = w - undX;
-    const lo = rgb(color("--heat-min"));
-    const hi = rgb(color("--heat-max"));
+    const lo = rgb(token("--heat-min"));
+    const hi = rgb(token("--heat-max"));
     const lmax = Math.log10(1 + data.max || 1);
     const fill = (v) => {
       const t = Math.min(1, Math.log10(1 + v) / lmax);
@@ -114,7 +108,7 @@ export function createMatrix() {
     const gridH = lines.length * ROW_H;
     // The chosen time range: veil the columns outside it; the undated column once a range is set.
     if (state && (state.from !== null || state.to !== null)) {
-      ctx.fillStyle = color("--veil");
+      ctx.fillStyle = token("--veil");
       for (let c = 0; c < NCOL; c++) {
         const yy = colYears(c);
         const out = yy === null || (state.from !== null && yy[1] < state.from) || (state.to !== null && yy[0] !== null && yy[0] > state.to);
@@ -125,7 +119,7 @@ export function createMatrix() {
     }
     // The chosen providers: an accent frame around their rows.
     if (state?.providers) {
-      ctx.strokeStyle = color("--accent");
+      ctx.strokeStyle = token("--accent");
       ctx.lineWidth = 1.5;
       lines.forEach((line, r) => {
         if (line.slugs.every((s) => state.providers.has(s))) ctx.strokeRect(0.75, r * ROW_H + 0.75, w - 1.5, ROW_H - 1.5);
@@ -133,24 +127,18 @@ export function createMatrix() {
     }
     if (cursor && document.activeElement === canvas && lines[cursor[0]]) {
       const [x, cw] = xOfCol(cursor[1]);
-      ctx.strokeStyle = color("--focus");
+      ctx.strokeStyle = token("--focus");
       ctx.lineWidth = 2;
       ctx.strokeRect(x, cursor[0] * ROW_H, cw, ROW_H);
     }
     // Column labels where they fit.
     ctx.font = '500 11px "Inter", system-ui, sans-serif';
-    ctx.fillStyle = color("--faint");
+    ctx.fillStyle = token("--faint");
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const ly = gridH + AXIS_H / 2 + 1;
-    const taken = [];
-    const put = (text, x) => {
-      const tw = ctx.measureText(text).width;
-      const b = [x - tw / 2 - 2, x + tw / 2 + 2];
-      if (b[0] < 0 || b[1] > w || taken.some(([a, z]) => a < b[1] && b[0] < z)) return;
-      taken.push(b);
-      ctx.fillText(text, x, ly);
-    };
+    const labels = axisLabels(ctx, w, 2);
+    const put = (text, x) => labels.put(text, x, ly);
     put("o. J.", undX + undW / 2);
     put("1800", L.cx(5));
     put("1900", L.cx(15));

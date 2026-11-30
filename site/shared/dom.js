@@ -66,6 +66,47 @@ export function replaceKeepingFocus(container, nodes) {
 /** Numbers in German grouping with a dot (585.462); de-AT would group with a narrow space. */
 export const num = (n) => Math.round(n).toLocaleString("de-DE");
 
+/** A count of records in words: "1 Datensatz", "ca. 12 Datensätze". */
+export const nRecords = (n, approx = false) => `${approx ? "ca. " : ""}${num(n)} ${Math.round(n) === 1 ? "Datensatz" : "Datensätze"}`;
+
+/**
+ * A custom property of shared/tokens.css, read once and kept: the page has one theme, so the
+ * canvases need not query the style on every frame. A theme switch would clear this cache.
+ */
+const tokens = new Map();
+export function token(name) {
+  let v = tokens.get(name);
+  if (v === undefined) {
+    v = getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#000";
+    tokens.set(name, v);
+  }
+  return v;
+}
+
+/**
+ * Size a canvas for the device pixel ratio, only when its size changed (a resize clears the
+ * bitmap), and return its cleared 2D context in CSS pixels. Without a size the canvas keeps its
+ * CSS size; with one its style is set to it.
+ * @param {HTMLCanvasElement} canvas
+ * @param {{w: number, ht: number}|null} [size]
+ */
+export function fitCanvas(canvas, size = null) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = size?.w ?? (canvas.clientWidth || 1);
+  const ht = size?.ht ?? (canvas.clientHeight || 1);
+  const pw = Math.round(w * dpr);
+  const ph = Math.round(ht * dpr);
+  if (canvas.width !== pw || canvas.height !== ph) {
+    canvas.width = pw;
+    canvas.height = ph;
+    if (size) Object.assign(canvas.style, { width: `${w}px`, height: `${ht}px` });
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, ht);
+  return { ctx, w, ht };
+}
+
 /** Years of a span: "1883–1930", "1883", or "ohne Jahr". */
 export function years(a, b) {
   if (a === null || a === undefined) return b === null || b === undefined ? "ohne Jahr" : String(b);
@@ -111,6 +152,7 @@ const ICONS = {
   plus: "M12 5v14 M5 12h14",
   minus: "M5 12h14",
   home: "M4 11 12 4l8 7 M6 10v10h12V10",
+  target: "M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M12 2v3 M12 19v3 M2 12h3 M19 12h3",
   close: "M6 6l12 12 M18 6 6 18",
   bestand: "M4 21h16 M6 21V8l6-4 6 4v13 M10 21v-5h4v5",
   zeit: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2",
@@ -128,19 +170,32 @@ export function icon(name, size = 16) {
 /**
  * Tooltips for every element with data-tip: shown on pointer hover, on keyboard focus and on a
  * tap (touch fires pointerover), hidden on leave, blur and Escape. A title attribute would reach
- * neither keyboard nor touch, so the interface uses this one instead.
+ * neither keyboard nor touch, so the interface uses this one instead. A tooltip waits TIP_DELAY
+ * before it shows, so passing over or tabbing through a row of controls does not cover the next
+ * row (walk of 2026-11-30); it stands below its element, or above where there is no room, and
+ * `data-tip-align="end"` aligns it to the element's right edge (icon buttons at a right margin).
  */
+const TIP_DELAY = 450;
 let tipEl = null;
 let tipFor = null;
+let tipWait = 0;
 function placeTip() {
   const r = tipFor.getBoundingClientRect();
   const w = tipEl.offsetWidth;
   const hh = tipEl.offsetHeight;
   const below = r.bottom + 6 + hh < innerHeight;
-  tipEl.style.left = `${Math.max(4, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 4))}px`;
+  const x = tipFor.dataset.tipAlign === "end" ? r.right - w : r.left + r.width / 2 - w / 2;
+  tipEl.style.left = `${Math.max(4, Math.min(x, innerWidth - w - 4))}px`;
   tipEl.style.top = `${below ? r.bottom + 6 : Math.max(4, r.top - hh - 6)}px`;
 }
+function showSoon(el) {
+  clearTimeout(tipWait);
+  if (tipFor === el) return;
+  hideTip();
+  tipWait = setTimeout(() => el.isConnected && showTip(el), TIP_DELAY);
+}
 function showTip(el) {
+  clearTimeout(tipWait);
   if (!el.dataset.tip) return hideTip();
   tipFor = el;
   tipEl.textContent = el.dataset.tip;
@@ -149,6 +204,7 @@ function showTip(el) {
   placeTip();
 }
 function hideTip() {
+  clearTimeout(tipWait);
   if (!tipEl || tipEl.hidden) return;
   tipEl.hidden = true;
   tipFor?.removeAttribute("aria-describedby");
@@ -165,12 +221,12 @@ export function installTips() {
   const near = (e) => (e.target instanceof Element ? e.target.closest("[data-tip]") : null);
   document.addEventListener("pointerover", (e) => {
     const el = near(e);
-    if (el) showTip(el);
-    else if (tipFor && tipFor !== document.activeElement) hideTip();
+    if (el) showSoon(el);
+    else if (tipFor !== document.activeElement) hideTip();
   });
   document.addEventListener("focusin", (e) => {
     const el = near(e);
-    if (el) showTip(el);
+    if (el) showSoon(el);
     else hideTip();
   });
   document.addEventListener("focusout", hideTip);

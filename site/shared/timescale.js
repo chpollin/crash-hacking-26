@@ -46,6 +46,25 @@ const colUnits = (c) => (c === 0 ? 1 : c <= 4 ? 10 * EARLY_UNIT : 1);
 export const DATED_UNITS = 1 + 40 * EARLY_UNIT + 23;
 
 /**
+ * Labels along one axis: a label is drawn centred at x unless it leaves [0, w] or overlaps one
+ * already placed (with `pad` px of air); `block` reserves a span.
+ * @param {CanvasRenderingContext2D} ctx
+ */
+export function axisLabels(ctx, w, pad) {
+  const taken = [];
+  return {
+    put(text, x, y) {
+      const tw = ctx.measureText(text).width;
+      const b = [x - tw / 2 - pad, x + tw / 2 + pad];
+      if (b[0] < 0 || b[1] > w || taken.some(([a, z]) => a < b[1] && b[0] < z)) return;
+      taken.push(b);
+      ctx.fillText(text, x, y);
+    },
+    block: (a, z) => taken.push([a, z]),
+  };
+}
+
+/**
  * Horizontal layout of the dated part over [x0, x1], with a small gap after the früher slot.
  * @returns {{bx: (i:number)=>number, bw: (i:number)=>number, cx: (c:number)=>number, cw: (c:number)=>number,
  *   xOf: (y:number|null, side:"from"|"to")=>number, yearAt: (x:number, side:"from"|"to")=>number|null, x0:number, x1:number}}

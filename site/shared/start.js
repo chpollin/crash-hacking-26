@@ -1,22 +1,18 @@
 /**
  * The start page: title, one line and the entries Karte / Würfel / Liste as tiles with small
  * sketches drawn from the export. No demo cube of a single collection (decision No demo,
- * plan.md); the showcase cube in showcube.js stays for the Würfel view.
+ * plan.md).
  */
-import { h, icon } from "./dom.js";
-import { fitCanvas } from "./showcube.js";
+import { fitCanvas, h, icon, token } from "./dom.js";
 import { HOME_WINDOW } from "./state.js";
 
-const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-
 /**
- * @param {any} model  shared model (meta, places, bins)
+ * @param {any} model  shared model
  * @param {{id: string, label: string}[]} entries  the views to enter
  */
 export function renderStart(model, entries) {
   const root = document.getElementById("start");
   root.hidden = false;
-  root.classList.add("no-cube");
   document.body.classList.add("is-start");
   document.getElementById("start-lede").textContent = "Objekte aus Kulturpool nach Ort und Jahr, mit der Herkunft jedes Orts.";
   renderEntries(entries, model);
@@ -45,7 +41,8 @@ function renderEntries(entries, model) {
 function sketchCube(canvas, model) {
   const { ctx, w, ht } = fitCanvas(canvas);
   const [lon0, lat0, lon1, lat1] = HOME_WINDOW;
-  const years = model.bins.map((b) => b.y0);
+  const decades = model.placeDecades();
+  const years = decades.map((b) => b.y0);
   const y0 = Math.min(...years);
   const y1 = Math.max(...years) || y0 + 1;
   const s = Math.min(w, ht) * 0.42;
@@ -76,7 +73,7 @@ function sketchCube(canvas, model) {
   }
   ctx.fillStyle = token("--auth");
   ctx.globalAlpha = 0.6;
-  for (const b of model.bins) {
+  for (const b of decades) {
     const p = model.places[b.place];
     if (!p || p.lon < lon0 || p.lon > lon1 || p.lat < lat0 || p.lat > lat1) continue;
     const [x, y] = P((p.lon - lon0) / (lon1 - lon0), (p.lat - lat0) / (lat1 - lat0), (b.y0 - y0) / Math.max(1, y1 - y0));
@@ -88,8 +85,7 @@ function sketchCube(canvas, model) {
 /** Liste: the six largest places as lines, the mark in the authority colour. */
 function sketchList(canvas, model) {
   const { ctx, w, ht } = fitCanvas(canvas);
-  const per = new Map();
-  for (const b of model.bins) per.set(b.place, (per.get(b.place) ?? 0) + b.n);
+  const per = model.placeTotals();
   const rows = [...per].sort((x, y) => y[1] - x[1]).slice(0, 6);
   const gap = ht / 6;
   rows.forEach(([k], i) => {
@@ -108,8 +104,7 @@ function sketchList(canvas, model) {
 function sketchMap(canvas, model) {
   const { ctx, w, ht } = fitCanvas(canvas);
   const [lon0, lat0, lon1, lat1] = HOME_WINDOW;
-  const per = new Map();
-  for (const b of model.bins) per.set(b.place, (per.get(b.place) ?? 0) + b.n);
+  const per = model.placeTotals();
   const max = Math.max(1, ...per.values());
   ctx.fillStyle = token("--muted");
   ctx.globalAlpha = 0.5;

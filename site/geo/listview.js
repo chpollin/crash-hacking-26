@@ -3,6 +3,8 @@
  * display unit (or single record at the record level) with place, years, count and the counts
  * by placement origin. A row's button opens the unit exactly like a click on its mark; proposal
  * rings are listed with their count and no button (their records stand at their own place).
+ * The first column is headed "Ort", or "Datensatz" at the record level. The table scrolls in a
+ * focusable region, so a narrow screen reaches its right columns by keyboard.
  */
 import { h, num, replaceKeepingFocus, years } from "../shared/dom.js";
 import { OI, ORIGINS } from "../shared/state.js";
@@ -15,19 +17,24 @@ export function createList({ model, onOpen }) {
   const more = h("p", { class: "more" });
   // Origin columns: every origin with a chip (institution is decided away, plan.md).
   const cols = ORIGINS.map((o, k) => k).filter((k) => ORIGINS[k].chip !== false);
+  const firstHead = h("th", { scope: "col", text: "Ort" });
   const table = h(
     "table",
     { class: "marks" },
     h("caption", { class: "visually-hidden", text: "Marken auf der Karte" }),
-    h("thead", {}, h("tr", {}, ["Ort", "Jahre", "Datensätze", ...cols.map((k) => ORIGINS[k].label)].map((t, i) => h("th", { scope: "col", class: i > 1 ? "num" : null, text: t })))),
+    h("thead", {}, h("tr", {}, firstHead, ["Jahre", "Datensätze", ...cols.map((k) => ORIGINS[k].label)].map((t, i) => h("th", { scope: "col", class: i > 0 ? "num" : null, text: t })))),
     tbody,
   );
-  const element = h("div", { class: "list-view" }, table, more);
+  const element = h("div", { class: "list-view", role: "region", "aria-label": "Liste der Marken", tabindex: "0" }, table, more);
 
   return {
     element,
-    /** @param {any[]} list  units, records and rings of the geographic marks */
-    update(list, state) {
+    /**
+     * @param {any[]} list  units, records and rings of the geographic marks
+     * @param {boolean} recordLevel  whether the rows are single records
+     */
+    update(list, state, recordLevel = false) {
+      firstHead.textContent = recordLevel ? "Datensatz" : "Ort";
       const items = [...list].sort((a, b) => b.n - a.n || a.y - b.y);
       const rows = items.slice(0, SHOWN).map((g) => {
         const place = model.places[g.place]?.name ?? g.place;
@@ -43,7 +50,7 @@ export function createList({ model, onOpen }) {
           {},
           first,
           h("td", { class: "num", text: when }),
-          h("td", { class: "num", text: `${g.approx ? "~" : ""}${num(g.n)}` }),
+          h("td", { class: "num", text: `${g.approx ? "ca. " : ""}${num(g.n)}` }),
           cols.map((k) => h("td", { class: "num", text: num(o[k] ?? 0) })),
         );
       });

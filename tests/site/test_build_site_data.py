@@ -212,6 +212,8 @@ def test_placement_is_read_from_placed_by() -> None:
         s for s in rec["kp:statements"] if s["kp:object"] == "kp:place/wd-Q13298"
     )
     rec["kp:placedBy"] = coarse["@id"]  # point at the coarse statement on purpose
+    place = next(n for n in nodes if n.get("@id") == "kp:place/wd-Q13298")
+    rec["kp:placementLink"] = place["schema:sameAs"][0]["@id"]
     no_ref = recs[-1]
     no_ref.pop("kp:placedBy")
     res, out = _build(_write(nodes))
@@ -489,13 +491,67 @@ def test_exporter_reads_the_pipeline_sample() -> None:
             assert pl["originKey"] in ("rule-text", "llm-agent"), (r["id"], pl)
 
 
-def test_showcase_holds_the_placed_dated_records_of_its_provider() -> None:
-    _, out = _build(STUB)
-    show = json.loads((out / "showcase.json").read_text(encoding="utf-8"))
-    expected = sorted(
-        r["id"] for r in _bin_records(out) if r["provider"] == bsd.SHOWCASE
-    )
-    assert expected and show["provider"] == bsd.SHOWCASE
-    assert sorted(r["id"] for r in show["records"]) == expected
-    assert all(r["place"] in show["places"] for r in show["records"])
-    assert all(r["y"] is not None for r in show["records"])
+def test_placement_link_is_the_records_own() -> None:
+    """The drawer's link is the sameAs statement behind the record's kp:placementLink, with its
+    producer, never the place's first authority link; an unresolved link is refused."""
+    nodes = _stub_nodes()
+    rec = next(n for n in nodes if n.get("kp:placedBy"))
+    st = next(s for s in rec["kp:statements"] if s["@id"] == rec["kp:placedBy"])
+    place = next(n for n in nodes if n.get("@id") == st["kp:object"])
+    own = {
+        "@id": "https://d-nb.info/gnd/0000000-0",
+        "kp:origin": "rule",
+        "kp:status": "proposal",
+        "kp:producer": "rule:vienna-district-gnd",
+    }
+    other = {
+        "@id": "http://www.wikidata.org/entity/Q1",
+        "kp:origin": "authority",
+        "kp:status": "proposal",
+        "kp:producer": "rule:gnd-sameas-wikidata",
+    }
+    place["schema:sameAs"] = [other, *place.get("schema:sameAs", []), own]
+    for n in nodes:
+        if n.get("kp:placedBy") and any(
+            s["@id"] == n["kp:placedBy"] and s["kp:object"] == place["@id"]
+            for s in n["kp:statements"]
+        ):
+            n["kp:placementLink"] = own["@id"]
+    res, out = _build(_write(nodes))
+    r = next(r for r in _bin_records(out) if r["id"] == rec["schema:identifier"])
+    link = r["placement"]["link"]
+    assert link["uri"] == own["@id"]
+    assert link["producer"] == "rule:vienna-district-gnd" and link["origin"] == "rule"
+    p = res["places"][bsd.key_of(place["@id"])]
+    assert p["sameAs"] == own["@id"]
+    assert p["sameAsProducer"] == "rule:vienna-district-gnd"
+
+    rec["kp:placementLink"] = "https://d-nb.info/gnd/does-not-resolve"
+    try:
+        _build(_write(nodes))
+    except bsd.Refused as e:
+        assert "kp:placementLink" in str(e)
+    else:
+        raise AssertionError("an unresolved kp:placementLink must be refused")
+
+
+S2 = REPO / "data" / "graph" / "S2"
+
+
+def test_s2_placement_link_producers() -> None:
+    """Every placed S2 record resolves its kp:placementLink; the producer split as stage 7
+    reports it."""
+    import pytest
+
+    if not S2.is_dir():
+        pytest.skip("data/graph/S2 not present")
+    res, _ = _build(S2)
+    assert res["meta"]["linkProducers"] == {
+        "kulturpool:edm": 1426,
+        "rule:authority-within": 3,
+        "rule:gnd-exact-unique-label": 1116,
+        "rule:gnd-provider-region": 127,
+        "rule:gnd-sameas-wikidata": 245,
+        "rule:gnd-unqualified-name": 84,
+        "rule:vienna-district-gnd": 54,
+    }

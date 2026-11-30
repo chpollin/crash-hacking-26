@@ -16,11 +16,9 @@
  * PageDown by ten; a handle's year is its tooltip. The text equivalent is the Zeit facet of the
  * sidebar (filterbar.js). The bars follow every filter but the band's own range.
  */
-import { h, num, updateTip } from "./dom.js";
-import { OI } from "./state.js";
-import { EARLY, NB, bucketYears, layout } from "./timescale.js";
-
-const color = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#000";
+import { fitCanvas, h, num, token, updateTip } from "./dom.js";
+import { countOf } from "./state.js";
+import { EARLY, NB, axisLabels, bucketYears, layout } from "./timescale.js";
 const FONT = '500 11px "Inter", system-ui, sans-serif';
 const FONT_HALF = '600 11px "Inter", system-ui, sans-serif';
 
@@ -59,28 +57,21 @@ export function createBand({ domain, onChange, onPart }) {
     const w = plot.clientWidth;
     const hh = plot.clientHeight;
     if (!w || !hh || !data) return;
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(hh * dpr);
-    canvas.style.width = `${w}px`;
-    canvas.style.height = `${hh}px`;
-    const ctx = canvas.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, hh);
+    const { ctx } = fitCanvas(canvas, { w, ht: hh });
     const c = {
-      ink: color("--ink"),
-      muted: color("--muted"),
-      faint: color("--faint"),
-      hairline: color("--hairline"),
-      llm: color("--llm"),
-      auth: color("--auth"),
-      rule: color("--rule"),
-      fill: color("--noplace-fill"),
-      line: color("--noplace-line"),
-      accent: color("--accent"),
-      veil: color("--veil"),
-      ground: color("--ground"),
-      heat: color("--heat-min"),
+      ink: token("--ink"),
+      muted: token("--muted"),
+      faint: token("--faint"),
+      hairline: token("--hairline"),
+      llm: token("--llm"),
+      auth: token("--auth"),
+      rule: token("--rule"),
+      fill: token("--noplace-fill"),
+      line: token("--noplace-line"),
+      accent: token("--accent"),
+      veil: token("--veil"),
+      ground: token("--ground"),
+      heat: token("--heat-min"),
     };
     const phone = w < 520;
     const left = phone ? 44 : 60;
@@ -118,7 +109,7 @@ export function createBand({ domain, onChange, onPart }) {
       const bw = L.bw(i);
       const pad = bw > 4 ? 0.5 : 0;
       const v = data.placed[i];
-      const at = (key) => (OI[key] >= 0 ? (v[OI[key]] ?? 0) : 0);
+      const at = (key) => countOf(v, key);
       const agent = at("agent");
       const conf = at("institution") + at("authority");
       ctx.globalAlpha = fade("karte");
@@ -292,23 +283,15 @@ export function createBand({ domain, onChange, onPart }) {
     }
     ctx.textAlign = "center";
     const ly = hh - 8;
-    const taken = [];
-    const yearLabel = (text, x) => {
-      const tw = ctx.measureText(text).width;
-      const b = [x - tw / 2 - 3, x + tw / 2 + 3];
-      if (b[0] < 0 || b[1] > w || taken.some(([a, z]) => a < b[1] && b[0] < z)) return;
-      taken.push(b);
-      ctx.fillStyle = c.faint;
-      ctx.fillText(text, x, ly);
-    };
+    const labels = axisLabels(ctx, w, 3);
     ctx.textAlign = "right";
     const und = "o. J.";
     ctx.fillStyle = c.faint;
     ctx.fillText(und, w - right + 2, ly);
-    taken.push([Math.min(xr, w - right - ctx.measureText(und).width) - 4, w]);
+    labels.block(Math.min(xr, w - right - ctx.measureText(und).width) - 4, w);
     ctx.textAlign = "center";
-    yearLabel("früher", L.bx(0) + L.bw(0) / 2);
-    for (const y of [1800, 1900, 2000, 1850, 1950, EARLY, 1600]) yearLabel(String(y), L.xOf(y, "from"));
+    labels.put("früher", L.bx(0) + L.bw(0) / 2, ly);
+    for (const y of [1800, 1900, 2000, 1850, 1950, EARLY, 1600]) labels.put(String(y), L.xOf(y, "from"), ly);
     ctx.textBaseline = "alphabetic";
     place();
   }

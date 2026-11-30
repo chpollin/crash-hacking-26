@@ -65,8 +65,6 @@ ROLES = [
     "kp:publicationPlace",  # appended (DECISIONS-02), so earlier positions keep their meaning
 ]  # order of `r`
 SPOOL_BATCH = 50_000
-# Provider whose placed and dated records the start page draws as its cube (showcase.json).
-SHOWCASE = "graz-museum"
 
 
 class Refused(Exception):
@@ -151,12 +149,23 @@ def load_context(files: list[Path]) -> tuple[dict, dict, bool]:
                 "lon": geo["schema:longitude"] if geo else None,
                 "sameAs": same_uri,
                 # A link made by a rule (e.g. exact label) stays a proposal; the panel says so.
+                # For a place with placed records, the build replaces these four with the link
+                # most of its records were placed by.
                 "sameAsStatus": same_link.get("kp:status") if same_link else None,
+                "sameAsOrigin": same_link.get("kp:origin") if same_link else None,
+                "sameAsProducer": same_link.get("kp:producer") if same_link else None,
                 "geoFrom": geo.get("prov:wasDerivedFrom") if geo else None,
-                # Origin of each link by its normalised URI, to name the origin of the record's
-                # kp:placementLink beside the placement origin the graph states.
+                # Each link by its normalised URI, to resolve the record's kp:placementLink to
+                # the sameAs statement that made it (origin, status, producer).
                 "_links": {
-                    norm_uri(x["@id"]): x.get("kp:origin") for x in same if x.get("@id")
+                    norm_uri(x["@id"]): {
+                        "uri": x["@id"],
+                        "origin": x.get("kp:origin"),
+                        "status": x.get("kp:status"),
+                        "producer": x.get("kp:producer"),
+                    }
+                    for x in same
+                    if x.get("@id")
                 },
                 # Enclosing places (kp:within, data-model.md), for semantic zoom.
                 "_within": [
@@ -232,12 +241,13 @@ def placed_by(record: dict, places: dict) -> dict | None:
     return s
 
 
-def placement_origin(record: dict, stmt: dict, place: dict) -> tuple[str, str | None]:
-    """(origin, link origin) of a placement as the graph states them. Stage 7 computes
+def placement_origin(record: dict, stmt: dict, place: dict) -> tuple[str, dict]:
+    """(origin, link) of a placement as the graph states them; the link is the place's sameAs
+    statement whose URI is the record's kp:placementLink. Stage 7 computes
     kp:placementOrigin, the weakest along statement, place link and coordinate (data-model.md,
     Record); the exporter reads it and never recomputes it (CURATE-02). It refuses a placement
     without it, with an unknown value, or one stronger than its own statement, which no weakest
-    link can be."""
+    link can be, and one whose kp:placementLink is not among its place's sameAs links."""
     rid = record.get("@id")
     origin = record.get("kp:placementOrigin")
     if origin is None:
@@ -249,8 +259,14 @@ def placement_origin(record: dict, stmt: dict, place: dict) -> tuple[str, str | 
             f"{rid}: kp:placementOrigin {origin!r} is stronger than its statement "
             f"({stmt['kp:origin']!r})"
         )
-    link = record.get("kp:placementLink")
-    return origin, place["_links"].get(norm_uri(link)) if link else None
+    uri = record.get("kp:placementLink")
+    link = place["_links"].get(norm_uri(uri)) if uri else None
+    if link is None:
+        raise Refused(
+            f"{rid}: kp:placementLink {uri!r} is not a sameAs link of its place "
+            f"{stmt.get('kp:object')}"
+        )
+    return origin, link
 
 
 def origin_slot(record: dict, origin: str) -> str:
@@ -300,70 +316,6 @@ def finer_proposal(record: dict, places: dict, stmt: dict) -> dict | None:
     return best
 
 
-def showcase_record(r: dict) -> dict:
-    """The fields of a bin record the start page's cube and story card read."""
-    pl = r["placement"]
-    return {
-        **{
-            k: r[k]
-            for k in (
-                "id",
-                "title",
-                "y",
-                "begin",
-                "end",
-                "preview",
-                "attribution",
-                "rights",
-                "rightsUri",
-                "url",
-                "kp",
-            )
-        },
-        "place": pl["place"],
-        "originKey": pl["originKey"],
-        "humanVerified": pl["humanVerified"],
-        "sourceField": pl["sourceField"],
-        "verbatim": pl["verbatim"],
-        "span": pl["span"],
-    }
-
-
-def write_showcase(
-    out: Path, records: list[dict], places: dict, providers: dict
-) -> None:
-    """showcase.json: the placed and dated records of SHOWCASE with their places, read from
-    the spooled bin records (no second graph pass). Without such records the file is removed,
-    so a stale showcase of an earlier build never survives."""
-    path = out / "showcase.json"
-    if not records:
-        path.unlink(missing_ok=True)
-        return
-    records.sort(key=lambda r: (r["y"], r["id"]))
-    by_key = {key_of(pid): p for pid, p in places.items()}
-    keys = sorted({r["place"] for r in records})
-    path.write_text(
-        json.dumps(
-            {
-                "provider": SHOWCASE,
-                "name": providers[SHOWCASE]["name"],
-                "places": {
-                    k: {
-                        f: by_key[k][f]
-                        for f in ("name", "granularity", "lat", "lon", "sameAs")
-                    }
-                    for k in keys
-                },
-                "records": records,
-            },
-            ensure_ascii=False,
-            sort_keys=True,
-            separators=(",", ":"),
-        ),
-        encoding="utf-8",
-    )
-
-
 def build(graph: Path, out: Path, bin_years: int) -> dict:
     files = input_files(graph)
     places, collections, stub = load_context(files)
@@ -383,6 +335,10 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
     # place only, neither; they sum to `records`.
     composition = {"placeDate": 0, "dateOnly": 0, "placeOnly": 0, "neither": 0}
     proposals: dict[tuple[str, int], int] = defaultdict(int)
+    # Placement links per place and their producers over all placed records: a place is linked
+    # in the drawer head by the link its records use, not by the first one it lists.
+    place_links: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    link_producers: dict[str, int] = defaultdict(int)
     proposal_pids: set[str] = set()
     years: list[int] = []
 
@@ -417,10 +373,10 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
             stmt = placed_by(node, places)
             # Origin and slot are read and checked for every placed record, dated or not.
             if stmt is not None:
-                origin, link_origin = placement_origin(
-                    node, stmt, places[stmt["kp:object"]]
-                )
+                origin, link = placement_origin(node, stmt, places[stmt["kp:object"]])
                 slot = origin_slot(node, origin)
+                place_links[stmt["kp:object"]][norm_uri(link["uri"])] += 1
+                link_producers[link["producer"] or "unknown"] += 1
             span = node.get("kp:timeSpan") or {}
             y = span.get("kp:begin")
             if y is None:
@@ -470,6 +426,7 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                     "o": [0] * len(ORIGINS),
                     "r": [0] * len(ROLES),
                     "prov": {},
+                    "_cells": defaultdict(int),
                     "_pid": stmt["kp:object"],
                 },
             )
@@ -479,6 +436,9 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
             b["o"][oi] += 1
             b["r"][ri] += 1
             b["prov"][slug] = b["prov"].get(slug, 0) + 1
+            # The joint cell (origin, role, provider, year, human-verified): the page counts
+            # every filter exactly from these, without the record files.
+            b["_cells"][(oi, ri, slug, y, int(bool(stmt.get("kp:humanVerified"))))] += 1
             origins[oi] += 1
             roles[ri] += 1
 
@@ -520,7 +480,10 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                     "statementOrigin": stmt["kp:origin"],
                     # The `o` slot: origin, or rule-link / rule-text by kp:placementRuleKind.
                     "originKey": slot,
-                    "linkOrigin": link_origin,
+                    "linkOrigin": link["origin"],
+                    # The sameAs statement behind kp:placementLink: which link placed it, and who
+                    # made that link.
+                    "link": link,
                     "status": stmt.get("kp:status"),
                     "sourceField": stmt.get("kp:sourceField"),
                     "verbatim": stmt.get("kp:verbatim"),
@@ -566,12 +529,13 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
         flush()
 
         out.mkdir(parents=True, exist_ok=True)
+        # Older builds wrote a showcase; the site no longer reads it.
+        (out / "showcase.json").unlink(missing_ok=True)
         bins_dir = out / "bins"
         if bins_dir.exists():
             for old in bins_dir.glob("*.json"):  # stale bins of an earlier build
                 old.unlink()
         bins_dir.mkdir(exist_ok=True)
-        showcase: list[dict] = []
         for bid in sorted(bins):
             recs = [
                 json.loads(line)
@@ -581,8 +545,6 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
             for r in recs:
                 shared = images.get(r["preview"], 0) if r["preview"] else 0
                 r["sharedImage"] = shared if shared > 1 else None
-                if r["provider"] == SHOWCASE:
-                    showcase.append(showcase_record(r))
             (bins_dir / f"{bid}.json").write_text(
                 json.dumps(
                     {"bin": bid, "records": recs},
@@ -595,6 +557,24 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
     finally:
         shutil.rmtree(spool_dir, ignore_errors=True)
 
+    provider_order = sorted(providers)
+    prov_index = {s: i for i, s in enumerate(provider_order)}
+    for b in bins.values():
+        b["cells"] = [
+            [o, r, prov_index[s], y, v, n]
+            for (o, r, s, y, v), n in sorted(
+                b.pop("_cells").items(),
+                key=lambda kv: (kv[0][3], kv[0][0], kv[0][1], kv[0][2], kv[0][4]),
+            )
+        ]
+    for pid, counts in place_links.items():
+        # The link most of the place's records use, ties by URI.
+        uri = min(counts, key=lambda u: (-counts[u], u))
+        link = places[pid]["_links"][uri]
+        places[pid]["sameAs"] = link["uri"]
+        places[pid]["sameAsStatus"] = link["status"]
+        places[pid]["sameAsOrigin"] = link["origin"]
+        places[pid]["sameAsProducer"] = link["producer"]
     used = {b["_pid"] for b in bins.values()} | proposal_pids | set(place_only)
     used |= {w for pid in list(used) for w in places[pid]["within"]}
     epoch = os.environ.get("SOURCE_DATE_EPOCH")
@@ -641,6 +621,10 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                 "publication",
             ],
             "providers": providers,
+            # Order of the provider index in a bin's `cells`.
+            "providerOrder": provider_order,
+            # Producers of the placement links over all placed records.
+            "linkProducers": dict(sorted(link_producers.items())),
             "unplacedBy": unplaced_by,
             "acknowledgement": ACKNOWLEDGEMENT,
             "attribution": ATTRIBUTION,
@@ -659,6 +643,8 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                         "geoFrom",
                     )
                 },
+                "sameAsOrigin": places[pid]["sameAsOrigin"],
+                "sameAsProducer": places[pid]["sameAsProducer"],
                 "within": [key_of(w) for w in places[pid]["within"]],
             }
             for pid in sorted(used)
@@ -671,7 +657,6 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
             {k: v for k, v in bins[bid].items() if k != "_pid"} for bid in sorted(bins)
         ],
     }
-    write_showcase(out, showcase, places, providers)
     (out / "bins.json").write_text(
         json.dumps(result, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
         encoding="utf-8",

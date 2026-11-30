@@ -1,25 +1,36 @@
 /**
  * Counting under the filters, from bins.json, its record files under data/bins/, and the
- * counts of the records without place (meta.unplacedBy).
+ * counts of the records without place (meta.unplacedBy). One selection model for every count
+ * of the page: the total, the composition, every facet count, the band, the matrix and the
+ * marks all pass through filterOf and the same tests.
  *
  * A bin carries its count `n`, the counts by placement origin `o` (institution, authority,
- * agent), by place role `r` (in the order of meta.roleOrder) and by provider `prov`. These are
- * marginals: the cross of origin with role, or of origin with provider, is not in the bin. So a
- * bin's count is exact under one partial facet and an approximation (count times the share of
- * the selected values) when several partial facets or a partially covered time range meet; the
- * page then says „ungefähr“. Where the bin file is loaded, the count comes from its records and
- * is exact.
+ * agent, rule link, rule text), by place role `r` (in the order of meta.roleOrder) and by
+ * provider `prov`, and its joint cells `cells` of [origin, role, provider index in
+ * meta.providerOrder, year, human-verified, count]. Every count is taken from the cells, so it
+ * is exact and does not change when a bin file arrives. An export without cells falls back to
+ * the loaded records, else to the marginals: exact while at most one dimension cuts a bin
+ * partly, an estimate (the product of the passing shares) when two meet or a time range covers
+ * the bin's decade only in part; the page then says „ca.“.
  *
- * This model is shared by every view and knows nothing of maps: it returns one entry per shown
- * bin (`binVecs`), and each view aggregates those into its own units. When the bins of the time
- * axis hold at most POINT_MAX records, their files are loaded so band and counts are exact.
+ * Selection rules (walks of 2026-11-30):
+ * - The place filter takes a place and every place within it (`within`), so Graz holds its
+ *   districts.
+ * - Origin, role and place exist only for placed records. A filter that narrows one of them
+ *   below its default (a place chosen, a default origin or role switched off) leaves the
+ *   records without place out of every count; widening (an origin or role that is off by
+ *   default switched on) keeps them. A time range keeps the dated records without place and
+ *   drops the undated ones.
+ * - Every facet count is the count under all other filters (standard faceting).
+ * - Hidden providers (the natural history specimens unless their chip is pressed) are left out
+ *   of every count except their own chip's.
  *
- * Origin, role and place are properties of a placement, so those filters narrow the records on
- * the map only; records without a place are narrowed by provider and time. Hidden providers
- * (the natural history specimens unless their chip is pressed) are left out of every count.
+ * The model knows nothing of maps: it returns one entry per shown bin (`binVecs`), and each view
+ * aggregates those into its own units. When the bins of the time axis hold at most POINT_MAX
+ * records, their files are loaded so band and counts are exact.
  */
 import { NB, NCOL, UNDATED_COL, bucketOf, colOfBucket } from "./timescale.js";
-import { OI, ORIGINS, hiddenSlugs, placementIndex, roleIndexIn, slugOf } from "./state.js";
+import { NATURKUNDE_SLUG, OI, ORIGINS, hiddenSlugs, originDefault, placementIndex, roleIndexIn, slugOf } from "./state.js";
 
 export const POINT_MAX = 2000;
 
@@ -36,8 +47,14 @@ export function createModel(data, roles) {
   const proposals = Array.isArray(data.proposals) ? data.proposals.filter((p) => Object.hasOwn(places, p.place) && Number.isFinite(p.y0) && p.n > 0) : [];
   /** Bin id to its records once loaded; a pending fetch is a Promise. */
   const cache = new Map();
-  const maxBinN = Math.max(1, ...bins.map((b) => b.n), ...proposals.map((p) => p.n));
   const roleIndex = (pred) => roleIndexIn(roles, pred);
+  /** Places within each place (itself included), for the place filter. */
+  const inside = new Map();
+  for (const [key, p] of Object.entries(places))
+    for (const anc of [key, ...(Array.isArray(p.within) ? p.within : [])]) {
+      if (!inside.has(anc)) inside.set(anc, new Set());
+      inside.get(anc).add(key);
+    }
 
   const failed = new Set();
   const fetchBin = (id) =>
@@ -70,65 +87,169 @@ export function createModel(data, roles) {
   /** Loaded, or given up on: nothing more will come for this bin. */
   const settled = (id) => loaded(id) || failed.has(id);
   const recordsOf = (id) => (loaded(id) ? cache.get(id) : null);
+  const pending = new Set();
+  /**
+   * Load the bin files of these ids that are neither settled nor already on their way; a
+   * promise when something new started (the caller then redraws), else null.
+   */
+  function ensure(ids) {
+    const fresh = [...new Set(ids)].filter((id) => !settled(id) && !pending.has(id));
+    if (!fresh.length) return null;
+    for (const id of fresh) pending.add(id);
+    return Promise.all(fresh.map(load)).then(() => {
+      for (const id of fresh) pending.delete(id);
+    });
+  }
 
   const sum = (a) => a.reduce((x, y) => x + y, 0);
+  const provOrder = meta.providerOrder ?? [];
+  const hasCells = bins.length > 0 && bins.every((b) => Array.isArray(b.cells));
+  /** A record as a counting row: year, provider slug, origin and role index, verified, weight. */
+  const rowOfRec = (rec) => ({ y: rec.y, s: slugOf(rec.provider), o: placementIndex(rec.placement), r: roleIndex(rec.placement?.predicate), v: rec.placement?.humanVerified ? 1 : 0, n: 1 });
+  const cellRows = new Map();
+  /** The counting rows of a bin: its exported cells, else its loaded records, else null. */
+  function rowsOf(b) {
+    if (Array.isArray(b.cells)) {
+      let rows = cellRows.get(b.id);
+      if (!rows) {
+        rows = b.cells.map(([o, r, p, y, v, n]) => ({ y, s: provOrder[p], o, r, v, n }));
+        cellRows.set(b.id, rows);
+      }
+      return rows;
+    }
+    const recs = recordsOf(b.id);
+    return recs ? recs.map(rowOfRec) : null;
+  }
+  const massOf = (v) => (Array.isArray(v) ? sum(v) : v);
   /** A count per origin, in the order of meta.originOrder. */
   const zeros = () => ORIGINS.map(() => 0);
-  const asSet = (ignore) => new Set([].concat(ignore ?? []));
-  /** Provider test under the filters; `ignoreChoice` leaves out the reader's choice, never the hidden slugs. */
+  // One set per ignore list: the row tests run per cell and per compute, so no set is rebuilt.
+  const ignoreSets = new Map();
+  const asSet = (ignore) => {
+    if (ignore instanceof Set) return ignore;
+    const key = [].concat(ignore ?? []).join(",");
+    let s = ignoreSets.get(key);
+    if (!s) ignoreSets.set(key, (s = new Set(key ? key.split(",") : [])));
+    return s;
+  };
+  /** Provider test; `ignoreChoice` leaves out the reader's choice, never the hidden slugs. */
   const provTest = (f, ignoreChoice) => (s) => !f.hidden.has(s) && (ignoreChoice || !f.providers || f.providers.has(s));
   const timeOk = (y, f) => (f.from === null || y >= f.from) && (f.to === null || y <= f.to);
+  const roleMass = (b) => b.r ?? roles.map((r) => (r.key === "unassigned" ? b.n : 0));
+  const placeOk = (key, f) => !f.inPlace || f.inPlace.has(key);
 
   /**
-   * The origin vector of a bin under the filters, leaving out some facets, from the bin's
-   * marginal counts.
+   * The filter of a state: the state plus the hidden slugs, the set of places the place filter
+   * takes, whether a time range is set and whether a filter narrows a placed-only dimension.
+   */
+  function filterOf(state) {
+    const odef = originDefault();
+    const narrows = ORIGINS.some((o, i) => odef[i] && o.chip !== false && !state.origins[i]) || (hasRoles && roles.some((_, i) => state.roleDefault[i] && !state.roles[i]));
+    return {
+      ...state,
+      hidden: hiddenSlugs(state, meta),
+      inPlace: state.place ? (inside.get(state.place) ?? new Set([state.place])) : null,
+      timeSet: state.from !== null || state.to !== null,
+      placedOnly: !!state.place || narrows,
+    };
+  }
+
+  /**
+   * The passing shares of a bin per filter dimension, leaving out the dimensions in `ig`
+   * ("time", "provider" = the reader's choice, "providers" = the whole provider dimension,
+   * "role", "origin"). Null when the bin is out (place, or a share of zero).
+   */
+  function cut(b, f, ig) {
+    if (!placeOk(b.place, f)) return null;
+    let share = 1;
+    let partial = 0;
+    let timePartial = false;
+    const take = (s) => {
+      share *= s;
+      if (s < 1) partial += 1;
+      return s > 0;
+    };
+    if (!ig.has("time") && f.timeSet) {
+      const ov = Math.min(f.to ?? Infinity, b.y1) - Math.max(f.from ?? -Infinity, b.y0) + 1;
+      const s = Math.max(0, Math.min(1, ov / (b.y1 - b.y0 + 1)));
+      if (!take(s)) return null;
+      timePartial = s < 1;
+    }
+    if (!ig.has("providers")) {
+      const test = provTest(f, ig.has("provider"));
+      let all = 0;
+      let pass = 0;
+      for (const [s, v] of Object.entries(b.prov ?? {})) {
+        const m = massOf(v);
+        all += m;
+        if (test(s)) pass += m;
+      }
+      if (all > 0 && !take(pass / all)) return null;
+    }
+    if (!ig.has("role") && hasRoles) {
+      const r = roleMass(b);
+      const all = sum(r);
+      if (all > 0 && !take(sum(r.filter((_, i) => f.roles[i])) / all)) return null;
+    }
+    if (!ig.has("origin")) {
+      const all = sum(b.o);
+      if (all > 0 && !take(sum(b.o.filter((_, k) => f.origins[k])) / all)) return null;
+    }
+    return { share, partial, timePartial };
+  }
+
+  /**
+   * The origin vector of a bin under the filters, leaving out some dimensions: the origin
+   * selection applied, every other dimension as its passing share.
    * @returns {{o: number[], n: number, approx: boolean}}
    */
   function vector(b, f, ignore = null) {
     const ig = asSet(ignore);
     const zero = { o: zeros(), n: 0, approx: false };
-    if (f.place && b.place !== f.place) return zero;
-    let approx = false;
-    if (!ig.has("time") && (f.from !== null || f.to !== null)) {
-      const lo = f.from ?? -Infinity;
-      const hi = f.to ?? Infinity;
-      if (b.y1 < lo || b.y0 > hi) return zero;
-      if (b.y0 < lo || b.y1 > hi) approx = true;
+    const rows = rowsOf(b);
+    if (rows) {
+      const o = zeros();
+      for (const row of rows) if (row.o >= 0 && rowOk(row, b, f, ig)) o[row.o] += row.n;
+      const n = sum(o);
+      return n > 0 ? { o, n, approx: false } : zero;
     }
-    let o = ORIGINS.map((_, k) => b.o[k] ?? 0);
-    const test = provTest(f, ig.has("provider"));
-    const entries = Object.entries(b.prov ?? {});
-    if (entries.some(([s]) => !test(s))) {
-      const share = sum(entries.filter(([s]) => test(s)).map(([, v]) => (Array.isArray(v) ? sum(v) : v))) / (b.n || 1);
-      if (share <= 0) return zero;
-      if (share < 1) approx = true;
-      o = o.map((x) => x * share);
-    }
-    if (!ig.has("role") && hasRoles) {
-      const r = b.r ?? roles.map((_, i) => (roles[i].key === "unassigned" ? b.n : 0));
-      const total = sum(r) || 1;
-      const share = sum(r.filter((_, i) => f.roles[i])) / total;
-      if (share <= 0) return zero;
-      if (share < 1) approx = true;
-      o = o.map((x) => x * share);
-    }
-    if (!ig.has("origin")) o = o.map((x, k) => (f.origins[k] ? x : 0));
+    const c = cut(b, f, new Set([...ig, "origin"]));
+    if (!c) return zero;
+    const on = (k) => ig.has("origin") || !!f.origins[k];
+    const o = ORIGINS.map((_, k) => (on(k) ? (b.o[k] ?? 0) * c.share : 0));
     const n = sum(o);
-    return n > 0 ? { o, n, approx } : zero;
+    // The origin selection is one more partial cut when it keeps some of the bin's origins only.
+    const partial = c.partial + (b.o.some((x, k) => x > 0 && on(k)) && b.o.some((x, k) => x > 0 && !on(k)) ? 1 : 0);
+    return n > 0 ? { o, n, approx: c.timePartial || partial > 1 } : zero;
   }
 
-  /** Whether a record passes the filters, leaving out some facets. */
-  function passes(rec, b, f, ignore = null) {
+  /**
+   * Counts of one dimension's values in a bin under every other filter (a facet): the value's
+   * marginal times the other dimensions' passing share. Exact while no other dimension cuts the
+   * bin, or one does and the bin holds a single value of this dimension.
+   * @param {"origin"|"role"|"providers"} dim
+   * @param {number[]} values  the bin's marginal of that dimension
+   * @returns {{v: number[], approx: boolean}|null}
+   */
+  function facet(b, f, dim, values) {
+    const c = cut(b, f, asSet(dim));
+    if (!c) return null;
+    const several = values.filter((x) => x > 0).length > 1;
+    return { v: values.map((x) => x * c.share), approx: c.timePartial || c.partial > 1 || (c.partial === 1 && several) };
+  }
+
+  /** Whether a counting row passes the filters, leaving out some dimensions. */
+  function rowOk(row, b, f, ignore = null) {
     const ig = asSet(ignore);
-    if (f.place && b.place !== f.place) return false;
-    const y = rec.y;
-    if (!ig.has("time") && !timeOk(y, f)) return false;
-    if (!provTest(f, ig.has("provider"))(slugOf(rec.provider))) return false;
-    const pl = rec.placement ?? {};
-    if (!ig.has("role") && hasRoles && !f.roles[roleIndex(pl.predicate)]) return false;
-    if (!ig.has("origin") && !f.origins[placementIndex(pl)]) return false;
+    if (!placeOk(b.place, f)) return false;
+    if (!ig.has("time") && !timeOk(row.y, f)) return false;
+    if (!ig.has("providers") && !provTest(f, ig.has("provider"))(row.s)) return false;
+    if (!ig.has("role") && hasRoles && !f.roles[row.r]) return false;
+    if (!ig.has("origin") && !f.origins[row.o]) return false;
     return true;
   }
+  /** Whether a record passes the filters, leaving out some dimensions. */
+  const passes = (rec, b, f, ignore = null) => rowOk(rowOfRec(rec), b, f, ignore);
 
   /** Records of a bin under the filters, optionally of one year only. */
   function recordsUnder(b, f, year = null) {
@@ -148,25 +269,28 @@ export function createModel(data, roles) {
   const providerName = (s) => meta.providers?.[s]?.name ?? s;
   /** The "Nur Ort" part (placed, undated) as cells {place, slug, o, r, n} (meta.placeOnlyPlaces). */
   const placeOnlyCells = (meta.placeOnlyPlaces ?? []).flatMap((p) => (p.cells ?? []).map(([slug, o, r, n]) => ({ place: p.place, slug, o, r, n })));
-  /** Whether a "Nur Ort" cell passes the filters the records on the map pass (except time). */
-  const placeOnlyOk = (c, f, provOn) => provOn(c.slug) && !!f.origins[c.o] && (!hasRoles || !!f.roles[c.r]) && (!f.place || c.place === f.place);
+  /** Whether a "Nur Ort" cell passes the filters, leaving out some dimensions (it has no year). */
+  function placeOnlyOk(c, f, ignore = null) {
+    const ig = asSet(ignore);
+    if (f.timeSet && !ig.has("time")) return false;
+    if (!placeOk(c.place, f)) return false;
+    if (!ig.has("providers") && !provTest(f, ig.has("provider"))(c.slug)) return false;
+    if (!ig.has("origin") && !f.origins[c.o]) return false;
+    return ig.has("role") || !hasRoles || !!f.roles[c.r];
+  }
 
   /**
    * Everything the page shows for a filter state.
    * @param {any} state  from state.js
    */
   function compute(state) {
-    const f = { ...state, hidden: hiddenSlugs(state, meta) };
+    const f = filterOf(state);
     const S = [];
     const C = [];
-    let totalS = 0;
     let totalC = 0;
     for (const b of bins) {
       const v = vector(b, f);
-      if (v.n > 0) {
-        S.push([b, v]);
-        totalS += v.n;
-      }
+      if (v.n > 0) S.push([b, v]);
       const w = vector(b, f, ["time", "provider"]);
       if (w.n > 0) {
         C.push(b);
@@ -176,8 +300,9 @@ export function createModel(data, roles) {
     // Load what lets the page count exactly: the bins of the whole time axis when they are few
     // (band and composition); a view may ask for more through its own loading (the geographic
     // view's record level).
-    const need = totalC <= POINT_MAX ? C.map((b) => b.id).filter((id) => !settled(id)) : [];
-    const exactC = totalC <= POINT_MAX && C.every((b) => loaded(b.id));
+    // With cells every count is exact already; nothing is loaded for counting.
+    const need = !hasCells && totalC <= POINT_MAX ? C.map((b) => b.id).filter((id) => !settled(id)) : [];
+    const exactC = hasCells || (totalC <= POINT_MAX && C.every((b) => loaded(b.id)));
 
     // One entry per shown bin: counts by origin under the filters, exact where the bin file is
     // loaded, and its records then. Views aggregate these into their own units.
@@ -186,19 +311,20 @@ export function createModel(data, roles) {
     let approx = false;
     for (const [b, v] of S) {
       const recs = loaded(b.id) ? recordsUnder(b, f) : null;
+      const rows = rowsOf(b);
       let o = v.o;
       let n = v.n;
       let ok = 0;
       let approxB = v.approx;
-      if (recs) {
+      if (rows) {
         o = zeros();
-        for (const rec of recs) {
-          const pl = rec.placement ?? {};
-          const k = placementIndex(pl);
-          if (k >= 0) o[k] += 1;
-          if (k === OI.agent && pl.humanVerified) ok += 1;
+        n = 0;
+        for (const row of rows) {
+          if (row.o < 0 || !rowOk(row, b, f)) continue;
+          o[row.o] += row.n;
+          n += row.n;
+          if (row.o === OI.agent && row.v) ok += row.n;
         }
-        n = recs.length;
         approxB = false;
       }
       if (n <= 0) continue;
@@ -209,48 +335,90 @@ export function createModel(data, roles) {
     const shownIds = new Set(S.map(([b]) => b.id));
     const dim = bins.filter((b) => !shownIds.has(b.id));
 
-    // Facet counts under the other filters; from records where loaded, else from the vectors.
+    // Facet counts, each under every other filter; from records where loaded, else from the
+    // marginals, with a flag per value where that is an estimate.
     const originCounts = zeros();
+    const originApprox = ORIGINS.map(() => false);
     const roleCounts = roles.map(() => 0);
-    let originApprox = false;
-    let roleApprox = false;
+    const roleApprox = roles.map(() => false);
+    const providerCounts = {};
+    const providerApprox = {};
+    const addP = (s, n, est = false) => {
+      if (n <= 0) return;
+      providerCounts[s] = (providerCounts[s] ?? 0) + n;
+      if (est) providerApprox[s] = true;
+    };
     for (const b of bins) {
-      const recs = recordsOf(b.id);
-      if (recs) {
-        for (const rec of recs) {
-          const pl = rec.placement ?? {};
-          if (passes(rec, b, f, "origin")) {
-            const k = placementIndex(pl);
-            if (k >= 0) originCounts[k] += 1;
-          }
-          if (hasRoles && passes(rec, b, f, "role")) roleCounts[roleIndex(pl.predicate)] += 1;
+      const rows = rowsOf(b);
+      if (rows) {
+        for (const row of rows) {
+          if (row.o >= 0 && rowOk(row, b, f, "origin")) originCounts[row.o] += row.n;
+          if (hasRoles && rowOk(row, b, f, "role")) roleCounts[row.r] += row.n;
+          if (rowOk(row, b, f, "providers")) addP(row.s, row.n);
         }
         continue;
       }
-      const vo = vector(b, f, "origin");
-      vo.o.forEach((x, k) => (originCounts[k] += x));
-      originApprox ||= vo.approx;
+      const fo = facet(b, f, "origin", ORIGINS.map((_, k) => b.o[k] ?? 0));
+      fo?.v.forEach((x, k) => {
+        originCounts[k] += x;
+        if (x > 0 && fo.approx) originApprox[k] = true;
+      });
       if (hasRoles) {
-        const vr = vector(b, f, "role");
-        if (vr.n > 0) {
-          const r = b.r ?? [];
-          const total = sum(r) || 1;
-          r.forEach((x, i) => (roleCounts[i] += (x / total) * vr.n));
-          roleApprox ||= vr.approx || r.filter((x) => x > 0).length > 1;
-        }
+        const fr = facet(b, f, "role", roleMass(b));
+        fr?.v.forEach((x, i) => {
+          roleCounts[i] += x;
+          if (x > 0 && fr.approx) roleApprox[i] = true;
+        });
       }
+      const ps = Object.entries(b.prov ?? {});
+      const fp = facet(b, f, "providers", ps.map(([, x]) => massOf(x)));
+      fp?.v.forEach((x, i) => addP(ps[i][0], x, fp.approx));
     }
+    // Placed records without a year (Nur Ort): exact cells, absent once a time range is set.
+    for (const c of placeOnlyCells) {
+      if (placeOnlyOk(c, f, "origin")) originCounts[c.o] += c.n;
+      if (hasRoles && placeOnlyOk(c, f, "role")) roleCounts[c.r] += c.n;
+      if (placeOnlyOk(c, f, "providers")) addP(c.slug, c.n);
+    }
+
+    // Records without place: they pass provider and time, and only while no filter narrows a
+    // placed-only dimension.
+    const provOn = provTest(f, false);
+    const unplacedHist = new Array(NB).fill(0);
+    let unplacedUndated = 0;
+    let dateOnly = 0;
+    let neither = 0;
+    // What a placed-only filter hides of them: the count that comes back once it is lifted.
+    let unplacedHidden = 0;
+    if (f.placedOnly)
+      for (const u of unplaced) {
+        if (!provOn(u.slug)) continue;
+        for (const [y, c] of u.years) if (timeOk(y, f)) unplacedHidden += c;
+        if (!f.timeSet) unplacedHidden += u.undated;
+      }
+    else
+      for (const u of unplaced) {
+        for (const [y, c] of u.years) if (timeOk(y, f)) addP(u.slug, c);
+        if (!f.timeSet) addP(u.slug, u.undated);
+        if (!provOn(u.slug)) continue;
+        for (const [y, c] of u.years) {
+          unplacedHist[bucketOf(y)] += c;
+          if (timeOk(y, f)) dateOnly += c;
+        }
+        unplacedUndated += u.undated;
+        // Undated records fall out as soon as a time range is set.
+        if (!f.timeSet) neither += u.undated;
+      }
 
     // Time band: records on the map per bucket by origin, under every filter but time.
     const placedHist = Array.from({ length: NB }, zeros);
     let bandApprox = false;
     for (const b of C) {
-      const recs = exactC ? recordsOf(b.id) : null;
-      if (recs) {
-        for (const rec of recs) {
-          if (!passes(rec, b, f, "time") || !Number.isFinite(rec.y)) continue;
-          const k = placementIndex(rec.placement);
-          if (k >= 0) placedHist[bucketOf(rec.y)][k] += 1;
+      const rows = exactC ? rowsOf(b) : null;
+      if (rows) {
+        for (const row of rows) {
+          if (row.o < 0 || !rowOk(row, b, f, "time") || !Number.isFinite(row.y)) continue;
+          placedHist[bucketOf(row.y)][row.o] += row.n;
         }
       } else {
         const v = vector(b, f, "time");
@@ -258,60 +426,20 @@ export function createModel(data, roles) {
         bandApprox ||= v.approx;
       }
     }
-    // Records without place: per bucket under provider filter; per provider and column for the matrix.
-    const provOn = provTest(f, false);
-    const unplacedHist = new Array(NB).fill(0);
-    let unplacedUndated = 0;
-    let dateOnly = 0;
-    let neither = 0;
     let placeOnlyAll = 0;
-    const timeSet = f.from !== null || f.to !== null;
-    for (const u of unplaced) {
-      if (!provOn(u.slug)) continue;
-      for (const [y, c] of u.years) {
-        unplacedHist[bucketOf(y)] += c;
-        if (timeOk(y, f)) dateOnly += c;
-      }
-      unplacedUndated += u.undated;
-      // Undated records fall out as soon as a time range is set.
-      if (!timeSet) neither += u.undated;
-    }
-    // Placed records without a year follow the provider, origin, role and place filters like
-    // the records on the map (cells of meta.placeOnlyPlaces): what is hidden is absent.
-    for (const c of placeOnlyCells) if (placeOnlyOk(c, f, provOn)) placeOnlyAll += c.n;
-    const placeOnly = timeSet ? 0 : placeOnlyAll;
+    for (const c of placeOnlyCells) if (placeOnlyOk(c, f, "time")) placeOnlyAll += c.n;
+    const placeOnly = f.timeSet ? 0 : placeOnlyAll;
 
-    // Records per provider under every filter but the provider choice (the Bestand facet): on the
-    // map from records where loaded, else the bin's provider shares; then the records without
-    // place and the placed undated ones, as in the composition.
-    const providerCounts = {};
-    let providerApprox = false;
-    const addP = (s, n) => {
-      if (n > 0 && !f.hidden.has(s)) providerCounts[s] = (providerCounts[s] ?? 0) + n;
-    };
-    for (const b of bins) {
-      const recs = recordsOf(b.id);
-      if (recs) {
-        for (const rec of recs) if (passes(rec, b, f, "provider")) addP(slugOf(rec.provider), 1);
-        continue;
-      }
-      const v = vector(b, f, "provider");
-      if (!v.n) continue;
-      const entries = Object.entries(b.prov ?? {}).map(([s, x]) => [s, Array.isArray(x) ? sum(x) : x]);
-      const tot = sum(entries.filter(([s]) => !f.hidden.has(s)).map(([, x]) => x)) || 1;
-      for (const [s, x] of entries) addP(s, (x / tot) * v.n);
-      providerApprox ||= v.approx || entries.length > 1;
+    const specimenCount = providerCounts[NATURKUNDE_SLUG] ?? 0;
+    for (const s of f.hidden) {
+      delete providerCounts[s];
+      delete providerApprox[s];
     }
-    for (const u of unplaced) {
-      for (const [y, c] of u.years) if (timeOk(y, f)) addP(u.slug, c);
-      if (!timeSet) addP(u.slug, u.undated);
-    }
-    if (!timeSet) for (const c of placeOnlyCells) if (placeOnlyOk(c, f, () => true)) addP(c.slug, c.n);
-
-    const composition = { placeDate: shown, dateOnly, placeOnly, neither, approx };
-    const matrix = matrixFor(f, C, exactC);
+    const total = shown + dateOnly + placeOnly + neither;
+    const composition = { placeDate: shown, dateOnly, placeOnly, neither, total, approx };
 
     return {
+      filter: f,
       binVecs,
       dim,
       shown,
@@ -323,9 +451,11 @@ export function createModel(data, roles) {
       roleApprox,
       providerCounts,
       providerApprox,
+      specimenCount,
+      unplacedHidden,
       band: { placed: placedHist, unplaced: unplacedHist, placedUndated: placeOnlyAll, unplacedUndated, approx: bandApprox },
       composition,
-      matrix,
+      matrix: matrixFor(f, C, exactC),
     };
   }
 
@@ -352,23 +482,22 @@ export function createModel(data, roles) {
     const teil = f.teil;
     if (teil === "karte") {
       for (const b of C) {
-        const recs = exactC ? recordsOf(b.id) : null;
-        if (recs) {
-          for (const rec of recs) if (passes(rec, b, f, ["time", "provider"]) && Number.isFinite(rec.y)) add(slugOf(rec.provider), colOfBucket(bucketOf(rec.y)), 1);
+        const rows = exactC ? rowsOf(b) : null;
+        if (rows) {
+          for (const row of rows) if (row.o >= 0 && rowOk(row, b, f, ["time", "provider"]) && Number.isFinite(row.y)) add(row.s, colOfBucket(bucketOf(row.y)), row.n);
         } else {
           const v = vector(b, f, ["time", "provider"]);
           const entries = Object.entries(b.prov ?? {}).filter(([s]) => !f.hidden.has(s));
-          const tot = sum(entries.map(([, x]) => (Array.isArray(x) ? sum(x) : x))) || 1;
-          for (const [s, x] of entries) add(s, colOfBucket(bucketOf(b.y0)), ((Array.isArray(x) ? sum(x) : x) / tot) * v.n);
+          const tot = sum(entries.map(([, x]) => massOf(x))) || 1;
+          for (const [s, x] of entries) add(s, colOfBucket(bucketOf(b.y0)), (massOf(x) / tot) * v.n);
         }
       }
     } else if (teil === "ort") {
       // Placed but undated: only the undated column, by provider, and the list of their places,
       // under the same filters as the composition count.
-      const provOn = provTest(f, false);
       const byPlace = new Map();
       for (const c of placeOnlyCells) {
-        if (!placeOnlyOk(c, f, provOn)) continue;
+        if (!placeOnlyOk(c, f, ["time", "provider"])) continue;
         add(c.slug, UNDATED_COL, c.n);
         byPlace.set(c.place, (byPlace.get(c.place) ?? 0) + c.n);
       }
@@ -377,7 +506,7 @@ export function createModel(data, roles) {
         .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, "de"));
       const listRows = [...rows.values()].filter((r) => r.total > 0).sort((a, b) => b.total - a.total);
       return { rows: listRows, max: Math.max(0, ...listRows.flatMap((r) => r.cells)), places: placeList };
-    } else {
+    } else if (!f.placedOnly) {
       for (const u of unplaced) {
         if (teil !== "weder") for (const [y, c] of u.years) add(u.slug, colOfBucket(bucketOf(y)), c);
         if (teil !== "datum") add(u.slug, UNDATED_COL, u.undated);
@@ -399,17 +528,57 @@ export function createModel(data, roles) {
     return [lo, hi];
   }
 
-  /** Bins of one place with shown records under the filters (the drawer of an opened place). */
-  function shownBinsOf(place, state) {
-    const f = { ...state, hidden: hiddenSlugs(state, meta) };
-    return bins.filter((b) => b.place === place && vector(b, f).n > 0);
+  /** Records per place over all bins, unfiltered (search ranking, start sketches). */
+  function placeTotals() {
+    const t = new Map();
+    for (const b of bins) t.set(b.place, (t.get(b.place) ?? 0) + b.n);
+    return t;
   }
 
-  /** Shown bins under the filters (vector > 0), for views that resolve their own units. */
-  function shownBins(state) {
-    const f = { ...state, hidden: hiddenSlugs(state, meta) };
-    return bins.filter((b) => vector(b, f).n > 0);
+  /** Place, first and last year of a bin, or null. */
+  function binSpan(id) {
+    const b = binById.get(id);
+    return b ? { place: b.place, y0: b.y0, y1: b.y1 } : null;
   }
 
-  return { settled, shownBins, proposals, shownBinsOf, meta, places, bins, binById, first, last, binYears, hasRoles, roles, maxBinN, load, loaded, recordsOf, recordsUnder, compute, yearDomain, providerName };
+  /** Whether the record files of these bins are all settled (nothing to wait for). */
+  const ready = (ids) => ids.every(settled);
+
+  /** Records of these bins under the filters, optionally of one year, sorted by year; loads what is missing. */
+  async function records(ids, state, year = null) {
+    await Promise.all(ids.map(load));
+    const f = filterOf(state);
+    return ids.flatMap((id) => (binById.has(id) ? recordsUnder(binById.get(id), f, year) : [])).sort((x, y) => (x.y ?? 0) - (y.y ?? 0));
+  }
+
+  /** A loaded record among these bins: {rec, place, y0} of its bin, or null. */
+  function findRecord(ids, recId) {
+    for (const id of ids) {
+      const rec = recordsOf(id)?.find((r) => r.id === recId);
+      if (rec) return { rec, place: binById.get(id).place, y0: binById.get(id).y0 };
+    }
+    return null;
+  }
+
+  return {
+    meta,
+    places,
+    proposals,
+    first,
+    last,
+    binYears,
+    hasRoles,
+    roles,
+    compute,
+    settled,
+    ensure,
+    ready,
+    records,
+    findRecord,
+    binSpan,
+    placeTotals,
+    /** (place, decade start, count) of every bin, for the start page's cube sketch. */
+    placeDecades: () => bins.map((b) => ({ place: b.place, y0: b.y0, n: b.n })),
+    yearDomain,
+  };
 }

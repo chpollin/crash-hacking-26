@@ -16,13 +16,15 @@
  * years) would coincide; they are pushed apart around their place and tied to it by a
  * hairline, blending in as the camera reaches the top view. Zoom changes the floor window, not
  * the camera: wheel, pinch and +/− zoom around the pointer or the centre; in Karte a drag or the
- * arrow keys move the window, in Würfel they turn the cube.
+ * arrow keys move the window, in Würfel they turn the cube. By keyboard, PageDown and PageUp
+ * step through the marks in the window, largest first; the stepped mark gets a focus ring, a
+ * live region names it, Enter opens it like a click and Escape lets it go.
  *
- * Canvas instead of SVG, so thousands of marks stay fluid. Colours are read from the custom
- * properties of shared/tokens.css at draw time.
+ * Canvas instead of SVG, so thousands of marks stay fluid. Colours are the custom properties of
+ * shared/tokens.css (dom.js token).
  */
-import { h, num, safeUrl, years } from "../shared/dom.js";
-import { HOME_WINDOW, OI } from "../shared/state.js";
+import { h, nRecords, num, safeUrl, token, years } from "../shared/dom.js";
+import { HOME_WINDOW, OI, countOf } from "../shared/state.js";
 import { createProjection, zoomWindow } from "./projection.js";
 
 const DEG = Math.PI / 180;
@@ -64,7 +66,10 @@ export function createCube(options) {
   const canvas = h("canvas", { "aria-hidden": "true" });
   const tip = h("div", { class: "tip", role: "tooltip", id: "cube-tip", hidden: true });
   const host = h("div", { class: "scene", tabindex: "0", role: "group" }, canvas);
-  const element = h("div", { class: "scene-wrap" }, host, tip);
+  const live = h("p", { class: "visually-hidden", "aria-live": "polite" });
+  const element = h("div", { class: "scene-wrap" }, host, tip, live);
+  /** Key of the mark stepped to by keyboard; kept across redraws while it exists. */
+  let focusKey = null;
   const ctx = canvas.getContext("2d");
 
   const view = { ...CAMERAS.karte };
@@ -147,8 +152,8 @@ export function createCube(options) {
     host.setAttribute(
       "aria-label",
       snap === "wuerfel" || snap === null
-        ? "Raum-Zeit-Würfel. Pfeiltasten drehen, Plus und Minus zoomen das Kartenfenster, Pos1 setzt Ansicht und Fenster zurück. Die Ansicht Liste nennt dieselben Marken als Text."
-        : "Karte. Pfeiltasten verschieben, Plus und Minus zoomen das Kartenfenster, Pos1 kehrt zu Mitteleuropa zurück. Die Ansicht Liste nennt dieselben Marken als Text.",
+        ? "Raum-Zeit-Würfel. Bild ab und Bild auf gehen die Marken durch, Eingabe öffnet eine. Pfeiltasten drehen, Plus und Minus zoomen das Kartenfenster, Pos1 setzt Ansicht und Fenster zurück. Die Ansicht Liste nennt dieselben Marken als Text."
+        : "Karte. Bild ab und Bild auf gehen die Marken durch, Eingabe öffnet eine. Pfeiltasten verschieben, Plus und Minus zoomen das Kartenfenster, Pos1 kehrt zu Mitteleuropa zurück. Die Ansicht Liste nennt dieselben Marken als Text.",
     );
   }
 
@@ -216,7 +221,6 @@ export function createCube(options) {
   /** How far the camera is in the top view: 0 in Würfel, 1 in Karte. */
   const topness = () => Math.min(1, Math.max(0, (view.pitch - 62 * DEG) / (26 * DEG)));
 
-  const color = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#000";
   const radius = (n, maxN, rMax) => Math.max(R_MIN, Math.min(rMax, Math.sqrt(n / maxN) * rMax));
 
   function poly(P, pts, y) {
@@ -243,11 +247,12 @@ export function createCube(options) {
    * different places that overlap are nudged apart by at most NUDGE_MAX px, and a nudged mark
    * keeps a hairline to its true position (walk-through on S1: a fan of year discs carried Wien's
    * marks from Hallein to Budapest, so marks read as other places). A ring and a mark of the
-   * same place share their position. Computed once per data, window and size.
+   * same place share their position. Computed once per data (setData), camera snap, window and
+   * size; the items are rebuilt on every draw, so they cannot be the key.
    */
   function declutter(items, rMax, maxN) {
-    const key = `${width}x${heightPx}|${proj.win.join(",")}`;
-    if (relaxed && relaxed.items === items && relaxed.key === key) return relaxed.off;
+    const key = `${width}x${heightPx}|${proj.win.join(",")}|${snap}`;
+    if (relaxed && relaxed.data === data && relaxed.key === key) return relaxed.off;
     const P = projectorFor(CAMERAS.karte.yaw, CAMERAS.karte.pitch);
     const yF = toY(first);
     const discs = new Map();
@@ -301,27 +306,30 @@ export function createCube(options) {
     }
     const off = new Map();
     for (const d of list) for (const k of d.keys) off.set(k, [d.x - d.ax, d.y - d.ay]);
-    relaxed = { items, key, off };
+    relaxed = { data, key, off };
     return off;
   }
 
+  let palette = null;
   function colors() {
-    return {
-      ink: color("--ink"),
-      muted: color("--muted"),
-      faint: color("--faint"),
-      hairline: color("--hairline"),
-      accent: color("--accent"),
-      accentText: color("--accent-text"),
-      ground: color("--ground"),
-      floor: color("--floor"),
-      line: color("--map-line"),
-      river: color("--map-river"),
-      llm: color("--llm"),
-      auth: color("--auth"),
-      rule: color("--rule"),
-      grey: color("--noplace-line"),
+    palette ??= {
+      ink: token("--ink"),
+      muted: token("--muted"),
+      faint: token("--faint"),
+      hairline: token("--hairline"),
+      accent: token("--accent"),
+      accentText: token("--accent-text"),
+      ground: token("--ground"),
+      floor: token("--floor"),
+      line: token("--map-line"),
+      river: token("--map-river"),
+      llm: token("--llm"),
+      auth: token("--auth"),
+      rule: token("--rule"),
+      grey: token("--noplace-line"),
+      focus: token("--focus"),
     };
+    return palette;
   }
 
   function draw() {
@@ -531,6 +539,16 @@ export function createCube(options) {
       ctx.stroke();
     }
 
+    // The mark stepped to by keyboard: a focus ring, while the figure has focus.
+    const stepped = focusKey && document.activeElement === host ? screen.find((s) => s.g.key === focusKey) : null;
+    if (stepped) {
+      ctx.beginPath();
+      ctx.arc(stepped.x, stepped.y, stepped.r + 6, 0, 2 * Math.PI);
+      ctx.strokeStyle = c.focus;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
     // The selected record's proposal: a hairline from its mark to the ring at the proposal place.
     if (data.link) {
       const from = screen.find((s) => s.g.key === data.link.fromKey);
@@ -635,7 +653,11 @@ export function createCube(options) {
   function packRecords(records) {
     const out = new Map();
     const byUnit = new Map();
-    for (const g of records) byUnit.set(g.unitKey, [...(byUnit.get(g.unitKey) ?? []), g]);
+    for (const g of records) {
+      const list = byUnit.get(g.unitKey);
+      if (list) list.push(g);
+      else byUnit.set(g.unitKey, [g]);
+    }
     for (const list of byUnit.values()) {
       list.sort((a, b) => a.y - b.y);
       const step = Math.min(THUMB_STEP + 2, PACK_MAX / (0.6 * Math.sqrt(list.length) + 0.4));
@@ -762,8 +784,8 @@ export function createCube(options) {
     mark({ ...s, r: Math.max(2, s.r - 4) }, c);
   }
 
-  /** Count of a mark by origin key; 0 when the export has no such origin. */
-  const by = (g, key) => (OI[key] >= 0 ? (g.o[OI[key]] ?? 0) : 0);
+  /** Count of a mark by origin key. */
+  const by = (g, key) => countOf(g.o, key);
 
   /**
    * The disc of a mark: filled for stated or confirmed placements, as sectors in the origin hues
@@ -940,7 +962,7 @@ export function createCube(options) {
       return [r.title || "ohne Titel", `${own} · ${years(r.begin ?? g.year, r.end)}`];
     }
     if (g.somewhere) {
-      return [`irgendwo in ${p?.name ?? g.place} · ${when}`, `${g.approx ? "ungefähr " : ""}${num(g.n)} ${g.n === 1 ? "Datensatz" : "Datensätze"} ohne feineren Ort`];
+      return [`irgendwo in ${p?.name ?? g.place} · ${when}`, `${nRecords(g.n, g.approx)} ohne feineren Ort`];
     }
     if (g.ring) {
       const verified = g.ok >= g.n;
@@ -958,7 +980,7 @@ export function createCube(options) {
       .filter(([v]) => v > 0)
       .map(([v, w]) => `${w} ${num(v)}`)
       .join(", ");
-    return [`${p?.name ?? g.place} · ${when}`, `${g.approx ? "ungefähr " : ""}${num(g.n)} ${g.n === 1 ? "Datensatz" : "Datensätze"}: ${parts}`];
+    return [`${p?.name ?? g.place} · ${when}`, `${nRecords(g.n, g.approx)}: ${parts}`];
   }
 
   function showTip(i) {
@@ -997,6 +1019,8 @@ export function createCube(options) {
   function snapTo(key) {
     const target = CAMERAS[key];
     if (!target) return;
+    // Mark keys differ between Karte and Würfel (u vs u@y0): a stepped mark does not survive.
+    dropFocus();
     snap = key;
     label();
     fitWindow();
@@ -1055,7 +1079,43 @@ export function createCube(options) {
     options.onWindow(zoomWindow(want, f, anchor));
   }
 
+  const inView = (s) => s.x >= 0 && s.x <= width && s.y >= 0 && s.y <= heightPx;
+  /** Let the stepped mark go: no focus key, no pointed mark, no tip. */
+  function dropFocus() {
+    focusKey = null;
+    pointed = null;
+    live.textContent = "";
+    showTip(null);
+  }
+  /** Step through the marks inside the drawing area, largest first; d = 1 or -1. */
+  function stepMark(d) {
+    const vis = screen
+      .map((s, i) => i)
+      .filter((i) => inView(screen[i]))
+      .sort((a, b) => screen[b].g.n - screen[a].g.n || (screen[a].g.key < screen[b].g.key ? -1 : 1));
+    if (!vis.length) {
+      live.textContent = "Keine Marken im Fenster.";
+      return;
+    }
+    let at = vis.findIndex((i) => screen[i].g.key === focusKey);
+    at = at < 0 ? (d > 0 ? 0 : vis.length - 1) : (at + d + vis.length) % vis.length;
+    const i = vis[at];
+    focusKey = screen[i].g.key;
+    const [a, b] = tipText(screen[i].g);
+    live.textContent = `${a} · ${b} (${at + 1} von ${vis.length})`;
+    pointed = i;
+    showTip(i);
+    draw();
+  }
+  host.addEventListener("focus", draw);
+  host.addEventListener("blur", draw);
   host.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && focusKey) {
+      // Lets the mark go; the page's own Escape (closing the drawer) still runs.
+      dropFocus();
+      draw();
+      return;
+    }
     const step = 10 * DEG;
     const move = 40;
     const act = {
@@ -1067,6 +1127,13 @@ export function createCube(options) {
       "=": () => zoomBy(ZOOM_STEP),
       "-": () => zoomBy(1 / ZOOM_STEP),
       Home: () => options.onHome(),
+      PageDown: () => stepMark(1),
+      PageUp: () => stepMark(-1),
+      Enter: () => {
+        // Only a mark still inside the window; one panned out of view is not opened blind.
+        const s = screen.find((x) => x.g.key === focusKey);
+        if (s && inView(s)) options.onOpen(s.g, host);
+      },
     }[event.key];
     if (act) {
       event.preventDefault();
@@ -1173,7 +1240,15 @@ export function createCube(options) {
     setData(next) {
       data = { ...next };
       pointed = null;
-      tip.hidden = true;
+      draw();
+      // The stepped mark keeps its tip while it is still drawn; otherwise it is let go.
+      const i = focusKey ? screen.findIndex((s) => s.g.key === focusKey) : -1;
+      if (i < 0) {
+        dropFocus();
+        return;
+      }
+      pointed = i;
+      showTip(i);
       draw();
     },
     setWindow(win) {

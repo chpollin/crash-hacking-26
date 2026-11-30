@@ -83,6 +83,9 @@ export const NATURKUNDE_SLUG = "ooe-landes-kultur-gmbh";
 /** Default map window, Central Europe (operator's decision): lon 5 to 20, lat 45 to 55.5. */
 export const HOME_WINDOW = Object.freeze([5, 45, 20, 55.5]);
 
+/** Count of an origin key in an origin vector; 0 when the export has no such origin. */
+export const countOf = (o, key) => (OI[key] >= 0 ? (o[OI[key]] ?? 0) : 0);
+
 /** Index of an origin key (export or interface spelling) in ORIGINS. */
 export function originIndex(o) {
   const s = String(o ?? "").replace(/^kp:/, "");
@@ -199,17 +202,8 @@ export function writeState(state) {
   }, 120);
 }
 
-/** Reset every removable filter (the chips above the map), keeping view, window and nothing opened. */
-export function resetFilters(s) {
-  s.teil = null;
-  s.naturkunde = false;
-  s.origins = originDefault();
-  s.roles = s.roleDefault.slice();
-  s.from = null;
-  s.to = null;
-  s.providers = null;
-  s.place = null;
-}
+/** The patch that resets every removable filter (the chips above the map), keeping view, window and what is opened. */
+export const filterDefaults = (s) => ({ teil: null, naturkunde: false, origins: originDefault(), roles: s.roleDefault.slice(), from: null, to: null, providers: null, place: null });
 
 /**
  * Slugs hidden under the current state: the specimens unless their chip is pressed. Every count

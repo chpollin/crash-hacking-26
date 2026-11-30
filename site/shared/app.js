@@ -3,13 +3,14 @@
  * chip line (active filters, the count), time band and drawer to the registered views (views.js), of
  * which one draws the figure at a time. The bare address shows the start page (start.js). The
  * page reads only data/bins.json and data/bins/<id>.json relative to itself, plus its own assets.
+ *
+ * Every write of the state goes through store.set(patch), which redraws once per frame.
  */
 import { createBand } from "./band.js";
 import { h, icon, installTips, num } from "./dom.js";
 import { createFilterBar } from "./filterbar.js";
 import { createModel } from "./model.js";
 import { createPanel } from "./panel.js";
-import { FLOOR_ATTRIBUTION, FLOOR_FILE } from "./showcube.js";
 import { renderStart } from "./start.js";
 import { configureOrigins, readState, rolesOf, writeState } from "./state.js";
 import { listViews, viewById } from "./views.js";
@@ -22,9 +23,12 @@ const viewEl = document.getElementById("view");
 const drawerEl = document.getElementById("drawer");
 const bandEl = document.getElementById("band");
 const switchEl = document.getElementById("views");
+const skip = document.querySelector(".skip");
 const phone = window.matchMedia("(max-width: 45rem)");
 /** The views the start page enters; the Ohne Ort view is reached from the main view. */
 const ENTRIES = ["karte", "wuerfel", "liste"];
+/** The view whose figure the parts without map place (teil=) choose; other views clear it. */
+const PART_VIEW = "ohne-ort";
 
 function fail() {
   chipsEl.replaceWith(h("div", { class: "chip-line" }, h("span", { class: "count-line", text: "Daten nicht geladen" })));
@@ -39,8 +43,7 @@ function valid(d) {
 export async function start() {
   installTips();
   const views = listViews();
-  // The bare address is the start page; the undocumented colour flag (showcube.js) keeps it.
-  const isStart = [...new URLSearchParams(location.search).keys()].every((k) => k === "farbe");
+  const isStart = !location.search;
   head.hidden = isStart;
   app.hidden = isStart;
   let data;
@@ -69,7 +72,6 @@ export async function start() {
   for (const el of document.querySelectorAll(".js-providers")) el.textContent = provNames.join(", ") || "keine Angabe";
 
   if (isStart) {
-    const skip = document.querySelector(".skip");
     skip.href = "#start";
     skip.textContent = "Zum Inhalt";
     renderStart(model, views.filter((v) => ENTRIES.includes(v.id)));
@@ -82,16 +84,6 @@ export async function start() {
   let current = null;
 
   document.getElementById("stub-tag").hidden = !data.meta.stub;
-  // The credit of the start page's floor map, only when that file is vendored.
-  fetch(FLOOR_FILE, { method: "HEAD" })
-    .then((r) => {
-      if (!r.ok) return;
-      for (const el of document.querySelectorAll(".js-floor-credit")) {
-        el.textContent = FLOOR_ATTRIBUTION;
-        el.hidden = false;
-      }
-    })
-    .catch(() => {});
   const info = document.getElementById("info");
   const infoBtn = document.getElementById("info-btn");
   infoBtn.append(icon("info"));
@@ -100,44 +92,49 @@ export async function start() {
   // Native dialog: Escape closes it; focus returns to the button that opened it.
   info.addEventListener("close", () => infoBtn.focus());
 
-  const subscribers = new Set();
+  // Many writes in one frame (dragging, zooming, a burst of loads) redraw once; the promise
+  // resolves when that redraw has filled the drawer.
+  let flush = null;
+  const schedule = () =>
+    (flush ??= new Promise((ok) =>
+      requestAnimationFrame(() => {
+        flush = null;
+        ok(refresh());
+      }),
+    ));
   const store = {
     state,
     set(patch) {
       Object.assign(state, patch);
-      refresh();
-    },
-    subscribe(fn) {
-      subscribers.add(fn);
-      return () => subscribers.delete(fn);
+      return schedule();
     },
   };
-  let frame = 0;
   const ctx = {
     model,
     store,
     open: (o) => open(o),
-    /** Coalesced: many calls in one frame (dragging, zooming) recompute once. */
-    refresh() {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => refresh());
-    },
+    refresh: schedule,
     show: (id) => setView(id),
   };
   const zoomToPlace = (id) => current?.zoomToPlace?.(id);
 
   // A part without a map place (the band's lower half, the undated block) opens the Ohne Ort view.
   const choosePart = (code) => {
-    state.teil = state.teil === code ? null : code;
-    if (state.teil && state.teil !== "karte" && viewById("ohne-ort")) setView("ohne-ort");
-    else refresh();
+    const teil = state.teil === code ? null : code;
+    if (teil && teil !== "karte" && viewById(PART_VIEW)) setView(PART_VIEW, { teil });
+    else store.set({ teil });
   };
-  // The count of shown records, right-aligned in the chip line.
-  const countLine = h("span", { class: "count-line", "aria-live": "polite" });
-  const countText = (c) => {
+  // The count of shown records, right-aligned in the chip line; its tooltip names what the
+  // selection hides (focusable, so keyboard and touch reach it).
+  const countLine = h("span", { class: "count-line", "aria-live": "polite", tabindex: "0" });
+  const showCount = (v) => {
+    const c = v.composition;
     const total = data.meta.records;
-    const shown = c.placeDate + c.dateOnly + c.placeOnly + c.neither;
-    return shown === total ? `${num(total)} Datensätze` : `${c.approx ? "ungefähr " : ""}${num(shown)} von ${num(total)} Datensätzen`;
+    const text = c.total === total ? `${num(total)} Datensätze` : `${c.approx ? "ca. " : ""}${num(c.total)} von ${num(total)} Datensätzen`;
+    // aria-live: write only on change, so a pan or redraw frame does not re-announce it.
+    if (countLine.textContent !== text) countLine.textContent = text;
+    const hid = bar.hiddenBy(v);
+    countLine.dataset.tip = hid.length ? `ausgeblendet, je Option: ${hid.map(([label, n, est]) => `${label} ${est ? "ca. " : ""}${num(n)}`).join(", ")}` : "";
   };
 
   const bar = createFilterBar({
@@ -145,14 +142,13 @@ export async function start() {
     state,
     domain,
     phone,
-    onChange: () => refresh(),
+    set: (patch) => store.set(patch),
     onPickPlace: (id) => {
-      state.place = id;
-      if (id) zoomToPlace(id);
-      refresh();
+      zoomToPlace(id);
+      return store.set({ place: id });
     },
     // A removed chip leaves no focus behind: it goes to the next chip, else to the figure.
-    onRemoved: () => requestAnimationFrame(() => (bar.chips.querySelector("button") ?? current?.focusTarget?.())?.focus()),
+    onRemoved: (done) => done.then(() => focusFigure(bar.chips.querySelector("button"))),
   });
   app.prepend(bar.sidebar);
   chipsEl.replaceWith(h("div", { class: "chip-line" }, bar.chips, countLine));
@@ -166,75 +162,88 @@ export async function start() {
     container: drawerEl,
     model,
     onClose: () => close(),
-    onRec: (id) => store.set({ rec: id }),
+    // Selecting a record centres its place on the map, where the view has one.
+    onRec: (id, place) => {
+      current?.centerOn?.(place);
+      store.set({ rec: id });
+    },
     onZoomPlace: zoomToPlace,
     canZoom: () => !!current?.zoomToPlace,
   });
 
   // The view switch lists the registered views, each with its icon and short label.
-  const viewButtons = views.map((v) => h("button", { type: "button", "data-view": v.id, "aria-pressed": "false", onclick: () => setView(v.id) }, icon(v.id), h("span", { text: v.label })));
+  const viewButtons = views.map((v) => h("button", { type: "button", "data-view": v.id, "aria-pressed": "false", "aria-label": v.label, onclick: () => setView(v.id, {}, true) }, icon(v.id), h("span", { text: v.label, "aria-hidden": "true" })));
   switchEl.replaceChildren(...viewButtons);
 
-  function setView(id) {
+  /** Focus `el`, else the figure of the current view, else the stage, never the body. */
+  function focusFigure(el = null, opts = {}) {
+    const target = el ?? current?.focusTarget?.() ?? stageWrap;
+    target.focus(opts);
+  }
+
+  /** Show a view; `patch` goes with it, `focus` moves focus to its figure (a switch by the reader). */
+  function setView(id, patch = {}, focus = false) {
     const next = viewById(id) ?? views[0];
-    state.view = next.id;
     for (const b of viewButtons) b.setAttribute("aria-pressed", String(b.dataset.view === next.id));
     stageWrap.setAttribute("aria-label", next.label);
+    skip.textContent = `Zur Ansicht ${next.label}`;
+    // teil= belongs to the band and the Ohne Ort view; another view clears it.
+    const p = { view: next.id, ...(next.id === PART_VIEW ? {} : { teil: null }), ...patch };
     if (current !== next) {
       // A view without marks to open (Ohne Ort) closes the drawer.
-      if (!next.resolveOpen) Object.assign(state, { openPlace: null, bin: null, year: null, rec: null });
+      if (!next.resolveOpen) Object.assign(p, { openPlace: null, bin: null, year: null, rec: null });
       current?.unmount();
       current = next;
       current.mount(viewEl, ctx);
     }
-    refresh();
+    const done = store.set(p);
+    if (focus || document.activeElement === document.body) done.then(() => focusFigure());
+    return done;
   }
 
-  const pending = new Set();
+  // The drawer is rebuilt only when what it shows changes, not on every pan frame.
+  let shownSig = null;
   /** Recompute and redraw everything from the state; returns when the drawer is filled. */
   function refresh() {
     const v = model.compute(state);
-    const missing = v.need.filter((id) => !model.settled(id) && !pending.has(id));
-    if (missing.length) {
-      for (const id of missing) pending.add(id);
-      Promise.all(missing.map((id) => model.load(id))).then(() => {
-        for (const id of missing) pending.delete(id);
-        refresh();
-      });
-    }
-    countLine.textContent = countText(v.composition);
+    model.ensure(v.need)?.then(schedule);
+    showCount(v);
     bar.update(v);
-    band.update(v.band, state, state.bin ? (state.year ?? model.binById.get(state.bin)?.y0 ?? null) : null);
+    band.update(v.band, state, state.bin ? (state.year ?? model.binSpan(state.bin)?.y0 ?? null) : null);
     current?.update(state, v);
-    for (const fn of subscribers) fn(state, v);
     app.classList.toggle("is-open", !!(state.bin || state.openPlace));
     writeState(state);
-    if (state.openPlace) {
-      const set = current?.resolveOpen?.(state.openPlace, state);
-      if (set) return panel.showSet(set, state);
+    const set = state.openPlace ? current?.resolveOpen?.(state.openPlace, state, v) : null;
+    const target = set ? ["set", set.placeId, set.binIds, set.somewhere] : state.bin ? ["bin", state.bin, state.year] : null;
+    if (!target) {
+      shownSig = null;
+      panel.hide();
+      return Promise.resolve();
     }
-    if (state.bin) return panel.show(state.bin, state.year, state);
-    panel.hide();
-    return Promise.resolve();
+    const f = v.filter;
+    const sig = JSON.stringify([target, state.rec, f.origins, f.roles, f.from, f.to, f.providers && [...f.providers], f.naturkunde, f.place]);
+    if (sig === shownSig) return Promise.resolve();
+    shownSig = sig;
+    return set ? panel.showSet(set, state) : panel.show(state.bin, state.year, state);
   }
 
   async function open({ offen = null, bin = null, year = null, rec = null, opener: el = null }) {
     opener = el;
-    Object.assign(state, { openPlace: offen, bin: offen ? null : bin, year: offen ? null : year, rec });
     if (phone.matches) window.scrollTo(0, 0);
-    await refresh();
+    await store.set({ openPlace: offen, bin: offen ? null : bin, year: offen ? null : year, rec });
     panel.focusClose();
   }
   function close() {
-    Object.assign(state, { openPlace: null, bin: null, year: null, rec: null });
-    refresh();
-    // The opener may have been re-rendered; find it again by its key.
-    const key = opener?.dataset?.key;
-    const again = key ? document.querySelector(`[data-key="${CSS.escape(key)}"]`) : opener;
-    const target = again && again.isConnected ? again : current?.focusTarget?.();
-    if (phone.matches) stageWrap.scrollIntoView({ block: "start" });
-    target?.focus({ preventScroll: phone.matches });
+    const el = opener;
     opener = null;
+    // Focus moves once the drawer is gone: on a phone the figure is hidden while it is open.
+    store.set({ openPlace: null, bin: null, year: null, rec: null }).then(() => {
+      // The opener may have been re-rendered; find it again by its key.
+      const key = el?.dataset?.key;
+      const again = key ? document.querySelector(`[data-key="${CSS.escape(key)}"]`) : el;
+      if (phone.matches) stageWrap.scrollIntoView({ block: "start" });
+      focusFigure(again && again.isConnected ? again : null, { preventScroll: phone.matches });
+    });
   }
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && (state.bin || state.openPlace) && !info.open) {

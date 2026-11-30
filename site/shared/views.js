@@ -9,16 +9,17 @@
  *     mount(container, ctx),       // draw into container; ctx is below
  *     unmount(),                   // leave the container to the next view
  *     update(state, v),            // redraw for the state and model.compute(state)
- *     resolveOpen?(key, state),    // `offen=<key>` → {placeId, binIds, somewhere?} for the drawer
+ *     resolveOpen?(key, state, v), // `offen=<key>` → {placeId, binIds, somewhere?} for the drawer
  *     zoomToPlace?(placeId),       // "Hierher zoomen" and the place search, where the view has space
+ *     centerOn?(placeId),          // a record selected in the drawer: its place to the centre
  *     focusTarget?(),              // where focus returns when the drawer closes
  *   })
  *
  *   ctx = {
  *     model,                       // shared model (shared/model.js): counts, bins, record files
- *     store: {state, set(patch), subscribe(fn)},   // set() merges, writes the URL and refreshes
+ *     store: {state, set(patch)},  // the only write: merges, then redraws once per frame (a promise)
  *     open({offen?, bin?, year?, rec?, opener?}), // open records in the drawer
- *     refresh(),                   // recompute and redraw everything (coalesced per frame)
+ *     refresh(),                   // redraw without a state change (data arrived), coalesced per frame
  *     show(id),                    // switch to another registered view (e.g. from the empty-map note)
  *   }
  *
