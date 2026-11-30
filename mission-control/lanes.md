@@ -143,7 +143,18 @@ Proposal: kp:retrieved on Record (CLAUDE.md requires the retrieval date; data-mo
 
 ### Report
 
-Not started.
+```
+Lane ID: spacetime, Place and Time (SPACETIME-02), interim report 2026-11-30 on request REPORT-NOW
+State: RUN
+Result: the pipeline reads the sample files (S0 as alias graz-museum) and runs stages 1 to 5 and 7 into data/spacetime/<sample>/ and data/graph/<sample>/ for S0, S1 and S2. S1: 924 records, 417 with a place (45 %), 374 with authority coordinates (40 %), 507 without place, 552 with a creation or collecting time span (60 %). S2: 7,892 records, 3,675 with a place (47 %), 3,224 with coordinates (41 %), 4,217 without place, 5,234 with a time span (66 %). Gain in place with coordinates per step on S2: institution URI 11.0 %, resolved label 24.0 %, gazetteer 5.9 %; the gazetteer places 9.2 % of the records without a structured place.
+Evidence: data/spacetime/S0|S1|S2/report.md and report.json, data/graph/S0|S1|S2/; nothing of SPACETIME-02 is committed yet (last pipeline commit d3e5683 is SPACETIME-01).
+Verification: claimed only. The S1 output on disk passes GRAPH-S1-FIX (previews and urls are strings, every statement has an @id and kp:producer, 3 run nodes); the S2 output on disk is older and still has 913 preview objects, 1,822 url objects, no kp:producer and no run nodes, so it must be rebuilt. No independent check yet; the hand check of 100 time spans and 100 places is planned after the build.
+Deviation: none against the contract so far; additional fields are listed below as proposals.
+Next action: the building subagent finishes the extension items (coordinate carry-over for Freud, Mahler, Franziskanerkloster and ACDH; time classes; MAK dates from coverage; OÖ collecting role; gazetteer sample), rebuilds S2 and runs the tests; a separate subagent runs the reconciliation test of frequent labels and ambiguous names (pipeline/recontest.py).
+Attention: reden, the role table needs a decision (below).
+Blocker: none
+Proposal: kp:placedBy on Record (the statement that positions the record); kp:edtf, kp:original, kp:rule and kp:timeRole (collecting) on kp:timeSpan; kp:institutionGeo for institution coordinates without an authority link.
+```
 
 ## NETWORK-02
 
