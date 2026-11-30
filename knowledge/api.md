@@ -177,7 +177,7 @@ Tested expressions (`search_v2.filter_syntax`, `search_v2.sort`, all with `q=*`)
 
 All values are whole days (seconds divisible by 86,400).
 
-Reading for CE dates (*observed* in all 16 CE samples across four providers; the `dateMax` rule also holds for the three anomalous Salzburg rows; confirmed over the full OPEN harvest by `analysis/profile_fields.py`, where most dated records end on 31 December 00:00 and the rest are day-precise or sub-year, and by an independent recount for every record of 19 providers whose first date value is a plain year or year range):
+Reading for CE dates (*observed* in all 16 CE samples across four providers; the `dateMax` rule also holds for the three anomalous Salzburg rows; confirmed over the full OPEN harvest by `analysis/profile_fields.py`, where most dated records end on 31 December 00:00 and the rest are day-precise or sub-year, and by an agentic recount by a fresh-context subagent for every record of 19 providers whose first date value is a plain year or year range):
 
 - `dateMin` is 1 January 00:00:00 UTC of the first year.
 - `dateMax` is 31 December 00:00:00 UTC of the last year: the **start of the last day** of the end year. It is not 23:59:59 of that year and not 1 January of the following year.
@@ -256,15 +256,14 @@ The full list of terms and mappings is in `object.context.summary` of the probe 
 1. Is the one-million offset cap intentional (a Typesense or proxy setting) and stable? Not documented; only observed.
 2. Is unordered paging stable over time and across index updates? One repeated request agreed; behaviour during a re-ingest of a provider is unknown.
 3. What does `out_of` count beyond `found` (614,326 more documents)? Preview-only documents are a guess.
-4. The OÖ Landes-Kultur CC BY-NC statement belongs to the image (`isShownBy`), see the facts list. Where do the 874 InC statements within OPEN sit?
+4. Where do the 874 InC statements within OPEN sit? (The OÖ CC BY-NC statement sits on `isShownBy`, see Facet counts.)
 5. Is the BCE and "18. - 19. Jh." date handling a known indexer bug? What calendar is used for BCE?
-6. Settled: the export's JSONL uses the compact keys of `/v2/object`. Each line is `{"kp_id", "src_id", "institution_id", "pipeline_id", "content"}` with the EDM aggregation in `content` (observed in the export downloaded on 2026-11-30, see [data.md](data.md)). Some providers write `dataProvider` as a language map instead of a string.
-7. Is the export regenerated every night? Last-Modified on 2026-11-30 was 2026-11-26.
-8. Do per-institution exports or checksums exist on `s3.kpool.at`? The directory listing is denied.
-9. Settled: `sourceRecord` equals the object record for the 30 Graz Museum records compared. Not compared for other providers.
-10. `max_facet_values` above 1000: rejected or clamped? Not tested.
-11. OAI-PMH completeness: which providers are excluded and why, and whether `from`/`until` harvesting works incrementally. Not tested beyond two ListIdentifiers pages.
-12. SPARQL endpoint: graph coverage and update cadence. Not probed.
+6. Is the export regenerated every night? Last-Modified on 2026-11-30 was 2026-11-26.
+7. Do per-institution exports or checksums exist on `s3.kpool.at`? The directory listing is denied.
+8. Does `sourceRecord` equal the object record beyond the 30 Graz Museum records compared?
+9. `max_facet_values` above 1000: rejected or clamped? Not tested.
+10. OAI-PMH completeness: which providers are excluded and why, and whether `from`/`until` harvesting works incrementally. Not tested beyond two ListIdentifiers pages.
+11. SPARQL endpoint: graph coverage and update cadence. Not probed.
 
 ## Acknowledgement
 

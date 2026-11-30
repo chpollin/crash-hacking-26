@@ -1,10 +1,10 @@
 # Data
 
-What the Kulturpool holding delivers, field by field, and what its place and date fields mean. Endpoints, field names, types and syntax are in [api.md](api.md), and this document links there instead of repeating them. Figures are a snapshot of the export of 26 November 2026 and the harvest of 30 November 2026, computed over all OPEN records. The script outputs listed under Reproducing the figures are the source of truth for every count. This document keeps the counts that a decision rests on and states the others qualitatively. The figures in [figures/](figures/) are SVG, versioned, and rendered from those outputs by `analysis/figures.py` in the cube's design tokens. Each answers one question, which is its title; explanation and source stand in the SVG's description and in `figures/index.json`. Since the decision of 30 November 2026 to admit CC BY, BY-SA, BY-NC and BY-NC-SA next to OPEN ([plan.md](plan.md)), the figures cover 1,538,719 records of 108 collections from `data/samples_licensed/` (`scripts/sample.py --licensed`). The counts in the text still refer to the 770,175 OPEN records unless a passage says otherwise, and the undated figure covers the OPEN records only, because Kulturpool's `dateMin` exists for the harvested OPEN records alone. Where the figures need a date and `dateMin` is missing, they take the years in the date fields.
+What the Kulturpool holding delivers, field by field, and what its place and date fields mean. Endpoints, field names, types and syntax are in [api.md](api.md), and this document links there instead of repeating them. Figures are a snapshot of the export of 26 November 2026 and the harvest of 30 November 2026, computed over all OPEN records. The script outputs listed under Reproducing the figures are the source of truth for every count. This document keeps the counts that a decision rests on and states the others qualitatively. The figures in [figures/](figures/) are SVG, versioned, and rendered from those outputs by `analysis/figures.py` with the colours of [plan.md](plan.md), Colours (origin hues from the site tokens, licence greens, one violet ramp for quantities and ordered classes). Each answers one question, which is its title. Explanation and source stand in the SVG's description and in `figures/index.json`. Since the material covers every record ([plan.md](plan.md), Material), the figures cover the 2,662,345 records of 177 collections in `data/samples_all/` (`scripts/sample.py data/samples_all --all`, analysis name A3), with a fourth licence class for ND licences and rights statements. The counts in the text refer to the 770,175 OPEN records unless a passage says otherwise. The undated figure covers the OPEN records only, because Kulturpool's `dateMin` exists for the harvested OPEN records alone. Where the other figures need a date and `dateMin` is missing, they take the years in the date fields.
 
 ## Decision inputs
 
-The human operator fixes place roles, time semantics and relation types from this profile ([plan.md](plan.md)). The short answers, each worked out in the sections below:
+The human operator fixed time semantics and the use of rule proposals from this profile in the principles of [plan.md](plan.md) (time axis = creation, own parse of the date fields with origin rule, creator life spans as wide rule spans off by default, gazetteer places from titles as rule proposals off by default, undated split into stated and unknown). Reproductions and the place role table are still open there. The short answers, each worked out in the sections below:
 
 - Places. 27 % of the OPEN records carry a usable place label, 2 % a place with an authority URI. Most labels name settlements, followed by Vienna districts. Countries, regions, buildings, streets and addresses are rare. About 15 % of the place values, dates in `coverage` set aside, are placeholders such as "o.O." and "unbekannt".
 - Place roles. Kulturpool defines `dcterms:spatial` as the depicted or thematised place. Only the Akademie der bildenden Künste states roles explicitly. Wienbibliothek uses `spatial` for the place of writing or printing, Belvedere and Künstlerhaus-Archiv for exhibition venues, Mahler for concert cities, MAK `currentLocation` for its own building.
@@ -33,13 +33,13 @@ The Kulturpool API reference states that metadata are published as open data und
 
 A record can carry several rights statements, and `edmRightsReusePolicy:=OPEN` matches a record where at least one allows free reuse ([api.md](api.md), facet counts). The image named in `isShownBy` carries the aggregation's rights for Albertina, Wien Museum, Volkskundemuseum Wien, WIFAR, Graz Museum and the ARCHE-hosted collections. For OÖ Landes-Kultur the aggregation is CC0 while every `isShownBy` image is CC BY-NC, and a handful of Mahler records have InC images. Most smaller providers state no rights on `isShownBy` (`analysis/profile_edm.py`, overview in `data/analysis/edm_profile_S3.md`). The legacy search document lists only the first rights name, so a CC0 OÖ record looks unconditionally open there.
 
-The image rule is open with the human operator ([plan.md](plan.md), Open). This profile recommends showing a preview image when the rights of the image itself (`isShownBy.edmRights`, or the aggregation's `edmRights` where `isShownBy` states none) are Public Domain or CC0, or CC BY or CC BY-SA with the attribution from the record, and showing records with other image rights without an image and with a link to the institution. Rights URIs must be compared after normalisation, because the Akademie sends `…/zero/1.0/deed.de` and concatenations of it. Whether a preview image is reachable is not yet checked.
+The image rule is open with the human operator ([plan.md](plan.md), Open). This profile recommends showing a preview image when the rights of the image itself (`isShownBy.edmRights`, or the aggregation's `edmRights` where `isShownBy` states none) are Public Domain or CC0, or CC BY or CC BY-SA with the attribution from the record, and showing records with other image rights without an image and with a link to the institution. Rights URIs must be compared after normalisation, because the Akademie sends `…/zero/1.0/deed.de` and concatenations of it. In 21 Akademie records the concatenation chains CC0 with CC BY. They count as CC BY, because the most restrictive part decides (`scripts/sample.py`, `eda.licence_class`). Reading only the first part had counted them as OPEN. Whether a preview image is reachable is not yet checked.
 
 ## Holding overview
 
 770,175 OPEN records from 35 providers, every provider complete against the `found` count of the legacy search, no duplicate ids. The records are images and texts only.
 
-The v2 search reports 770,192 OPEN records from 36 providers (2026-11-30, [api.md](api.md), facet counts). The 17 records more are 10 of the Internationale Gustav Mahler Gesellschaft and all 7 of the Österreichische UNESCO-Kommission, checked by query on 2026-11-30. They carry several rights statements whose first is not open, for example CC BY, InC and CC0 in that order. The v2 search counts a record as OPEN when any statement is open. The legacy search, whose `edmRightsReusePolicy` holds only the first statement, and `scripts/sample.py`, which reads the aggregation's `edmRights`, do not. This project follows the aggregation's statement, so these 17 records stay outside the holding.
+The v2 search reports 770,192 OPEN records from 36 providers (2026-11-30, [api.md](api.md), facet counts). The 17 records more are 10 of the Internationale Gustav Mahler Gesellschaft and all 7 of the Österreichische UNESCO-Kommission, checked by query on 2026-11-30. They carry several rights statements whose first is not open, for example CC BY, InC and CC0 in that order. The v2 search counts a record as OPEN when any statement is open. The legacy search, whose `edmRightsReusePolicy` holds only the first statement, and `scripts/sample.py`, which reads the aggregation's `edmRights`, do not. The OPEN counts in this document follow the aggregation's statement and leave these 17 records out. Since the material covers every record ([plan.md](plan.md), Material), they belong to it under their other statements.
 
 | Provider | OPEN records | Kind of record |
 |---|---|---|
@@ -193,7 +193,7 @@ Century expressions become their first year, which produces the Albertina peak i
 
 The conflicts are two times of one object, and the examples suggest which. At the Wien Museum `created` is the date of the print or reproduction and `date` the date of the depicted or original state. At Wienbibliothek, the Volkskundemuseum and WIFAR `temporal` is the time the work is about and `created` or `issued` the time it was made. Kulturpool's `dateMin` lies outside the years of all date fields in only 447 of 526,536 compared records, so the aggregator follows the fields closely and inherits their roles.
 
-Recommendation: keep each date field as its own time statement with the role from the table above, and let the z-axis use the creation statement, falling back to the others in a documented order.
+Recommendation: keep each date field as its own time statement with the role from the table above. The time axis uses the creation statement and the others appear in the detail view (decided, [plan.md](plan.md), Principles). Where no creation statement exists, a documented order of the other fields applies.
 
 ### Dates in descriptions
 
@@ -242,7 +242,7 @@ Without inventory numbers, 42,962 of the 131,827 records (33 %) have at least on
 
 ![What do undated records carry, and which routes to a date exist?](figures/12-undated.svg)
 
-Recommendation: parse the date fields in `pipeline/timespan.py` instead of relying on `dateMin`, which places the 103,288 records of the first group; keep "undated by the institution" (placeholder) apart from "no date given" in the undated view; offer creator life spans only as coarse proposals with a visible span and origin `rule`, because a span inferred from a lifetime is a rule's claim whether the life dates come from the record or from an authority record; leave inventory years out.
+Decided ([plan.md](plan.md), Principles): `pipeline/timespan.py` parses the date fields itself with origin `rule`, which places the 103,288 records of the first group and needs a rule for spreadsheet serial days. "Undated by the institution" (placeholder) stays apart from "no date given" in the undated view. Creator life spans appear as wide rule spans, off by default, because a span inferred from a lifetime is a rule's claim whether the life dates come from the record or from an authority record. Inventory years stay out.
 
 ## Place
 
@@ -328,7 +328,7 @@ Four of the five largest providers deliver no usable place. OÖ Landes-Kultur ha
 
 The matches include homonyms. "Paris", "Hall" and "Frauenfeld" are botanical or zoological author names in the OÖ taxa, "Leiden" stands in "Leiden Christi", "Horn", "Hagen" and "Fulda" are surnames, "Quelle", "Sommer" and "Essen" common nouns. An agentic review of 100 matched records by a fresh-context subagent, stratified by provider, found a place of the record in 66, a real place in another sense in 15 (a title such as "Erzherzog von Österreich", a saint's epithet, an iconographic subject such as the flight to Egypt) and a homonym in 19. Weighted by provider, 69 % of the matches name a place of the record. Precision is highest for the Salzburg Museum (8 of 8) and MAK (18 of 23) and zero for OÖ Landes-Kultur (0 of 8). Names outside the holding's vocabulary are not found at all.
 
-Recommendation: a gazetteer match of title and subject against the reconciled places of the holding gives proposals for 9 % of the unplaced records and correct ones for about 6 %, mostly Albertina, MAK, Wien Museum and Salzburg Museum. It stays a proposal, needs a homonym stop list per provider, excludes OÖ Landes-Kultur, and the LLM step should see only records the match leaves without a place.
+Recommendation: a gazetteer match of title and subject against the reconciled places of the holding gives proposals for 9 % of the unplaced records and correct ones for about 6 %, mostly Albertina, MAK, Wien Museum and Salzburg Museum. Decided ([plan.md](plan.md), Principles): such matches appear as rule proposals, off by default. They need a homonym stop list per provider and exclude OÖ Landes-Kultur, and the LLM step should see only records the match leaves without a place.
 
 ![Where could each record's place come from?](figures/08-place-sources.svg)
 
@@ -378,6 +378,12 @@ Creators shared across providers are mostly artists held by Albertina, Akademie,
 
 Of the 118,097 Wienbibliothek letters, 101,475 have a GND subject and 112,608 a GND creator. In 94,952 the recipient's surname from the title equals the surname of a GND subject, and in 90,815 of these the writer is a GND creator as well. The letters thus form a correspondence network with authority identifiers for at least 77 % of them. A second matching by a fresh-context subagent, with more spelling normalisation, found 84.6 % recipient matches, so the true share is somewhat higher.
 
+## Open points
+
+- The image rule and institution-delivered coordinates without an authority link are open with the human operator ([plan.md](plan.md)), as are reproductions (print date proposed) and the place role table per provider.
+- The counts in the text refer to the OPEN records. The figures cover every record, and the text has not been recounted on that material. The undated profile (`analysis/undated.py`) needs `dateMin` and therefore covers the OPEN records only.
+- Where the 874 InC statements within OPEN sit is unchecked ([api.md](api.md), Open questions).
+
 ## Known artefacts and placeholders
 
 These values are statements of absence or artefacts and must not become places, dates or entities (counts from `eda_S3.json` and `field_profile.json`).
@@ -410,12 +416,14 @@ Before the full harvest, the Graz Museum was harvested with its object records (
 python scripts/harvest_open.py                     # data/open/, search form; API harvest, needs the orchestrator's go
 python scripts/sample.py                           # data/samples/, export form
 python analysis/profile_fields.py                  # data/analysis/field_profile.{json,md}
-python analysis/eda.py --stage S3                  # data/analysis/eda_S3.{json,md}
+python analysis/eda.py --stage S3                  # data/analysis/eda_S3.{json,md}, OPEN records
+python analysis/eda.py --samples data/samples_all --stage S3 --name A3 --no-plots   # eda_A3, every record
+python analysis/time_place_detail.py --samples data/samples_all --stage S3 --name A3  # detail_A3
 python analysis/profile_edm.py --export data/samples/S3/<file>.jsonl.gz ... --name S3
 python analysis/profile_edm.py --slice data/graz-museum
 python analysis/undated.py --stage S3              # data/analysis/undated_S3.{json,md}
 python analysis/time_place_detail.py --stage S3      # data/analysis/detail_S3.{json,md}
-python analysis/figures.py                         # knowledge/figures/*.svg, collections/<slug>/*.svg, index.json
+python analysis/figures.py --stage A3 --slides <folder>  # knowledge/figures/*.svg, collections/<slug>/*.svg, index.json; German slide JPGs (Pillow, headless Edge)
 python analysis/probe_api.py                       # data/analysis/api_probe.json; live API probe, needs the orchestrator's go
 python -m pytest tests/data
 ```

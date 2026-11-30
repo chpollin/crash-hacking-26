@@ -278,3 +278,44 @@ Decisions from DATA-04, all answered by the human operator's principles (plan.md
 1. Answered: own parse yes, origin rule. Time from our own parse. Should `pipeline/timespan.py` parse the date fields instead of relying on Kulturpool's dateMin? This dates the 103,288 OPEN records whose date Kulturpool did not derive (MAK coverage, "16. - 17. Jahrhundert", "01.01.1900 - 31.12.1900").
 2. Answered: life spans as wide rule spans, off by default. Creator life spans. Should a creator's lifetime (18,535 records with life dates in the record, 36,995 with an authority id) appear as a coarse, visibly wide time proposal, or should these records stay in the undated view?
 3. Answered: undated split into stated and unknown, inventory years out. Stated and unknown undated. Should "undated by the institution" (placeholder, 19,279) be shown apart from "no date given" (110,368) in the undated view, and should inventory-number years (5,096, mostly acquisition) stay out?
+
+### Handover to backend, 2026-11-30
+
+The `data` operator merges into backend (MERGE-01). Everything below is committed; the canonical findings are in `knowledge/data.md` (section Open points lists what is not settled) and `knowledge/api.md`.
+
+```
+Lane ID: data operator, handover to backend
+State: DONE
+Result: knowledge/data.md and knowledge/api.md curated (decisions marked as decided with plan.md › Principles,
+  settled duplicates removed, open points collected); figures and German slide JPGs over every record (A3:
+  2,662,345 records, 177 collections) in plan.md › Colours; the 21-record OPEN difference explained (Akademie
+  statements chaining CC0 with CC BY; eda.licence_class now lets the most restrictive part decide, as scripts/sample.py).
+Evidence: analysis/eda.py, time_place_detail.py, undated.py, figures.py; data/analysis/{eda,detail}_A3.*, undated_S3.*;
+  knowledge/figures/ (14 overview SVGs, 177 collection folders, index.json); tests/data (72 tests), ruff clean with
+  analysis/ruff.toml.
+Verification: DATA-01, DATA-03 and DATA-04 by agentic review of fresh-context subagents (re-run, own recount, judged
+  samples; see the reports above). Figures and slide JPGs: every JPG inspected by eye at slide size after the final
+  render; no independent check. The licence fix: unit test plus the stats.json rights listing (20 + 1 Akademie records).
+Deviation: text counts in data.md stay on the 770,175 OPEN records; only the figures cover every record. The undated
+  profile stays OPEN-only (needs dateMin). JPG output uses Pillow, the one exception to the standard library in analysis/.
+Next action (backend, in content order):
+  1. pipeline/timespan.py: own parse of the date fields with origin rule (data.md › Formats, Roles inside date
+     strings, Records without a date), including the spreadsheet-serial rule for 120 Künstlerhaus values and role
+     prefixes split into the time role.
+  2. pipeline/places.py: role prefixes, cataloguer brackets, comma hierarchies and historical names (data.md › Cleaning
+     place labels); gazetteer title matches as rule proposals, off by default, OÖ excluded (data.md › Places named in
+     title or subject).
+  3. If the text counts must cover every record: rerun eda/detail on data/samples_all (commands below) and recount
+     the decision inputs in data.md.
+  4. Open with the human operator: image rule, institution coordinates without authority, reproductions, place role
+     table (plan.md).
+Commands:
+  python analysis/eda.py --samples data/samples_all --stage S3 --name A3 --no-plots
+  python analysis/time_place_detail.py --samples data/samples_all --stage S3 --name A3
+  python analysis/undated.py --stage S3
+  python analysis/figures.py --stage A3 --slides "C:/Users/chris/Downloads/crash-figures/slides"
+  python -m pytest tests/data ; python -m ruff check --config analysis/ruff.toml analysis tests/data
+Attention: figures.py writes only its own file names into the slide folder and deletes nothing.
+Blocker: none
+Proposal: none new
+```
