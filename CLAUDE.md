@@ -1,33 +1,41 @@
 # CLAUDE.md
 
-Agent instructions for crash-hacking-26. Read the section Open at the beginning of `knowledge/journal.md` first, then `knowledge/INDEX.md`, which routes to the Promptotyping documents. Operators also read `knowledge/operators.md`, `mission-control/board.md` and their contract in `mission-control/lanes.md`.
+Agent instructions for crash-hacking-26, "Found in Space and Time (by a team of AI agents)". The work runs as a Research Mission Control with an orchestrator and two AI operators, `backend` and `frontend`; roles and write paths are in `knowledge/operators.md`.
+
+## Read order
+
+Everyone: the section Open of `knowledge/journal.md`, `knowledge/INDEX.md`, then `knowledge/plan.md` (Principles, Material, Decisions). Then by role:
+
+| Role | Reads next |
+|---|---|
+| `backend` | `knowledge/data-model.md`, `pipeline.md`, `reconciliation.md`, `benchmark.md`, `case-catalogue.md`, `data.md`, `relations.md`, `testing.md`; its contract in `mission-control/lanes.md` |
+| `frontend` | `site/DESIGN.md`, `knowledge/specification.md`, `data-model.md` (Record, Site export), `architecture.md` (Scale); its contract in `mission-control/lanes.md` |
+| orchestrator | `mission-control/board.md`, `mission-control/lanes.md`, `knowledge/operators.md`, the whole of `knowledge/` |
 
 ## Rules
 
-- The material is every Kulturpool record: metadata are CC0 for all of them, and the rights of the image decide only whether it is shown (table in `knowledge/plan.md`, Material). Every data point carries its Kulturpool id, holding institution, source link (`isShownAt`), metadata licence, image rights with URI, attribution where a CC licence asks for it, and retrieval date; a record without source link or rights statement fails stage 7.
-- An LLM proposes; only a person or a registered rule confirms. Every LLM value is a verbatim span of the record text and is checked against it. Coordinates that the pipeline adds come from authority records, never from a model; coordinates an institution delivers without an authority link are kept apart as `kp:institutionGeo` and never place a record. The full contract is `knowledge/data-model.md`.
-- Every statement records how it was made: origin, producer, run, verbatim value, source field, status.
-- Every LLM run records model, prompt hash, temperature, seed and raw answer, and its results are frozen in a cache so that reruns need no network.
-- The cluster API key and base URL are read from the environment variables `DHINFRA_API_KEY` and `DHINFRA_BASE_URL`, which the human operator sets. They never appear in the repository, a notebook, a log or a chat.
-- Name Kulturpool and the holding institutions wherever results are shown, and add the DHinfra.at acknowledgement to published data and code: "The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at)."
-- Each fact lives in one document; others link to it. Decisions of the human operator live only in the register of `knowledge/plan.md`.
-- Every result of a work step goes to exactly one canonical place, and the lane report links it:
+- **Material and image rights.** Every Kulturpool record is material; metadata are CC0, and the rights of the image decide only whether it is shown. The table and the fields every data point carries stand in `knowledge/plan.md` › Material, the record contract in `knowledge/data-model.md` › Record; stage 7 refuses a record without them.
+- **LLM proposes, only a person confirms, LLM judges estimate.** Rules and LLMs propose (principle 2 in `plan.md`). An LLM value is a verbatim span of the record text and is checked against it. `confirmed` is set only by a person or by a rule the human operator has adopted, and none is adopted (`ADOPTED_RULES` in `schema/producers.py` is empty). LLM judges rate samples as estimates and change no status (`plan.md` › LLM judges, `knowledge/benchmark.md`). Coordinates come from authority records only.
+- **Provenance per statement.** Every statement records origin, producer, run, source field, verbatim value and status; every LLM run records model, prompt hash, temperature, seed and raw answer and is frozen in a cache, so a rerun needs no network. The contract is `knowledge/data-model.md`.
+- **Keys.** `pipeline/extract.py` reads `DHINFRA_BASE_URL`, `DHINFRA_API_KEY` and `DHINFRA_MODEL` (and optionally `DHINFRA_JSON_SCHEMA=1`) from the process environment, which the human operator sets; it loads no `.env` file itself. Without key and URL the stage runs dry. `.gitignore` excludes `.env` and `.env.*` for anyone who keeps the values there to export them. No key appears in the repository, a notebook, a log or a chat.
+- **API load.** The nightly export is the source and the Kulturpool API serves checks only: one request at a time with at least one second pause, `per_page` sized to need, never in parallel, every answer cached so a rerun sends nothing. A new harvest over the API needs the orchestrator's go. Authority services (lobid-GND, Wikidata, GeoNames) are called the same way and frozen under `data/spacetime/cache/`.
+- **Acknowledgement.** Name Kulturpool and the holding institutions wherever results are shown. Published data and code carry: "The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at)." and cite the cluster paper, Atzenhofer-Baumgartner et al. (2026), Design and Operation of a Federated GPU Cluster for Digital Humanities within DHinfra.at, arXiv:2609.10552.
+- **One fact, one place.** Each fact lives in one document and others link to it. Decisions of the human operator live only in the register of `knowledge/plan.md`.
+- **Result placement.** Every result goes to exactly one place, and the lane report links it:
 
   | Result | Place |
   |---|---|
-  | Finding about the data, with numbers, examples and figures | the owner's document in `knowledge/` (`data.md`, `api.md`, `relations.md`, `pipeline.md`), figures in `knowledge/figures/` |
+  | Finding about the data, with numbers, examples and figures | the owner's document in `knowledge/` (`data.md`, `api.md`, `case-catalogue.md`, `relations.md`, `pipeline.md`, `reconciliation.md`, `benchmark.md`), figures in `knowledge/figures/` |
   | Decision of the human operator | register in `knowledge/plan.md` |
   | Change of the contract | `knowledge/data-model.md`, through the orchestrator |
+  | Design and export contract of the site | `site/DESIGN.md` (frontend) |
   | Knowledge about one place, person, theme, period or collection | generated note in `vault/`, never hand-edited |
-  | Method or technology knowledge that holds beyond this project | proposal to the orchestrator, who writes it as an atom in the operator's Obsidian vault |
+  | Method knowledge that holds beyond this project | proposal to the orchestrator, who writes it into the human operator's vault |
   | State of a lane, verification, what is open | the lane's report block in `mission-control/lanes.md` and its board row |
   | What happened when | `knowledge/journal.md` (orchestrator) and the commit history |
 
-- Write only inside your package's paths (`knowledge/operators.md`). A change to `knowledge/data-model.md`, `schema/context.jsonld` or this file goes through the orchestrator.
-- The templates under `templates/` stay untouched.
-- Work on `main` and gather finished, verified work into few meaningful commits (one per coherent result, not per edit), each with an English imperative message, always with a pathspec (`git commit <paths> -m …`), because several operators share one index and a plain `git commit` takes their staged files too. Pushing stays with the human operator; nothing is pushed until the human operator says so.
-- Use the Kulturpool API sparingly, so that the project puts no noticeable load on its servers. Work from the nightly export and local data first; call the API only for checks that the export cannot answer, one request at a time with a pause of at least one second, with `per_page` sized to need, never in parallel, and cache every answer so that a rerun sends nothing. A new harvest over the API needs the orchestrator's go.
-- Harvest and build output goes to the top-level `data/` and is not versioned; fixtures for tests live in `tests/fixtures/` and are small and real.
-- Run `python -m pytest -q` before committing code; the checks and what they guarantee stand in `knowledge/testing.md`. Stage 7 of the pipeline validates the whole graph and must pass.
-- Technical baseline: Python standard library plus the project's pinned tools for the pipeline; a static site without runtime CDN and with vendored libraries (skill `web-style`); rendering as in `knowledge/architecture.md` (canvas aggregates, WebGL only for single points at full scale).
-- Code, comments, file names, commit messages and `knowledge/` are English.
+- **Write paths.** Write only inside your package's paths (`knowledge/operators.md`). `knowledge/data-model.md`, `schema/context.jsonld` and this file change only through the orchestrator; an operator proposes in its lane report. `templates/` stays untouched.
+- **Commits.** Work on `main`. Gather finished, verified work into few commits, one per coherent result, English and imperative, always with a pathspec (`git commit <paths> -m …`), because several sessions share one index. Before committing a shared file (`knowledge/plan.md`, `journal.md`, `mission-control/`), read its current diff so that no one else's change is taken along or lost. Nothing is pushed; pushing stays with the human operator.
+- **Tests.** Run `python -m pytest -q` before committing code, and ruff on changed Python. What the checks guarantee stands in `knowledge/testing.md`; stage 7 validates the whole graph and must pass. Fixtures in `tests/fixtures/` are small and real; harvest and build output goes to `data/`, which is not versioned.
+- **Technical baseline.** Python standard library plus the project's pinned tools for the pipeline (`rdflib` and `pyshacl` for validation only). A static site without server and without runtime CDN, with vendored libraries (skill `web-style`); rendering as in `knowledge/architecture.md` › Scale.
+- **English.** Code, comments, file names, commit messages and `knowledge/` are English; the site's interface text is German.

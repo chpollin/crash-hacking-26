@@ -13,12 +13,12 @@ method:
 template:
   name: Testing template
   url: https://dhcraft.org/Promptotyping/templates/testing.md
-related: [specification, pipeline, data-model]
+related: [specification, pipeline, data-model, benchmark, reconciliation, case-catalogue]
 ---
 
 # Testing
 
-What the project's checks guarantee about the graph, the knowledge layer and the site, where each check reports its current result, and what is not checked. Four kinds of checking stay apart: executable verification against stated conditions, the LLM benchmark against a sample judged by two LLMs, agentic review by agents with a fresh context, and scholarly validation by people who know the sources. This document names the checks and their claims; their results stand in the reports they write, not here.
+What the project's checks guarantee about the graph, the knowledge layer and the site, where each check reports its current result, and what is not checked. Four kinds of checking stay apart: executable verification against stated conditions, the LLM benchmark against a sample judged by LLMs, agentic review by agents with a fresh context, and scholarly validation by people who know the sources. This document names the checks and their claims; their results stand in the reports they write, not here.
 
 ## Test strategy
 
@@ -26,8 +26,9 @@ What the project's checks guarantee about the graph, the knowledge layer and the
 |---|---|---|
 | Stage tests with real fixtures | wrong parsing, cleaning, reconciliation, relation or export logic on small real samples | `tests/pipeline/`, `tests/network/`, `tests/site/`, `tests/data/` |
 | Validation over the whole sample | structural errors in the real output that small fixtures do not contain | stage 7 in `pipeline/build.py` per shard, `network/check_relations.py` |
+| Reconciliation report per run | a cascade tier that resolves too little or disagrees with Wikidata | stage 4 reports under `data/spacetime/<sample>/` ([reconciliation.md](reconciliation.md#report)) |
 | Reproduction of figures | counts in the knowledge documents drifting from the data | scripts in `analysis/` regenerate `data/analysis/` and `knowledge/figures/` ([data.md](data.md)) |
-| LLM benchmark | rule and LLM values that are well formed but wrong for the record | judged sample (two LLM judges) ([data-model.md](data-model.md#judged-sample)), method in `knowledge/benchmark.md` (in preparation) |
+| LLM benchmark | rule and LLM values that are well formed but not supported by the record, as estimated by LLM judges | [benchmark.md](benchmark.md), judged sample in [data-model.md](data-model.md#judged-sample) |
 | Agentic review | wrong placements and dates that pass all rules, contradictions between documents and code | fresh-context subagents per lane; reports in `mission-control/lanes.md` |
 | Scholarly validation | whether a place or a date is right for the source, whether the cube serves the research purpose | not carried out |
 
@@ -53,13 +54,13 @@ One row per Trust check of [specification.md](specification.md#trust-check), plu
 |---|---|---|---|---|
 | Traceability (Trust 1) | does every point resolve to its record and to the statements that place and date it, with metadata values verbatim in the cited field | stage 7 validation, relation resolution, site export tests | automatic | stage 7 report, `check_relations.py` output, test run |
 | Origin shares (Trust 2) | how many placed records rest on institution, authority, rule and LLM, per provider and stage | stage summaries and the measurement report | automatic | `data/graph/<sample>/summary.json`, `data/spacetime/<sample>/report.md` |
-| Faithfulness (Trust 3) | are rule and LLM values supported by the record, judged by two LLM judges | the judged sample per case group ([data-model.md](data-model.md#judged-sample)), scored by the benchmark | professional | benchmark scores per case group (`knowledge/benchmark.md`, in preparation); agentic reviews are proposals and do not count as this measure |
+| Faithfulness (Trust 3) | how often are rule and LLM values supported by the record, as LLM judges other than the producing model estimate | the judged sample per case group, scored by the benchmark | LLM judgement, an estimate | the Results table of [benchmark.md](benchmark.md#results); agentic reviews are proposals and do not count as this measure |
 | Repeatability (Trust 4) | identical output on the same sample | offline rerun test | automatic | test run |
 | Cube | does a point open to its record with its provenance | browser walk-through on the rendered state | visual | `site/DESIGN.md`, Checks; lane report of `frontend` |
 
 ## LLM benchmark
 
-The benchmark is a level of its own: it measures, per task and case group, whether a rule or a model finds values that the LLM judges find supported by the record, with verbatim hit rate, precision, recall, agreement between models, and tokens and time per record ([data-model.md](data-model.md#judged-sample), [plan.md](plan.md), LLM benchmark). Its method, case groups and results will stand in `knowledge/benchmark.md` (in preparation). Its scores are Trust check 3 only where the gold standard comes from the human operator's annotation; a model judgement alone is not reported as a measurement.
+The benchmark is a level of its own: per task and case group it estimates whether a rule or a model finds values that LLM judges find supported by the record (two judges for a rule value, one for an LLM value, [data-model.md](data-model.md#judged-sample)). Prompts, metrics, the known limits of LLM judges, run files and results stand in [benchmark.md](benchmark.md), the case groups in [case-catalogue.md](case-catalogue.md). Its scores are Trust check 3, always labelled as LLM judgements; they confirm nothing (plan.md › LLM judges).
 
 ## What is deliberately not checked
 

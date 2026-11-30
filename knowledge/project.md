@@ -22,19 +22,19 @@ related: [plan, specification, data, operators, pipeline, data-model, cube-refer
 
 ## Purpose
 
-Found in Space and Time, by a team of AI agents. crash-hacking-26 puts the records of Kulturpool into a space-time cube, a map of Central Europe with time on its vertical axis, and investigates how knowledge that AI agents produce about a cultural heritage holding is represented so that every point stays traceable to its source. The agents normalise time, clean, reconcile and enrich places, and link records into a network; everything flows into one JSON-LD graph in which each statement records how it was made.
+Found in Space and Time, by a team of AI agents. crash-hacking-26 puts the records of Kulturpool on a map of Europe with time on its vertical axis, and investigates how knowledge that AI agents produce about a cultural heritage holding is represented so that every point stays traceable to its source. The agents normalise time, clean, reconcile and enrich places, and link records into a network; everything flows into one JSON-LD graph in which each statement records how it was made ([data-model.md](data-model.md)). What the artefact must do is the [specification](specification.md).
 
 ## Context
 
-The project is built at CRASH 2026, the Cultural Heritage Advanced Search Hackathon (30 November and 1 December 2026, UNICORN Graz). The team presents a three-minute result on 1 December at 15:30, showing one check for its focus area. The focus area is Trust. The jury scores Check, Clarity, Limits and the comparison with all teams; a public demo link and a transfer to another team's dataset each add a point.
+The project is built at CRASH 2026, the Cultural Heritage Advanced Search Hackathon (30 November and 1 December 2026, UNICORN Graz). The team presents a three-minute result showing one check for its focus area. The focus area is Trust. The jury scores Check, Clarity, Limits and the comparison with all teams; a public demo link and a transfer to another team's dataset each add a point.
 
 ## Material
 
-Every Kulturpool record; Kulturpool publishes all metadata under CC0, and images are shown by their own rights ([plan.md](plan.md#material)). [data.md](data.md) describes the holding, its rights and its coverage of place and time. The Graz Museum photographs are the first slice (S0), because every record there carries place, date, description and subjects with authority links.
+Every Kulturpool record, defined in [plan.md](plan.md#material); [data.md](data.md) describes the holding, its rights and its coverage of place and time. The Graz Museum photographs are the dense reference slice S0, because every record there carries place, date, description and subjects with authority links.
 
 ## Method
 
-The work runs as a Research Mission Control: a coordinator and AI operators with fixed packages ([operators.md](operators.md), `mission-control/`). Knowledge is kept as Promptotyping documents in `knowledge/`. The Grounded Vault supplies the chain from frozen source over statement to checked claim, which the JSON-LD graph carries per statement. The Second Brain Vault supplies the knowledge layer in `vault/`, one note per place, person, theme, period and collection, generated from the graph. The stages are defined in [pipeline.md](pipeline.md), the contract in [data-model.md](data-model.md).
+The work runs as a Research Mission Control: an orchestrator and AI operators with fixed packages ([operators.md](operators.md), `mission-control/`). Knowledge is kept as Promptotyping documents in `knowledge/` ([INDEX.md](INDEX.md)). The Grounded Vault supplies the chain from frozen source over statement to checked claim, which the JSON-LD graph carries per statement. The Second Brain Vault supplies the knowledge layer in `vault/`, one note per place, person, theme, period and collection, generated from the graph. The stages are defined in [pipeline.md](pipeline.md).
 
 ## Prior work
 

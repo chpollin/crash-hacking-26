@@ -15,7 +15,7 @@ template:
   name: Plan template
   version: 0.3
   url: https://dhcraft.org/Promptotyping/templates/plan.md
-related: [project, specification, journal, INDEX, pipeline]
+related: [project, specification, journal, INDEX, pipeline, data-model, reconciliation, benchmark, relations]
 ---
 
 # Plan
@@ -83,7 +83,7 @@ The register of decisions of the human operator. Each entry is dated; the journa
 |---|---|---|---|
 | 2026-11-30 | Specimens | OÖ Landes-Kultur specimens stay in the graph and are filtered out of the cube by default. | |
 | 2026-11-30 | What a value concerns | Every place and time value records what it concerns: the object itself, a depicted or described object, a person, or provenance. Only values that concern the object place it in the cube, and the depicted place of what the object shows (the street in a photograph); the others stand in the detail view. | |
-| 2026-11-30 | Relations and persons | The relation set follows the Recommendation in [relations.md](relations.md); persons become graph entities, joined through the GND URIs institutions deliver. | |
+| 2026-11-30 | Relations and persons | The relation set follows the Recommendation in [relations.md](relations.md#relation-set); persons become graph entities, joined through the GND URIs institutions deliver. | |
 | 2026-11-30 | Provenance standard | PROV-O and W3C Web Annotation after the pattern of Klawiter-Rescue, with SHACL shapes and a SPARQL check of every quotation ([data-model.md](data-model.md#provenance-in-prov-o-and-web-annotation)). | |
 | 2026-11-30 | Storage | The graph in shards per institution with a manifest and an id index; build and checks shard by shard ([data-model.md](data-model.md#storage)); the site export in tiles loaded on demand. | |
 
@@ -104,7 +104,7 @@ The register of decisions of the human operator. Each entry is dated; the journa
 | Date | Subject | Decision | Later row |
 |---|---|---|---|
 | 2026-11-30 | Cluster | Set up after place cleaning, reconciliation and the gazetteer step run on S1 and S2; until then the LLM step runs dry. | |
-| 2026-11-30 | LLM benchmark | LLM work is measured against a gold standard the human operator annotates (about 20 records per case group), which is also Trust check 3. One prompt per task (places in text, times in text, the two combined, role of a place field, choice among authority candidates, complex date strings), each compared with its deterministic alternative; models deepseek-v4.1-flash and glm-5.3-flash, thinking off unless the benchmark shows a gain. A view "LLM-Labor" shows the runs and serves the annotation. | superseded by LLM judges |
+| 2026-11-30 | LLM benchmark | LLM work is measured against a gold standard the human operator annotates (about 20 records per case group), which is also Trust check 3. One prompt per task (places in text, times in text, the two combined, role of a place field, choice among authority candidates, complex date strings), each compared with its deterministic alternative; models deepseek-v4.1-flash and glm-5.3-flash, thinking off unless the benchmark shows a gain. A view "LLM-Labor" shows the runs and serves the annotation. | gold-standard part superseded by LLM judges (no annotation); the prompt list, the comparison with the deterministic alternative and the models still hold ([benchmark.md](benchmark.md)) |
 | 2026-11-30 | LLM judges | There is no human gold standard. Samples of rule and LLM values are judged by LLMs on the DHinfra cluster (LLM as a judge): a judge model other than the model that produced the value, the record text as evidence, verdicts supported, unsupported or contradicted, agreement between two judges reported. The verdicts are estimates labelled as LLM judgements; they confirm nothing, so every rule and LLM value stays a proposal and no rule is adopted as confirming (principle 2). | |
 
 ### Display and design
@@ -133,11 +133,11 @@ The register of decisions of the human operator. Each entry is dated; the journa
 
 Questions that stay with the human operator after the principles; the details the orchestrator derived from them are in the journal entry of 2026-11-30 "Details derived from the principles".
 
-- A public demo link through GitHub Pages after the push.
-- Content acceptance of `data.md` and `api.md`.
-- Personas and user stories in [specification.md](specification.md).
+- Push, and a public demo link through GitHub Pages after it.
+- Content acceptance of [data.md](data.md) and [api.md](api.md).
+- Personas and user stories in [specification.md](specification.md#epics-and-user-stories).
 - Larger LLM runs on the cluster beyond S1 (access is set up).
-- Push.
-- Download of OpenSeadragon for deep zoom: file, source, size and licence to approve when frontend reaches it.
+- Downloads for the site (file, source and size in the FRONTEND-01 report of `mission-control/lanes.md`): three Natural Earth 1:50m files for the Europe map (coastline, rivers, land boundaries; about 1.2 MB, public domain), and OpenSeadragon for deep zoom.
 - New views: cube floors other than the map (proposed: collections as tiles, object type × origin) and a view of all records (proposed: point cloud, columns over Europe, holding overview).
-- Place roles per provider (proposed by backend after a sample check) and whether themes and periods become graph entities.
+- A refinement of the place roles by collection type, which backend will propose after a sample check; until then the decided default (Place roles) stays.
+- Whether themes and periods become graph entities.

@@ -28,41 +28,43 @@ Knowledge base of crash-hacking-26, following the Promptotyping document functio
 |---|---|---|
 | [project.md](project.md) | Charter | What is this project, for whom, with which material and method? |
 | [plan.md](plan.md) | Planning | Which principles hold, in which sample stages does the work proceed, what is decided, what is open? |
-| [specification.md](specification.md) | Specification | What must graph, cube and knowledge layer do, and how is Trust checked? |
+| [specification.md](specification.md) | Specification | What must graph, views and knowledge layer do, for whom, and how is Trust checked? |
 | [data-model.md](data-model.md) | Specification | What is the JSON-LD contract between the stages, including provenance, storage and the judged sample? |
 | [data.md](data.md) | Material | What does the holding contain, under which rights, and how are its fields used per provider? |
 | [api.md](api.md) | Material | How do the Kulturpool API and the nightly export behave? |
-| [case-catalogue.md](case-catalogue.md) | Data | Which patterns do the date and place values of every record follow, and which go to a rule, an LLM prompt, a placeholder or discard? |
+| [case-catalogue.md](case-catalogue.md) (in preparation) | Material | Which patterns do the date and place values of every record follow, and which go to a rule, an LLM prompt, a placeholder or discard? |
 | [relations.md](relations.md) | Domain knowledge | Which relations between records do the data support, measured how? |
 | [reconciliation.md](reconciliation.md) | Domain knowledge | By which cascade of rules is a place label linked to an authority place, what does each run report, and which cases stay open? |
 | [pipeline.md](pipeline.md) | Architecture | Which stages turn records into one JSON-LD graph, in which order, owned by whom? |
 | [architecture.md](architecture.md) | Architecture | Which components, which LLM infrastructure, which limits of scale? |
 | [cube-reference.md](cube-reference.md) | Architecture | What do we adopt, adapt or replace from the regesta space-time cube, and where are the measured rendering limits? |
+| [benchmark.md](benchmark.md) | Quality assurance | How are the LLM prompts P1 to P5 scored against their rule alternatives on a sample judged by LLMs, with which models and run files? |
 | [testing.md](testing.md) | Quality assurance | Which checks exist, what do they guarantee, and what is not checked? |
-| [benchmark.md](benchmark.md) | Architecture | How are the LLM prompts P1 to P5 scored against their rule alternatives on a sample judged by LLMs, with which models and run files? |
 | [operators.md](operators.md) | Governance | Which operator owns which package and which paths? |
 | [journal.md](journal.md) | Provenance | What is open, and how did we get here? Read its section Open first. |
 
-Outside this folder: `site/DESIGN.md` (design and export contract of the cube), `mission-control/` (board, lane contracts and reports), `vault/HOME.md` (knowledge layer), `knowledge/examples/` (ten records for modelling), `knowledge/figures/` (figures of the holding).
+Outside this folder: `site/DESIGN.md` (design and export contract of the site, frontend), `mission-control/board.md` and `lanes.md` (lane states, contracts and reports; closed lanes in `lanes-history.md`), `vault/HOME.md` (knowledge layer), `reference/cube/` (scripts and results behind cube-reference.md), `pitch/one-pager.md`, `knowledge/examples/` (ten records for modelling), `knowledge/figures/` (figures of the holding, described in data.md).
 
 ## Reading paths
 
 - **Onboarding.** journal.md › Open, project.md, plan.md, specification.md, data-model.md: what is open, what the project is, what is decided, what it must do and in which shape.
-- **Checking a point in the cube.** data-model.md (statement, origin, placement), pipeline.md (which stage made it), testing.md (what is checked): the chain from the point back to its record.
+- **Checking a point in the cube.** data-model.md (statement, origin, placement), pipeline.md (which stage made it), reconciliation.md (how its place was linked), testing.md (what is checked): the chain from the point back to its record.
+- **Judging an LLM value.** case-catalogue.md (its case group), benchmark.md (prompt, judges, scores), data-model.md › Judged sample.
 - **Understanding a decision.** plan.md › Decisions, then the journal entry of its date.
 
 ## Terms
 
-- **Case group**: a class of place or time wording, defined by its signature, field and provider (for places also whether an authority URI is present); the unit by which the judged sample is drawn and the benchmark is scored ([case-catalogue.md](case-catalogue.md)).
-- **Judged sample**: per case group a sample whose rule and LLM values two LLM judges rate as supported, unsupported or contradicted; an estimate, never a confirmation ([data-model.md](data-model.md#judged-sample)).
+- **Case group**: in the case catalogue, a class of place or time wording defined by its signature, field and provider (for places also whether an authority URI is present); the catalogue holds tens of thousands of them. A benchmark case group aggregates catalogue groups for one prompt; it is the unit by which the judged sample is drawn and scored ([case-catalogue.md](case-catalogue.md), [benchmark.md](benchmark.md#prompts)).
+- **Judged sample**: per benchmark case group a sample whose rule and LLM values LLM judges rate as supported, unsupported or contradicted, never by the producing model (two judges for a rule value, one for an LLM value); an estimate, never a confirmation ([data-model.md](data-model.md#judged-sample), [benchmark.md](benchmark.md)).
+- **Cascade**: the fixed order of tiers by which every distinct place label is reconciled once, from the institution's authority link to a rest that stays open with its reason ([reconciliation.md](reconciliation.md#cascade)).
 - **Knowledge layer**: the generated notes in `vault/`, one per place, person, theme, period and collection.
 - **kp:concerns**: what a place or time value is about, `object`, `depicted_object`, `person` or `provenance`; it decides whether the value may place a record in the cube ([data-model.md](data-model.md#statement)).
 - **Kulturpool**: the Austrian cultural heritage aggregator; API at `https://api.kulturpool.at`, nightly export of all records.
 - **Material**: every Kulturpool record. Kulturpool publishes all metadata under CC0; images are shown by their own rights ([plan.md](plan.md#material)).
-- **OPEN**: records whose digital object is Public Domain or CC0; the basis of the sample stages so far.
-- **Origin**: who made a statement: `institution` (the record carries the value), `authority` (resolved against GND, GeoNames or Wikidata), `rule` (a deterministic rule found the value in text or made the authority link) or `llm-agent` (a model extracted or linked it). A placement takes the weakest origin along statement, link and coordinate; human verified is a separate state set only by a person ([data-model.md](data-model.md#statement)).
+- **OPEN**: records whose digital object is Public Domain or CC0; the selection of the sample stages S0 to S3.
+- **Origin**: who made a statement, `institution`, `authority`, `rule` or `llm-agent`; a placement takes the weakest origin along statement, link and coordinate ([data-model.md](data-model.md#statement)).
 - **PROV-O and Web Annotation**: the W3C vocabularies in which the graph expresses how each value was made and where it stands in the record, checked by SHACL shapes ([data-model.md](data-model.md#provenance-in-prov-o-and-web-annotation)).
 - **Sample stages S0 to S3**: deterministic samples; S0 is the whole Graz Museum, S1 ⊂ S2 ⊂ S3 reach from 30 records per provider to the whole OPEN holding ([plan.md](plan.md#sample-stages)).
-- **Space-time cube**: the exploration interface, with geography on the ground plane and time on the vertical axis.
-- **Statement**: one claim about a record, such as a place in a role, with its source field, verbatim value, origin, producer, run and status.
-- **Trust**: the CRASH focus area asking whether a user can see why a result is there; the jury scores Check, Clarity and Limits.
+- **Space-time cube**: the exploration interface, with geography on the ground plane and time on the vertical axis ([cube-reference.md](cube-reference.md), `site/DESIGN.md`).
+- **Statement**: one claim about a record, such as a place in a role, with its source field, verbatim value, origin, producer, run and status ([data-model.md](data-model.md#statement)).
+- **Trust**: the CRASH focus area asking whether a user can see why a result is there; the jury scores Check, Clarity and Limits ([project.md](project.md#context)). The project's four measures are the Trust check of [specification.md](specification.md#trust-check).

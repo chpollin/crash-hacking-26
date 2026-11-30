@@ -22,13 +22,20 @@ related: [project, specification, plan, data-model, operators]
 
 ## Open
 
-- Questions with the human operator: [plan.md](plan.md#open) is the only list (new views and cube floors, OpenSeadragon download, place roles per provider, themes and periods as entities, larger LLM runs, acceptances, push and demo link).
-- BACKEND-01: follow-up round, DISTILL commit (data.md, case-catalogue.md, reconciliation.md, benchmark.md), IIIF review, place roles per provider and the non-place filter, then RECON-01, STORE-01, PROV-01 in REFACTOR-01, LLM-01 on S1, BENCH-01 with LLM judges.
-- FRONTEND-01: start page without demo, Europe map, legend, one total count; then REFACTOR-01 with TILES-01, IIIF-01 and UI-02, agentic browser walk-throughs (WALK-01), the UI feedback session, LAB-01, ABGLEICH-01.
-- Decided in the contract but not yet emitted: `kp:concerns`, sharded storage, PROV-O and Web Annotation, IIIF fields ([data-model.md](data-model.md)).
-- Scale at full material (2.66 million records) is not measured; the WebGL benchmark used 770,000 synthetic points.
+- Questions with the human operator: [plan.md](plan.md#open) is the only list.
+- Lanes: `BACKEND-01` and `FRONTEND-01` run; their next steps and blockers stand in their reports in `mission-control/lanes.md` and their rows in `mission-control/board.md`.
+- Decided in the contract but not yet in a committed graph: `kp:concerns`, IIIF fields, sharded storage, PROV-O and Web Annotation with SHACL ([data-model.md](data-model.md)); the first two are in backend's uncommitted round.
+- `case-catalogue.md` is linked from INDEX, data.md and benchmark.md but not yet in the repository (backend's DISTILL commit).
+- Scale at full material is not measured ([cube-reference.md](cube-reference.md#measured-limits)).
 
 ## Entries
+
+### 2026-11-30 Curate and distill after the evening decisions
+
+- Trigger: the human operator's call to clean up the knowledge base, CLAUDE.md and README.md.
+- Corrected in the orchestrator's files: the gold standard as Trust check 3 (testing.md, architecture.md), Central Europe and the composition bar (project.md, specification.md), `cube` as owner of the export contract (data-model.md), "registered rule" as confirming (data-model.md: only an adopted rule, and none is adopted), "two judges, each other than the producer" although only two text models exist (data-model.md: two judges for a rule value, one for an LLM value, the limit reported), time roles the code does not emit yet (marked in data-model.md), the backend write paths for case-catalogue.md, reconciliation.md and benchmark.md (operators.md), stale waits on the board; restatements of the key rule, the LLM rules and the scale figures replaced by links; CLAUDE.md states that the code reads the cluster key from the process environment and loads no `.env` file.
+- Routed to backend: data.md still names the deleted exploration scripts; relations.md speaks of the "spacetime stage" and leaves open whether an authority-URI match may confirm, which the LLM judges decision has settled; reconciliation.md ties the map extent to the superseded Map row.
+- Evidence: `python -m pytest -q`; `pipeline/extract.py`, `.gitignore`, `pipeline/build.py` (`SHARD_SIZE`), `schema/producers.py` (`ADOPTED_RULES`).
 
 ### 2026-11-30 Evening decisions: judges, demo, Europe, IIIF, reconciliation
 

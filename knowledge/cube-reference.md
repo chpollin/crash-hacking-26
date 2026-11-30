@@ -1,8 +1,28 @@
+---
+title: Cube reference
+project:
+  name: crash-hacking-26 (Found in Space and Time)
+  repository: https://github.com/chpollin/crash-hacking-26
+status: draft
+language: en
+created: 2026-11-30
+updated: 2026-11-30
+generated-with: Claude Code (Opus 5.5), regesta operator, condensed by the research coordinator
+method:
+  name: Promptotyping
+  url: https://dhcraft.org/Promptotyping/
+template:
+  name: Architecture template
+  version: 0.4
+  url: https://dhcraft.org/Promptotyping/templates/architecture.md
+related: [architecture, data-model, specification, plan]
+---
+
 # Cube reference: the regesta-assertive-edition space-time cube
 
-The human operator's space-time cube in `chpollin/regesta-assertive-edition` is the reference for this project's cube. This document records what this project adopts, adapts or replaces from it, and where the regesta approach stops scaling, measured on synthetic data. Claims about the regesta code refer to commit `0e9e2cfcb537f5112528308fb073bd6b021545a9` (2026-11-21); the code is MIT licensed (`reference/cube/LICENSE-regesta.txt`). The measurements are reproducible with the scripts in [`reference/cube/`](../reference/cube/README.md). The detailed walk-through of the regesta modules (projection, camera, rendering loop, picking, filters, design system, accessibility, build), on which the decisions below rest, was condensed out of this document; it stands in git history at commit `3274c31`. General knowledge about SVG, Canvas 2D and WebGL at scale and about measuring frame intervals fairly lives in the operator's vault atom "Grafikrendering großer Datenmengen im Browser".
+The human operator's space-time cube in `chpollin/regesta-assertive-edition` is the reference for this project's cube. This document records what this project adopts, adapts or replaces from it, and where the regesta approach stops scaling, measured on synthetic data. Claims about the regesta code refer to commit `0e9e2cfcb537f5112528308fb073bd6b021545a9` (2026-11-21); the code is MIT licensed (`reference/cube/LICENSE-regesta.txt`). The measurements are reproducible with the scripts in [`reference/cube/`](../reference/cube/README.md). The detailed walk-through of the regesta modules (projection, camera, rendering loop, picking, filters, design system, accessibility, build), on which the decisions below rest, was condensed out of this document; it stands in git history at commit `3274c31`. General knowledge about SVG, Canvas 2D and WebGL at scale and about measuring frame intervals fairly lives in the human operator's vault atom "Grafikrendering großer Datenmengen im Browser".
 
-The regesta cube draws 1,837 placed regesta at 270 places and was accepted by the operator on 2026-11-18 (regesta `knowledge/ui-feedback.md`). Its design choices therefore have the operator's approval at about 1,800 points; the question here is which of them survive a scale two to three orders of magnitude larger.
+The regesta cube draws 1,837 placed regesta at 270 places and was accepted by the human operator on 2026-11-18 (regesta `knowledge/ui-feedback.md`). Its design choices therefore have the human operator's approval at about 1,800 points; the question here is which of them survive a scale two to three orders of magnitude larger.
 
 ## What the regesta cube is
 
@@ -67,7 +87,7 @@ The decision taken from these readings is recorded in [architecture.md](architec
 
 | Element (regesta source) | Decision | Reason and target |
 |---|---|---|
-| Orthographic camera `raw`, `projector`, `fitHeight`, `CAMERAS`, eased `snapTo` with reduced motion (`js/itinerary.js`) | Adopt | Cheap, approved by the operator, ported in `site/geo/cube.js` |
+| Orthographic camera `raw`, `projector`, `fitHeight`, `CAMERAS`, eased `snapTo` with reduced motion (`js/itinerary.js`) | Adopt | Cheap, approved by the human operator, ported in `site/geo/cube.js` |
 | Floor projection `mapProjection` (`js/map.js`) | Adapt | A floor fitted to the data median moves with the data. A fixed window with a per-axis tanh rim keeps it stable and rectangular (`site/geo/projection.js`, `site/DESIGN.md`). Floor coordinates once per place, never per frame |
 | One SVG circle per point, `update` rewriting every element (`build`, `update`) | Replace | Measured limits. Canvas 2D for aggregates, WebGL only for single points at full scale |
 | Base map and frames rebuilt as DOM on every update | Replace | Draw once into a cached layer per camera state, or on canvas without allocation |
@@ -97,9 +117,9 @@ The decision taken from these readings is recorded in [architecture.md](architec
 - **WebGL instancing.** Positions uploaded once, the camera as a uniform; the only measured path that keeps every record as an individual point fluid. It needs a picking strategy and a separate text layer.
 - **Spatial index.** A screen grid for picking and a place index for relations and the records of a bin.
 
-## Improvements the operator's feedback names
+## Improvements the human operator's feedback names
 
-Regesta `knowledge/ui-feedback.md` records the operator's remarks with dates. Paraphrased, those that apply to this cube, each with what follows here:
+Regesta `knowledge/ui-feedback.md` records the human operator's remarks with dates. Paraphrased, those that apply to this cube, each with what follows here:
 
 | Date and point (paraphrase) | What follows for this project |
 |---|---|
@@ -120,4 +140,3 @@ Regesta `knowledge/ui-feedback.md` records the operator's remarks with dates. Pa
 
 - `chpollin/regesta-assertive-edition` at `0e9e2cfcb537f5112528308fb073bd6b021545a9`: read in full `js/itinerary.js`, `js/map.js`, `js/filters.js`, `js/selection.js`, `js/url.js`, `css/tokens.css`; in part the other modules and `knowledge/design.md`, `knowledge/architecture.md`, `knowledge/ui-feedback.md`.
 - Measurements and scripts in [`reference/cube/`](../reference/cube/README.md).
-- The full analysis before condensation: this file at commit `3274c31`.

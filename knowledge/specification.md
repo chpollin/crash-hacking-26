@@ -15,7 +15,7 @@ template:
   name: Specification template
   version: 0.3
   url: https://dhcraft.org/Promptotyping/templates/specification.md
-related: [project, data, data-model, pipeline, architecture]
+related: [project, plan, data, data-model, pipeline, reconciliation, benchmark, architecture, testing]
 ---
 
 # Specification
@@ -26,12 +26,12 @@ What the artefact is to do for the people who explore the Kulturpool holding wit
 
 ### Functional requirements
 
-- **FR-01 Graph.** One JSON-LD graph holds every Kulturpool record of the material ([plan.md](plan.md#material)), also those without place or date, with a normalised time span (source string, EDTF form, rule, time role) and place statements (role, verbatim source value, source field, origin, producer, run, status, human-verified flag), as [data-model.md](data-model.md) defines.
-- **FR-02 Places.** Places carry granularity, authority identifiers, their enclosing places (`kp:within`) and coordinates from an authority record; coordinates an institution delivers without an authority link are kept as `kp:institutionGeo` and never place a record.
+- **FR-01 Graph.** One JSON-LD graph holds every Kulturpool record of the material ([plan.md](plan.md#material)), also those without place or date, with its normalised time spans and its place statements, each carrying its provenance, as [data-model.md](data-model.md) defines.
+- **FR-02 Places.** Every distinct place label is reconciled once through the cascade of [reconciliation.md](reconciliation.md); places carry granularity, authority identifiers, their enclosing places and coordinates from an authority record only ([data-model.md](data-model.md#entities)).
 - **FR-03 Relations.** Relations carry type, basis, evidence and the weakest origin of their evidence; every evidence id resolves in the graph.
-- **FR-04 Cube.** A map of Central Europe on the ground plane, extendable to Europe, with time on the vertical axis; a record stands at its finest place with coordinates and at the begin year of its span, the span as a vertical line.
+- **FR-04 Map and cube.** The whole of Europe as map and cube floor, places outside Europe as edge markers, time on the vertical axis on one compressed scale shared with the time band; a record stands at its finest place with coordinates and at the begin year of its span, the span as a vertical line (plan.md › Europe map, Time scale, Time axis).
 - **FR-05 Provenance in the interface.** Placements made by a rule or an LLM are visibly marked as proposals, and selecting a record shows how its place and date were made and links the Kulturpool record.
-- **FR-06 Composition.** The share of records that are placed and dated, only dated, only placed, or neither is always visible, and records without place have their own view.
+- **FR-06 Counts and gaps.** One total "N von M" names what the filters show and, in a tooltip, what they hide; part counts stand where their part is (band halves with and without place, undated block, facets); records without place have their own view (plan.md › Counts, Records without place).
 - **FR-07 Filters and layers.** Collection, origin, place role (publication places as a layer of their own) and time range; specimens of OÖ Landes-Kultur are off by default. The state of selection and filters lives in the URL, so that it survives switching views.
 - **FR-08 Semantic zooming.** Zooming in changes the unit from countries over cities and districts to streets and single records; a record never appears finer than its own place.
 - **FR-09 Knowledge layer.** `vault/` holds one generated note per place, person, theme, period and collection, each listing the statements it rests on; collection notes carry their figures.
@@ -50,7 +50,7 @@ The CRASH focus area Trust asks that every result leads to its record and that g
 
 1. **Traceability.** Every point resolves to its record and to the statements that place and date it; values taken from metadata stand verbatim in the cited field.
 2. **Origin shares.** Placed records by origin of their placement (institution, authority, rule, LLM), per provider and per pipeline stage.
-3. **Faithfulness.** A judged sample per case group (two LLM judges on the cluster, each other than the producing model, [data-model.md](data-model.md#judged-sample)) estimates how often rule and LLM values are supported by the record; reported as LLM judgements, never as confirmation.
+3. **Faithfulness.** A judged sample per case group (LLM judges on the cluster, never the producing model: two for a rule value, one for an LLM value; [benchmark.md](benchmark.md), [data-model.md](data-model.md#judged-sample)) estimates how often rule and LLM values are supported by the record; reported as LLM judgements, never as confirmation.
 4. **Repeatability.** As NFR-03.
 
 ## Epics and user stories
@@ -74,13 +74,13 @@ Acceptance criterion: in the main view, the time band with its upper half (with 
 
 Status: proposal (agent, 2026-11-30)
 
-Derivation: FR-06, FR-04; figures in [knowledge/figures/](figures/).
+Derivation: FR-06, FR-04; figures in [figures/](figures/).
 
 #### US-02 One collection in context
 
 *As a curator, I want to filter to my institution and see its records against all others, so that I can see where its metadata place and date objects and where they do not.*
 
-Acceptance criterion: filtering to one collection updates map, time band and composition consistently, and the URL reproduces the view.
+Acceptance criterion: filtering to one collection updates map, time band and total count consistently, and the URL reproduces the view.
 
 Status: proposal (agent, 2026-11-30)
 
@@ -90,7 +90,7 @@ Derivation: FR-06, FR-07.
 
 #### US-03 Explore a place over time
 
-*As a collection historian, I want to zoom from Central Europe into a city and its districts and see the records of each over time, so that I can compare places and periods.*
+*As a collection historian, I want to zoom from Europe into a city and its districts and see the records of each over time, so that I can compare places and periods.*
 
 Acceptance criterion: zooming into Vienna splits its column into districts; a record that names only "Wien" stays as a distinct city-level mark.
 
@@ -132,9 +132,9 @@ Derivation: FR-05, FR-07, Trust check 2.
 
 #### US-09 How often do proposals hold
 
-*As a trust-minded reader, I want to see for each kind of rule and LLM value how often two independent LLM judges find it supported by the record, so that I know how far an estimate reaches and that nothing in it is confirmed.*
+*As a trust-minded reader, I want to see for each kind of rule and LLM value how often LLM judges other than the producing model find it supported by the record, so that I know how far an estimate reaches and that nothing in it is confirmed.*
 
-Acceptance criterion: the LLM-Labor view shows per case group the judges' verdicts, their agreement and the label "LLM-Urteil, Schätzung"; no value changes its status because of a verdict.
+Acceptance criterion: the LLM-Labor view shows per case group the judges' verdicts, their agreement where a value had two judges, and the label "LLM-Urteil, Schätzung"; no value changes its status because of a verdict.
 
 Status: proposal (agent, 2026-11-30)
 
@@ -168,11 +168,16 @@ Derivation: FR-03, [relations.md](relations.md) (correspondence).
 
 | View | Purpose | Data basis | State |
 |---|---|---|---|
-| Geographic cube (`site/geo/`) | places over time, semantic zooming | `data/graph/<sample>/` via the site export | built on S2, design B, semantic zooming (state in `mission-control/lanes.md`) |
-| Composition and undated band | the share without place or date | graph summary | built |
-| Detail panel | provenance of a record | record, statements, relations | built |
+| Start page (`site/index.html`, `site/shared/start.js`) | entry into the views of the whole holding, without a demo cube (plan.md › No demo) | site export | built |
+| Map with time band (`site/geo/`) | places over time, semantic zooming, list of a selection | `data/graph/<sample>/` via the site export | built; Europe map and shared time scale in UI-02 |
+| Cube view | the same selection with time as vertical axis | site export | from the start-page cube (`site/shared/showcube.js`) in UI-02 |
+| Records without place (`site/ohne-ort/`) | the share without place, by collection and time | site export | built, as counts until TILES-01 delivers record files |
+| Detail panel | provenance, source and licence of a record | record, statements | built; relations not yet shown |
+| LLM-Labor | benchmark runs, single cases and the judges' verdicts | run and judgement files of [benchmark.md](benchmark.md#run-files) | planned (LAB-01) |
 | Categorial cube | all records by category over time | collection, `dcType`, subject | proposed |
 | Relational cube | persons and correspondence over time | relations | proposed |
+
+The current state of each view is in the FRONTEND-01 report of `mission-control/lanes.md`.
 
 ## Limits to show
 
