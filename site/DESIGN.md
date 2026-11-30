@@ -1,12 +1,12 @@
 # Site design: space-time cube
 
-Design document of the cube under `site/`, owned by the operator `cube` (lanes `CUBE-01`, `CUBE-02`). It holds the design as built, the export contract of `site/data/` (only here; `knowledge/data-model.md` points to it), the checks and the human operator's feedback. The decisions themselves live in the decision register [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions); this document keeps only their consequences for the site.
+Design document of the cube under `site/`, owned by the frontend operator (formerly `cube`; lanes `CUBE-01`, `CUBE-02`; merge decision MERGE-01). It holds the design as built, the colour semantics, the export contract of `site/data/` (only here; `knowledge/data-model.md` points to it), the checks, the open points and the human operator's feedback. The decisions themselves live in the decision register [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions); this document keeps only their consequences for the site.
 
 ## Agent briefing
 
 No-build regime: ES modules, plain CSS with cascade layers, prebuilt JSON, vendored fonts (Inter, OFL), no runtime CDN, no API call at runtime. Skill `web-style` and the vault yardstick "UI-Praxis für agentisch erzeugte Frontends" apply. Colour values live only in `site/shared/tokens.css`. Regime trigger: none of the Vite thresholds holds (one page, no npm module graph). Camera, projection and fit are ported from `chpollin/regesta-assertive-edition` (`js/itinerary.js`, `js/map.js`, code MIT).
 
-Run: `python -X utf8 site/build_site_data.py --graph data/graph/<sample>` (or no argument for the stub), then serve the repository root (`python -m http.server 8772`) and open `/site/`.
+Run: `python -X utf8 site/build_site_data.py --graph data/graph/<sample>` (or no argument for the stub), then serve the repository root (`python -m http.server 8772 --bind 127.0.0.1`) and open `/site/`. After a rebuild or a code change, reload with the browser cache cleared: the local server lets the browser keep old ES modules, and old modules with new data show wrong counts or no view switch.
 
 ## Decisions and their consequences for the site
 
@@ -16,16 +16,17 @@ Source: [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions), and the 
 |---|---|
 | Map covers Central Europe, outliers compressed | floor window default lon 5–20, lat 45–55.5 with a compressed rim; wheel, pinch, +/− and "Hierher zoomen" narrow it (URL `fenster=`) |
 | Records without place get their own view | composition bar (four disjoint parts), the lower half of the time band and the provider × decade matrix; never placed at an institution's seat |
-| Design B with C's elements | map with time band and matrix; C's composition bar on top; filled mark = stated or confirmed, hollow dashed ring in the LLM colour = proposal; colour only for the LLM |
+| Design B with C's elements | map with time band and matrix; C's composition bar on top; filled mark = stated or confirmed, hollow ring = unchecked (see Colour semantics) |
+| Origin by hue (Colours) | the scheme under Colour semantics, read from `site/shared/tokens.css` |
 | Finest place positions a record, also an LLM's | the pipeline names the positioning statement in `kp:placedBy` (stage 7); the exporter only reads it and never chooses; `kp:currentPlace` never places (refused); LLM placements drawn as hollow dashed rings; the drawer shows origin, field, verbatim, span, run and producer, and "Institution nennt" when the institution names a coarser place |
 | Begin year, span as vertical line | `y` = begin year; spans drawn in the Würfel view |
 | OÖ Landes-Kultur specimens filtered out by default | chip "Naturkunde-Belege" unpressed; URL `naturkunde=1` shows them |
 | Publication places as their own layer | role `kp:publicationPlace`, fifth entry of `r` (`meta.roleOrder`); chip "Erscheinungsort" unpressed by default |
 | Relation types deferred | relations are not shown yet: no relation control and no relations in the drawer (FR-03 and US-08 open for the cube) |
 | Origin `rule`, split by `kp:placementRuleKind` (PRINCIPLES-01) | two slots and chips: "Link durch Regel" (a rule linked the institution's place label to the authority; solid aqua ring; on by default) and "Ort aus Text" (a rule found the place in free text; dotted aqua ring; off by default); the placement line names the rule |
-| Placement origin decided (coordinate counts) | no chip Institution (its slot stays in `o`, always 0); the drawer names the institution's statement and link |
+| Placement origin: the coordinate counts in the chain | no placement is `institution`; no chip Institution (its slot stays in `o`, always 0); the drawer names what the institution delivered as `statementOrigin` and `linkOrigin` |
 | LLM proposals off by default (PRINCIPLES-01) | chip "LLM-Vorschlag" unpressed |
-| Every point licensed and linked to its source (plan.md › Material) | drawer line: Kulturpool (id in link and title), Institution, provider, "Metadaten CC0", "Rechte: <name>" linked to the rights URI; attribution under every CC image; images shown whole, a no-derivatives image never cropped or overlaid; the exporter refuses a record without source or rights |
+| Every point licensed and linked to its source (Material) | drawer line: Kulturpool (id in link and title), Institution, provider, "Metadaten CC0", "Rechte: <name>" linked to the rights URI; attribution under every CC image; images shown whole, a no-derivatives image never cropped or overlaid; the exporter refuses a record without source or rights |
 
 ## Structure (A2, commit 516496c)
 
@@ -35,14 +36,14 @@ Source: [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions), and the 
 
 ## Design as built (CUBE-01, commit 85ef88a and later)
 
-- Header: title, one line, the stub tag while `meta.stub` is true, the view switch Karte | Würfel | Liste (Liste is the text equivalent: a table of the shown marks).
+- Header: title, the stub tag while `meta.stub` is true, the view switch Karte | Würfel | Liste (Liste is the text equivalent: a table of the shown marks), and the info button that opens a native dialog with Kulturpool (metadata CC0), the holding institutions and the DHinfra.at acknowledgement. No subtitle, no footer.
 - Composition bar: all records in four disjoint parts (Auf der Karte, Nur Datum, Nur Ort, Weder Ort noch Datum) that sum to the count line; a part is a selector (`teil=`) for the band and the matrix.
 - Filter row: origin chips whose glyph is the key (blue disc with ring Normdatei, hollow dashed orange ring LLM-Vorschlag, solid aqua ring Link durch Regel, dotted aqua ring Ort aus Text), role chips, Naturkunde-Belege, provider select, place search.
 - Map: one floor surface, Central Europe inset when zoomed in. Right column: provider × decade matrix of the selected population (single-hue log scale, undated column apart).
 - Time band: mirrored histogram on one piecewise scale (before 1400 one slot, 1400–1800 compressed, 1800 on linear), records on the map above, without place below, undated pair apart, each half with its own maximum; range handles and two number inputs.
 - Drawer for an opened mark: per record title and years / placement line / source and licence (Kulturpool, Institution, provider, Metadaten CC0, Rechte), preview with attribution where the rights allow, and the note when several records share the image.
 - "Nur Ort" part (`teil=ort`): under the matrix the places of the placed but undated records, largest first, five shown and the rest counted.
-- Palette (B): ink `#1d232b`, muted `#55606e`, hairline `#dde2e7`, accent `#0e7c86` for selection only, LLM `#b86a00`, no-place fill `#d5dbe2` with outline `#7b8794`.
+- Place names: the five places with most shown records are named beside their cluster, right, left, above or below, whichever is free of larger marks.
 
 ## Colour semantics (cube, figures, slides)
 
@@ -63,7 +64,7 @@ Decided by the human operator ([plan.md › Decisions, Colours](../knowledge/pla
 - `--accent` marks the selection only and never encodes data. Text is `--ink` or `--muted`, never below 11 px at slide size.
 - The site stays light; the `--dark-*` tokens serve slides and figures on the dark ground `--dark-ground` #15191e.
 - Meaning never rests on colour alone: the point marks differ in shape, `--rule` (2.8:1 on white) never stands without its dotted or hatched form or a label, and `--noplace-fill` always carries its outline.
-- Check (script `cvd/check.py` in the cube session scratchpad, WCAG contrast and pairwise CIEDE2000 after Machado 2009 simulation at severity 1, over institution, authority, rule, LLM and no-place line):
+- Check: `tests/site/test_palette.py` reads `tokens.css` and computes WCAG contrast and the smallest pairwise CIEDE2000 after Machado 2009 simulation at severity 1 over institution, authority, rule, LLM and no-place line; it fails below ΔE 13. Values at b322859:
 
   | Set | Contrast on its ground | min ΔE normal | protan | deutan | tritan |
   |---|---|---|---|---|---|
@@ -89,7 +90,7 @@ Rules:
 - Origin and proposal encoding stay the same at every level; the ring for "somewhere in" is solid and grey, distinct from the dashed LLM ring and the dotted rule ring.
 - Transitions: when a unit splits on zooming in, its children move out from the parent's position to their own (about 300 ms), and merge back on zooming out; no animation under reduced motion.
 - The level in use is named in the zoom control ("Stadt", "Stadtteil", …), so the reader knows what one mark counts.
-- Hackathon scope: country, region, city, district and the Graz streets that have coordinates. The Graz stub gets `kp:within` from Wikidata P131 (frozen); the pipeline graphs get it from `spacetime`.
+- Scope: country, region, city, district and the streets that have coordinates. The Graz stub gets `kp:within` from Wikidata P131 (frozen); the pipeline graphs get it from backend.
 
 Export change: every place carries `within` (list of enclosing place keys with coordinates, nearest first); places that only enclose others are exported too. No new bin files: the site maps each bin's place to its display unit per level.
 
@@ -102,11 +103,11 @@ Built by `site/build_site_data.py` from graph JSONL/JSON-LD (one file or a folde
 ```json
 {
   "meta": {"generated": "<ISO>", "source": "<input path>", "stub": false, "binYears": 10, "placementRule": "kp:placedBy",
-           "records": 7892, "placed": 2643, "unplaced": 5249, "undated": 2653, "years": [<first>, <last>],
-           "composition": {"placeDate": 2643, "dateOnly": 2596, "placeOnly": 594, "neither": 2059},
+           "records": <n>, "placed": <n>, "unplaced": <n>, "undated": <n>, "years": [<first>, <last>],
+           "composition": {"placeDate": <n>, "dateOnly": <n>, "placeOnly": <n>, "neither": <n>},
            "origins": {"institution": 0, "authority": <n>, "llm-agent": <n>, "rule-link": <n>, "rule-text": <n>},
            "originOrder": ["institution", "authority", "llm-agent", "rule-link", "rule-text"],
-           "placeOnlyPlaces": [{"place": "<placeKey>", "n": <n>, "prov": {"<slug>": <n>}}],
+           "placeOnlyPlaces": [{"place": "<placeKey>", "n": <n>, "cells": [["<slug>", <o index>, <r index>, <n>]]}],
            "roles": [<one count per roleOrder entry>], "roleOrder": ["depicted", "creation", "current", "unassigned", "publication"],
            "unplacedBy": {"<slug>": {"n": <n>, "years": {"<year>": <n>}, "placeOnly": <n>}},
            "providers": {"<slug>": {"name": "Graz Museum", "records": <n>, "placed": <n>}},
@@ -118,33 +119,30 @@ Built by `site/build_site_data.py` from graph JSONL/JSON-LD (one file or a folde
 }
 ```
 
-- `composition` parts are disjoint and sum to `records`. In `unplacedBy`, `n` = dated without place (`years`) + placed but undated (`placeOnly`) + neither.
+- `composition` parts are disjoint and sum to `records`. In `unplacedBy`, `n` = dated without place (`years`) + placed but undated (`placeOnly`) + neither. `placeOnlyPlaces` lists the placed but undated records by place, largest first, in cells of provider, origin slot and role, so the page filters them like the records on the map.
 - `proposals` holds LLM statements finer than the placing statement, drawn as hollow rings at their place.
 - `bins/<id>.json`: `{"bin", "records": [{"id", "title", "provider", "providerName", "url", "kp", "preview", "rights", "rightsUri", "metadataRights", "noDerivatives", "sharedImage", "attribution", "retrieved", "begin", "end", "timeOrigin", "timeField", "timeOriginal", "y", "placement": {"place", "predicate", "origin", "originKey", "statementOrigin", "linkOrigin", "status", "sourceField", "verbatim", "span", "run", "producer", "humanVerified"}, "proposal": {…} | null, "also": [{"place", "name", "origin", "status", "sourceField", "verbatim"}]}]}`. `kp` is `https://kulturpool.at/objekte/<uuid>`; `preview` is the graph's `kp:preview` unchanged: the image rule has one gate, `pipeline/normalise.py` (provisional, open with the human operator), and the exporter adds none. `rightsUri` and `metadataRights` are the graph's `kp:objectRightsUri` and `kp:metadataRights`; `noDerivatives` is true for a Creative Commons licence with ND; `sharedImage` is the number of records in the graph with the same preview URL when more than one, else null. The exporter refuses a record without `schema:url`, `schema:provider`, `kp:objectRightsUri` or `kp:metadataRights`, and a CC-licensed image without `kp:attribution`.
-- Placement: the record is drawn at the place of its `kp:placedBy` statement; a record without it is unplaced; a `kp:placedBy` that is a `kp:currentPlace`, not a place statement, or without coordinates is refused. `placement.origin` is the graph's `kp:placementOrigin`, which stage 7 computes as the weakest along statement, place link and coordinate (data-model.md); the exporter never recomputes it and refuses a placed record without it or with one stronger than its own statement. `statementOrigin` stands beside it, and `linkOrigin` is the origin of the record's `kp:placementLink` among the place's `schema:sameAs` (GeoNames URIs compared without trailing slash). Decided by the human operator ([plan.md, Placement origin](../knowledge/plan.md#decisions), 2026-11-30): the coordinate counts in the chain, so no placement has origin `institution` and the strongest is `authority`; what the institution delivered stays visible as `statementOrigin` and `linkOrigin` in the drawer. The chip Institution is therefore dropped. `originKey` is the record's `o` slot: its origin, or for origin `rule` the graph's `kp:placementRuleKind` as `rule-link` or `rule-text`; the exporter reads the kind and refuses a rule placement without it. `timeOriginal` is the date string as the source writes it.
+- Placement: the record is drawn at the place of its `kp:placedBy` statement; a record without it is unplaced; a `kp:placedBy` that is a `kp:currentPlace`, not a place statement, or without coordinates is refused. `placement.origin` is the graph's `kp:placementOrigin`, which stage 7 computes as the weakest along statement, place link and coordinate (data-model.md); the exporter never recomputes it and refuses a placed record without it or with one stronger than its own statement. `statementOrigin` stands beside it, and `linkOrigin` is the origin of the record's `kp:placementLink` among the place's `schema:sameAs` (GeoNames URIs compared without trailing slash). `originKey` is the record's `o` slot: its origin, or for origin `rule` the graph's `kp:placementRuleKind` as `rule-link` or `rule-text`; the exporter reads the kind and refuses a rule placement without it, dated or not. `timeOriginal` is the date string as the source writes it.
 
-Test inputs: `tests/site/fixtures/graph-stub.jsonl` (Graz Museum, coordinates via GND → Wikidata, frozen in `wikidata-coords.json`; its LLM statements are a string-match stand-in, run `kp:run/stub-string-match`); `data/site/stub-graph/` = that stub plus all other OPEN search documents without place statements (`tests/site/fixtures/make_open_stub.py`). Real input: `data/graph/S0` to `S2`; `site/data` was last built from S2 before the exporter required `kp:placementOrigin`, so S2 is refused now and the next build waits on spacetime's rebuild (S3). `tests/site` also runs the exporter on `tests/fixtures/pipeline/graph-sample.jsonl` once that sample states `kp:placementOrigin`.
+Test inputs: `tests/site/fixtures/graph-stub.jsonl` (Graz Museum, coordinates via GND → Wikidata, frozen in `wikidata-coords.json`; its LLM statements are a string-match stand-in, run `kp:run/stub-string-match`); `data/site/stub-graph/` = that stub plus all other OPEN search documents without place statements (`tests/site/fixtures/make_open_stub.py`). Real input: `data/graph/<sample>` from backend. The exporter refuses a graph that does not meet the record contract (`kp:placementRuleKind`, `kp:objectRightsUri`, `kp:metadataRights`); until backend's fix round 2 delivers them, `site/data` is built locally from a test harness of S2 with only these fields added (not versioned). `tests/site` runs the exporter on `tests/fixtures/pipeline/graph-sample.jsonl` as soon as that sample meets the record contract; until then the test is skipped.
 
 ## Checks
 
 - First slice (2026-11-30, independent walk-through): all 315 stub records match the harvest in link, title, rights, preview and retrieval date; all 68 LLM verbatims stand at their spans; coordinates equal the frozen Wikidata answer. Fixed from it: a finer LLM proposal hid the institution's place ("Institution nennt" since 778d26f); a label-rule link to Wikidata looked like an authority link (`sameAsStatus`).
 - Design B (2026-11-30): density check within the work profile at 1280 and 360 px for the entry view and an opened mark; on S1 a double count of placed-but-undated records was found and fixed (2ba00ac). Screenshots `data/site/design/app-b-*.png` (stub) and `app-b-s1-*.png` (S1).
 - CUBE-02 variants (A cube with time wall, B map and time band, C confirmed or proposed): prototypes in `site/prototype/`, screenshots `data/site/design/{a,b,c}-*.png`, contrast table `data/site/design/contrast.md`, independent web-style review recommended B with C's composition bar and proposal ring.
-- Open from the checks: a stale `rec=` stays in the URL; the drawer's years follow `created`, which can contradict a year in the title; keyboard paths of band handles and matrix cells are untested.
+- Licence and origin round (2026-11-30, independent check on the S2 test harness): export recount exact per origin slot and composition part, default chips, "Auf der Karte" = placed − publication places − places from text, drawer source and licence links, "Nur Ort" list. Fixed from it in 0b3e7f4: "Nur Ort" ignored the origin and role filters; undated placements were not validated. Density check within the work profile at 1280 and 360 px for the entry view, `teil=ort` and an opened mark.
 
-## Open questions for the human operator
+## Open points
 
-1. Origin colours: the approved scheme (Colour semantics above, FIGURES-02) or the orchestrator's proposal with a hue per origin. The approved scheme stays until the human operator decides.
+None waits on the human operator in this document; the decisions it follows are in the register.
 
-Answered on 2026-11-30 by the orchestrator from the adopted principles ([plan.md](../knowledge/plan.md#principles), [journal.md › Details derived from the principles](../knowledge/journal.md)), each revisable by the human operator:
-
-- Karte: one mark per place with the years in the band (built since a7a35d4).
-- Default window: Central Europe, also for small data (built).
-- "Nur Ort": a list of the places of the placed but undated records (built).
-- Time scale: the compressed scale before 1800 stays (built).
-- Rendering: canvas aggregates stay; WebGL only for single points at S3 scale.
-- Records sharing one image count singly and are marked (built: `sharedImage`, note in the drawer).
-- Origin chips: `rule` splits into "Link durch Regel" (on by default) and "Ort aus Text" (off) by `placement.ruleKind`; LLM proposals off by default (built).
+- Relations are not built (FR-03, US-08): no relation control, none in the drawer.
+- The image rule is provisional: one gate in `pipeline/normalise.py`, open with the human operator (plan.md).
+- No-derivatives and shared images are covered by unit tests only; S2 has neither.
+- The list view exceeds the text-element limit of the density check (a table as text equivalent); UI-01 reworks the layout.
+- From earlier checks: a stale `rec=` can stay in the URL; the drawer's years follow `created`, which can contradict a year in the title; keyboard paths of band handles and matrix cells are untested.
+- Later steps in content order: UI-01 (three layers and a start page, approved), REFACTOR-01, WebGL for single points at S3 scale, the categorial and relational views on the plug-in API.
 
 ## Operator feedback
 
@@ -152,6 +150,6 @@ Feedback of the human operator on this interface; the decisions it led to are in
 
 - 2026-11-30, paraphrase via coordinator: "ich will zuerst ein sehr gutes Design und UI haben. Ohne Text. Nur die Strukturen und Farben und Fonts." Rule: none. Status: fixed in 46db0a6 (three text-free variants).
 - 2026-11-30, paraphrase via coordinator: "B mit C-Elementen". Rules 39 (representations as a switch of one object) and 42 (each dimension as a linked overview). Status: fixed in 85ef88a.
-- 2026-11-30, paraphrase via coordinator: remove the subtitle "Offen lizenzierte Objekte nach Ort und Zeit." and the footer line from the main view; the credits move into an info panel opened from an info icon in the header. Rule: none. Status: fixed in the CUBE-01 round commit (info button and native dialog with Kulturpool, institutions and the DHinfra.at acknowledgement).
-- 2026-11-30, coordinator's check on S2, approved as the first MVP on real data: the largest mark carried no name; "Vienna" is English; the Würfel tab seemed not to render; "Auf der Karte 1.190" did not match the export. Rule: 7 (labels). Status: names fixed in the same commit (left, above and below the cluster tried, small marks no longer block a name); Würfel and count were stale cached modules (reproduced only without a reload, both correct after it); German names come from backend's fix round 2.
+- 2026-11-30, paraphrase via coordinator: remove the subtitle "Offen lizenzierte Objekte nach Ort und Zeit." and the footer line from the main view; the credits move into an info panel opened from an info icon in the header. Rule: none. Status: fixed in 0b3e7f4 (info button and native dialog).
+- 2026-11-30, coordinator's check on S2, approved as the first MVP on real data: the largest mark carried no name; "Vienna" is English; the Würfel tab seemed not to render; "Auf der Karte 1.190" did not match the export. Rule: 7 (labels). Status: names fixed in 0b3e7f4; Würfel and count were stale cached modules (reproduced only without a reload, both correct after it); German names come from backend's fix round 2.
 - 2026-11-30, paraphrase via coordinator, UI-01 ("Ja, umsetzen"): three layers (header, map with overlaid bar and origin legend, time band) and a start page. Rule: several. Status: open, next brief.
