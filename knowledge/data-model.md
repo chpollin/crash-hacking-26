@@ -46,7 +46,7 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
   "kp:contentHash": "<hash of the normalised text fields>",
   "kp:retrieved": "<ISO date of the export or API retrieval>",
   "kp:attribution": "<attribution line (title, creator, institution, licence) for every CC-licensed image, else null>",
-  "kp:timeSpan": {"kp:begin": 1889, "kp:end": 1913, "kp:edtf": "1889/1913", "kp:original": "1889 - 1913", "kp:producer": "rule:date-range", "kp:qualifiers": ["um", "nach", "?"], "kp:timeRole": "creation | publication | depicted | collecting | lifetime | acquisition | birth | death (the last three decided, not yet emitted)", "kp:origin": "institution", "kp:sourceField": "created"},
+  "kp:timeSpan": {"kp:begin": 1889, "kp:end": 1913, "kp:edtf": "1889/1913", "kp:original": "1889 - 1913", "kp:producer": "rule:date-range", "kp:qualifiers": ["rule:date-approximate"], "kp:concerns": "object", "kp:timeRole": "creation | publication | depicted | collecting | lifetime | acquisition | birth | death (the last three decided, not yet emitted)", "kp:origin": "rule", "kp:sourceField": "created"},
   "kp:timeSpans": ["<every span of the record, same shape as kp:timeSpan, each with its kp:timeRole>"],
   "kp:dateGap": "undated-by-institution | unreadable | depicted-only | no-date-given (only when kp:timeSpan is null)",
   "kp:placedBy": "kp:stmt/<uuid>/<hash> (the statement that positions the record in the cube)",
@@ -57,7 +57,7 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
 }
 ```
 
-Statement ids end in a 12-digit hex content hash of predicate, object, source field, producer and verbatim value, so that an id stays the same across rebuilds as long as the statement does. Every time span carries `kp:producer`; spans parsed from a date field by a rule have origin `rule`, like any value a rule derives. The role `lifetime` holds a creator's life span (source field `creator`) and is never the primary span. `kp:timeSpan` is the single primary span for the time axis, chosen creation before publication before collecting and never a depicted time; `kp:timeSpans` lists all spans with their roles from the list above. `kp:edmType` and `kp:dcType` are institution values copied verbatim and normalised only in case, so they need no statement; they feed the facet Objektart. `kp:iiifService` is kept only when a probe confirmed its `info.json` and a served derivative (`data/spacetime/iiif/services.json`), and `kp:iiifImageApi` names its Image API version. Where a delivered service is unusable but the manifest's own service works (rule `rule:iiif-manifest-service`), the record keeps only `kp:iiifManifest` and the viewer loads the image through the manifest. A record whose image the rights hide carries no IIIF field. `kp:preview` is filled only when the rights of the image allow showing it, by the table in [plan.md](plan.md#material). Metadata are CC0 for every record. `schema:url`, `schema:provider`, `kp:objectRightsUri` and `kp:metadataRights` are required on every record, and `kp:attribution` on every record with a CC-licensed image; stage 7 refuses a record without them.
+Statement ids end in a 12-digit hex content hash of predicate, object, source field, producer and verbatim value, so that an id stays the same across rebuilds as long as the statement does. Every time span carries `kp:producer`; spans parsed from a date field by a rule have origin `rule`, like any value a rule derives. The role `lifetime` holds a creator's life span (source field `creator`) and is never the primary span. `kp:timeSpan` is the single primary span for the time axis, chosen creation before publication before collecting and never a depicted time; `kp:timeSpans` lists all spans with their roles from the list above. `kp:edmType` and `kp:dcType` (decided 2026-11-30, not yet emitted) are institution values copied verbatim and normalised only in case, so they need no statement; they feed the facet Objektart. `kp:iiifService` is kept only when a probe confirmed its `info.json` and a served derivative (`data/spacetime/iiif/services.json`), and `kp:iiifImageApi` names its Image API version. Where a delivered service is unusable but the manifest's own service works (rule `rule:iiif-manifest-service`), the record keeps only `kp:iiifManifest` and the viewer loads the image through the manifest. A record whose image the rights hide carries no IIIF field. `kp:preview` is filled only when the rights of the image allow showing it, by the table in [plan.md](plan.md#material). Metadata are CC0 for every record. `schema:url`, `schema:provider`, `kp:objectRightsUri` and `kp:metadataRights` are required on every record, and `kp:attribution` on every record with a CC-licensed image; stage 7 refuses a record without them.
 
 ## Statement
 
@@ -113,17 +113,17 @@ A relation between two records, or between a record and a group of records that 
 {
   "@id": "kp:rel/<type>/<hash>",
   "@type": "kp:Relation",
-  "kp:relationType": "kp:samePlace | kp:sameCreator | kp:sameSubject | kp:samePeriod | kp:partOf | kp:references | kp:correspondence | kp:sameCollectingEvent | kp:sameDigitalObject",
+  "kp:relationType": "kp:samePlace | kp:sameCreator | kp:sameSubject | kp:partOf | kp:references | kp:correspondence | kp:sameCollectingEvent | kp:sameDigitalObject",
   "kp:source": "kp:record/<uuid> | kp:person/<id>",
   "kp:target": "kp:record/<uuid> | kp:group/<id> | kp:person/<id>",
-  "kp:basis": "kp:place/<id> | kp:person/<id> | kp:theme/<id> | <field value>",
+  "kp:basis": "kp:place/<id> | kp:person/<id> | kp:theme/<id> | <field value> | [kp:record/<uuid>, …] (letters, on kp:correspondence)",
   "kp:placeRole": "<place predicate, on kp:samePlace only>",
   "kp:sourceField": "<field, on relations built from a field value such as isPartOf or isShownBy>",
   "kp:origin": "institution | authority | rule | llm-agent",
   "kp:rule": "<rule id from the network rule register>",
   "kp:evidence": ["kp:stmt/<uuid>/<hash>", "..."],
   "kp:sourceValues": [{"kp:record": "kp:record/<uuid>", "kp:sourceField": "creator | subject | isPartOf | …", "kp:verbatim": "<value>"}],
-  "kp:status": "stated-by-source | proposal | confirmed",
+  "kp:status": "stated-by-source | proposal | doubted (no relation is confirmed until a person decides one)",
   "kp:humanVerified": false
 }
 ```
@@ -140,7 +140,7 @@ A key shared by more records than a pair list can carry becomes a group node, an
 
 ## Judged sample
 
-There is no human gold standard (plan.md › LLM judges). The benchmark draws a sample per case group into `tests/fixtures/benchmark/sample.jsonl`; each item is judged on the cluster with the record text as evidence, never by the model that produced it. With two text models (`deepseek-v4.1-flash`, `glm-5.3-flash`), a rule value gets two judges (both models) and an LLM value one judge (the other model); judge agreement exists only for rule values, and every report states this limit. A verdict is `supported`, `unsupported` or `contradicted` with the quoted evidence span, recorded as a `prov:Activity` with the judge model as `prov:SoftwareAgent` and the judge prompt as `prov:Plan`. Verdicts are estimates labelled as LLM judgements and never set `confirmed`; scores per case group (verbatim hit rate, precision against the judges, agreement between the judges, tokens per record) stand in [benchmark.md](benchmark.md). The file shape is backend's, documented there.
+There is no human gold standard (plan.md › LLM judges). The benchmark will draw a sample per case group into `tests/fixtures/benchmark/sample.jsonl`; each item is judged on the cluster with the record text as evidence, never by the model that produced it. With two text models (`deepseek-v4.1-flash`, `glm-5.3-flash`), a rule value gets two judges (both models) and an LLM value one judge (the other model); judge agreement exists only for rule values, and every report states this limit. A verdict is `supported`, `unsupported` or `contradicted` with the quoted evidence span, recorded as a `prov:Activity` with the judge model as `prov:SoftwareAgent` and the judge prompt as `prov:Plan`. Verdicts are estimates labelled as LLM judgements and never set `confirmed`; scores per case group (verbatim hit rate, precision against the judges, agreement between the judges, tokens per record) stand in [benchmark.md](benchmark.md). The file shape is backend's, documented there.
 
 ## Run
 

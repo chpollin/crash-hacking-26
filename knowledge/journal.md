@@ -31,6 +31,14 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-11-30 Curate review of the coordinator documents
+
+- Trigger: curate (against the project) at the close; fresh-context review of the twelve coordinator documents at `3cf5562` (agentic review).
+- Found: README and one-pager stated PROV-O, IIIF display and "every record" as built, while the graph and the site are built from samples of the records OPEN by aggregation rights and PROV-O and IIIF zoom are not built; the time-span example in data-model.md broke the contract (origin institution with a rule producer, free-text qualifiers, no `kp:concerns`); `kp:samePeriod` and status `confirmed` still in the relation contract; stale lines on the removed `--licensed` mode and the Graz start-page map; S0 described as the whole Graz Museum; the image-rights cascade in plan.md without the object thumbnail.
+- Corrected: README (rewritten in English for the current state), one-pager, data-model.md, plan.md, specification.md (FR-03, FR-07 object type), INDEX.md, CLAUDE.md (vault write path through a vault session, tools not pinned), board row of BACKEND-01 closed.
+- Left for the human operator: the decisions the review listed (plan.md › Open and the report in the orchestrator's session); the judge rule's owner sentence in benchmark.md and the colour of quantities on the site stay open.
+- Evidence: the review report; this commit.
+
 ### 2026-11-30 Design review and close of the operator collaboration
 
 - Trigger: the human operator asked for a critical analysis of interface and design by subagents, then ended the collaboration with the AI operators and asked to secure the knowledge.

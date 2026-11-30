@@ -37,7 +37,7 @@ In practice, principle 6 means: understand the data before fixing place roles, t
 
 Every Kulturpool record is material. Kulturpool publishes the metadata of every record under CC0, so place, time, title and relations of all records may be used, analysed and published. The rights of the digital object decide only whether its image is shown.
 
-| Rights of the image (`isShownBy`, else the aggregation) | Image in the site | Condition |
+| Rights of the image (`isShownBy`, else the `object` thumbnail, else the aggregation) | Image in the site | Condition |
 |---|---|---|
 | Public Domain Mark, CC0 | shown | none |
 | CC BY, CC BY-SA | shown | attribution line |
@@ -48,11 +48,11 @@ Every Kulturpool record is material. Kulturpool publishes the metadata of every 
 
 Every data point carries its source and licence: the Kulturpool identifier, the holding institution, the link to the object at the institution (`isShownAt`), the metadata licence (CC0), the rights of the image with their URI, and for CC licences the attribution line. A record without a source link or without a rights statement fails stage 7. This reading of "everything that is allowed" is the orchestrator's (2026-11-30); the human operator can narrow it.
 
-The sample stages below are built from OPEN alone so far; `scripts/sample.py --all` builds them over every record (`data/samples_all/`). The pipeline grows to all records stage by stage (principle 6).
+The sample stages below are built from the records OPEN by aggregation rights so far (`data/samples/`), which the pipeline reads; `scripts/sample.py --all` builds the same stage names over every record (`data/samples_all/`, analysis name A3). The pipeline grows to all records stage by stage (principle 6).
 
 ## Sample stages
 
-S1 is contained in S2 and S2 in S3, so results stay comparable across steps; S0, the whole Graz Museum, stands apart as the dense reference slice (S1 holds only 30 of its records).
+S1 is contained in S2 and S2 in S3, so results stay comparable across steps; S0, the Graz Museum records OPEN by aggregation rights, stands apart as the dense reference slice (S1 holds only 30 of its records).
 
 | Stage | Content | Records | Purpose |
 |---|---|---|---|
@@ -72,7 +72,7 @@ The register of decisions of the human operator. Each entry is dated; the journa
 | Date | Subject | Decision | Later row |
 |---|---|---|---|
 | 2026-11-30 | Material | Only records with an openly licensed digital object (OPEN: Public Domain, CC0). Superseded by the widening below. | superseded by Material, widened |
-| 2026-11-30 | Material, widened | Records under CC BY-NC may be used as well. Read by the orchestrator as admitting the Creative Commons licences without a no-derivatives clause (CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA) next to OPEN; `scripts/sample.py --licensed` builds this selection into `data/samples_licensed/`. Superseded by Material, all. | superseded by Material, all |
+| 2026-11-30 | Material, widened | Records under CC BY-NC may be used as well. Read by the orchestrator as admitting the Creative Commons licences without a no-derivatives clause (CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA) next to OPEN; the mode `--licensed` that built it was removed later. Superseded by Material, all. | superseded by Material, all |
 | 2026-11-30 | Material, all | Everything that is allowed: every record (metadata CC0), images by the rights of the image per the table under Material; every data point linked to its source and licensed. Supersedes the widening to CC licences without ND. | |
 | 2026-11-30 | Source | The Kulturpool nightly export is the source; the search API serves checks. | |
 | 2026-11-30 | API load | The Kulturpool API is used sparingly: the export and local data first, API calls only for checks, sequential with pauses, never in parallel bursts. | |
@@ -83,7 +83,7 @@ The register of decisions of the human operator. Each entry is dated; the journa
 |---|---|---|---|
 | 2026-11-30 | Specimens | OÖ Landes-Kultur specimens stay in the graph and are filtered out of the cube by default. | |
 | 2026-11-30 | What a value concerns | Every place and time value records what it concerns: the object itself, a depicted or described object, a person, or provenance. Only values that concern the object place it in the cube, and the depicted place of what the object shows (the street in a photograph); the others stand in the detail view. | |
-| 2026-11-30 | Relations and persons | The relation set follows the Recommendation in [relations.md](relations.md#relation-set); persons become graph entities, joined through the GND URIs institutions deliver. | |
+| 2026-11-30 | Relations and persons | The relation set follows the relation set of [relations.md](relations.md#relation-set); persons become graph entities, joined through the GND URIs institutions deliver. | |
 | 2026-11-30 | Provenance standard | PROV-O and W3C Web Annotation after the pattern of Klawiter-Rescue, with SHACL shapes and a SPARQL check of every quotation ([data-model.md](data-model.md#provenance-in-prov-o-and-web-annotation)). | |
 | 2026-11-30 | Storage | The graph in shards per institution with a manifest and an id index; build and checks shard by shard ([data-model.md](data-model.md#storage)); the site export in tiles loaded on demand. | |
 
@@ -118,7 +118,7 @@ The register of decisions of the human operator. Each entry is dated; the journa
 | 2026-11-30 | Time scale | Band and cube share one compressed scale; the cube's height is the range chosen in the band, by default the dense core of the data, older records as "› N früher" stacks. | |
 | 2026-11-30 | Counts | One total "N von M" in the chip line with a tooltip listing what the filters hide; part counts only where their part is (band halves, undated block, facets); chips read "− …" / "+ …" for removed or added origins. | |
 | 2026-11-30 | Base map | The window is limited to the data extent; places outside get edge markers. A world map can follow later; this part is frontend's choice where the human operator did not choose. | superseded by Europe map |
-| 2026-11-30 | Europe map | The map and the floor of the cube in the main view show the whole of Europe; places outside Europe get edge markers. The start page keeps its Graz floor map for the Graz Museum cube. | |
+| 2026-11-30 | Europe map | The map and the floor of the cube in the main view show the whole of Europe; places outside Europe get edge markers. | start-page part superseded by No demo |
 | 2026-11-30 | No demo | The start page carries no demo cube of a single collection; the views of the whole holding are the entry. | |
 
 ### Organisation

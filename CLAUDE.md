@@ -30,12 +30,12 @@ Everyone: the section Open of `knowledge/journal.md`, `knowledge/INDEX.md`, then
   | Change of the contract | `knowledge/data-model.md`, through the orchestrator |
   | Design and export contract of the site | `site/DESIGN.md` (frontend) |
   | Knowledge about one place, person, theme, period or collection | generated note in `vault/`, never hand-edited |
-  | Method knowledge that holds beyond this project | proposal to the orchestrator, who writes it into the human operator's vault |
+  | Method knowledge that holds beyond this project | proposal to the orchestrator, who hands it to a vault session of the human operator |
   | State of a lane, verification, what is open | the lane's report block in `mission-control/lanes.md` and its board row |
   | What happened when | `knowledge/journal.md` (orchestrator) and the commit history |
 
 - **Write paths.** Write only inside your package's paths (`knowledge/operators.md`). `knowledge/data-model.md`, `schema/context.jsonld` and this file change only through the orchestrator; an operator proposes in its lane report. `templates/` stays untouched.
 - **Commits.** Work on `main`. Gather finished, verified work into few commits, one per coherent result, English and imperative, always with a pathspec (`git commit <paths> -m …`), because several sessions share one index. Before committing a shared file (`knowledge/plan.md`, `journal.md`, `mission-control/`), read its current diff so that no one else's change is taken along or lost. Nothing is pushed; pushing stays with the human operator.
 - **Tests.** Run `python -m pytest -q` before committing code, and ruff on changed Python. What the checks guarantee stands in `knowledge/testing.md`; stage 7 validates the whole graph and must pass. Fixtures in `tests/fixtures/` are small and real; harvest and build output goes to `data/`, which is not versioned.
-- **Technical baseline.** Python standard library plus the project's pinned tools for the pipeline (`rdflib` and `pyshacl` for validation only). A static site without server and without runtime CDN, with vendored libraries (skill `web-style`); rendering as in `knowledge/architecture.md` › Scale.
+- **Technical baseline.** Python standard library plus the tools named here for the pipeline (pytest and ruff; `rdflib` and `pyshacl` for validation only), not yet pinned in a file. A static site without server and without runtime CDN, with vendored libraries (skill `web-style`); rendering as in `knowledge/architecture.md` › Scale.
 - **English.** Code, comments, file names, commit messages and `knowledge/` are English; the site's interface text is German.
