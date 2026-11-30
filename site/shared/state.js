@@ -6,7 +6,8 @@
  * Address: view (always written because the bare address is the start page), part (composition
  * part, absent = all), origin and role (comma-separated codes), from and to (years), provider
  * (provider slugs, absent = all), specimens=1 (show natural history specimens), place (filter),
- * open (opened place), bin (opened place-year bin), year (year of that bin), record (record id),
+ * open (opened unit), decade (first year of its cube cell), bin (opened place-year bin),
+ * year (single year of that bin), record (record id),
  * window (lon0,lat0,lon1,lat1, absent = Central Europe). Read older German query keys as aliases.
  */
 
@@ -161,6 +162,8 @@ export function readState(data, ctx) {
   const place = get("place");
   const open = get("open");
   const bin = get("bin");
+  const openPlace = Object.hasOwn(data.places, (open ?? "").replace(/^in:/, "")) ? open : null;
+  const decade = get("decade");
   return {
     view: ctx.views.includes(view) ? view : ctx.views[0],
     teil: PARTS.some((p) => p.code === teil) ? teil : null,
@@ -174,7 +177,8 @@ export function readState(data, ctx) {
     naturkunde: get("specimens") === "1",
     place: Object.hasOwn(data.places, place ?? "") ? place : null,
     // The opened unit of a view: a place key, or `in:<place>` for "somewhere in" (geographic view).
-    openPlace: Object.hasOwn(data.places, (open ?? "").replace(/^in:/, "")) ? open : null,
+    openPlace,
+    openDecade: openPlace && /^-?\d+$/.test(decade) && data.bins.some((b) => b.y0 === Number(decade)) ? Number(decade) : null,
     bin: binIds.has(bin ?? "") && !open ? bin : null,
     year: openedYear !== null && Number.isInteger(Number(openedYear)) ? Number(openedYear) : null,
     rec: get("record") || null,
@@ -202,6 +206,7 @@ export function writeState(state) {
       specimens: state.naturkunde ? 1 : null,
       place: state.place,
       open: state.openPlace,
+      decade: state.openPlace ? state.openDecade : null,
       bin: state.bin,
       year: state.bin ? state.year : null,
       record: state.bin || state.openPlace ? state.rec : null,

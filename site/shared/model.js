@@ -57,28 +57,30 @@ export function createModel(data, roles) {
     }
 
   const failed = new Set();
-  const fetchBin = (id) =>
-    fetch(`data/bins/${encodeURIComponent(id)}.json`).then((r) => {
-      if (!r.ok) throw new Error(`${r.status}`);
-      return r.json();
-    });
-  function load(id) {
+  async function fetchBin(id) {
+    const response = await fetch(`data/bins/${encodeURIComponent(id)}.json`);
+    if (!response.ok) throw new Error(`${response.status}`);
+    const data = await response.json();
+    if (!Array.isArray(data?.records)) throw new Error(`Invalid record file: ${id}`);
+    return data.records;
+  }
+  function load(id, retry = false) {
     if (cache.has(id)) return Promise.resolve(cache.get(id));
-    if (failed.has(id)) return Promise.resolve([]);
+    if (failed.has(id) && !retry) return Promise.resolve(null);
+    failed.delete(id);
     const p = fetchBin(id)
       // One retry: a busy server may refuse a burst of requests.
       .catch(() => new Promise((ok) => setTimeout(ok, 500)).then(() => fetchBin(id)))
-      .then((d) => {
-        const recs = Array.isArray(d.records) ? d.records : [];
+      .then((recs) => {
         cache.set(id, recs);
         return recs;
       })
       .catch(() => {
         // A bin file that does not load leaves the bin counted and drawn from bins.json; it is
-        // neither retried again nor taken as empty.
+        // skipped by automatic loading until the reader asks to retry.
         cache.delete(id);
         failed.add(id);
-        return [];
+        return null;
       });
     cache.set(id, p);
     return p;
@@ -96,7 +98,7 @@ export function createModel(data, roles) {
     const fresh = [...new Set(ids)].filter((id) => !settled(id) && !pending.has(id));
     if (!fresh.length) return null;
     for (const id of fresh) pending.add(id);
-    return Promise.all(fresh.map(load)).then(() => {
+    return Promise.all(fresh.map((id) => load(id))).then(() => {
       for (const id of fresh) pending.delete(id);
     });
   }
@@ -544,11 +546,16 @@ export function createModel(data, roles) {
   /** Whether the record files of these bins are all settled (nothing to wait for). */
   const ready = (ids) => ids.every(settled);
 
-  /** Records of these bins under the filters, optionally of one year, sorted by year; loads what is missing. */
-  async function records(ids, state, year = null) {
-    await Promise.all(ids.map(load));
+  /** Load and filter the requested detail files, returning any unavailable bin ids alongside the records. */
+  async function records(ids, state, year = null, retry = false) {
+    const requested = [...new Set(ids)].filter((id) => binById.has(id));
+    const results = await Promise.all(requested.map((id) => load(id, retry)));
     const f = filterOf(state);
-    return ids.flatMap((id) => (binById.has(id) ? recordsUnder(binById.get(id), f, year) : [])).sort((x, y) => (x.y ?? 0) - (y.y ?? 0));
+    return {
+      records: requested.flatMap((id) => recordsUnder(binById.get(id), f, year)).sort((x, y) => (x.y ?? 0) - (y.y ?? 0)),
+      failedIds: requested.filter((_, i) => results[i] === null),
+      allFailed: requested.length > 0 && results.every((result) => result === null),
+    };
   }
 
   /** A loaded record among these bins: {rec, place, y0} of its bin, or null. */

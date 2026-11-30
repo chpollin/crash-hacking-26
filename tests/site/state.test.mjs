@@ -9,7 +9,7 @@ const data = {
     providers: { albertina: {}, "ooe-landes-kultur-gmbh": {}, "another-provider": {} },
   },
   places: { graz: {}, styria: {} },
-  bins: [{ id: "graz-1850" }],
+  bins: [{ id: "graz-1850", y0: 1850 }],
 };
 const views = { karte: "map", wuerfel: "cube", liste: "list", "ohne-ort": "without-place" };
 configureOrigins(data.meta);
@@ -39,6 +39,16 @@ test("canonical entry links open the same views as legacy links", () => {
     assert.equal(read(`?part=${slug}`).teil, id);
     assert.equal(read(`?teil=${id}`).teil, id);
   }
+});
+
+test("an opened unit and decade survive reload independently of single-year bin links", async () => {
+  const state = read("?view=cube&open=graz&decade=1850");
+  assert.equal(state.openDecade, 1850);
+  assert.equal(state.year, null);
+  const address = await write(state);
+  assert.deepEqual(read(new URL(address, "https://example.test").search), state);
+  assert.equal(read("?ansicht=wuerfel&offen=graz").openDecade, null);
+  assert.equal(read("?view=cube&open=graz&decade=oops").openDecade, null);
 });
 
 test("shared addresses preserve filters and opened details when rewritten in English", async () => {

@@ -15,6 +15,13 @@ export const RIM = 0.14;
 const MIN_WIDTH = 0.004;
 const MAX_WIDTH = 70;
 
+/** Assign an outside place to one compass sector; each record contributes exactly once. */
+export function outsideDirection([west, south, east, north], lon, lat) {
+  const horizontal = lon < west ? "W" : lon > east ? "E" : "";
+  const vertical = lat < south ? "S" : lat > north ? "N" : "";
+  return vertical + horizontal;
+}
+
 /** @param {number[]} win  [lon0, lat0, lon1, lat1] */
 export function createProjection(win) {
   const [lon0, lat0, lon1, lat1] = win;
@@ -30,6 +37,7 @@ export function createProjection(win) {
   };
   /** Map units of a coordinate, x east, z north; the window spans at most ±1. */
   const toXZ = (lon, lat) => [(squash(((lon - cLon) * k) / hx) * hx) / S, (squash((lat - cLat) / hz) * hz) / S];
+  const linearXZ = (lon, lat) => [((lon - cLon) * k) / S, (lat - cLat) / S];
   /** Coordinate of map units inside the window; null in the rim or beyond the floor. */
   const fromXZ = (x, z) => {
     const u = (x * S) / hx;
@@ -44,7 +52,7 @@ export function createProjection(win) {
     [(f * hx) / S, (f * hz) / S],
     [(-f * hx) / S, (f * hz) / S],
   ];
-  return { win, toXZ, fromXZ, inside, floor: rect(1 + RIM), core: rect(1), width: lon1 - lon0 };
+  return { win, toXZ, linearXZ, fromXZ, inside, floor: rect(1 + RIM), core: rect(1), width: lon1 - lon0 };
 }
 
 /** The window scaled by factor f around an anchor coordinate, within the width bounds. */

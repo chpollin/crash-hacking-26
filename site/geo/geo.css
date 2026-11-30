@@ -16,12 +16,17 @@
     overflow: auto;
     padding: var(--space-3) var(--space-5);
   }
-  .scene-wrap,
-  .scene {
+  .scene-wrap {
     position: absolute;
     inset: 0;
+    display: flex;
+    flex-direction: column;
   }
   .scene {
+    position: relative;
+    flex: 1;
+    min-block-size: 0;
+    overflow: hidden;
     touch-action: none;
     cursor: grab;
   }
@@ -37,8 +42,21 @@
     inset-block-start: var(--space-3);
     inset-inline-end: var(--space-3);
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     gap: var(--space-1);
+  }
+  .stage {
+    inset-block-start: 3.25rem;
+  }
+  .map-caption,
+  .map-outside {
+    margin: 0;
+    padding: 0.25rem var(--space-3);
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+  .map-outside strong {
+    margin-inline-end: var(--space-1);
   }
   .level-path {
     position: absolute;

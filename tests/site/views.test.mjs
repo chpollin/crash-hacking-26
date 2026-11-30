@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { geoMarks } from "../../site/geo/units.js";
+import { selectedBins } from "../../site/geo/index.js";
 import { createModel } from "../../site/shared/model.js";
 import { configureOrigins, readState, rolesOf } from "../../site/shared/state.js";
 import { colYears } from "../../site/shared/timescale.js";
@@ -46,6 +47,10 @@ test("geographic marks aggregate by place and decade, then expose the filtered r
   const marks = geoMarks(model, home, model.compute(home));
   assert.deepEqual(marks.units.map(({ key, n, o }) => [key, n, o]), [["austria", 2, [0, 1, 0, 1, 0]]]);
   assert.deepEqual(marks.cells.map(({ key, n }) => [key, n]), [["austria@1850", 1], ["austria@1860", 1]]);
+  for (const cell of marks.cells) {
+    const state = stateOf(`?view=cube&open=${cell.unitKey}&decade=${cell.y0}`, model);
+    assert.deepEqual(selectedBins(model, state.openPlace, state, model.compute(state)), cell.bins);
+  }
 
   const selected = stateOf("?view=map&place=graz&provider=museum&window=15.35,47,15.55,47.12", model);
   const cold = geoMarks(model, selected, model.compute(selected));
@@ -72,4 +77,36 @@ test("Without place separates providers and their dated and undated cells", () =
     ["museum", 5, [[[1850, 1859], 2], [null, 3]]],
     ["archive", 1, [[[1860, 1869], 1]]],
   ]);
+});
+
+test("record detail distinguishes missing shards from empty results and retries only failures", async ({ mock }) => {
+  const model = createModel(data, roles);
+  const state = stateOf("?view=map", model);
+  const graz = "graz-1860";
+  const geidorf = "geidorf-1850";
+  const archiveRecord = { id: "letter", y: 1863, provider: "archive", placement: { originKey: "rule-link", predicate: "depictedPlace" } };
+  const museumRecord = { id: "drawing", y: 1852, provider: "museum", placement: { originKey: "authority", predicate: "depictedPlace" } };
+  const requests = [];
+  let recovered = false;
+  mock.method(globalThis, "fetch", async (url) => {
+    requests.push(url);
+    if (url.endsWith(`${graz}.json`)) return { ok: true, json: async () => ({ records: [archiveRecord] }) };
+    if (!recovered) {
+      if (requests.length === 1) return { ok: false, status: 404 };
+      return { ok: true, json: async () => ({ error: "Invalid record payload" }) };
+    }
+    return { ok: true, json: async () => ({ records: [museumRecord] }) };
+  });
+
+  assert.deepEqual(await model.records([geidorf], state), { records: [], failedIds: [geidorf], allFailed: true });
+  assert.equal(model.compute(state).shown, 2);
+  assert.deepEqual(await model.records([graz, geidorf], state), { records: [archiveRecord], failedIds: [geidorf], allFailed: false });
+  assert.deepEqual(await model.records([graz, geidorf], state, 1852), { records: [], failedIds: [geidorf], allFailed: false });
+  assert.deepEqual(await model.records([graz], state, 1852), { records: [], failedIds: [], allFailed: false });
+  assert.equal(requests.length, 3);
+
+  recovered = true;
+  const retries = await Promise.all([model.records([graz, geidorf], state, null, true), model.records([graz, geidorf], state, null, true)]);
+  for (const result of retries) assert.deepEqual(result, { records: [museumRecord, archiveRecord], failedIds: [], allFailed: false });
+  assert.equal(requests.length, 4);
 });

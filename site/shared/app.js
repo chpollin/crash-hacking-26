@@ -191,7 +191,7 @@ export async function start() {
     const p = { view: next.id, ...(next.id === PART_VIEW ? {} : { teil: null }), ...patch };
     if (current !== next) {
       // A view without marks to open (Without place) closes the drawer.
-      if (!next.resolveOpen) Object.assign(p, { openPlace: null, bin: null, year: null, rec: null });
+      if (!next.resolveOpen) Object.assign(p, { openPlace: null, openDecade: null, bin: null, year: null, rec: null });
       current?.unmount();
       current = next;
       current.mount(viewEl, ctx);
@@ -209,12 +209,12 @@ export async function start() {
     model.ensure(v.need)?.then(schedule);
     showCount(v);
     bar.update(v);
-    band.update(v.band, state, state.bin ? (state.year ?? model.binSpan(state.bin)?.y0 ?? null) : null);
+    band.update(v.band, state, state.openDecade ?? (state.bin ? (state.year ?? model.binSpan(state.bin)?.y0 ?? null) : null));
     current?.update(state, v);
     app.classList.toggle("is-open", !!(state.bin || state.openPlace));
     writeState(state);
     const set = state.openPlace ? current?.resolveOpen?.(state.openPlace, state, v) : null;
-    const target = set ? ["set", set.placeId, set.binIds, set.somewhere] : state.bin ? ["bin", state.bin, state.year] : null;
+    const target = set ? ["set", set.placeId, set.binIds, set.somewhere, set.decade] : state.bin ? ["bin", state.bin, state.year] : null;
     if (!target) {
       shownSig = null;
       panel.hide();
@@ -227,17 +227,17 @@ export async function start() {
     return set ? panel.showSet(set, state) : panel.show(state.bin, state.year, state);
   }
 
-  async function open({ offen = null, bin = null, year = null, rec = null, opener: el = null }) {
+  async function open({ offen = null, decade = null, bin = null, year = null, rec = null, opener: el = null }) {
     opener = el;
     if (phone.matches) window.scrollTo(0, 0);
-    await store.set({ openPlace: offen, bin: offen ? null : bin, year: offen ? null : year, rec });
+    await store.set({ openPlace: offen, openDecade: offen ? decade : null, bin: offen ? null : bin, year: offen ? null : year, rec });
     panel.focusClose();
   }
   function close() {
     const el = opener;
     opener = null;
     // Focus moves once the drawer is gone: on a phone the figure is hidden while it is open.
-    store.set({ openPlace: null, bin: null, year: null, rec: null }).then(() => {
+    store.set({ openPlace: null, openDecade: null, bin: null, year: null, rec: null }).then(() => {
       // The opener may have been re-rendered; find it again by its key.
       const key = el?.dataset?.key;
       const again = key ? document.querySelector(`[data-key="${CSS.escape(key)}"]`) : el;

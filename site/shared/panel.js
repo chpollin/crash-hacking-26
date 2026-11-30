@@ -90,7 +90,14 @@ function chain(rec, places) {
     if (Number.isFinite(p.lat) && Number.isFinite(p.lon)) {
       const geo = safeUrl(p.geoFrom);
       const coord = `${Math.abs(p.lat).toFixed(3)}° ${p.lat >= 0 ? "N" : "S"}, ${Math.abs(p.lon).toFixed(3)}° ${p.lon >= 0 ? "E" : "W"}`;
-      steps.push(h("li", {}, `Coordinates ${coord}`, geo ? [" from ", h("a", { href: geo, text: authorityOf(geo) })] : null));
+      const bridged = pl.coordinateBridge === "rule:municipal-unit-settlement";
+      steps.push(h(
+        "li",
+        { title: bridged ? pl.coordinateBridge : null },
+        `Coordinates ${coord}`,
+        geo ? [" from ", h("a", { href: geo, text: authorityOf(geo) })] : null,
+        bridged ? ". A rule matched the municipality to the city of the same name." : null,
+      ));
     }
   }
   const own = (rec.also ?? []).filter((a) => a.origin === "institution" && a.name);
@@ -109,12 +116,20 @@ function chain(rec, places) {
   return h("details", { class: "rec-chain" }, h("summary", { text: "How was this place determined?" }), h("ol", {}, steps), extra);
 }
 
+function placementStatus(pl) {
+  if (pl.humanVerified) return "Human-verified";
+  if (pl.status === "proposal") return "Proposed place";
+  if (pl.link?.status === "proposal") return "Proposed link";
+  return pl.status === "stated-by-source" ? "Source-stated" : null;
+}
+
 function card(rec, places, selected, onSelect, showProvider) {
   const pl = rec.placement ?? {};
   const k = placementIndex(pl);
   const title = rec.title || "Untitled";
   const g = glyphOf(pl);
   const ownPlace = places[pl.place]?.name ?? null;
+  const status = placementStatus(pl);
 
   const src = safeUrl(rec.preview);
   const media = h("div", { class: "rec-media" });
@@ -161,7 +176,7 @@ function card(rec, places, selected, onSelect, showProvider) {
         g ? glyph(g, 12) : null,
         // One text: the record's own place, then the origin word (the density budget of the drawer).
         h("span", { text: [ownPlace, k >= 0 ? ORIGINS[k].label : "Unknown place source"].filter(Boolean).join(", ") }),
-        h("span", { class: "tag", text: pl.humanVerified ? "verified" : "Suggestion, unverified" }),
+        status ? h("span", { class: "tag", text: status }) : null,
       ),
       chain(rec, places),
       links,
@@ -178,7 +193,7 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
   let token = 0;
 
   /** The head; `recs` null while loading. */
-  function head(placeId, when, recs, somewhere = false) {
+  function head(placeId, when, recs, somewhere = false, incomplete = false) {
     const p = model.places[placeId] ?? { name: placeId };
     // The link the records at this place were placed by (the export picks the most used one).
     const link = linkOf(null, p);
@@ -193,7 +208,7 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
     );
     const meta = [];
     if (recs) {
-      meta.push(nRecords(recs.length));
+      if (recs.length || !incomplete) meta.push(`${nRecords(recs.length)}${incomplete ? " loaded" : ""}`);
       if (when) meta.push(when);
       // Where the records sit, when the mark bundles finer places at this zoom level.
       const at = new Map();
@@ -214,27 +229,40 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
       // "Somewhere in": the unit holds only records placed at this coarse place, no finer one.
       h("h2", { id: "records-title" }, somewhere ? "somewhere in " : null, name, gran ? h("span", { class: "tag", text: gran }) : null),
       tools,
-      h("p", { class: "rec-meta", text: recs ? meta.join(", ") : "Loading records…" }),
+      recs === null || meta.length ? h("p", { class: "rec-meta", text: recs ? meta.join(", ") : "Loading records…" }) : null,
     );
   }
 
   /** Fill the drawer with records once their bin files are loaded. */
-  async function fill(placeId, binIds, state, whenOf, filterYear, somewhere = false) {
+  async function fill(placeId, binIds, state, whenOf, filterYear, somewhere = false, retry = false) {
     const mine = ++token;
     container.hidden = false;
-    if (!model.ready(binIds)) container.replaceChildren(head(placeId, null, null, somewhere));
-    const recs = await model.records(binIds, state, filterYear);
+    const retryHasFocus = retry && document.activeElement === container.querySelector(".rec-retry");
+    if (retry || !model.ready(binIds)) {
+      container.replaceChildren(head(placeId, null, null, somewhere));
+      if (retryHasFocus) container.querySelector(".close")?.focus({ preventScroll: true });
+    }
+    const { records: recs, failedIds, allFailed } = await model.records(binIds, state, filterYear, retry);
     if (mine !== token) return;
     const keepScroll = container.scrollTop;
     const hadFocus = container.contains(document.activeElement) ? document.activeElement : null;
     const focusKey = hadFocus?.closest("li")?.id ?? null;
     const shared = new Set(recs.map((r) => r.providerName ?? r.provider)).size === 1;
-    container.replaceChildren(
-      head(placeId, whenOf(recs), recs, somewhere),
-      recs.length ? h("ul", { class: "rec-list", "aria-labelledby": "records-title" }, recs.map((r) => card(r, model.places, r.id === state.rec, onRec, !shared))) : h("p", { class: "more", text: "No records match this selection." }),
-    );
+    const incomplete = failedIds.length > 0;
+    const retryButton = incomplete ? h("button", {
+      type: "button",
+      class: "rec-retry",
+      onclick: () => fill(placeId, binIds, state, whenOf, filterYear, somewhere, true),
+      text: "Retry",
+    }) : null;
+    const content = [head(placeId, incomplete && !recs.length ? null : whenOf(recs), recs, somewhere, incomplete)];
+    if (incomplete) content.push(h("p", { class: "more", role: "status" }, allFailed ? "The records could not be loaded. " : "Some record files could not be loaded. ", retryButton));
+    if (recs.length) content.push(h("ul", { class: "rec-list", "aria-labelledby": "records-title" }, recs.map((r) => card(r, model.places, r.id === state.rec, onRec, !shared))));
+    else if (!incomplete) content.push(h("p", { class: "more", text: "No records match this selection." }));
+    container.replaceChildren(...content);
     container.scrollTop = keepScroll;
     if (focusKey) document.getElementById(focusKey)?.querySelector(".rec-title button")?.focus({ preventScroll: true });
+    else if (retryButton && (hadFocus?.classList.contains("rec-retry") || (retryHasFocus && hadFocus?.classList.contains("close")))) retryButton.focus({ preventScroll: true });
     else if (hadFocus?.classList.contains("close")) container.querySelector(".close")?.focus();
     if (state.rec) document.getElementById(`rec-${state.rec}`)?.scrollIntoView({ block: "nearest" });
   }
@@ -247,12 +275,13 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
       return fill(b.place, [binId], state, () => (year !== null ? String(year) : years(b.y0, b.y1)), year);
     },
     /** Show the records of a set of bins as one unit (a view's opened mark), e.g. a city with its districts. */
-    showSet({ placeId, binIds, somewhere = false }, state) {
+    showSet({ placeId, binIds, somewhere = false, decade = null }, state) {
       return fill(
         placeId,
         binIds,
         state,
         (recs) => {
+          if (decade !== null) return years(decade, decade + model.binYears - 1);
           const ys = recs.map((r) => r.y).filter(Number.isFinite);
           return ys.length ? years(Math.min(...ys), Math.max(...ys)) : null;
         },

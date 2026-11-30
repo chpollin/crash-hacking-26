@@ -18,6 +18,12 @@ let fig = null;
 /** The zoom level as a breadcrumb, coarse to fine: what one mark counts. */
 const CRUMBS = ["Country", "City", "District", "Street"];
 
+/** Resolve a unit or one cube cell against the same filtered bins that draw the marks. */
+export function selectedBins(model, key, state, v) {
+  const bins = binsOfUnit(model, key, state, v);
+  return state.openDecade == null ? bins : bins.filter((id) => model.binSpan(id)?.y0 === state.openDecade);
+}
+
 function createGeoFigure(ctx) {
   const { model, store } = ctx;
   const state = store.state;
@@ -72,20 +78,21 @@ function createGeoFigure(ctx) {
       if (span) ctx.open({ offen: unitOf(span.place).key, rec: first.id, opener: el });
       return;
     }
-    ctx.open({ offen: g.unitKey, rec: g.kind === "record" ? g.rec.id : null, opener: el });
+    const decade = g.kind === "cell" ? g.y0 : mode === "wuerfel" && g.bin ? model.binSpan(g.bin)?.y0 : null;
+    ctx.open({ offen: g.unitKey, decade, rec: g.kind === "record" ? g.rec.id : null, opener: el });
   }
 
   /** The selected record's proposal, as a line from its mark to the proposal ring. */
   function linkOf(v) {
     if (!state.rec || !marks) return null;
-    const ids = state.openPlace ? binsOfUnit(model, state.openPlace, state, v) : state.bin ? [state.bin] : [];
+    const ids = state.openPlace ? selectedBins(model, state.openPlace, state, v) : state.bin ? [state.bin] : [];
     const hit = model.findRecord(ids, state.rec);
     const pr = hit?.rec.proposal;
     if (!pr) return null;
     const unitOf = unitMapper(model.places, marks.level);
     const u = unitOf(hit.place).key;
     const own = `rec:${hit.rec.id}`;
-    const fromKey = marks.records.some((r) => r.key === own) ? own : mode === "karte" ? u : `${u}@${hit.y0}`;
+    const fromKey = mode === "karte" ? u : marks.records.some((r) => r.key === own) ? own : `${u}@${hit.y0}`;
     return { fromKey, toKey: `ring:${unitOf(pr.place).key}` };
   }
 
@@ -107,7 +114,7 @@ function createGeoFigure(ctx) {
       lastV = v;
       marks = geoMarks(model, st, v);
       model.ensure(marks.need)?.then(ctx.refresh);
-      const path = CRUMBS.slice(0, marks.level + 1).concat(marks.recordLevel ? ["Records"] : []);
+      const path = CRUMBS.slice(0, marks.level + 1).concat(mode === "wuerfel" && marks.recordLevel ? ["Records"] : []);
       // The live region speaks only when the level changes, not on every pan frame.
       if (path.join("|") !== levelText) {
         levelText = path.join("|");
@@ -128,6 +135,7 @@ function createGeoFigure(ctx) {
       else
         cube.setData({
           units: marks.units,
+          mapUnits: marks.mapUnits,
           cells: marks.cells,
           records: marks.records,
           rings: marks.rings,
@@ -137,6 +145,8 @@ function createGeoFigure(ctx) {
           openBin: st.bin,
           openYear: st.year,
           openUnit: st.openPlace,
+          openDecade: st.openDecade,
+          openCellBins: st.openDecade != null ? selectedBins(model, st.openPlace, st, v) : [],
           openRec: st.rec,
           from: st.from,
           to: st.to,
@@ -144,7 +154,7 @@ function createGeoFigure(ctx) {
         });
     },
     resolveOpen(key, st, v = lastV) {
-      return { placeId: unitPlace(key), binIds: v ? binsOfUnit(model, key, st, v) : [], somewhere: String(key).startsWith("in:") };
+      return { placeId: unitPlace(key), binIds: v ? selectedBins(model, key, st, v) : [], decade: st.openDecade, somewhere: String(key).startsWith("in:") };
     },
     zoomToPlace(id) {
       const p = model.places[id];

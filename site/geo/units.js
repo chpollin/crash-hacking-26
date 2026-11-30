@@ -13,7 +13,7 @@ const zeros = () => ORIGINS.map(() => 0);
  * @param {any} model  the shared model
  * @param {any} state  the page state
  * @param {any} v      model.compute(state)
- * @returns {{level: number, recordLevel: boolean, need: string[], units: any[], cells: any[], records: any[], rings: any[]}}
+ * @returns {{level: number, recordLevel: boolean, need: string[], mapUnits: any[], units: any[], cells: any[], records: any[], rings: any[]}}
  */
 export function geoMarks(model, state, v) {
   const { places, proposals, binYears } = model;
@@ -38,6 +38,7 @@ export function geoMarks(model, state, v) {
   const recordLevel = wantRecords && need.length === 0;
 
   const units = new Map();
+  const mapUnits = new Map();
   const cells = new Map();
   const records = [];
   const ringBy = new Map();
@@ -79,6 +80,9 @@ export function geoMarks(model, state, v) {
   for (const e of v.binVecs) {
     const { b, recs } = e;
     const u = unitOf(b.place);
+    const mid = (b.y0 + b.y1 + 1) / 2;
+    const unit = { kind: "unit", unitKey: u.key, place: u.place, somewhere: u.somewhere };
+    acc(mapUnits, u.key, unit, b, e, mid);
     if (recs && llmOn)
       for (const rec of recs) {
         // A finer LLM proposal that does not position the record: a hollow ring at its unit.
@@ -97,8 +101,7 @@ export function geoMarks(model, state, v) {
       }
       continue;
     }
-    const mid = (b.y0 + b.y1 + 1) / 2;
-    acc(units, u.key, { kind: "unit", unitKey: u.key, place: u.place, somewhere: u.somewhere }, b, e, mid);
+    acc(units, u.key, unit, b, e, mid);
     acc(cells, `${u.key}@${b.y0}`, { kind: "cell", unitKey: u.key, place: u.place, somewhere: u.somewhere }, b, e, mid);
   }
   // Without loaded records, the export's proposal list stands in (filled under the trusted rule).
@@ -107,7 +110,7 @@ export function geoMarks(model, state, v) {
       if ((!v.filter.inPlace || v.filter.inPlace.has(p.place)) && (state.to === null || p.y0 <= state.to) && (state.from === null || p.y0 + binYears - 1 >= state.from)) ringAt(p.place, p.y0 + binYears / 2, p.n, 0, null);
 
   const mean = (g) => ({ ...g, y: g.y / (g.n || 1) });
-  return { level, recordLevel, need, units: [...units.values()].map(mean), cells: [...cells.values()].map(mean), records, rings: [...ringBy.values()].map(mean) };
+  return { level, recordLevel, need, mapUnits: [...mapUnits.values()].map(mean), units: [...units.values()].map(mean), cells: [...cells.values()].map(mean), records, rings: [...ringBy.values()].map(mean) };
 }
 
 /**

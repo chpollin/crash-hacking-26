@@ -25,7 +25,7 @@
  */
 import { h, nRecords, num, safeUrl, token, years } from "../shared/dom.js";
 import { HOME_WINDOW, OI, countOf } from "../shared/state.js";
-import { createProjection, zoomWindow } from "./projection.js";
+import { createProjection, outsideDirection, zoomWindow } from "./projection.js";
 
 const DEG = Math.PI / 180;
 export const CAMERAS = Object.freeze({
@@ -67,7 +67,10 @@ export function createCube(options) {
   const tip = h("div", { class: "tip", role: "tooltip", id: "cube-tip", hidden: true });
   const host = h("div", { class: "scene", tabindex: "0", role: "group" }, canvas);
   const live = h("p", { class: "visually-hidden", "aria-live": "polite" });
-  const element = h("div", { class: "scene-wrap" }, host, tip, live);
+  const sectorCounts = h("span");
+  const outside = h("p", { class: "map-outside", hidden: true }, h("strong", { text: "Records outside this map" }), " ", sectorCounts);
+  const selectedCaption = h("p", { class: "map-caption", hidden: true });
+  const element = h("div", { class: "scene-wrap" }, host, selectedCaption, outside, tip, live);
   /** Key of the mark stepped to by keyboard; kept across redraws while it exists. */
   let focusKey = null;
   const ctx = canvas.getContext("2d");
@@ -153,7 +156,7 @@ export function createCube(options) {
       "aria-label",
       snap === "wuerfel" || snap === null
         ? "Space-time cube. Use Page Down and Page Up to move between markers and Enter to open a marker. Use the arrow keys to rotate, plus and minus to zoom, and Home to reset the view. The List view shows the same markers as text."
-        : "Map. Use Page Down and Page Up to move between markers and Enter to open a marker. Use the arrow keys to pan, plus and minus to zoom, and Home to return to Central Europe. The List view shows the same markers as text.",
+        : "Map. Use Page Down and Page Up to move between places and Enter to open their records. Use the arrow keys to pan, plus and minus to zoom, and Home to return to Central Europe.",
     );
   }
 
@@ -347,10 +350,11 @@ export function createCube(options) {
 
     if (basemap) {
       ctx.save();
-      poly(P, proj.floor, yF);
+      const flat = snap === "karte";
+      poly(P, flat ? proj.core : proj.floor, yF);
       ctx.clip();
       const at = ([lon, lat]) => {
-        const [x, z] = proj.toXZ(lon, lat);
+        const [x, z] = flat ? proj.linearXZ(lon, lat) : proj.toXZ(lon, lat);
         return P(x, yF, z);
       };
       const path = (coords, stroke, w) => {
@@ -361,7 +365,7 @@ export function createCube(options) {
         for (let i = 1; i < coords.length; i++) {
           const a = coords[i - 1];
           const b = coords[i];
-          if (!proj.inside(a[0], a[1]) && !proj.inside(b[0], b[1])) {
+          if (!flat && !proj.inside(a[0], a[1]) && !proj.inside(b[0], b[1])) {
             pen = false;
             continue;
           }
@@ -377,7 +381,8 @@ export function createCube(options) {
         ctx.lineWidth = w;
         ctx.stroke();
       };
-      for (const r of basemap.rivers ?? []) path(r, c.river, proj.width < 1 ? 3 : 1.2);
+      if (flat) for (const border of basemap.borders ?? []) path(border, c.line, 0.7);
+      for (const r of basemap.rivers ?? []) path(r, c.river, proj.width < 1 ? 2 : 1.2);
       for (const co of basemap.coast ?? []) path(co, c.line, 1);
       ctx.restore();
     }
@@ -443,16 +448,32 @@ export function createCube(options) {
     // Map: one mark per display unit; Cube: per unit and decade; at the record level
     // single records packed at their unit.
     const topMarks = snap === "karte";
-    const aggregates = [...(topMarks ? data.units : data.cells), ...data.rings];
-    const items = [...data.records, ...aggregates];
+    const aggregates = [];
+    const directions = new Map();
+    for (const g of [...(topMarks ? data.mapUnits ?? data.units : data.cells), ...data.rings]) {
+      const p = places[g.place];
+      if (!p) continue;
+      const direction = topMarks && outsideDirection(proj.win, p.lon, p.lat);
+      if (direction) {
+        if (!g.ring) directions.set(direction, (directions.get(direction) ?? 0) + g.n);
+      } else aggregates.push(g);
+    }
+    const summary = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+      .filter((direction) => directions.has(direction))
+      .map((direction) => `${direction} ${num(directions.get(direction))}`)
+      .join(", ");
+    if (sectorCounts.textContent !== summary) sectorCounts.textContent = summary;
+    outside.hidden = !summary;
+    const records = topMarks ? [] : data.records;
+    const items = [...records, ...aggregates];
     const rMax = data.level === 0 && !data.recordLevel ? R_DENSITY : R_BIN;
     // At the record level a remaining aggregate (outside the window) is sized against the
     // largest packed unit too, so one record far away does not get the largest disc.
     const perUnit = new Map();
-    for (const g of data.records) perUnit.set(g.unitKey, (perUnit.get(g.unitKey) ?? 0) + 1);
+    for (const g of records) perUnit.set(g.unitKey, (perUnit.get(g.unitKey) ?? 0) + 1);
     const maxN = Math.max(1, ...aggregates.map((g) => g.n), ...perUnit.values());
     const off = t > 0 ? declutter(aggregates, rMax, maxN) : null;
-    const pack = packRecords(data.records);
+    const pack = packRecords(records);
     screen = items
       .filter((g) => places[g.place])
       .map((g) => {
@@ -471,7 +492,7 @@ export function createCube(options) {
     ctx.globalAlpha = 0.25;
     for (const b of data.dim) {
       const p = places[b.place];
-      if (!p) continue;
+      if (!p || (topMarks && !proj.inside(p.lon, p.lat))) continue;
       const [x, z] = proj.toXZ(p.lon, p.lat);
       const q = P(x, toY((b.y0 + b.y1 + 1) / 2), z);
       ctx.beginPath();
@@ -584,10 +605,19 @@ export function createCube(options) {
     // smallest marks, else a big mark among many small ones stays unnamed (check on S2).
     for (const s of screen) if (s.r >= LABEL_BLOCK_R) boxes.push({ x0: s.x - s.r, x1: s.x + s.r, y0: s.y - s.r, y1: s.y + s.r });
     const pointedPlace = pointed !== null && screen[pointed] ? screen[pointed].g.place : null;
+    const selected = topMarks ? screen.find((s) => isOpen(s.g)) : null;
+    let caption = "";
+    if (selected) {
+      const g = selected.g;
+      const name = `${places[g.place].name} (${nRecords(g.n, g.approx)})`;
+      if (!placeName(g.place, byPlace.get(g.place), P, yF, t, c, text, true, name)) caption = name;
+    }
+    if (selectedCaption.textContent !== caption) selectedCaption.textContent = caption;
+    selectedCaption.hidden = !caption;
     const ranked = [...byPlace.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, NAMED_PLACES);
     for (const [id, e] of ranked) {
-      if (id === pointedPlace) continue;
-      placeName(id, e, P, yF, t, c, text, false);
+      if (id === pointedPlace || id === selected?.g.place) continue;
+      placeName(id, e, P, yF, t, c, text, false, topMarks ? `${places[id].name} (${nRecords(e.n)})` : places[id].name);
     }
 
     if (pointed !== null && screen[pointed]) {
@@ -606,16 +636,18 @@ export function createCube(options) {
       ctx.lineWidth = 1.5;
       ctx.stroke();
       const e = byPlace.get(s.g.place) ?? { x0: s.x - s.r, x1: s.x + s.r, top: s.y - s.r, bottom: s.y + s.r, ys: [s.y] };
-      placeName(s.g.place, e, P, yF, t, c, text, true);
+      if (s.g.place !== selected?.g.place) {
+        const name = places[s.g.place].name;
+        placeName(s.g.place, e, P, yF, t, c, text, true, topMarks && !s.g.ring ? `${name} (${nRecords(s.g.n, s.g.approx)})` : name);
+      }
     }
 
-    if (t === 1 && proj.width < (HOME_WINDOW[2] - HOME_WINDOW[0]) * 0.5) inset(c);
+    if (t === 1 && proj.width < (HOME_WINDOW[2] - HOME_WINDOW[0]) * 0.5) inset(c, boxes);
   }
 
-  function placeName(id, e, P, yF, t, c, text, strong) {
+  function placeName(id, e, P, yF, t, c, text, strong, name = places[id]?.name) {
     const p = places[id];
     if (!p) return;
-    const name = p.name;
     if (t === 1) {
       const font = strong ? FONT_STRONG : FONT;
       const fill = strong ? c.accentText : c.ink;
@@ -633,8 +665,8 @@ export function createCube(options) {
         [cx, e.top - 5],
         [cx, e.bottom + 13],
       ];
-      for (const [x, yy] of spots) if (text(name, x, yy, font, fill)) return;
-      return;
+      for (const [x, yy] of spots) if (text(name, x, yy, font, fill)) return true;
+      return false;
     }
     const [x, z] = proj.toXZ(p.lon, p.lat);
     const q = P(x, yF, z);
@@ -887,7 +919,7 @@ export function createCube(options) {
   }
 
   /** Central Europe in a corner of the floor while the window is zoomed in, marking the window. */
-  function inset(c) {
+  function inset(c, boxes) {
     const iw = Math.min(130, width * 0.28);
     const [[ex0, ez0], , [ex1, ez1]] = europe.core;
     const ih = (iw * (ez1 - ez0)) / (ex1 - ex0);
@@ -896,6 +928,11 @@ export function createCube(options) {
     const corner = P(proj.core[0][0], toY(first), proj.core[0][1]);
     const x0 = Math.max(4, corner.x + 10);
     const y0 = Math.min(heightPx - 4, corner.y - 10) - ih;
+    if (screen.some(({ x, y, r }) => {
+      const reach = Math.max(PICK_PX, r + 6);
+      return x + reach >= x0 && x - reach <= x0 + iw && y + reach >= y0 && y - reach <= y0 + ih;
+    })) return;
+    if (boxes.some((b) => b.x1 >= x0 && b.x0 <= x0 + iw && b.y1 >= y0 && b.y0 <= y0 + ih)) return;
     const E = (lon, lat) => {
       const [x, z] = europe.toXZ(lon, lat);
       return { x: x0 + ((x - ex0) / (ex1 - ex0)) * iw, y: y0 + ((ez1 - z) / (ez1 - ez0)) * ih };
@@ -915,7 +952,6 @@ export function createCube(options) {
       ctx.strokeStyle = c.river;
       for (const l of basemap.rivers ?? []) if (l.some(([lo, la]) => europe.inside(lo, la))) line(l.map(([lo, la]) => E(lo, la)));
     }
-    ctx.restore();
     const [lon0, lat0, lon1, lat1] = proj.win;
     const a = E(lon0, lat1);
     const b = E(lon1, lat0);
@@ -926,10 +962,13 @@ export function createCube(options) {
     ctx.strokeStyle = c.ink;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(cx - w / 2, cy - hh / 2, w, hh);
+    ctx.restore();
   }
 
   const isOpen = (g) => {
     if (g.ring) return false;
+    if (data.openDecade != null && g.kind === "cell" && g.y0 !== data.openDecade) return false;
+    if (data.openDecade != null && g.kind === "record" && !data.openCellBins?.includes(g.bin)) return false;
     if (data.openUnit) return g.kind === "record" ? g.key === `rec:${data.openRec}` || (!data.openRec && g.unitKey === data.openUnit) : g.unitKey === data.openUnit;
     if (data.openBin === null) return false;
     return (g.bins ?? []).includes(data.openBin) && (data.openYear === null || g.year === null || g.year === data.openYear);
@@ -989,15 +1028,25 @@ export function createCube(options) {
       host.removeAttribute("aria-describedby");
       return;
     }
-    const { g, x, y, r } = screen[i];
+    const { g } = screen[i];
     const [a, b] = tipText(g);
     tip.replaceChildren(h("div", { class: "tip-head", text: a }), h("div", { text: b }));
     tip.hidden = false;
     host.setAttribute("aria-describedby", "cube-tip");
+    positionTip(screen[i]);
+  }
+
+  function positionTip({ x, y, r }) {
     const w = tip.offsetWidth;
-    const left = x + r + 10 + w < width ? x + r + 10 : Math.max(4, x - r - 10 - w);
+    const h = tip.offsetHeight;
+    // Keep the place label and focus ring together. The label can sit just above or below the disc.
+    const gap = r + 28;
+    const below = y + gap;
+    const above = y - gap - h;
+    const top = below + h <= heightPx - 4 || above < 4 ? below : above;
+    const left = Math.max(4, Math.min(width - w - 4, x - w / 2));
     tip.style.left = `${left}px`;
-    tip.style.top = `${Math.max(4, Math.min(y - 18, heightPx - tip.offsetHeight - 4))}px`;
+    tip.style.top = `${Math.max(4, Math.min(top, heightPx - h - 4))}px`;
   }
 
   let dwell = 0;
@@ -1212,7 +1261,7 @@ export function createCube(options) {
   });
 
   function resize() {
-    const r = element.getBoundingClientRect();
+    const r = host.getBoundingClientRect();
     const w = Math.floor(r.width);
     const hh = Math.floor(r.height);
     if (!w || !hh || (w === width && hh === heightPx)) return;
@@ -1226,8 +1275,9 @@ export function createCube(options) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     fitWindow();
     draw();
+    if (!tip.hidden && pointed !== null && screen[pointed]) positionTip(screen[pointed]);
   }
-  new ResizeObserver(resize).observe(element);
+  new ResizeObserver(resize).observe(host);
   document.fonts?.ready.then(draw);
   label();
 
