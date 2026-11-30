@@ -87,13 +87,13 @@ def test_register_classes_and_status() -> None:
     assert initial_status("rule:date-year") == "proposal"
     assert initial_status("rule:kp-spatial-place") == "stated-by-source"
     assert initial_status("kulturpool:search") == "stated-by-source"
-    assert initial_status("llm:dhinfra") == "proposal"
+    assert initial_status("llm:deepseek-v4.1-flash") == "proposal"
     assert initial_status("authority:gnd") == "proposal"
     assert origin_of("rule:gnd-sameas-wikidata") == "authority"
     assert initial_status("rule:gnd-sameas-wikidata") == "proposal"
     assert may_confirm("person:operator")
     assert not may_confirm("rule:gnd-type-granularity") and not may_confirm("rule:gnd-exact-unique-label")
-    assert not may_confirm("llm:dhinfra")
+    assert not may_confirm("llm:deepseek-v4.1-flash")
 
 
 def test_unregistered_producer_raises() -> None:
@@ -105,7 +105,7 @@ def test_unregistered_producer_raises() -> None:
 
 def test_valid_statements_pass() -> None:
     validate_statement(institution_stmt(), FIELDS, "kulturpool:search")
-    validate_statement(llm_stmt(), FIELDS, "llm:dhinfra")
+    validate_statement(llm_stmt(), FIELDS, "llm:deepseek-v4.1-flash")
 
 
 @pytest.mark.parametrize(
@@ -124,25 +124,25 @@ def test_unknown_values_rejected(key: str, value: str) -> None:
 
 def test_confirmed_by_llm_agent_rejected() -> None:
     with pytest.raises(ValueError, match="confirming producer"):
-        validate_statement(llm_stmt(**{"kp:status": "confirmed"}), FIELDS, "llm:dhinfra")
+        validate_statement(llm_stmt(**{"kp:status": "confirmed"}), FIELDS, "llm:deepseek-v4.1-flash")
     with pytest.raises(ValueError, match="confirming producer"):
         validate_statement(institution_stmt(**{"kp:status": "confirmed"}), FIELDS, "kulturpool:search")
 
 
 def test_llm_value_not_at_span_rejected() -> None:
     with pytest.raises(ValueError, match="kp:span"):
-        validate_statement(llm_stmt(**{"kp:span": [0, 11]}), FIELDS, "llm:dhinfra")
+        validate_statement(llm_stmt(**{"kp:span": [0, 11]}), FIELDS, "llm:deepseek-v4.1-flash")
 
 
 def test_llm_statement_needs_span_and_run() -> None:
     stmt = llm_stmt()
     del stmt["kp:run"]
     with pytest.raises(ValueError, match="kp:run"):
-        validate_statement(stmt, FIELDS, "llm:dhinfra")
+        validate_statement(stmt, FIELDS, "llm:deepseek-v4.1-flash")
     stmt = llm_stmt()
     del stmt["kp:span"]
     with pytest.raises(ValueError, match="kp:span"):
-        validate_statement(stmt, FIELDS, "llm:dhinfra")
+        validate_statement(stmt, FIELDS, "llm:deepseek-v4.1-flash")
 
 
 def test_institution_value_not_in_field_rejected() -> None:
@@ -215,7 +215,7 @@ def test_llm_span_across_list_items_rejected() -> None:
     at = text.index(probe)
     stmt = llm_stmt(**{"kp:verbatim": probe, "kp:span": [at, at + 3]})
     with pytest.raises(ValueError, match="list-item boundary"):
-        validate_statement(stmt, fields, "llm:dhinfra")
+        validate_statement(stmt, fields, "llm:deepseek-v4.1-flash")
 
 
 def test_llm_span_inside_a_word_rejected() -> None:
@@ -223,7 +223,7 @@ def test_llm_span_inside_a_word_rejected() -> None:
     at = "Ein Kalender von 1890".index("lend")
     stmt = llm_stmt(**{"kp:verbatim": "lend", "kp:span": [at, at + 4]})
     with pytest.raises(ValueError, match="token-bounded"):
-        validate_statement(stmt, fields, "llm:dhinfra")
+        validate_statement(stmt, fields, "llm:deepseek-v4.1-flash")
 
 
 @pytest.mark.parametrize("origin", ["llm-agent", "institution", "rule"])
@@ -312,7 +312,6 @@ def test_role_rule_states_and_must_match_kp_producer() -> None:
         }
     )
     validate_statement(stmt, FIELDS, "rule:kp-spatial-place")
-    assert initial_status("rule:kp-spatial-place") == "stated-by-source"
     with pytest.raises(ValueError, match="is not the statement's producer"):
         validate_statement(stmt, FIELDS, "rule:kp-coverage-place")
 

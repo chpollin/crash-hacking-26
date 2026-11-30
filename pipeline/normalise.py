@@ -141,7 +141,7 @@ def sample_files(sample: str, directory: Path = SAMPLES_DIR) -> list[Path]:
     files = sorted((directory / "S3").glob("*.jsonl.gz")) if sample == "S3" else [directory / f"{sample}.jsonl"]
     missing = [f for f in files if not f.exists()]
     if not files or missing:
-        raise SystemExit(f"FEHLER sample {sample} missing ({missing or directory / 'S3'}); run scripts/sample.py.")
+        raise SystemExit(f"ERROR sample {sample} is missing ({missing or directory / 'S3'}). Run scripts/sample.py.")
     return files
 
 

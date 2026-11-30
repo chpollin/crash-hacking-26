@@ -8,7 +8,7 @@ Usage, from the repository root:
 
 `--source` is a sample (S0, S1, S2, S3; `graz-museum` is an alias of S0).
 Stages in order: normalise (1), places (2), time (3), reconcile (4),
-extract (5, gazetteer then LLM dry plan unless the DHinfra variables are set),
+extract (5, gazetteer, then the frozen LLM values of the benchmark run; sends no LLM request),
 build (7, data/graph/<sample>/), report (measurement). `all` runs them in
 order; `--stage` also takes a comma-separated list. `fixture` writes
 tests/fixtures/pipeline/graph-sample.jsonl from the built S0 graph and is
@@ -76,12 +76,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--stage", type=_stages, default=STAGES)
     parser.add_argument("--offline", action="store_true", help="use only the frozen caches, no network")
     parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="extract writes planned LLM requests only",
-    )
-    parser.add_argument("--batch-size", type=int, default=10)
-    parser.add_argument(
         "--without-relations",
         action="store_true",
         help="build without reading data/network/<sample>/ (first merge, before the network step)",
@@ -102,8 +96,8 @@ def main(argv: list[str] | None = None) -> int:
             report = reconcile.run(sample, offline=args.offline)
             failed |= bool(report["httpErrors"])
         elif stage == "extract":
-            report = extract.run(sample, args.batch_size, dry_run=args.dry_run, offline=args.offline)
-            failed |= bool(report["llm"].get("errors"))
+            report = extract.run(sample, offline=args.offline)
+            failed |= bool(report["llm"].get("labelCascade", {}).get("httpErrors"))
         elif stage == "build":
             report = build.run(sample, with_relations=not args.without_relations)
         elif stage == "report":
@@ -112,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
             report = build.build_fixture(sample)
         _print(stage, report)
     if failed:
-        print("WARNUNG a stage collected errors; see its report", file=sys.stderr)
+        print("WARNING a stage collected errors. See its report.", file=sys.stderr)
     return 1 if failed else 0
 
 

@@ -1,8 +1,8 @@
 """Measurement of what each enrichment step adds, per sample and provider (SPACETIME-02).
 
 Input: the stage outputs in `data/spacetime/<sample>/` (records, mentions,
-resolution, time spans, gazetteer proposals, extract report and the planned
-LLM requests). Output: `report.json` and a short `report.md` beside them.
+resolution, time spans, gazetteer proposals, extract report and the LLM place
+statements of stage 5). Output: `report.json` and a short `report.md` beside them.
 
 A record is counted at the first step that gives it a place in a role other
 than `kp:currentPlace` (the current place mostly names the holding
@@ -15,11 +15,12 @@ first step that gives it such a place with authority coordinates:
 | institution URI | - | the value's own authority URI has coordinates | institution, coordinates authority |
 | resolved label | - | a registered rule matched the label to an authority with coordinates | institution, link rule (proposal) |
 | gazetteer | a resolved place name in title or description | yes, by construction | rule (proposal), coordinates authority |
-| LLM pending | records still without coordinates that have text and go to the LLM in dry mode | - | llm-agent (not run) |
+| LLM | an LLM place statement (frozen benchmark answers) | its place has authority coordinates | llm-agent (proposal), coordinates authority |
 
 The gazetteer share among records without a structured place estimates what
-a text step can add where the institution gives no place at all; the LLM
-pending count bounds what the LLM step could still add.
+a text step can add where the institution gives no place at all. The LLM step
+counts every LLM place, also one that concerns a person or the provenance and
+so never positions the record; the graph counts (`placedBy`) say what places.
 """
 
 from __future__ import annotations
@@ -36,7 +37,7 @@ STEPS = (
     "institution URI",
     "resolved label",
     "gazetteer",
-    "LLM pending",
+    "LLM",
 )
 
 
@@ -44,10 +45,10 @@ def _record_flags(sample: str) -> tuple[list[dict], dict]:
     out = sample_out(sample)
     resolution = json.loads((out / "resolution.json").read_text(encoding="utf-8"))
     gazetteer = {row["recordId"] for row in read_jsonl(out / "gazetteer.jsonl")}
-    pending: set[str] = set()
-    for planned in sorted((out / "extract").glob("planned-*.jsonl")):
-        for row in read_jsonl(planned):
-            pending.update(row["records"])
+    llm_path = out / "extract" / "llm.jsonl"
+    llm_rows = list(read_jsonl(llm_path)) if llm_path.exists() else []
+    llm = {row["recordId"] for row in llm_rows}
+    llm_geo = {row["recordId"] for row in llm_rows if row["hasGeo"] and row["predicate"] != "kp:currentPlace"}
     spans = {row["id"]: row for row in read_jsonl(out / "timespans.jsonl")}
     providers = {row["id"]: (row["provider"], row["providerSlug"]) for row in read_jsonl(out / "records.jsonl")}
     placeholder_mentions, place_mentions, shelfmarks = Counter(), Counter(), Counter()
@@ -90,7 +91,8 @@ def _record_flags(sample: str) -> tuple[list[dict], dict]:
                     f["labelGeo"] = True
         f["onlyPlaceholders"] = bool(row["mentions"]) and real == 0 and any(m["placeholder"] for m in row["mentions"])
         f["gazetteer"] = row["id"] in gazetteer
-        f["llmPending"] = row["id"] in pending
+        f["llm"] = row["id"] in llm
+        f["llmGeo"] = row["id"] in llm_geo
         span = spans.get(row["id"], {})
         f["creationField"] = (span.get("creation") or {}).get("kp:sourceField")
         f["creationRule"] = (span.get("creation") or {}).get("kp:producer")
@@ -113,16 +115,16 @@ def _gains(flags: list[dict]) -> dict:
             place["institution label"] += 1
         elif f["gazetteer"]:
             place["gazetteer"] += 1
-        elif f["llmPending"]:
-            place["LLM pending"] += 1
+        elif f["llm"]:
+            place["LLM"] += 1
         if f["uriGeo"]:
             geo["institution URI"] += 1
         elif f["labelGeo"]:
             geo["resolved label"] += 1
         elif f["gazetteer"]:
             geo["gazetteer"] += 1
-        elif f["llmPending"]:
-            geo["LLM pending"] += 1
+        elif f["llmGeo"]:
+            geo["LLM"] += 1
     without_structured = [f for f in flags if not f["label"]]
     gazetteer_without = sum(1 for f in without_structured if f["gazetteer"])
     time_fields = Counter(f["creationField"] or "none" for f in flags)
@@ -153,7 +155,7 @@ def _gains(flags: list[dict]) -> dict:
         "gazetteerShareAmongWithoutStructuredPlace": round(gazetteer_without / len(without_structured), 4)
         if without_structured
         else 0.0,
-        "llmPending": sum(1 for f in flags if f["llmPending"]),
+        "llmRecords": sum(1 for f in flags if f["llm"]),
         "time": {
             "withCreationSpan": sum(1 for f in flags if f["creationField"]),
             "withCreationSpanShare": share(sum(1 for f in flags if f["creationField"])),
@@ -196,7 +198,7 @@ def run(sample: str) -> dict:
         "providersSpatialPublication": sorted(p for p, s in slugs.items() if s in SPATIAL_PUBLICATION),
         "providersSpatialUnassigned": sorted(p for p, s in slugs.items() if s in SPATIAL_UNASSIGNED),
         "providersDateSemantics": {p: DATE_SEMANTICS[s] for p, s in sorted(slugs.items()) if s in DATE_SEMANTICS},
-        "llmDryRun": stage_reports["extract-report"].get("llm", {}),
+        "llm": stage_reports["extract-report"].get("llm", {}),
         **_graph_counts(sample),
         "byProvider": {
             provider: {
@@ -248,7 +250,7 @@ def _markdown(report: dict) -> str:
         (
             f"{report['records']} records. A record counts at the first step that gives it a place outside "
             "`kp:currentPlace`, and at the first step that gives it such a place with authority coordinates. "
-            "LLM pending is a dry-run count, not a result."
+            "LLM counts the frozen LLM place statements, proposals all."
         ),
         "",
         "| Step | Gain place | Gain place with coordinates |",

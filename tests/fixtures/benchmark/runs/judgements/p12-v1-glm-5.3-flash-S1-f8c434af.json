@@ -1,0 +1,367 @@
+{
+  "runId": "p12-v1-glm-5.3-flash-S1-f8c434af",
+  "judgeVersion": "judge-v1",
+  "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+  "items": [
+    {
+      "itemId": "ef926cdfe168ed45",
+      "drawnFor": "P1",
+      "origin": "llm",
+      "producers": [
+        "glm-5.3-flash"
+      ],
+      "judges": [
+        "deepseek-v4.1-flash"
+      ],
+      "item": {
+        "record": "9657665b-7b58-4104-9cfe-e5baf0b7bf6a",
+        "caseGroup": "P1+P2",
+        "kind": "place",
+        "verbatim": "Wolfdietrichstollen",
+        "sourceField": "description",
+        "span": [
+          44,
+          63
+        ],
+        "concerns": "depicted_object",
+        "role": "kp:depictedPlace",
+        "verbatimCheck": "pass",
+        "status": "proposal",
+        "authority": null,
+        "name": "Wolfdietrichstollen",
+        "granularity": "building",
+        "itemId": "ef926cdfe168ed45"
+      },
+      "verdicts": [
+        {
+          "judge": "deepseek-v4.1-flash",
+          "verdict": "supported",
+          "evidence": "Wolfdietrichstollen",
+          "evidenceField": "description",
+          "evidenceSpan": [
+            44,
+            63
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        }
+      ]
+    },
+    {
+      "itemId": "7581989d6d8671a6",
+      "drawnFor": "P2",
+      "origin": "llm",
+      "producers": [
+        "glm-5.3-flash"
+      ],
+      "judges": [
+        "deepseek-v4.1-flash"
+      ],
+      "item": {
+        "record": "323e3da9-7b72-4b81-974d-cc01e46b3043",
+        "caseGroup": "P2",
+        "kind": "time",
+        "verbatim": "1610/1610",
+        "sourceField": "temporal",
+        "span": [
+          0,
+          9
+        ],
+        "concerns": "object",
+        "role": "publication",
+        "verbatimCheck": "pass",
+        "status": "proposal",
+        "authority": null,
+        "edtf": "1610/1610",
+        "begin": 1610,
+        "end": 1610,
+        "edtfRule": "rule:date-range",
+        "itemId": "7581989d6d8671a6"
+      },
+      "verdicts": [
+        {
+          "judge": "deepseek-v4.1-flash",
+          "verdict": "unsupported",
+          "evidence": "1610/1610",
+          "evidenceField": "temporal",
+          "evidenceSpan": [
+            0,
+            9
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        }
+      ]
+    },
+    {
+      "itemId": "e8f10b36c040a671",
+      "drawnFor": "P2",
+      "origin": "llm",
+      "producers": [
+        "glm-5.3-flash"
+      ],
+      "judges": [
+        "deepseek-v4.1-flash"
+      ],
+      "item": {
+        "record": "aeaa6ee1-66a1-4a94-8383-53c9d88222f7",
+        "caseGroup": "P2",
+        "kind": "place",
+        "verbatim": "Mittelmeer",
+        "sourceField": "title",
+        "span": [
+          10,
+          20
+        ],
+        "concerns": "depicted_object",
+        "role": "kp:depictedPlace",
+        "verbatimCheck": "pass",
+        "status": "proposal",
+        "authority": null,
+        "name": "Mittelmeer",
+        "granularity": "region",
+        "itemId": "e8f10b36c040a671"
+      },
+      "verdicts": [
+        {
+          "judge": "deepseek-v4.1-flash",
+          "verdict": "unsupported",
+          "evidence": "Baedeker, Mittelmeer 1909",
+          "evidenceField": "title",
+          "evidenceSpan": [
+            0,
+            25
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        }
+      ]
+    },
+    {
+      "itemId": "d17352c64823632a",
+      "drawnFor": "P2",
+      "origin": "llm",
+      "producers": [
+        "glm-5.3-flash"
+      ],
+      "judges": [
+        "deepseek-v4.1-flash"
+      ],
+      "item": {
+        "record": "188df9d6-6f77-4529-9f87-3a50f3bb7c3f",
+        "caseGroup": "P2",
+        "kind": "time",
+        "verbatim": "1847",
+        "sourceField": "description",
+        "span": [
+          200,
+          204
+        ],
+        "concerns": "depicted_object",
+        "role": "depicted",
+        "verbatimCheck": "pass",
+        "status": "proposal",
+        "authority": null,
+        "edtf": "1847",
+        "begin": 1847,
+        "end": 1847,
+        "edtfRule": "rule:date-year",
+        "itemId": "d17352c64823632a"
+      },
+      "verdicts": [
+        {
+          "judge": "deepseek-v4.1-flash",
+          "verdict": "contradicted",
+          "evidence": "Das Cafe öffnete im Jahr 1847.",
+          "evidenceField": "description",
+          "evidenceSpan": [
+            175,
+            205
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        }
+      ]
+    },
+    {
+      "itemId": "830c5310f1df86f8",
+      "drawnFor": "P2",
+      "origin": "llm",
+      "producers": [
+        "glm-5.3-flash"
+      ],
+      "judges": [
+        "deepseek-v4.1-flash"
+      ],
+      "item": {
+        "record": "188df9d6-6f77-4529-9f87-3a50f3bb7c3f",
+        "caseGroup": "P2",
+        "kind": "place",
+        "verbatim": "Cafe Traxlmayr",
+        "sourceField": "title",
+        "span": [
+          0,
+          14
+        ],
+        "concerns": "depicted_object",
+        "role": "kp:depictedPlace",
+        "verbatimCheck": "pass",
+        "status": "proposal",
+        "authority": null,
+        "name": "Cafe Traxlmayr",
+        "granularity": "building",
+        "itemId": "830c5310f1df86f8"
+      },
+      "verdicts": [
+        {
+          "judge": "deepseek-v4.1-flash",
+          "verdict": "contradicted",
+          "evidence": "Cafe Traxlmayr",
+          "evidenceField": "title",
+          "evidenceSpan": [
+            0,
+            14
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        }
+      ]
+    },
+    {
+      "itemId": "51a496f2b08f4f9a",
+      "drawnFor": "P2",
+      "origin": "llm",
+      "producers": [
+        "glm-5.3-flash"
+      ],
+      "judges": [
+        "deepseek-v4.1-flash"
+      ],
+      "item": {
+        "record": "aeaa6ee1-66a1-4a94-8383-53c9d88222f7",
+        "caseGroup": "P2",
+        "kind": "place",
+        "verbatim": "Mittelmeer",
+        "sourceField": "spatial",
+        "span": [
+          0,
+          10
+        ],
+        "concerns": "depicted_object",
+        "role": "kp:depictedPlace",
+        "verbatimCheck": "pass",
+        "status": "proposal",
+        "authority": null,
+        "name": "Mittelmeer",
+        "granularity": "region",
+        "itemId": "51a496f2b08f4f9a"
+      },
+      "verdicts": [
+        {
+          "judge": "deepseek-v4.1-flash",
+          "verdict": "supported",
+          "evidence": "Mittelmeer",
+          "evidenceField": "spatial",
+          "evidenceSpan": [
+            0,
+            10
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        }
+      ]
+    },
+    {
+      "itemId": "936466600a7c178c",
+      "drawnFor": "P2",
+      "origin": "llm",
+      "producers": [
+        "glm-5.3-flash"
+      ],
+      "judges": [
+        "deepseek-v4.1-flash"
+      ],
+      "item": {
+        "record": "188df9d6-6f77-4529-9f87-3a50f3bb7c3f",
+        "caseGroup": "P2",
+        "kind": "place",
+        "verbatim": "Linzer Innenstadt",
+        "sourceField": "description",
+        "span": [
+          65,
+          82
+        ],
+        "concerns": "depicted_object",
+        "role": "kp:depictedPlace",
+        "verbatimCheck": "pass",
+        "status": "proposal",
+        "authority": null,
+        "name": "Linz, Innenstadt",
+        "granularity": "district",
+        "itemId": "936466600a7c178c"
+      },
+      "verdicts": [
+        {
+          "judge": "deepseek-v4.1-flash",
+          "verdict": "supported",
+          "evidence": "Das Cafe Traxlmayr ist ein geschichsträchtiges Kaffeehaus in der Linzer Innenstadt.",
+          "evidenceField": "description",
+          "evidenceSpan": [
+            0,
+            83
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        }
+      ]
+    }
+  ],
+  "byCaseGroup": {
+    "P1": {
+      "items": 1,
+      "verdicts": 1,
+      "shares": {
+        "supported": 1.0,
+        "unsupported": 0.0,
+        "contradicted": 0.0
+      },
+      "counts": {
+        "supported": 1
+      },
+      "evidenceCheckFailures": 0,
+      "twoJudgeItems": 0,
+      "judgeAgreement": null,
+      "cohenKappa": null
+    },
+    "P2": {
+      "items": 7,
+      "verdicts": 7,
+      "shares": {
+        "supported": 0.429,
+        "unsupported": 0.286,
+        "contradicted": 0.286
+      },
+      "counts": {
+        "supported": 3,
+        "unsupported": 2,
+        "contradicted": 2
+      },
+      "evidenceCheckFailures": 0,
+      "twoJudgeItems": 0,
+      "judgeAgreement": null,
+      "cohenKappa": null
+    }
+  },
+  "identicalWithoutVerdict": {
+    "P1": 3,
+    "P2": 11
+  },
+  "limits": "An LLM value has one judge, the model that did not produce it; a rule value has two. A value both models produced identically has no independent judge and stays without verdict (counted in identicalWithoutVerdict). Judge agreement covers rule values only. Two models of similar training can share an error; a judge reads only the record text and cannot resolve a homonym; it may favour fluent answers and may anchor on the claim it sees. Verdicts are LLM judgements and confirm nothing."
+}

@@ -1,0 +1,32 @@
+{
+  "itemId": "b0917f017bf3ac52",
+  "recordId": "aeaa6ee1-66a1-4a94-8383-53c9d88222f7",
+  "contentHash": "e406505c711e8a9307fca5c27451863a77d792c4a30baec979985a70a6ed6bd4",
+  "judgeVersion": "judge-v1",
+  "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+  "model": "glm-5.3-flash",
+  "temperature": 0,
+  "seed": 0,
+  "thinking": false,
+  "settings": {
+    "reasoning_effort": "low"
+  },
+  "maxTokens": 6144,
+  "batch": "5e74660637dd",
+  "batchSize": 12,
+  "localId": "c8",
+  "raw": "{\"verdicts\":[{\"claim\":\"c1\",\"verdict\":\"supported\",\"evidence\":\"um 1470\",\"evidenceField\":\"created\"},{\"claim\":\"c2\",\"verdict\":\"supported\",\"evidence\":\"Antwortschreiben von Eva und Valentin Rosenfeld, Wien XIII., Wattmanngasse 11\",\"evidenceField\":\"title\"},{\"claim\":\"c3\",\"verdict\":\"supported\",\"evidence\":\"1785-1851\",\"evidenceField\":\"created\"},{\"claim\":\"c4\",\"verdict\":\"supported\",\"evidence\":\"um 1640\",\"evidenceField\":\"created\"},{\"claim\":\"c5\",\"verdict\":\"supported\",\"evidence\":\"1888\",\"evidenceField\":\"created\"},{\"claim\":\"c6\",\"verdict\":\"supported\",\"evidence\":\"1800\",\"evidenceField\":\"created\"},{\"claim\":\"c7\",\"verdict\":\"supported\",\"evidence\":\"Nordamerika\",\"evidenceField\":\"spatial\"},{\"claim\":\"c8\",\"verdict\":\"supported\",\"evidence\":\"Mittelmeer\",\"evidenceField\":\"spatial\"},{\"claim\":\"c9\",\"verdict\":\"contradicted\",\"evidence\":\"Karl Baedeker: Das Mittelmeer. Leipzig, 1909.\",\"evidenceField\":\"description\"},{\"claim\":\"c10\",\"verdict\":\"supported\",\"evidence\":\"Syrien\",\"evidenceField\":\"spatial\"},{\"claim\":\"c11\",\"verdict\":\"supported\",\"evidence\":\"Konstantinopel\",\"evidenceField\":\"spatial\"},{\"claim\":\"c12\",\"verdict\":\"supported\",\"evidence\":\"Kleinasien\",\"evidenceField\":\"spatial\"}]}",
+  "finishReason": "stop",
+  "promptTokens": 1409,
+  "completionTokens": 472,
+  "reasoningTokens": 145,
+  "seconds": 2.891,
+  "answeredAt": "2026-11-30T15:53:58+00:00",
+  "verdict": {
+    "claim": "c8",
+    "verdict": "supported",
+    "evidence": "Mittelmeer",
+    "evidenceField": "spatial"
+  },
+  "parseError": null
+}

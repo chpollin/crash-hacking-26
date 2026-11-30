@@ -1,0 +1,528 @@
+{
+  "runId": "p12-v1-glm-5.3-flash-S1-f8c434af",
+  "promptVersion": "p12-v1",
+  "promptSha256": "f8c434af2dbfb0b43daf0ce4b8ff1da2a954a0d5434d2e67cf606aba4a93da76",
+  "model": "glm-5.3-flash",
+  "sample": "S1",
+  "setting": {
+    "temperature": 0,
+    "seed": 0,
+    "thinking": false,
+    "reasoning_effort": "low",
+    "batchSize": 5,
+    "maxTokens": 8192,
+    "responseFormat": "json_object"
+  },
+  "created": "2026-11-30T15:38:52+00:00",
+  "records": 4,
+  "missing": [],
+  "requests": 4,
+  "tokens": {
+    "in": 9956,
+    "out": 4134,
+    "reasoning": 862,
+    "seconds": 45.8
+  },
+  "items": [
+    {
+      "record": "aeaa6ee1-66a1-4a94-8383-53c9d88222f7",
+      "caseGroup": "P2",
+      "kind": "place",
+      "verbatim": "Mittelmeer",
+      "sourceField": "title",
+      "span": [
+        10,
+        20
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Mittelmeer",
+      "granularity": "region",
+      "itemId": "e8f10b36c040a671"
+    },
+    {
+      "record": "aeaa6ee1-66a1-4a94-8383-53c9d88222f7",
+      "caseGroup": "P2",
+      "kind": "place",
+      "verbatim": "Leipzig",
+      "sourceField": "description",
+      "span": [
+        109,
+        116
+      ],
+      "concerns": "object",
+      "role": "kp:publicationPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Leipzig",
+      "granularity": "settlement",
+      "itemId": "5ef1ae5938fbddcb"
+    },
+    {
+      "record": "aeaa6ee1-66a1-4a94-8383-53c9d88222f7",
+      "caseGroup": "P2",
+      "kind": "time",
+      "verbatim": "1909",
+      "sourceField": "description",
+      "span": [
+        118,
+        122
+      ],
+      "concerns": "object",
+      "role": "publication",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1909",
+      "begin": 1909,
+      "end": 1909,
+      "edtfRule": "rule:date-year",
+      "itemId": "fc6e6b95e6fd5c40"
+    },
+    {
+      "record": "aeaa6ee1-66a1-4a94-8383-53c9d88222f7",
+      "caseGroup": "P2",
+      "kind": "time",
+      "verbatim": "2004",
+      "sourceField": "description",
+      "span": [
+        152,
+        156
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "2004",
+      "begin": 2004,
+      "end": 2004,
+      "edtfRule": "rule:date-year",
+      "itemId": "3740075d7ee2b375"
+    },
+    {
+      "record": "aeaa6ee1-66a1-4a94-8383-53c9d88222f7",
+      "caseGroup": "P2",
+      "kind": "place",
+      "verbatim": "Mittelmeer",
+      "sourceField": "spatial",
+      "span": [
+        0,
+        10
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Mittelmeer",
+      "granularity": "region",
+      "itemId": "51a496f2b08f4f9a"
+    },
+    {
+      "record": "aeaa6ee1-66a1-4a94-8383-53c9d88222f7",
+      "caseGroup": "P2",
+      "kind": "time",
+      "verbatim": "1909/1909",
+      "sourceField": "temporal",
+      "span": [
+        0,
+        9
+      ],
+      "concerns": "object",
+      "role": "publication",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1909/1909",
+      "begin": 1909,
+      "end": 1909,
+      "edtfRule": "rule:date-range",
+      "itemId": "53a0049da417181d"
+    },
+    {
+      "record": "323e3da9-7b72-4b81-974d-cc01e46b3043",
+      "caseGroup": "P2",
+      "kind": "place",
+      "verbatim": "Venedig",
+      "sourceField": "spatial",
+      "span": [
+        0,
+        7
+      ],
+      "concerns": "object",
+      "role": "kp:publicationPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Venedig",
+      "granularity": "settlement",
+      "itemId": "62ac022119fef6b5"
+    },
+    {
+      "record": "323e3da9-7b72-4b81-974d-cc01e46b3043",
+      "caseGroup": "P2",
+      "kind": "time",
+      "verbatim": "1610/1610",
+      "sourceField": "temporal",
+      "span": [
+        0,
+        9
+      ],
+      "concerns": "object",
+      "role": "publication",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1610/1610",
+      "begin": 1610,
+      "end": 1610,
+      "edtfRule": "rule:date-range",
+      "itemId": "7581989d6d8671a6"
+    },
+    {
+      "record": "9657665b-7b58-4104-9cfe-e5baf0b7bf6a",
+      "caseGroup": "P1+P2",
+      "kind": "place",
+      "verbatim": "Wolfdietrichstollen",
+      "sourceField": "title",
+      "span": [
+        21,
+        40
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Wolfdietrichstollen",
+      "granularity": "building",
+      "itemId": "05511959b7de78b8"
+    },
+    {
+      "record": "9657665b-7b58-4104-9cfe-e5baf0b7bf6a",
+      "caseGroup": "P1+P2",
+      "kind": "place",
+      "verbatim": "Wolfdietrichstollen",
+      "sourceField": "description",
+      "span": [
+        44,
+        63
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Wolfdietrichstollen",
+      "granularity": "building",
+      "itemId": "ef926cdfe168ed45"
+    },
+    {
+      "record": "9657665b-7b58-4104-9cfe-e5baf0b7bf6a",
+      "caseGroup": "P1+P2",
+      "kind": "place",
+      "verbatim": "Dürrnberg",
+      "sourceField": "description",
+      "span": [
+        67,
+        76
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Dürrnberg",
+      "granularity": "settlement",
+      "itemId": "bc9e4085301043b6"
+    },
+    {
+      "record": "9657665b-7b58-4104-9cfe-e5baf0b7bf6a",
+      "caseGroup": "P1+P2",
+      "kind": "place",
+      "verbatim": "Hallein",
+      "sourceField": "description",
+      "span": [
+        84,
+        91
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Hallein",
+      "granularity": "settlement",
+      "itemId": "88e1d3b9bd30be7f"
+    },
+    {
+      "record": "188df9d6-6f77-4529-9f87-3a50f3bb7c3f",
+      "caseGroup": "P2",
+      "kind": "place",
+      "verbatim": "Cafe Traxlmayr",
+      "sourceField": "title",
+      "span": [
+        0,
+        14
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Cafe Traxlmayr",
+      "granularity": "building",
+      "itemId": "830c5310f1df86f8"
+    },
+    {
+      "record": "188df9d6-6f77-4529-9f87-3a50f3bb7c3f",
+      "caseGroup": "P2",
+      "kind": "place",
+      "verbatim": "Linzer Innenstadt",
+      "sourceField": "description",
+      "span": [
+        65,
+        82
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Linz, Innenstadt",
+      "granularity": "district",
+      "itemId": "936466600a7c178c"
+    },
+    {
+      "record": "188df9d6-6f77-4529-9f87-3a50f3bb7c3f",
+      "caseGroup": "P2",
+      "kind": "place",
+      "verbatim": "Linzer Promenade",
+      "sourceField": "description",
+      "span": [
+        91,
+        107
+      ],
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Promenade, Linz",
+      "granularity": "street",
+      "itemId": "08ffde82b9a7e17e"
+    },
+    {
+      "record": "188df9d6-6f77-4529-9f87-3a50f3bb7c3f",
+      "caseGroup": "P2",
+      "kind": "time",
+      "verbatim": "1847",
+      "sourceField": "description",
+      "span": [
+        200,
+        204
+      ],
+      "concerns": "depicted_object",
+      "role": "depicted",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1847",
+      "begin": 1847,
+      "end": 1847,
+      "edtfRule": "rule:date-year",
+      "itemId": "d17352c64823632a"
+    },
+    {
+      "record": "188df9d6-6f77-4529-9f87-3a50f3bb7c3f",
+      "caseGroup": "P2",
+      "kind": "place",
+      "verbatim": "Linz",
+      "sourceField": "spatial",
+      "span": [
+        0,
+        4
+      ],
+      "concerns": "object",
+      "role": "kp:place",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "name": "Linz",
+      "granularity": "settlement",
+      "itemId": "086efbc03e7af936"
+    },
+    {
+      "record": "188df9d6-6f77-4529-9f87-3a50f3bb7c3f",
+      "caseGroup": "P2",
+      "kind": "time",
+      "verbatim": "1847/1868",
+      "sourceField": "date",
+      "span": [
+        0,
+        9
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1847/1868",
+      "begin": 1847,
+      "end": 1868,
+      "edtfRule": "rule:date-range",
+      "itemId": "909cd6b8674a9520"
+    },
+    {
+      "record": "188df9d6-6f77-4529-9f87-3a50f3bb7c3f",
+      "caseGroup": "P2",
+      "kind": "time",
+      "verbatim": "1847/1868",
+      "sourceField": "temporal",
+      "span": [
+        0,
+        9
+      ],
+      "concerns": "object",
+      "role": "creation",
+      "verbatimCheck": "pass",
+      "producer": "llm:glm-5.3-flash",
+      "run": "kp:run/p12-v1-glm-5.3-flash-S1-f8c434af",
+      "status": "proposal",
+      "authority": null,
+      "edtf": "1847/1868",
+      "begin": 1847,
+      "end": 1868,
+      "edtfRule": "rule:date-range",
+      "itemId": "49eaa7424d7fa193"
+    }
+  ],
+  "rejected": [],
+  "perRecord": {
+    "aeaa6ee1-66a1-4a94-8383-53c9d88222f7": {
+      "tokensIn": 514.6,
+      "tokensOut": 228.4,
+      "seconds": 2.66,
+      "batch": "d6ddf2d329d2",
+      "parseError": null
+    },
+    "323e3da9-7b72-4b81-974d-cc01e46b3043": {
+      "tokensIn": 470.0,
+      "tokensOut": 85.0,
+      "seconds": 1.12,
+      "batch": "7a1ffefe4094",
+      "parseError": null
+    },
+    "9657665b-7b58-4104-9cfe-e5baf0b7bf6a": {
+      "tokensIn": 500.6,
+      "tokensOut": 221.0,
+      "seconds": 3.51,
+      "batch": "fcd209e353fb",
+      "parseError": null
+    },
+    "188df9d6-6f77-4529-9f87-3a50f3bb7c3f": {
+      "tokensIn": 506.0,
+      "tokensOut": 292.4,
+      "seconds": 1.89,
+      "batch": "a014e44f06aa",
+      "parseError": null
+    }
+  },
+  "scores": {
+    "P1": {
+      "records": 1,
+      "recordsAnswered": 1,
+      "proposed": 4,
+      "kept": 4,
+      "verbatimFailures": 0,
+      "otherRejections": {},
+      "verbatimHitRate": 1.0,
+      "places": 4,
+      "times": 0,
+      "concerns": {
+        "depicted_object": 4
+      },
+      "roles": {
+        "kp:depictedPlace": 4
+      },
+      "timesWithEdtf": 0,
+      "tokensInPerRecord": 500.6,
+      "tokensOutPerRecord": 221.0,
+      "precision": 1.0,
+      "recall": 0.5,
+      "judgedN": 1,
+      "recallPoolN": 2
+    },
+    "P2": {
+      "records": 4,
+      "recordsAnswered": 4,
+      "proposed": 19,
+      "kept": 19,
+      "verbatimFailures": 0,
+      "otherRejections": {},
+      "verbatimHitRate": 1.0,
+      "places": 12,
+      "times": 7,
+      "concerns": {
+        "depicted_object": 10,
+        "object": 9
+      },
+      "roles": {
+        "kp:depictedPlace": 9,
+        "publication": 3,
+        "creation": 3,
+        "kp:publicationPlace": 2,
+        "depicted": 1,
+        "kp:place": 1
+      },
+      "timesWithEdtf": 7,
+      "tokensInPerRecord": 497.8,
+      "tokensOutPerRecord": 206.7,
+      "precision": 0.429,
+      "recall": 0.8,
+      "judgedN": 7,
+      "recallPoolN": 5
+    }
+  }
+}

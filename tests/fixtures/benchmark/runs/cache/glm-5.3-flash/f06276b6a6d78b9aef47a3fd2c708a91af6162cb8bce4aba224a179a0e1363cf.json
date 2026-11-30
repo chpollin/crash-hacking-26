@@ -1,0 +1,75 @@
+{
+  "recordId": "aeaa6ee1-66a1-4a94-8383-53c9d88222f7",
+  "contentHash": "e406505c711e8a9307fca5c27451863a77d792c4a30baec979985a70a6ed6bd4",
+  "promptVersion": "p12-v1",
+  "promptSha256": "f8c434af2dbfb0b43daf0ce4b8ff1da2a954a0d5434d2e67cf606aba4a93da76",
+  "model": "glm-5.3-flash",
+  "temperature": 0,
+  "seed": 0,
+  "thinking": false,
+  "settings": {
+    "reasoning_effort": "low"
+  },
+  "maxTokens": 8192,
+  "batch": "d6ddf2d329d2",
+  "batchSize": 5,
+  "localId": "r2",
+  "raw": "{\"records\":[{\"id\":\"r1\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Nordamerika\",\"field\":\"title\",\"name\":\"Nordamerika\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"region\"},{\"kind\":\"place\",\"verbatim\":\"Leipzig\",\"field\":\"description\",\"name\":\"Leipzig\",\"concerns\":\"object\",\"role\":\"kp:publicationPlace\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"1893\",\"field\":\"description\",\"concerns\":\"object\",\"role\":\"publication\"},{\"kind\":\"time\",\"verbatim\":\"2004\",\"field\":\"description\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"place\",\"verbatim\":\"Nordamerika\",\"field\":\"spatial\",\"name\":\"Nordamerika\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"region\"},{\"kind\":\"time\",\"verbatim\":\"1893/1893\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"publication\"}]},{\"id\":\"r2\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Mittelmeer\",\"field\":\"title\",\"name\":\"Mittelmeer\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"region\"},{\"kind\":\"place\",\"verbatim\":\"Leipzig\",\"field\":\"description\",\"name\":\"Leipzig\",\"concerns\":\"object\",\"role\":\"kp:publicationPlace\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"1909\",\"field\":\"description\",\"concerns\":\"object\",\"role\":\"publication\"},{\"kind\":\"time\",\"verbatim\":\"2004\",\"field\":\"description\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"place\",\"verbatim\":\"Mittelmeer\",\"field\":\"spatial\",\"name\":\"Mittelmeer\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"region\"},{\"kind\":\"time\",\"verbatim\":\"1909/1909\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"publication\"}]},{\"id\":\"r3\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Palästina und Syrien\",\"field\":\"title\",\"name\":\"Palästina und Syrien\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"region\"},{\"kind\":\"place\",\"verbatim\":\"Leipzig\",\"field\":\"description\",\"name\":\"Leipzig\",\"concerns\":\"object\",\"role\":\"kp:publicationPlace\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"1875\",\"field\":\"description\",\"concerns\":\"object\",\"role\":\"publication\"},{\"kind\":\"time\",\"verbatim\":\"2004\",\"field\":\"description\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"place\",\"verbatim\":\"Syrien\",\"field\":\"spatial\",\"name\":\"Syrien\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"country\"},{\"kind\":\"place\",\"verbatim\":\"Palestina\",\"field\":\"spatial\",\"name\":\"Palästina\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"region\"},{\"kind\":\"time\",\"verbatim\":\"1875/1875\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"publication\"}]},{\"id\":\"r4\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Indien\",\"field\":\"title\",\"name\":\"Indien\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"country\"},{\"kind\":\"place\",\"verbatim\":\"Leipzig\",\"field\":\"description\",\"name\":\"Leipzig\",\"concerns\":\"object\",\"role\":\"kp:publicationPlace\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"1914\",\"field\":\"description\",\"concerns\":\"object\",\"role\":\"publication\"},{\"kind\":\"time\",\"verbatim\":\"2004\",\"field\":\"description\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"place\",\"verbatim\":\"Indien\",\"field\":\"spatial\",\"name\":\"Indien\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"country\"},{\"kind\":\"time\",\"verbatim\":\"1914/1914\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"publication\"}]},{\"id\":\"r5\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Konstantinopel und Kleinasien\",\"field\":\"title\",\"name\":\"Konstantinopel und Kleinasien\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"region\"},{\"kind\":\"place\",\"verbatim\":\"Leipzig\",\"field\":\"description\",\"name\":\"Leipzig\",\"concerns\":\"object\",\"role\":\"kp:publicationPlace\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"1905\",\"field\":\"description\",\"concerns\":\"object\",\"role\":\"publication\"},{\"kind\":\"time\",\"verbatim\":\"2004\",\"field\":\"description\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"place\",\"verbatim\":\"Konstantinopel\",\"field\":\"spatial\",\"name\":\"Konstantinopel\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"settlement\"},{\"kind\":\"place\",\"verbatim\":\"Kleinasien\",\"field\":\"spatial\",\"name\":\"Kleinasien\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"region\"},{\"kind\":\"time\",\"verbatim\":\"1905/1905\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"publication\"}]}]}",
+  "finishReason": "stop",
+  "promptTokens": 2573,
+  "completionTokens": 1142,
+  "reasoningTokens": 17,
+  "seconds": 13.281,
+  "answeredAt": "2026-11-30T15:38:52+00:00",
+  "values": [
+    {
+      "kind": "place",
+      "verbatim": "Mittelmeer",
+      "field": "title",
+      "name": "Mittelmeer",
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "granularity": "region"
+    },
+    {
+      "kind": "place",
+      "verbatim": "Leipzig",
+      "field": "description",
+      "name": "Leipzig",
+      "concerns": "object",
+      "role": "kp:publicationPlace",
+      "granularity": "settlement"
+    },
+    {
+      "kind": "time",
+      "verbatim": "1909",
+      "field": "description",
+      "concerns": "object",
+      "role": "publication"
+    },
+    {
+      "kind": "time",
+      "verbatim": "2004",
+      "field": "description",
+      "concerns": "object",
+      "role": "creation"
+    },
+    {
+      "kind": "place",
+      "verbatim": "Mittelmeer",
+      "field": "spatial",
+      "name": "Mittelmeer",
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "granularity": "region"
+    },
+    {
+      "kind": "time",
+      "verbatim": "1909/1909",
+      "field": "temporal",
+      "concerns": "object",
+      "role": "publication"
+    }
+  ],
+  "parseError": null
+}

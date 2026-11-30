@@ -1,0 +1,30 @@
+{
+  "itemId": "563a0b84bbb7ff38",
+  "recordId": "323e3da9-7b72-4b81-974d-cc01e46b3043",
+  "contentHash": "fbcf63b019813fc9f5f7c13d9ff656080226a33141810ee1ca2abeda3413ec0a",
+  "judgeVersion": "judge-v1",
+  "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+  "model": "deepseek-v4.1-flash",
+  "temperature": 0,
+  "seed": 0,
+  "thinking": false,
+  "settings": {},
+  "maxTokens": 6144,
+  "batch": "8eb507b89304",
+  "batchSize": 12,
+  "localId": "c3",
+  "raw": "{\"verdicts\": [{\"claim\": \"c1\", \"verdict\": \"unsupported\", \"evidence\": \"1685/1685\", \"evidenceField\": \"temporal\"}, {\"claim\": \"c2\", \"verdict\": \"unsupported\", \"evidence\": \"1610/1610\", \"evidenceField\": \"temporal\"}, {\"claim\": \"c3\", \"verdict\": \"unsupported\", \"evidence\": \"1610/1610\", \"evidenceField\": \"temporal\"}, {\"claim\": \"c4\", \"verdict\": \"unsupported\", \"evidence\": \"1450/1500\", \"evidenceField\": \"temporal\"}, {\"claim\": \"c5\", \"verdict\": \"unsupported\", \"evidence\": \"1740/1740\", \"evidenceField\": \"temporal\"}, {\"claim\": \"c6\", \"verdict\": \"unsupported\", \"evidence\": \"1685/1685\", \"evidenceField\": \"temporal\"}, {\"claim\": \"c7\", \"verdict\": \"unsupported\", \"evidence\": \"1700/1799\", \"evidenceField\": \"temporal\"}, {\"claim\": \"c8\", \"verdict\": \"unsupported\", \"evidence\": \"1636/1636\", \"evidenceField\": \"temporal\"}, {\"claim\": \"c9\", \"verdict\": \"unsupported\", \"evidence\": \"1737/1737\", \"evidenceField\": \"temporal\"}, {\"claim\": \"c10\", \"verdict\": \"unsupported\", \"evidence\": \"1425/1450\", \"evidenceField\": \"temporal\"}, {\"claim\": \"c11\", \"verdict\": \"unsupported\", \"evidence\": \"1700/1799\", \"evidenceField\": \"temporal\"}, {\"claim\": \"c12\", \"verdict\": \"unsupported\", \"evidence\": \"1702/1702\", \"evidenceField\": \"temporal\"}]}",
+  "finishReason": "stop",
+  "promptTokens": 1603,
+  "completionTokens": 405,
+  "reasoningTokens": 0,
+  "seconds": 2.765,
+  "answeredAt": "2026-11-30T15:52:43+00:00",
+  "verdict": {
+    "claim": "c3",
+    "verdict": "unsupported",
+    "evidence": "1610/1610",
+    "evidenceField": "temporal"
+  },
+  "parseError": null
+}

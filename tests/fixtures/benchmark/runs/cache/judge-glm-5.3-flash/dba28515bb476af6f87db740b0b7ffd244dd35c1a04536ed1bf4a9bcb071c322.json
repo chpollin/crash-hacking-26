@@ -1,0 +1,32 @@
+{
+  "itemId": "e703f7e44ecc3137",
+  "recordId": "188df9d6-6f77-4529-9f87-3a50f3bb7c3f",
+  "contentHash": "1b34c882b688753a69162df4267af7601bdf3e21369bf1792aec6206c7debd9b",
+  "judgeVersion": "judge-v1",
+  "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+  "model": "glm-5.3-flash",
+  "temperature": 0,
+  "seed": 0,
+  "thinking": false,
+  "settings": {
+    "reasoning_effort": "low"
+  },
+  "maxTokens": 6144,
+  "batch": "2bccb39cc230",
+  "batchSize": 6,
+  "localId": "c4",
+  "raw": "{\"verdicts\":[{\"claim\":\"c1\",\"verdict\":\"contradicted\",\"evidence\":\"Der Prunksaal der Österreichischen Nationalbibliothek wurde von Fischer von Erlach in den Jahren 1722-1726 erbaut.\",\"evidenceField\":\"description\"},{\"claim\":\"c2\",\"verdict\":\"unsupported\",\"evidence\":\"1926\",\"evidenceField\":\"temporal\"},{\"claim\":\"c3\",\"verdict\":\"contradicted\",\"evidence\":\"Das Cafe Traxlmayr ist ein geschichsträchtiges Kaffeehaus in der Linzer Innenstadt.\",\"evidenceField\":\"description\"},{\"claim\":\"c4\",\"verdict\":\"unsupported\",\"evidence\":\"1847/1868\",\"evidenceField\":\"temporal\"},{\"claim\":\"c5\",\"verdict\":\"unsupported\",\"evidence\":\"1835\",\"evidenceField\":\"temporal\"},{\"claim\":\"c6\",\"verdict\":\"supported\",\"evidence\":\"10. oder 11. Jahrhundert\",\"evidenceField\":\"created\"}]}",
+  "finishReason": "stop",
+  "promptTokens": 1009,
+  "completionTokens": 628,
+  "reasoningTokens": 423,
+  "seconds": 4.266,
+  "answeredAt": "2026-11-30T15:54:56+00:00",
+  "verdict": {
+    "claim": "c4",
+    "verdict": "unsupported",
+    "evidence": "1847/1868",
+    "evidenceField": "temporal"
+  },
+  "parseError": null
+}

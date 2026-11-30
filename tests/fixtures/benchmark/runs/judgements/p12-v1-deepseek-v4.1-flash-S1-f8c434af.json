@@ -1,0 +1,274 @@
+{
+  "runId": "p12-v1-deepseek-v4.1-flash-S1-f8c434af",
+  "judgeVersion": "judge-v1",
+  "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+  "items": [
+    {
+      "itemId": "e537799c9227d5d4",
+      "drawnFor": "P1",
+      "origin": "llm",
+      "producers": [
+        "deepseek-v4.1-flash"
+      ],
+      "judges": [
+        "glm-5.3-flash"
+      ],
+      "item": {
+        "record": "9657665b-7b58-4104-9cfe-e5baf0b7bf6a",
+        "caseGroup": "P1+P2",
+        "kind": "place",
+        "verbatim": "Hallein",
+        "sourceField": "currentLocation",
+        "span": [
+          13,
+          20
+        ],
+        "concerns": "object",
+        "role": "kp:currentPlace",
+        "verbatimCheck": "pass",
+        "status": "proposal",
+        "authority": null,
+        "name": "Hallein",
+        "granularity": "settlement",
+        "itemId": "e537799c9227d5d4"
+      },
+      "verdicts": [
+        {
+          "judge": "glm-5.3-flash",
+          "verdict": "supported",
+          "evidence": "Keltenmuseum Hallein",
+          "evidenceField": "currentLocation",
+          "evidenceSpan": [
+            0,
+            20
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        }
+      ]
+    },
+    {
+      "itemId": "9414b827fcb0a9ce",
+      "drawnFor": "P2",
+      "origin": "llm",
+      "producers": [
+        "deepseek-v4.1-flash"
+      ],
+      "judges": [
+        "glm-5.3-flash"
+      ],
+      "item": {
+        "record": "188df9d6-6f77-4529-9f87-3a50f3bb7c3f",
+        "caseGroup": "P2",
+        "kind": "place",
+        "verbatim": "Linzer",
+        "sourceField": "description",
+        "span": [
+          65,
+          71
+        ],
+        "concerns": "depicted_object",
+        "role": "kp:depictedPlace",
+        "verbatimCheck": "pass",
+        "status": "proposal",
+        "authority": null,
+        "name": "Linz",
+        "granularity": "settlement",
+        "itemId": "9414b827fcb0a9ce"
+      },
+      "verdicts": [
+        {
+          "judge": "glm-5.3-flash",
+          "verdict": "contradicted",
+          "evidence": "Das Cafe Traxlmayr ist ein geschichsträchtiges Kaffeehaus in der Linzer Innenstadt.",
+          "evidenceField": "description",
+          "evidenceSpan": [
+            0,
+            83
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        }
+      ]
+    },
+    {
+      "itemId": "b0917f017bf3ac52",
+      "drawnFor": "P2",
+      "origin": "llm",
+      "producers": [
+        "deepseek-v4.1-flash"
+      ],
+      "judges": [
+        "glm-5.3-flash"
+      ],
+      "item": {
+        "record": "aeaa6ee1-66a1-4a94-8383-53c9d88222f7",
+        "caseGroup": "P2",
+        "kind": "place",
+        "verbatim": "Mittelmeer",
+        "sourceField": "spatial",
+        "span": [
+          0,
+          10
+        ],
+        "concerns": "object",
+        "role": "kp:place",
+        "verbatimCheck": "pass",
+        "status": "proposal",
+        "authority": null,
+        "name": "Mittelmeer",
+        "granularity": "region",
+        "itemId": "b0917f017bf3ac52"
+      },
+      "verdicts": [
+        {
+          "judge": "glm-5.3-flash",
+          "verdict": "supported",
+          "evidence": "Mittelmeer",
+          "evidenceField": "spatial",
+          "evidenceSpan": [
+            0,
+            10
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        }
+      ]
+    },
+    {
+      "itemId": "db4f2634a2dd704a",
+      "drawnFor": "P2",
+      "origin": "llm",
+      "producers": [
+        "deepseek-v4.1-flash"
+      ],
+      "judges": [
+        "glm-5.3-flash"
+      ],
+      "item": {
+        "record": "323e3da9-7b72-4b81-974d-cc01e46b3043",
+        "caseGroup": "P2",
+        "kind": "time",
+        "verbatim": "1610/1610",
+        "sourceField": "temporal",
+        "span": [
+          0,
+          9
+        ],
+        "concerns": "object",
+        "role": "creation",
+        "verbatimCheck": "pass",
+        "status": "proposal",
+        "authority": null,
+        "edtf": "1610/1610",
+        "begin": 1610,
+        "end": 1610,
+        "edtfRule": "rule:date-range",
+        "itemId": "db4f2634a2dd704a"
+      },
+      "verdicts": [
+        {
+          "judge": "glm-5.3-flash",
+          "verdict": "supported",
+          "evidence": "1610/1610",
+          "evidenceField": "temporal",
+          "evidenceSpan": [
+            0,
+            9
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        }
+      ]
+    },
+    {
+      "itemId": "1445aa72a0d79e1f",
+      "drawnFor": "P2",
+      "origin": "llm",
+      "producers": [
+        "deepseek-v4.1-flash"
+      ],
+      "judges": [
+        "glm-5.3-flash"
+      ],
+      "item": {
+        "record": "323e3da9-7b72-4b81-974d-cc01e46b3043",
+        "caseGroup": "P2",
+        "kind": "place",
+        "verbatim": "Venedig",
+        "sourceField": "spatial",
+        "span": [
+          0,
+          7
+        ],
+        "concerns": "object",
+        "role": "kp:place",
+        "verbatimCheck": "pass",
+        "status": "proposal",
+        "authority": null,
+        "name": "Venedig",
+        "granularity": "settlement",
+        "itemId": "1445aa72a0d79e1f"
+      },
+      "verdicts": [
+        {
+          "judge": "glm-5.3-flash",
+          "verdict": "supported",
+          "evidence": "Venedig",
+          "evidenceField": "spatial",
+          "evidenceSpan": [
+            0,
+            7
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        }
+      ]
+    }
+  ],
+  "byCaseGroup": {
+    "P1": {
+      "items": 1,
+      "verdicts": 1,
+      "shares": {
+        "supported": 1.0,
+        "unsupported": 0.0,
+        "contradicted": 0.0
+      },
+      "counts": {
+        "supported": 1
+      },
+      "evidenceCheckFailures": 0,
+      "twoJudgeItems": 0,
+      "judgeAgreement": null,
+      "cohenKappa": null
+    },
+    "P2": {
+      "items": 5,
+      "verdicts": 5,
+      "shares": {
+        "supported": 0.8,
+        "unsupported": 0.0,
+        "contradicted": 0.2
+      },
+      "counts": {
+        "supported": 4,
+        "contradicted": 1
+      },
+      "evidenceCheckFailures": 0,
+      "twoJudgeItems": 0,
+      "judgeAgreement": null,
+      "cohenKappa": null
+    }
+  },
+  "identicalWithoutVerdict": {
+    "P1": 3,
+    "P2": 11
+  },
+  "limits": "An LLM value has one judge, the model that did not produce it; a rule value has two. A value both models produced identically has no independent judge and stays without verdict (counted in identicalWithoutVerdict). Judge agreement covers rule values only. Two models of similar training can share an error; a judge reads only the record text and cannot resolve a homonym; it may favour fluent answers and may anchor on the claim it sees. Verdicts are LLM judgements and confirm nothing."
+}

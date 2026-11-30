@@ -1,8 +1,8 @@
 """Stage 7: merge and validate the JSON-LD graph of a sample in the shape of knowledge/data-model.md.
 
 Input: the outputs of stages 1 to 5 in `data/spacetime/<sample>/` (records,
-mentions, time spans, resolution, entities, gazetteer proposals and, after a
-live run, LLM proposals with their run node) and the relations of stage 6 in
+mentions, time spans, resolution, entities, gazetteer proposals and the LLM
+values of stage 5 with their places and run node) and the relations of stage 6 in
 `data/network/<sample>/relations.jsonl` with their group nodes
 (`groups.jsonl`), when that directory exists.
 
@@ -10,7 +10,7 @@ Output, one JSON-LD node per line, under `data/graph/<sample>/`:
 - `records-NNNN.jsonld`: record nodes, SHARD_SIZE per shard;
 - `entities.jsonld`: the place entities the statements reference, then the
   collection nodes;
-- `runs.jsonld`: run nodes of LLM runs (empty while extract runs dry);
+- `runs.jsonld`: run nodes of reconcile, gazetteer and LLM runs;
 - `relations.jsonld`: relation nodes, then the group nodes they point to;
 - `summary.json`: counts per provider and by origin.
 
@@ -20,7 +20,8 @@ origin `institution`, status `stated-by-source`; a subject concept only if
 stage 4 found it to be a place. Gazetteer matches become proposals with
 origin `rule` (the rule claims the place, the authority gives only its
 coordinates) and `kp:span`; LLM values proposals with origin
-`llm-agent`, `kp:span` and `kp:run`. Records without any place stay in the
+`llm-agent`, the model's `kp:concerns`, `kp:span` and `kp:run`. LLM time spans
+join a record without a primary span (`with_llm_times`). Records without any place stay in the
 graph with an empty statement list; the institution's seat is never used as
 a fallback place (knowledge/plan.md).
 
@@ -46,9 +47,10 @@ outside the graph or a cycle, on a verbatim that is not in the raw export line
 Additions beyond the contract, all pending data-model proposals:
 `kp:iiifService`, `kp:iiifImageApi` and `kp:iiifManifest` on records; `@type: kp:Statement` on
 statements; `kp:edtf`, `kp:original`, `kp:producer`, `kp:qualifiers` on time
-spans; `kp:producer` on sameAs entries; `kp:sourceField` values
+spans; `kp:producer` on sameAs entries; `kp:span` and `kp:run` on llm-agent
+time spans; `kp:sourceField` values
 `currentLocation` and `coverage`; `kp:institutionGeo` on places; run nodes for
-the deterministic gazetteer, reconcile and dry LLM runs with
+the deterministic gazetteer, reconcile and LLM runs with
 `prov:startedAtTime` null (their identity is the hash of their inputs, so
 reruns stay identical); collection nodes `kp:collection/<slug>`.
 """
@@ -69,11 +71,9 @@ from pipeline._common import (
     read_jsonl,
     sample_out,
     sha256_text,
-    slugify,
     write_json,
     write_jsonl,
 )
-from pipeline.extract import ROLE_PREDICATE
 from pipeline.normalise import SAMPLES_DIR, raw_fields, read_sample
 from pipeline.roles import SPATIAL_PRINTER_MIXED
 from schema.producers import (
@@ -115,7 +115,6 @@ GAZETTEER_RULE = "rule:gazetteer-text"
 # every place statement quotes a field of the institution's record, structured or free text,
 # so each takes the default until a reading of the value (benchmark, person) says otherwise.
 INSTITUTION_FIELD_CONCERNS = "object"
-LLM_PRODUCER = "llm:dhinfra"
 
 
 def _raw_by_record(sample: str) -> Iterator[tuple[str, dict]]:
@@ -213,21 +212,22 @@ def _statements(
             GAZETTEER_RULE,
         )
     for proposal in proposals:
+        # The LLM states what its value concerns (knowledge/benchmark.md), so no default applies.
         add(
             {
-                "kp:predicate": ROLE_PREDICATE[proposal["role"]],
-                "kp:object": f"kp:place/label-{slugify(proposal['verbatim'])}",
-                "kp:origin": origin_of(LLM_PRODUCER),
-                "kp:status": initial_status(LLM_PRODUCER),
+                "kp:predicate": proposal["predicate"],
+                "kp:object": proposal["placeId"],
+                "kp:origin": origin_of(proposal["producer"]),
+                "kp:status": initial_status(proposal["producer"]),
                 "kp:sourceField": proposal["sourceField"],
                 "kp:verbatim": proposal["verbatim"],
                 "kp:span": proposal["span"],
                 "kp:run": proposal["run"],
-                "kp:producer": LLM_PRODUCER,
-                "kp:concerns": INSTITUTION_FIELD_CONCERNS,
+                "kp:producer": proposal["producer"],
+                "kp:concerns": proposal["concerns"],
                 "kp:humanVerified": False,
             },
-            LLM_PRODUCER,
+            proposal["producer"],
         )
     return pairs
 
@@ -350,6 +350,23 @@ def record_node(record: dict, spans: dict, statements: list[dict], placed: str |
         node["kp:placementRuleKind"] = kind
     node["kp:statements"] = statements
     return node
+
+
+def _rows(path: Path) -> list[dict]:
+    return list(read_jsonl(path)) if path.exists() else []
+
+
+def with_llm_times(spans: dict, llm: dict | None) -> dict:
+    """A record's stage-3 spans with the LLM spans of stage 5 (a record without a primary span only).
+
+    The LLM primary span, if any, becomes kp:timeSpan and leads kp:timeSpans; the other LLM spans follow
+    the rule spans.
+    """
+    if not llm or spans.get("creation"):
+        return spans
+    primary = llm["primary"]
+    others = [s for s in llm["spans"] if s is not primary and s != primary]
+    return {**spans, "creation": primary, "spans": [*([primary] if primary else []), *time_spans(spans), *others]}
 
 
 def _by_record(path: Path) -> dict[str, list[dict]]:
@@ -500,15 +517,16 @@ def run(sample: str, with_relations: bool = True) -> dict:
     out = sample_out(sample)
     resolution_path = out / "resolution.json"
     if not resolution_path.exists():
-        raise SystemExit(f"FEHLER {resolution_path} missing; run --stage reconcile first.")
+        raise SystemExit(f"ERROR {resolution_path} is missing. Run --stage reconcile first.")
     resolution = json.loads(resolution_path.read_text(encoding="utf-8"))
     entities = {e["@id"]: e for e in read_jsonl(out / "entities.jsonl")}
     gazetteer = _by_record(out / "gazetteer.jsonl")
     proposals = _by_record(out / "extract" / "llm.jsonl")
-    runs = []
-    for path in (out / "runs.jsonl", out / "extract" / "runs.jsonl"):
-        if path.exists() and (path.parent == out or proposals):
-            runs.extend(read_jsonl(path))
+    # Places the LLM label pass resolved or labelled (stage 5); a place of stage 4 is never replaced.
+    for entity in _rows(out / "extract" / "llm-entities.jsonl"):
+        entities.setdefault(entity["@id"], entity)
+    llm_times = {row["recordId"]: row for row in _rows(out / "extract" / "llm-times.jsonl")}
+    runs = list(read_jsonl(out / "runs.jsonl")) if (out / "runs.jsonl").exists() else []
     run_ids = {r["@id"] for r in runs}
     raw = _raw_by_record(sample)
     graph = GRAPH_OUT / sample
@@ -518,7 +536,7 @@ def run(sample: str, with_relations: bool = True) -> dict:
     rows = zip(
         read_jsonl(out / "records.jsonl"),
         read_jsonl(out / "mentions.jsonl"),
-        read_jsonl(out / "timespans.jsonl"),
+        (with_llm_times(row, llm_times.get(row["id"])) for row in read_jsonl(out / "timespans.jsonl")),
         strict=True,
     )
     try:
@@ -539,7 +557,7 @@ def _merge(sample: str, with_relations: bool, rows: Iterator, resolution: dict, 
     collections: dict[str, str] = {}
     for record, mention_row, span_row in rows:
         if not record["id"] == mention_row["id"] == span_row["id"]:
-            raise SystemExit(f"FEHLER stage outputs out of record order at {record['id']!r}; rerun stages 2 and 3.")
+            raise SystemExit(f"ERROR stage outputs are out of record order at {record['id']!r}. Rerun stages 2 and 3.")
         node = _record(record, mention_row["mentions"], span_row, resolution, gazetteer, proposals, entities,
                        run_ids, raw, statement_ids, used, violations)  # fmt: skip
         record_ids.add(node["@id"])
@@ -573,7 +591,7 @@ def _merge(sample: str, with_relations: bool, rows: Iterator, resolution: dict, 
         violations.append(str(exc))
         relations, groups, relation_report = [], [], {}
     if violations:
-        raise SystemExit(f"FEHLER {len(violations)} contract violations:\n" + "\n".join(violations[:50]))
+        raise SystemExit(f"ERROR {len(violations)} contract violations:\n" + "\n".join(violations[:50]))
 
     collection_nodes = [
         {
@@ -606,7 +624,7 @@ def _record(record: dict, mentions: list[dict], spans: dict, resolution: dict, g
     fields = record_fields(record)
     raw_record = _raw_for(raw, record["id"])
     if raw_record is None:
-        raise SystemExit(f"FEHLER record not in the raw export sample: {record['id']!r}; rerun stage 1.")
+        raise SystemExit(f"ERROR the raw export sample lacks record {record['id']!r}. Rerun stage 1.")
     for stmt, producer in pairs:
         try:
             validate_statement(stmt, fields, producer)
@@ -651,7 +669,7 @@ def _record(record: dict, mentions: list[dict], spans: dict, resolution: dict, g
         if span:
             try:
                 validate_time_span(span, node["@id"])
-                validate_span_original(span, raw_record["dates"], node["@id"])
+                validate_span_original(span, raw_record["dates"], node["@id"], raw_record)
             except ValueError as exc:
                 violations.append(str(exc))
     return node

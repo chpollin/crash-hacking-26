@@ -1,0 +1,63 @@
+{
+  "runs": [
+    {
+      "runId": "p12-v1-deepseek-v4.1-flash-S1-f8c434af",
+      "file": "p12-v1-deepseek-v4.1-flash-S1-f8c434af.json",
+      "model": "deepseek-v4.1-flash",
+      "promptVersion": "p12-v1",
+      "promptSha256": "f8c434af2dbfb0b43daf0ce4b8ff1da2a954a0d5434d2e67cf606aba4a93da76",
+      "sample": "S1",
+      "records": 4,
+      "judgements": "judgements/p12-v1-deepseek-v4.1-flash-S1-f8c434af.json"
+    },
+    {
+      "runId": "p12-v1-glm-5.3-flash-S1-f8c434af",
+      "file": "p12-v1-glm-5.3-flash-S1-f8c434af.json",
+      "model": "glm-5.3-flash",
+      "promptVersion": "p12-v1",
+      "promptSha256": "f8c434af2dbfb0b43daf0ce4b8ff1da2a954a0d5434d2e67cf606aba4a93da76",
+      "sample": "S1",
+      "records": 4,
+      "judgements": "judgements/p12-v1-glm-5.3-flash-S1-f8c434af.json"
+    }
+  ],
+  "rules": "judgements/rules-S1.json",
+  "comparisons": [
+    {
+      "promptVersion": "p12-v1",
+      "runA": "p12-v1-deepseek-v4.1-flash-S1-f8c434af",
+      "runB": "p12-v1-glm-5.3-flash-S1-f8c434af",
+      "byCaseGroup": {
+        "P1": {
+          "strict": {
+            "both": 3,
+            "onlyA": 1,
+            "onlyB": 1,
+            "jaccard": 0.6
+          },
+          "withConcernsRole": {
+            "both": 3,
+            "onlyA": 1,
+            "onlyB": 1,
+            "jaccard": 0.6
+          }
+        },
+        "P2": {
+          "strict": {
+            "both": 15,
+            "onlyA": 3,
+            "onlyB": 4,
+            "jaccard": 0.682
+          },
+          "withConcernsRole": {
+            "both": 11,
+            "onlyA": 7,
+            "onlyB": 8,
+            "jaccard": 0.423
+          }
+        }
+      }
+    }
+  ],
+  "acknowledgement": "The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at)."
+}

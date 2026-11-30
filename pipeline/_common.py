@@ -114,7 +114,7 @@ def export_date(
     export = headers.with_name("records_export_full.tar.gz")
     if export.exists():
         return datetime.fromtimestamp(export.stat().st_mtime, UTC).isoformat(timespec="seconds")
-    raise SystemExit(f"FEHLER neither {headers} nor the export exists; run scripts/sample.py first.")
+    raise SystemExit(f"ERROR neither {headers} nor the export exists. Run scripts/sample.py first.")
 
 
 def write_json(path: Path, value: object) -> None:

@@ -1,0 +1,271 @@
+{
+  "runId": "rules-S1",
+  "judgeVersion": "judge-v1",
+  "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+  "items": [
+    {
+      "itemId": "ca9c75c29c5ded29",
+      "drawnFor": "P1",
+      "origin": "rule",
+      "producers": [
+        "rule:gazetteer-text"
+      ],
+      "judges": [
+        "deepseek-v4.1-flash",
+        "glm-5.3-flash"
+      ],
+      "item": {
+        "record": "9657665b-7b58-4104-9cfe-e5baf0b7bf6a",
+        "caseGroup": "P1+P2",
+        "kind": "place",
+        "verbatim": "Hallein",
+        "sourceField": "description",
+        "span": [
+          84,
+          91
+        ],
+        "concerns": "object",
+        "role": "kp:place",
+        "producer": "rule:gazetteer-text",
+        "status": "proposal",
+        "itemId": "ca9c75c29c5ded29"
+      },
+      "verdicts": [
+        {
+          "judge": "deepseek-v4.1-flash",
+          "verdict": "supported",
+          "evidence": "Hallein",
+          "evidenceField": "description",
+          "evidenceSpan": [
+            84,
+            91
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        },
+        {
+          "judge": "glm-5.3-flash",
+          "verdict": "supported",
+          "evidence": "Soolenstube unter dem Wolfdietrichstollen am Dürrnberg nächst Hallein",
+          "evidenceField": "description",
+          "evidenceSpan": [
+            22,
+            91
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        }
+      ]
+    },
+    {
+      "itemId": "e703f7e44ecc3137",
+      "drawnFor": "P2",
+      "origin": "rule",
+      "producers": [
+        "rule:date-range"
+      ],
+      "judges": [
+        "deepseek-v4.1-flash",
+        "glm-5.3-flash"
+      ],
+      "item": {
+        "record": "188df9d6-6f77-4529-9f87-3a50f3bb7c3f",
+        "caseGroup": "P2",
+        "kind": "time",
+        "verbatim": "1847/1868",
+        "sourceField": "temporal",
+        "span": [
+          0,
+          9
+        ],
+        "concerns": "depicted_object",
+        "role": "depicted",
+        "producer": "rule:date-range",
+        "status": "proposal",
+        "edtf": "1847/1868",
+        "itemId": "e703f7e44ecc3137"
+      },
+      "verdicts": [
+        {
+          "judge": "deepseek-v4.1-flash",
+          "verdict": "unsupported",
+          "evidence": "1847/1868",
+          "evidenceField": "temporal",
+          "evidenceSpan": [
+            0,
+            9
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        },
+        {
+          "judge": "glm-5.3-flash",
+          "verdict": "unsupported",
+          "evidence": "1847/1868",
+          "evidenceField": "temporal",
+          "evidenceSpan": [
+            0,
+            9
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        }
+      ]
+    },
+    {
+      "itemId": "fcd9fc328a5ee95f",
+      "drawnFor": "P2",
+      "origin": "rule",
+      "producers": [
+        "rule:date-range"
+      ],
+      "judges": [
+        "deepseek-v4.1-flash",
+        "glm-5.3-flash"
+      ],
+      "item": {
+        "record": "aeaa6ee1-66a1-4a94-8383-53c9d88222f7",
+        "caseGroup": "P2",
+        "kind": "time",
+        "verbatim": "1909/1909",
+        "sourceField": "temporal",
+        "span": [
+          0,
+          9
+        ],
+        "concerns": "depicted_object",
+        "role": "depicted",
+        "producer": "rule:date-range",
+        "status": "proposal",
+        "edtf": "1909/1909",
+        "itemId": "fcd9fc328a5ee95f"
+      },
+      "verdicts": [
+        {
+          "judge": "deepseek-v4.1-flash",
+          "verdict": "contradicted",
+          "evidence": "1909/1909",
+          "evidenceField": "temporal",
+          "evidenceSpan": [
+            0,
+            9
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        },
+        {
+          "judge": "glm-5.3-flash",
+          "verdict": "contradicted",
+          "evidence": "Karl Baedeker: Das Mittelmeer. Leipzig, 1909.",
+          "evidenceField": "description",
+          "evidenceSpan": [
+            78,
+            123
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        }
+      ]
+    },
+    {
+      "itemId": "563a0b84bbb7ff38",
+      "drawnFor": "P2",
+      "origin": "rule",
+      "producers": [
+        "rule:date-range"
+      ],
+      "judges": [
+        "deepseek-v4.1-flash",
+        "glm-5.3-flash"
+      ],
+      "item": {
+        "record": "323e3da9-7b72-4b81-974d-cc01e46b3043",
+        "caseGroup": "P2",
+        "kind": "time",
+        "verbatim": "1610/1610",
+        "sourceField": "temporal",
+        "span": [
+          0,
+          9
+        ],
+        "concerns": "depicted_object",
+        "role": "depicted",
+        "producer": "rule:date-range",
+        "status": "proposal",
+        "edtf": "1610/1610",
+        "itemId": "563a0b84bbb7ff38"
+      },
+      "verdicts": [
+        {
+          "judge": "deepseek-v4.1-flash",
+          "verdict": "unsupported",
+          "evidence": "1610/1610",
+          "evidenceField": "temporal",
+          "evidenceSpan": [
+            0,
+            9
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        },
+        {
+          "judge": "glm-5.3-flash",
+          "verdict": "unsupported",
+          "evidence": "1610/1610",
+          "evidenceField": "temporal",
+          "evidenceSpan": [
+            0,
+            9
+          ],
+          "evidenceCheck": "pass",
+          "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+          "label": "LLM judgement"
+        }
+      ]
+    }
+  ],
+  "byCaseGroup": {
+    "P1": {
+      "items": 1,
+      "verdicts": 2,
+      "shares": {
+        "supported": 1.0,
+        "unsupported": 0.0,
+        "contradicted": 0.0
+      },
+      "counts": {
+        "supported": 2
+      },
+      "evidenceCheckFailures": 0,
+      "twoJudgeItems": 1,
+      "judgeAgreement": 1.0,
+      "cohenKappa": null
+    },
+    "P2": {
+      "items": 4,
+      "verdicts": 8,
+      "shares": {
+        "supported": 0.25,
+        "unsupported": 0.5,
+        "contradicted": 0.25
+      },
+      "counts": {
+        "supported": 2,
+        "unsupported": 4,
+        "contradicted": 2
+      },
+      "evidenceCheckFailures": 0,
+      "twoJudgeItems": 4,
+      "judgeAgreement": 1.0,
+      "cohenKappa": 1.0
+    }
+  },
+  "limits": "An LLM value has one judge, the model that did not produce it; a rule value has two. A value both models produced identically has no independent judge and stays without verdict (counted in identicalWithoutVerdict). Judge agreement covers rule values only. Two models of similar training can share an error; a judge reads only the record text and cannot resolve a homonym; it may favour fluent answers and may anchor on the claim it sees. Verdicts are LLM judgements and confirm nothing."
+}

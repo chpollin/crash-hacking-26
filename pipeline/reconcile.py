@@ -178,7 +178,7 @@ WIKIDATA_CLASSES = {
     "Q79007": "street", "Q174782": "street",
     "Q82794": "region", "Q5107": "region", "Q107425": "region", "Q4022": "region", "Q165": "region",
     # First-level divisions a GND record types like a town (fix round 2: Bretagne, Graubünden,
-    # Latium, Südtirol, Sizilien), historical and cultural regions, islands, an Austrian Bezirk.
+    # Latium, Südtirol, Sizilien), historical and cultural regions, islands, and an Austrian district.
     "Q36784": "region", "Q23058": "region", "Q16110": "region", "Q15089": "region", "Q1710033": "region",
     "Q3502482": "region", "Q1620908": "region", "Q23442": "region", "Q871419": "region",
     "Q262882": "settlement", "Q925381": "settlement", "Q13539802": "settlement",
@@ -229,7 +229,7 @@ AUSTRIAN_LAND_CODE = re.compile(r"^XA-AT-\d$")
 DOUBT_RULE = "rule:institution-link-doubt"
 DOUBT_KM = 100.0
 # Words that two place names share without naming the same place ("Sankt", "Bad", articles), and
-# the names of the Länder and of Austria, which name an enclosing place ("Theater an der Wien",
+# the names of federal states and of Austria, which name an enclosing place ("Theater an der Wien",
 # "Lienz, Tirol"): the name test leaves them out (`_shares_name`).
 GENERIC_TOKENS = frozenset({"sankt", "saint", "sainte", "san", "santa", "santo", "bad", "der", "die", "das", "dem",
                             "den", "des", "bei", "und", "von", "vom", "zum", "zur", "ober", "unter", "nieder", "markt",
@@ -610,8 +610,8 @@ def unqualified_pick(members: list[dict], label: str, candidates: list[dict]) ->
 def _region_doubt(decision: dict, candidates: list[dict], exact: set[str]) -> str | None:
     """Why a pick of `recontest.decide` does not meet the approved rule, or None.
 
-    The rule has four tiers (the Land the record text names after the label,
-    the provider's Land, Austria, the only candidate in the map extent); `decide` reads a missing point as outside the extent and adds a
+    The rule has four tiers (the state the record text names after the label,
+    the provider's state, Austria, the only candidate in the map extent). `decide` reads a missing point as outside the extent and adds a
     tier-less fallback. A pick is dropped when it rests on the fallback
     ("Ägypten" -> Vereinigte Arabische Republik), when the map-extent tier
     counted a candidate without a point whose area codes may lie in Europe
@@ -1121,7 +1121,7 @@ class Reconciler:
         if decision["pick"] and (reason := _region_doubt(decision, candidates, {gnd_id(e) for e in exact})):
             decision = {"rule": f"{decision['rule']}:rejected-{reason}", "pick": None}
         if not decision["pick"] and not text_state and "historic-boundary" not in decision["rule"]:
-            # rule:gnd-unqualified-name, unless a Land tier holds candidates and the one is not among them.
+            # rule:gnd-unqualified-name, unless a state tier holds candidates and the one is not among them.
             tiers = [[c for c in candidates if state and gnd_in_state(c, state)], [c for c in candidates if in_austria(c)]]
             first = next((group for group in tiers if group), None)
             unqualified = unqualified_pick(members, label, candidates)
@@ -1135,9 +1135,11 @@ class Reconciler:
 
     @staticmethod
     def _text_state(candidates: list[dict], text_state: str) -> dict:
-        """The tier of the Land the record text names after the label. It decides alone: a named
-        Land without a candidate leaves the label unresolved (Hafning, Steiermark: GND knows only
-        a Bavarian and a Lower Austrian Hafning)."""
+        """Use the state the record text names after the label.
+
+        The label stays unresolved if that state has no candidate. For example, GND has
+        candidates for Hafning in Bavaria and Lower Austria, so Hafning in Styria stays unresolved.
+        """
         group = [c for c in candidates if gnd_in_state(c, text_state)]
         if not group:
             return {"rule": "text-state:no-candidate", "pick": None}
@@ -1154,11 +1156,9 @@ class Reconciler:
 
         Co-referent are candidates that GND links as earlier, later or temporary
         names of the same place, or that share the pick's Wikidata link (Feldsberg
-        -> Valtice, Penzing -> Wien-Penzing). A Land tier pick that carries the
-        Land's code beside another Austrian Land code lay inside that Land only for
-        a period (Groß-Wien 1938-1954: Wien-Mödling); when its co-referent lies
-        outside the Land, the Land tier did not decide the label, and it stays
-        unresolved.
+        -> Valtice, Penzing -> Wien-Penzing). A pick carrying two Austrian state codes lay
+        within the selected state for a period (Wien-Mödling in Groß-Wien, 1938-1954).
+        If its co-referent lies outside the selected state, the label stays unresolved.
         """
         pick = next(c for c in candidates if c["id"] == decision["pick"])
         if pick["coords"]:
@@ -1698,7 +1698,7 @@ class Reconciler:
         records state for the same place (`_linked_uris`), so that a GeoNames
         place materialised for kp:within and the GND place a label resolved to
         become one entity (Kärnten, Österreich, Linz); such a join needs equal
-        granularity, or none on one side, so a city never joins its Land.
+        granularity, or none on one side, so a city stays separate from its state.
         `pairs` (unit, settlement) are joined as well (`same_place_units`): the
         settlement survives and adds the unit's kp:within to its own, so Amsterdam
         within the Gemeente Amsterdam comes to lie within Noord-Holland. Otherwise
@@ -2036,7 +2036,7 @@ class Reconciler:
             if "kp:granularity" not in entity and label_level:
                 entity["kp:granularity"] = label_level  # rule:label-granularity
             elif label_level in ("country", "region") and entity.get("kp:granularity") == "settlement":
-                # GND types a Land ("Oberösterreich") as an administrative unit like a town;
+                # GND types a federal state ("Oberösterreich") as an administrative unit like a town;
                 # the label table of stage 2 knows it is a region.
                 entity["kp:granularity"] = label_level
 

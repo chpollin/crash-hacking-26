@@ -1,0 +1,81 @@
+{
+  "recordId": "188df9d6-6f77-4529-9f87-3a50f3bb7c3f",
+  "contentHash": "1b34c882b688753a69162df4267af7601bdf3e21369bf1792aec6206c7debd9b",
+  "promptVersion": "p12-v1",
+  "promptSha256": "f8c434af2dbfb0b43daf0ce4b8ff1da2a954a0d5434d2e67cf606aba4a93da76",
+  "model": "deepseek-v4.1-flash",
+  "temperature": 0,
+  "seed": 0,
+  "thinking": false,
+  "maxTokens": 8192,
+  "batch": "8dfc588bf31a",
+  "batchSize": 10,
+  "localId": "r8",
+  "raw": "{\"records\":[{\"id\":\"r1\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Wiener\",\"field\":\"description\",\"name\":\"Wien\",\"concerns\":\"object\",\"role\":\"kp:publicationPlace\",\"granularity\":\"settlement\"},{\"kind\":\"place\",\"verbatim\":\"Wien\",\"field\":\"spatial\",\"name\":\"Wien\",\"concerns\":\"object\",\"role\":\"kp:place\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"1835/1840\",\"field\":\"created\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"Mitte 19. Jahrhundert\",\"field\":\"created\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"1835/1840\",\"field\":\"date\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"1835/1840\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"Mitte 19. Jahrhundert\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r2\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Erde\",\"field\":\"spatial\",\"name\":\"Erde\",\"concerns\":\"object\",\"role\":\"kp:place\",\"granularity\":\"country\"},{\"kind\":\"time\",\"verbatim\":\"1900/1999\",\"field\":\"date\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"1900/1999\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"20. Jahrhundert\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r3\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Wien\",\"field\":\"spatial\",\"name\":\"Wien\",\"concerns\":\"object\",\"role\":\"kp:place\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"1852/1918\",\"field\":\"date\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"1852/1918\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r4\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Wien\",\"field\":\"spatial\",\"name\":\"Wien\",\"concerns\":\"object\",\"role\":\"kp:place\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"ca 1950\",\"field\":\"created\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"ca 1950\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r5\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Josefstädter Glacis\",\"field\":\"title\",\"name\":\"Josefstädter Glacis\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"street\"},{\"kind\":\"place\",\"verbatim\":\"Josefstädter Glacis\",\"field\":\"description\",\"name\":\"Josefstädter Glacis\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"street\"},{\"kind\":\"place\",\"verbatim\":\"Minoritenkirche\",\"field\":\"description\",\"name\":\"Minoritenkirche\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"building\"},{\"kind\":\"place\",\"verbatim\":\"Wien\",\"field\":\"spatial\",\"name\":\"Wien\",\"concerns\":\"object\",\"role\":\"kp:place\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"1854\",\"field\":\"created\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"1854\",\"field\":\"date\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"1854\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r6\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Wien\",\"field\":\"spatial\",\"name\":\"Wien\",\"concerns\":\"object\",\"role\":\"kp:place\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"1900/1999\",\"field\":\"created\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"20. Jahrhundert\",\"field\":\"created\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"1900/1999\",\"field\":\"date\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"1900/1999\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"20. Jahrhundert\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r7\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Österreichischen Nationalbibliothek\",\"field\":\"title\",\"name\":\"Österreichische Nationalbibliothek\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"building\"},{\"kind\":\"place\",\"verbatim\":\"Prunksaal\",\"field\":\"title\",\"name\":\"Prunksaal\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"building\"},{\"kind\":\"place\",\"verbatim\":\"Österreichischen Nationalbibliothek\",\"field\":\"description\",\"name\":\"Österreichische Nationalbibliothek\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"building\"},{\"kind\":\"place\",\"verbatim\":\"Prunksaal\",\"field\":\"description\",\"name\":\"Prunksaal\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"building\"},{\"kind\":\"place\",\"verbatim\":\"Wien\",\"field\":\"spatial\",\"name\":\"Wien\",\"concerns\":\"object\",\"role\":\"kp:place\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"1722-1726\",\"field\":\"description\",\"concerns\":\"depicted_object\",\"role\":\"depicted\"},{\"kind\":\"time\",\"verbatim\":\"1926\",\"field\":\"created\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"1926\",\"field\":\"date\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"1926\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r8\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Linzer\",\"field\":\"description\",\"name\":\"Linz\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"settlement\"},{\"kind\":\"place\",\"verbatim\":\"Linzer Promenade\",\"field\":\"description\",\"name\":\"Promenade, Linz\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"street\"},{\"kind\":\"place\",\"verbatim\":\"Linz\",\"field\":\"subject\",\"name\":\"Linz\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"settlement\"},{\"kind\":\"place\",\"verbatim\":\"Linz\",\"field\":\"spatial\",\"name\":\"Linz\",\"concerns\":\"object\",\"role\":\"kp:place\",\"granularity\":\"settlement\"},{\"kind\":\"time\",\"verbatim\":\"1847\",\"field\":\"description\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"1847/1868\",\"field\":\"date\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"1847/1868\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r9\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Nürnberg\",\"field\":\"description\",\"name\":\"Nürnberg\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"settlement\"},{\"kind\":\"place\",\"verbatim\":\"Fürth\",\"field\":\"description\",\"name\":\"Fürth\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"settlement\"},{\"kind\":\"place\",\"verbatim\":\"Nürnberg-Fürth\",\"field\":\"subject\",\"name\":\"Nürnberg-Fürth\",\"concerns\":\"depicted_object\",\"role\":\"kp:depictedPlace\",\"granularity\":\"region\"},{\"kind\":\"place\",\"verbatim\":\"Deutschland\",\"field\":\"spatial\",\"name\":\"Deutschland\",\"concerns\":\"object\",\"role\":\"kp:place\",\"granularity\":\"country\"},{\"kind\":\"time\",\"verbatim\":\"siebten Dezember 1835\",\"field\":\"description\",\"concerns\":\"depicted_object\",\"role\":\"depicted\"},{\"kind\":\"time\",\"verbatim\":\"1835\",\"field\":\"created\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"1835\",\"field\":\"date\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"1835\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"creation\"}]},{\"id\":\"r10\",\"values\":[{\"kind\":\"place\",\"verbatim\":\"Deutschland\",\"field\":\"spatial\",\"name\":\"Deutschland\",\"concerns\":\"object\",\"role\":\"kp:place\",\"granularity\":\"country\"},{\"kind\":\"time\",\"verbatim\":\"10. oder 11. Jahrhundert\",\"field\":\"created\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"500/1500\",\"field\":\"date\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"500/1500\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"creation\"},{\"kind\":\"time\",\"verbatim\":\"Mittelalter\",\"field\":\"temporal\",\"concerns\":\"object\",\"role\":\"creation\"}]}]}",
+  "finishReason": "stop",
+  "promptTokens": 3052,
+  "completionTokens": 2060,
+  "reasoningTokens": 0,
+  "seconds": 18.234,
+  "answeredAt": "2026-11-30T15:20:23+00:00",
+  "values": [
+    {
+      "kind": "place",
+      "verbatim": "Linzer",
+      "field": "description",
+      "name": "Linz",
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "granularity": "settlement"
+    },
+    {
+      "kind": "place",
+      "verbatim": "Linzer Promenade",
+      "field": "description",
+      "name": "Promenade, Linz",
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "granularity": "street"
+    },
+    {
+      "kind": "place",
+      "verbatim": "Linz",
+      "field": "subject",
+      "name": "Linz",
+      "concerns": "depicted_object",
+      "role": "kp:depictedPlace",
+      "granularity": "settlement"
+    },
+    {
+      "kind": "place",
+      "verbatim": "Linz",
+      "field": "spatial",
+      "name": "Linz",
+      "concerns": "object",
+      "role": "kp:place",
+      "granularity": "settlement"
+    },
+    {
+      "kind": "time",
+      "verbatim": "1847",
+      "field": "description",
+      "concerns": "object",
+      "role": "creation"
+    },
+    {
+      "kind": "time",
+      "verbatim": "1847/1868",
+      "field": "date",
+      "concerns": "object",
+      "role": "creation"
+    },
+    {
+      "kind": "time",
+      "verbatim": "1847/1868",
+      "field": "temporal",
+      "concerns": "object",
+      "role": "creation"
+    }
+  ],
+  "parseError": null
+}

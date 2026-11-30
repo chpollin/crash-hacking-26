@@ -1,0 +1,32 @@
+{
+  "itemId": "563a0b84bbb7ff38",
+  "recordId": "323e3da9-7b72-4b81-974d-cc01e46b3043",
+  "contentHash": "fbcf63b019813fc9f5f7c13d9ff656080226a33141810ee1ca2abeda3413ec0a",
+  "judgeVersion": "judge-v1",
+  "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+  "model": "glm-5.3-flash",
+  "temperature": 0,
+  "seed": 0,
+  "thinking": false,
+  "settings": {
+    "reasoning_effort": "low"
+  },
+  "maxTokens": 6144,
+  "batch": "2ff68ecce2f0",
+  "batchSize": 12,
+  "localId": "c12",
+  "raw": "{\"verdicts\":[{\"claim\":\"c1\",\"verdict\":\"supported\",\"evidence\":\"1901\",\"evidenceField\":\"created\"},{\"claim\":\"c2\",\"verdict\":\"unsupported\",\"evidence\":\"1700/1799\",\"evidenceField\":\"temporal\"},{\"claim\":\"c3\",\"verdict\":\"unsupported\",\"evidence\":\"1739/1739\",\"evidenceField\":\"temporal\"},{\"claim\":\"c4\",\"verdict\":\"unsupported\",\"evidence\":\"1700/1799\",\"evidenceField\":\"temporal\"},{\"claim\":\"c5\",\"verdict\":\"unsupported\",\"evidence\":\"1500/1599\",\"evidenceField\":\"temporal\"},{\"claim\":\"c6\",\"verdict\":\"unsupported\",\"evidence\":\"1685/1685\",\"evidenceField\":\"temporal\"},{\"claim\":\"c7\",\"verdict\":\"unsupported\",\"evidence\":\"1762/1762\",\"evidenceField\":\"temporal\"},{\"claim\":\"c8\",\"verdict\":\"unsupported\",\"evidence\":\"1700/1799\",\"evidenceField\":\"temporal\"},{\"claim\":\"c9\",\"verdict\":\"unsupported\",\"evidence\":\"1685/1685\",\"evidenceField\":\"temporal\"},{\"claim\":\"c10\",\"verdict\":\"supported\",\"evidence\":\"1610/1610\",\"evidenceField\":\"temporal\"},{\"claim\":\"c11\",\"verdict\":\"supported\",\"evidence\":\"Venedig\",\"evidenceField\":\"spatial\"},{\"claim\":\"c12\",\"verdict\":\"unsupported\",\"evidence\":\"1610/1610\",\"evidenceField\":\"temporal\"}]}",
+  "finishReason": "stop",
+  "promptTokens": 1423,
+  "completionTokens": 314,
+  "reasoningTokens": 0,
+  "seconds": 1.844,
+  "answeredAt": "2026-11-30T15:54:00+00:00",
+  "verdict": {
+    "claim": "c12",
+    "verdict": "unsupported",
+    "evidence": "1610/1610",
+    "evidenceField": "temporal"
+  },
+  "parseError": null
+}

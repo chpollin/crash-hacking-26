@@ -1,14 +1,13 @@
-"""Extract step: gazetteer, dry mode, verbatim verification, the client against a fake.
+"""Extract step: gazetteer and the integration of the frozen LLM values.
 
-No test touches the network. The fake client stands in for the OpenAI SDK
-object and returns a fixed answer. Records are real export lines from
-tests/fixtures/pipeline/samples/S1-mini.jsonl (Graz Museum, Jüdisches Museum).
+No test touches the network. Records are real export lines from
+tests/fixtures/pipeline/samples/S1-mini.jsonl (Graz Museum, Jüdisches Museum);
+the LLM items are shaped as pipeline/llm_bench.py writes them.
 """
 
 import json
 import re
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -16,7 +15,6 @@ from pipeline import extract
 from pipeline.normalise import canonical_record
 
 SAMPLES = Path(__file__).resolve().parents[1] / "fixtures" / "pipeline" / "samples" / "S1-mini.jsonl"
-SECRET = "sk-test-0123456789-do-not-leak"
 
 
 def _record(institution: str) -> dict:
@@ -30,11 +28,6 @@ def _record(institution: str) -> dict:
 @pytest.fixture
 def record() -> dict:
     return _record("graz-museum")
-
-
-def test_payload_drops_boilerplate(record: dict) -> None:
-    payload = extract.payload_record(record)
-    assert payload["description"].startswith("Die Aufnahme entstand im Dezember 1888")
 
 
 def _names(*pairs: tuple[str, str]) -> tuple[dict, re.Pattern]:
@@ -69,140 +62,6 @@ def test_gazetteer_ignores_the_holding_institution_name() -> None:
 
 def test_stoplist_holds_common_words() -> None:
     assert {"Neubau", "Landstraße"} <= extract.STOPLIST
-
-
-def test_dry_mode_plans_and_never_writes_key(record: dict, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("DHINFRA_API_KEY", SECRET)
-    monkeypatch.setenv("DHINFRA_BASE_URL", "http://127.0.0.1:9/v1")
-    report = extract.plan("S1-mini", [record], 10, tmp_path / "extract")
-    assert report["mode"] == "dry" and report["requests"] == 1
-    planned = list((tmp_path / "extract").glob("planned-*.jsonl"))
-    row = json.loads(planned[0].read_text(encoding="utf-8"))
-    assert row["temperature"] == 0 and row["seed"] == 0 and row["records"] == [record["id"]]
-    for path in tmp_path.rglob("*"):
-        if path.is_file():
-            assert SECRET not in path.read_text(encoding="utf-8")
-    assert SECRET not in json.dumps(report)
-
-
-def test_verify_keeps_verbatim_and_rejects_others(record: dict) -> None:
-    places = [
-        {
-            "verbatim": "Neutorgasse",
-            "field": "description",
-            "role": "depicted",
-            "granularity": "street",
-        },
-        {
-            "verbatim": "Neutorgaße",
-            "field": "description",
-            "role": "depicted",
-            "granularity": "street",
-        },
-        {
-            "verbatim": "Grazer Stadtbild",
-            "field": "description",
-            "role": "depicted",
-            "granularity": "settlement",
-        },
-        {
-            "verbatim": "Joanneumgarten",
-            "field": "title",
-            "role": "elsewhere",
-            "granularity": "building",
-        },
-    ]
-    kept, rejected = extract.verify_places(record, places, "kp:run/test")
-    assert [k["verbatim"] for k in kept] == ["Neutorgasse"]
-    assert [r["reason"] for r in rejected] == [
-        "not-verbatim-in-field",
-        "only-in-boilerplate",
-        "unknown-role",
-    ]
-
-
-def test_verify_rejects_value_inside_a_word(record: dict) -> None:
-    places = [
-        {
-            "verbatim": "Graz",
-            "field": "description",
-            "role": "depicted",
-            "granularity": "settlement",
-        }
-    ]
-    kept, rejected = extract.verify_places(record, places, "kp:run/test")
-    assert not kept and rejected[0]["reason"] in {
-        "not-token-bounded",
-        "only-in-boilerplate",
-    }
-
-
-def test_verify_drops_a_repeated_proposal(record: dict) -> None:
-    # Two identical answers would give one content id twice, which stage 7 refuses.
-    place = {"verbatim": "Neutorgasse", "field": "description", "role": "depicted", "granularity": "street"}
-    kept, rejected = extract.verify_places(record, [place, dict(place)], "kp:run/test")
-    assert len(kept) == 1 and [r["reason"] for r in rejected] == ["duplicate"]
-    # Another role is another statement and stays.
-    kept, _ = extract.verify_places(record, [place, {**place, "role": "unassigned"}], "kp:run/test")
-    assert len(kept) == 2
-
-
-class FakeClient:
-    """Stands in for openai.OpenAI; records the request and returns a fixed answer."""
-
-    def __init__(self, answer: str) -> None:
-        self.calls: list[dict] = []
-        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
-        self._answer = answer
-
-    def _create(self, **kwargs):
-        self.calls.append(kwargs)
-        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=self._answer))])
-
-
-def test_process_batches_with_fake_client(record: dict, tmp_path: Path) -> None:
-    places = [
-        {
-            "verbatim": "Joanneumgarten",
-            "field": "title",
-            "role": "depicted",
-            "granularity": "building",
-        },
-        {
-            "verbatim": "Wien",
-            "field": "description",
-            "role": "current",
-            "granularity": "settlement",
-        },
-    ]
-    answer = "```json\n" + json.dumps({"records": [{"id": record["id"], "places": places}]}) + "\n```"
-    client = FakeClient(answer)
-    result = extract.process_batches(client, "test-model", [record], 10, json_schema=True, out=tmp_path)
-    assert client.calls[0]["temperature"] == 0 and client.calls[0]["seed"] == 0
-    assert client.calls[0]["response_format"]["type"] == "json_schema"
-    assert [k["verbatim"] for k in result["kept"]] == ["Joanneumgarten"]
-    assert result["rejected"][0]["reason"] == "not-verbatim-in-field"
-    assert result["run"]["kp:promptSha256"] == extract.PROMPT_SHA256
-    # The answer is frozen: a replay without a client gives the same result.
-    replay = extract.process_batches(None, "test-model", [record], 10, json_schema=True, out=tmp_path)
-    assert replay["kept"] == result["kept"] and len(client.calls) == 1
-
-
-def test_cache_key_includes_model(record: dict) -> None:
-    assert extract.cache_key(record, "model-a") != extract.cache_key(record, "model-b")
-
-
-def test_client_error_message_is_not_stored(record: dict, tmp_path: Path) -> None:
-    class Leaky(Exception):
-        status_code = 401
-
-    def fail(**_kwargs):
-        raise Leaky(f"401 for http://127.0.0.1:9/v1 with key {SECRET}")
-
-    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=fail)))
-    result = extract.process_batches(client, "test-model", [record], 10, json_schema=False, out=tmp_path)
-    assert result["errors"] == [{"records": [record["id"]], "error": "Leaky", "status": 401}]
-    assert SECRET not in json.dumps(result)
 
 
 def test_gazetteer_reads_subject_labels(record: dict) -> None:
@@ -307,3 +166,122 @@ def test_building_qualifier_is_the_nearest_settlement_within_the_radius() -> Non
     salzburg = {"schema:name": "Salzburg", "schema:geo": {"schema:latitude": 47.79941, "schema:longitude": 13.04399}}
     assert extract.building_qualifier(building, [salzburg, wien]) == "Wien"
     assert extract.building_qualifier(building, [salzburg]) is None
+
+
+# LLM values in stage 5
+
+
+def _bench_row(fields: dict) -> dict:
+    return {"record": "rec-1", "caseGroup": "P1+P2", "providerSlug": "test", "contentHash": "h", "provider": "Test",
+            "fields": {k: v if isinstance(v, list) else [v] for k, v in fields.items()}}  # fmt: skip
+
+
+def _llm_items(fields: dict, values: list[dict]) -> list[dict]:
+    from pipeline import llm_bench
+
+    items, _ = llm_bench.verify(_bench_row(fields), values, extract.LLM_PRODUCER, "kp:run/test")
+    return items
+
+
+GEO = {"schema:latitude": 48.2, "schema:longitude": 16.37, "kp:origin": "authority",
+       "prov:wasDerivedFrom": "https://d-nb.info/gnd/4066009-6"}  # fmt: skip
+WIEN = {"@id": "kp:place/gnd-4066009-6", "@type": "schema:Place", "schema:name": "Wien", "kp:granularity": "settlement",
+        "schema:sameAs": [{"@id": "https://d-nb.info/gnd/4066009-6", "kp:origin": "rule", "kp:status": "proposal",
+                           "kp:producer": "rule:gnd-exact-unique-label"}],
+        "schema:geo": GEO, "kp:humanVerified": False}  # fmt: skip
+
+
+def _statements(rows: list[dict], fields: dict) -> list[dict]:
+    from pipeline import build
+    from schema.producers import validate_statement
+
+    record = {"id": "rec-1"}
+    pairs = build._statements(record, [], {}, [], [{**r, "recordId": "rec-1"} for r in rows])
+    for stmt, producer in pairs:
+        validate_statement(stmt, fields, producer)
+    return [stmt for stmt, _ in pairs]
+
+
+def test_llm_places_keep_only_verbatim_values_and_their_concerns() -> None:
+    fields = {"title": "Ansicht von Wien, Geschenk aus Prag"}
+    values = [
+        {"kind": "place", "verbatim": "Wien", "field": "title", "name": "Wien", "concerns": "depicted_object",
+         "role": "kp:depictedPlace", "granularity": "settlement"},
+        {"kind": "place", "verbatim": "Prag", "field": "title", "name": "Prag", "concerns": "provenance",
+         "role": "kp:place", "granularity": "settlement"},
+        {"kind": "place", "verbatim": "Wiener Neustadt", "field": "title", "name": "Wiener Neustadt",
+         "concerns": "object", "role": "kp:place"},
+    ]  # fmt: skip
+    rows = extract.llm_places(_llm_items(fields, values), {"Wien": WIEN["@id"]}, {})
+    assert [(r["verbatim"], r["placeId"], r["via"]) for r in rows] == [
+        ("Wien", WIEN["@id"], "sample-place"),
+        ("Prag", "kp:place/label-prag", None),
+    ]
+    statements = _statements(rows, fields)
+    assert all(s["kp:origin"] == "llm-agent" and s["kp:status"] == "proposal" for s in statements)
+    assert [s["kp:concerns"] for s in statements] == ["depicted_object", "provenance"]
+
+
+def test_only_an_object_llm_place_positions_a_record_and_its_origin_is_llm_agent() -> None:
+    from pipeline import build
+
+    fields = {"title": "Wien"}
+    for concerns, role, placed in (
+        ("person", "kp:place", False),
+        ("provenance", "kp:place", False),
+        ("depicted_object", "kp:place", False),
+        ("object", "kp:currentPlace", False),
+        ("object", "kp:place", True),
+        ("depicted_object", "kp:depictedPlace", True),
+    ):
+        value = {
+            "kind": "place",
+            "verbatim": "Wien",
+            "field": "title",
+            "name": "Wien",
+            "concerns": concerns,
+            "role": role,
+        }
+        statements = _statements(extract.llm_places(_llm_items(fields, [value]), {"Wien": WIEN["@id"]}, {}), fields)
+        by = build.placed_by(statements, {WIEN["@id"]: WIEN})
+        assert (by is not None) == placed, (concerns, role)
+        if by:
+            assert build.placement(statements[0], WIEN)[0] == "llm-agent"
+
+
+def test_llm_times_take_the_rule_edtf_and_an_object_primary_span() -> None:
+    from schema.producers import validate_span_original, validate_time_span
+
+    fields = {"description": "Geschenk im April 1937, Aufnahme um 1900", "date": "Wien 1899?"}
+    values = [
+        {"kind": "time", "verbatim": "April 1937", "field": "description", "concerns": "provenance", "role": "acquisition"},
+        {"kind": "time", "verbatim": "um 1900", "field": "description", "concerns": "object", "role": "creation"},
+        {"kind": "time", "verbatim": "1899", "field": "date", "concerns": "person", "role": "lifetime"},
+        {"kind": "time", "verbatim": "1890", "field": "description", "concerns": "object", "role": "creation"},
+    ]  # fmt: skip
+    items = _llm_items(fields, values)
+    found = extract.llm_times(items, {"id": "rec-1", "creation": None, "spans": []})
+    primary = found["primary"]
+    assert (primary["kp:original"], primary["kp:edtf"], primary["kp:origin"]) == ("um 1900", "1900~", "llm-agent")
+    assert primary["kp:qualifiers"] == ["rule:date-approximate"]
+    assert [s["kp:timeRole"] for s in found["spans"]] == ["creation", "lifetime"]  # acquisition is no contract role
+    raw = {"dates": {"date": ["Wien 1899?"]}, "description": [fields["description"]]}
+    for span in found["spans"]:
+        validate_time_span(span, "kp:record/rec-1")
+        validate_span_original(span, raw["dates"], "kp:record/rec-1", raw)
+    # A record with a primary span keeps it; a person's date never becomes primary.
+    assert extract.llm_times(items, {"id": "rec-1", "creation": {"kp:begin": 1}, "spans": []}) is None
+    assert extract.llm_times(items[2:3], {"id": "rec-1", "creation": None, "spans": []})["primary"] is None
+
+
+def test_llm_time_span_needs_span_and_run() -> None:
+    from schema.producers import validate_time_span
+
+    items = _llm_items({"title": "um 1900"}, [{"kind": "time", "verbatim": "um 1900", "field": "title",
+                                               "concerns": "object", "role": "creation"}])  # fmt: skip
+    span = extract.llm_span(items[0])
+    validate_time_span(span, "kp:record/rec-1")
+    with pytest.raises(ValueError, match="kp:span"):
+        validate_time_span({k: v for k, v in span.items() if k != "kp:span"}, "kp:record/rec-1")
+    with pytest.raises(ValueError, match="only on an llm-agent"):
+        validate_time_span({**span, "kp:origin": "rule", "kp:producer": "rule:date-approximate"}, "kp:record/rec-1")

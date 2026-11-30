@@ -127,6 +127,7 @@ AUTHORITY_RULES = (
 # has origin `rule` and starts as a proposal; the authority supplies only the
 # coordinates (knowledge/data-model.md, Statement).
 TEXT_RULES = ("rule:gazetteer-text",)
+LLM_PRODUCERS = ("llm:deepseek-v4.1-flash", "llm:glm-5.3-flash")
 # Rules on the record's image resources (pipeline/normalise.py, IIIF rule): the
 # delivered image service fails its probe, but the institution's manifest declares
 # a working service of its own, so the record keeps the manifest alone. It reads
@@ -162,8 +163,9 @@ PRODUCERS = {
     "authority:gnd": AUTHORITY,
     "authority:geonames": AUTHORITY,
     "authority:wikidata": AUTHORITY,
-    # Place extraction on the DHinfra cluster (pipeline/extract.py).
-    "llm:dhinfra": LLM_AGENT,
+    # LLM values of the P1+2 benchmark runs on the DHinfra cluster, one producer per model
+    # (pipeline/llm_bench.py; stage 5 takes deepseek-v4.1-flash, pipeline/extract.py).
+    **dict.fromkeys(LLM_PRODUCERS, LLM_AGENT),
     **dict.fromkeys(INSTITUTION_RULES, RULE),
     **dict.fromkeys(TIME_RULES, RULE),
     **dict.fromkeys(LABEL_RULES, RULE),
@@ -188,7 +190,7 @@ RULE_ORIGINS = {
     **{rule: INSTITUTION if rule in STATED_RELATION_RULES else RULE for rule in RELATION_RULES},
 }
 # Producers whose statements cite a substring of a text field and so carry kp:span.
-SPAN_PRODUCERS = frozenset({"llm:dhinfra", *TEXT_RULES})
+SPAN_PRODUCERS = frozenset({*LLM_PRODUCERS, *TEXT_RULES})
 
 ORIGINS = frozenset({INSTITUTION, AUTHORITY, RULE, LLM_AGENT})
 # Who may state that one place lies within another (knowledge/data-model.md, Entities).
@@ -501,7 +503,8 @@ def validate_within(places: dict[str, dict]) -> None:
 
 
 TIME_SPAN_KEYS = frozenset({"kp:begin", "kp:end", "kp:origin", "kp:sourceField", "kp:producer", "kp:concerns"})
-TIME_SPAN_EXTRA = frozenset({"kp:edtf", "kp:original", "kp:qualifiers", "kp:timeRole"})
+# kp:span and kp:run stand on an llm-agent span, as on an llm-agent statement (contract proposal).
+TIME_SPAN_EXTRA = frozenset({"kp:edtf", "kp:original", "kp:qualifiers", "kp:timeRole", "kp:span", "kp:run"})
 # "lifetime" (a creator's life span) is an addition beyond the contract, proposed to the orchestrator.
 TIME_ROLES = frozenset({"creation", "publication", "depicted", "collecting", "lifetime"})
 
@@ -531,16 +534,33 @@ def validate_time_span(span: dict, node_id: str) -> None:
             f"Time span producer {span['kp:producer']!r} does not match origin {span['kp:origin']!r}",
             node,
         )
+    if span["kp:origin"] == LLM_AGENT:
+        where = span.get("kp:span")
+        if not (isinstance(where, list) and len(where) == 2 and all(type(i) is int for i in where)):
+            _fail("llm-agent time span lacks kp:span [begin, end]", node)
+        if not str(span.get("kp:run", "")).startswith("kp:run/") or not span.get("kp:original"):
+            _fail("llm-agent time span lacks kp:run or kp:original", node)
+    elif "kp:span" in span or "kp:run" in span:
+        _fail("kp:span and kp:run stand only on an llm-agent time span", node)
 
 
-def validate_span_original(span: dict, raw_dates: dict[str, list[str]], node_id: str) -> None:
+def validate_span_original(
+    span: dict, raw_dates: dict[str, list[str]], node_id: str, raw_text: dict | None = None
+) -> None:
     """Reject a time span whose kp:original is not what the raw date field states.
 
     The original joins the field's values with " | " (pipeline/timespan.py), so
     each part must be a value of the raw export field named in kp:sourceField.
+    An llm-agent span quotes a span of a date or text field: its original must be
+    the field text at kp:span, token-bounded (`raw_text` holds the text fields).
     A life span (sourceField creator) quotes the agent's dates and is checked in
     stage 3 only (shortcut: the raw creator entity is not kept in raw_fields).
     """
+    if span.get("kp:origin") == LLM_AGENT:
+        field = span["kp:sourceField"]
+        value = raw_dates[field] if field in raw_dates else (raw_text or {}).get(field)
+        _check_span({"@id": node_id}, field_text(value), span["kp:span"], span["kp:original"])
+        return
     if span["kp:sourceField"] == "creator" or "kp:original" not in span:
         return
     values = set(raw_dates.get(span["kp:sourceField"], []))

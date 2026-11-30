@@ -62,38 +62,41 @@ origin `rule` (the rule claims the place; the authority supplies only the
 coordinates), status `proposal`, `kp:verbatim` and `kp:span`; the gazetteer
 never confirms.
 
-LLM (written only as a plan in dry mode): records still not placed after the
-gazetteer, with a non-empty title or description, go in batches of N (default
-10) as compact field JSON `{"id", "title", "description"}` to an
-OpenAI-compatible chat API on the DHinfra cluster. The model returns places
-as exact substrings with field, role (depicted|creation|current|unassigned)
-and a granularity guess. Dry mode (no `DHINFRA_BASE_URL`/`DHINFRA_API_KEY`,
-or `--dry-run`) writes the planned requests to
-`data/spacetime/<sample>/extract/planned-<run>.jsonl` and an estimate of
-characters per record; chars/4 is reported as a rough token proxy, not a
-measurement.
-
-Live mode (not exercised in this repository yet) calls the API with
-temperature 0 and seed 0, the model from `DHINFRA_MODEL`, a JSON schema
-response format when `DHINFRA_JSON_SCHEMA=1`, freezes each record's answer in
-`data/spacetime/<sample>/extract/cache/<key>.json` keyed by record id,
-contentHash, prompt hash and model, writes a run node, and keeps only values
-that occur verbatim and token-bounded in the named field. The span is
-computed by code: first occurrence after a provider's boilerplate sentence,
-else first occurrence. Rejections are logged with their reason.
-
-The key is read from the environment, handed to the client constructor and
-never written, printed or logged (CLAUDE.md, Rules).
+LLM values (`llm_values`): the frozen answers of the P1+2 benchmark run of
+LLM_MODEL (`pipeline/llm_bench.py`, cache `data/benchmark/cache/`) are replayed
+for the sample's benchmark pool, offline; stage 5 sends no LLM request. Only a
+sample of LLM_SAMPLES (S1) gets LLM values: the answers are keyed by record, and
+S2 holds the S1 records. Only values that passed
+the verbatim check become statements or spans: origin `llm-agent`, status
+`proposal`, `kp:producer` `llm:<model>`, `kp:verbatim`, `kp:span`,
+`kp:sourceField`, the model's `kp:concerns` and the run id. Whether the second
+model produced the same value is counted in the report and gates nothing.
+- Places, for records without a structured place with coordinates (the
+  gazetteer's set): the statement's predicate is the model's role. Its object
+  is the place the LLM name resolves to (`llm_place`): first a place of the
+  sample with authority coordinates whose name is the LLM name or verbatim and
+  names no other place, then the stage-4 cascade (`Reconciler.resolve`, lobid
+  GND only, cached under `data/spacetime/cache/`, offline with `--offline`) on
+  the name as a label; else a label entity without coordinates. Places the
+  cascade adds are written to `extract/llm-entities.jsonl` without `kp:within`
+  (deliberate shortcut: the hierarchy pass would materialise parents outside
+  stage 4; upgrade: feed LLM labels into stage 4). Stage 7 decides placement:
+  only a statement that concerns the object, or a depicted place of a depicted
+  object, may place (`may_place`), and the coordinate is the authority's.
+- Times, for records without a primary time span: a value whose verbatim
+  `pipeline/timespan.py` parses gets its EDTF by that rule (the rule id stands
+  in `kp:qualifiers`) and becomes a span of its role; a value of a role the
+  contract does not know (acquisition, birth, death) is left out. The primary
+  span is an object value of role creation, publication or collecting, in that
+  order, then the narrowest, then the first in the text.
 """
 
 from __future__ import annotations
 
 import json
 import math
-import os
 import re
-from collections import Counter
-from datetime import UTC, datetime
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from pipeline._common import (
@@ -102,10 +105,17 @@ from pipeline._common import (
     read_jsonl,
     sample_out,
     sha256_text,
+    slugify,
     write_json,
     write_jsonl,
 )
-from schema.producers import field_text
+from schema.producers import (
+    PREDICATES,
+    SOURCE_FIELDS,
+    TIME_ROLES,
+    field_text,
+    origin_of,
+)
 
 GAZETTEER_GRANULARITIES = frozenset({"settlement", "district", "street", "building", "address"})
 MIN_NAME_LENGTH = 4
@@ -188,70 +198,12 @@ WINDOW = 60
 SAMPLE_SIZE = 100
 CONTEXT = 60
 QUALIFIED = re.compile(r"^(?P<base>.+?)\s+\((?P<qualifier>[^()]+)\)$")
-FIELDS = ("title", "description")
-ROLES = ("depicted", "creation", "current", "unassigned")
-GRANULARITY_GUESSES = (
-    "country",
-    "region",
-    "settlement",
-    "district",
-    "street",
-    "building",
-    "address",
-)
-ROLE_PREDICATE = {
-    "depicted": "kp:depictedPlace",
-    "creation": "kp:creationPlace",
-    "current": "kp:currentPlace",
-    "unassigned": "kp:place",
-}
 BOILERPLATE = {
     "graz-museum": (
         "Leopold Bude dokumentierte in den letzten beiden Jahrzehnten des 19. Jahrhunderts "
         "fotografisch die Veränderungen im Grazer Stadtbild."
     ),
 }
-
-SYSTEM_PROMPT = """You extract place names from cultural heritage records.
-Input: a JSON list of records with "id", "title" and "description" (German text).
-For every place a record names (country, region, settlement, district, street, square, building, address), return:
-- "verbatim": the place name copied character for character from the field, an exact substring, no normalisation, no added words;
-- "field": "title" or "description", the field the substring occurs in;
-- "role": "depicted" if the object shows the place, "creation" if the object was made there, "current" if the object is kept there, "unassigned" if the text does not say;
-- "granularity": one of country, region, settlement, district, street, building, address.
-Return only places the text names. Do not infer places, do not add coordinates, do not translate.
-Answer with JSON only: {"records": [{"id": "...", "places": [...]}]}."""
-
-RESPONSE_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "records": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "id": {"type": "string"},
-                    "places": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "verbatim": {"type": "string"},
-                                "field": {"enum": list(FIELDS)},
-                                "role": {"enum": list(ROLES)},
-                                "granularity": {"enum": list(GRANULARITY_GUESSES)},
-                            },
-                            "required": ["verbatim", "field", "role", "granularity"],
-                        },
-                    },
-                },
-                "required": ["id", "places"],
-            },
-        }
-    },
-    "required": ["records"],
-}
-PROMPT_SHA256 = sha256_text(SYSTEM_PROMPT + canonical_json(RESPONSE_SCHEMA))
 
 
 def boilerplate_end(text: str, provider_slug: str) -> int:
@@ -260,81 +212,6 @@ def boilerplate_end(text: str, provider_slug: str) -> int:
     if sentence and text.startswith(sentence):
         return len(sentence)
     return 0
-
-
-def payload_record(record: dict) -> dict:
-    """Compact field JSON for the model; the boilerplate sentence is left out."""
-    description = field_text(record["description"])
-    start = boilerplate_end(description, record["providerSlug"])
-    return {
-        "id": record["id"],
-        "title": field_text(record["title"]),
-        "description": description[start:].strip(),
-    }
-
-
-def cache_key(record: dict, model: str | None) -> str:
-    """Frozen-answer key: record id, contentHash, prompt hash and model id."""
-    return sha256_text(f"{record['id']}|{record['contentHash']}|{PROMPT_SHA256}|{model or 'unset'}")
-
-
-def selected(records: list[dict]) -> list[dict]:
-    return [r for r in records if field_text(r["title"]).strip() or field_text(r["description"]).strip()]
-
-
-def batches(records: list[dict], size: int) -> list[list[dict]]:
-    return [records[i : i + size] for i in range(0, len(records), size)]
-
-
-def messages_for(batch: list[dict]) -> list[dict]:
-    user = json.dumps([payload_record(r) for r in batch], ensure_ascii=False, separators=(",", ":"))
-    return [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": user},
-    ]
-
-
-def credentials_present() -> bool:
-    return bool(os.environ.get("DHINFRA_BASE_URL")) and bool(os.environ.get("DHINFRA_API_KEY"))
-
-
-def plan(sample: str, records: list[dict], batch_size: int, out: Path) -> dict:
-    """Write the planned requests of a dry run and return the estimate."""
-    run_id = f"{sample}-{PROMPT_SHA256[:12]}"
-    rows, payload_chars = [], []
-    model = os.environ.get("DHINFRA_MODEL")
-    for n, batch in enumerate(batches(records, batch_size)):
-        messages = messages_for(batch)
-        payload_chars.extend(len(json.dumps(payload_record(r), ensure_ascii=False)) for r in batch)
-        rows.append(
-            {
-                "run": run_id,
-                "batch": n,
-                "model": model,
-                "temperature": 0,
-                "seed": 0,
-                "promptSha256": PROMPT_SHA256,
-                "records": [r["id"] for r in batch],
-                "cacheKeys": [cache_key(r, model) for r in batch],
-                "messages": messages,
-            }
-        )
-    path = out / f"planned-{run_id}.jsonl"
-    write_jsonl(path, rows)
-    per_record = sum(payload_chars) / len(payload_chars) if payload_chars else 0.0
-    return {
-        "mode": "dry",
-        "run": run_id,
-        "records": len(records),
-        "requests": len(rows),
-        "batchSize": batch_size,
-        "userCharsPerRecord": round(per_record, 1),
-        "userCharsTotal": sum(payload_chars),
-        "systemPromptChars": len(SYSTEM_PROMPT),
-        "roughTokensPerRecordCharsDiv4": round((per_record + len(SYSTEM_PROMPT) / batch_size) / 4, 1),
-        "tokenNote": "chars/4 is a planning proxy, not a measured token count",
-        "planned": display_path(path),
-    }
 
 
 def token_bounded_find(text: str, value: str, start: int) -> int:
@@ -356,146 +233,6 @@ def parse_answer(raw: str) -> dict:
     if start < 0 or end <= start:
         raise ValueError("answer holds no JSON object")
     return json.loads(text[start : end + 1])
-
-
-def verify_places(record: dict, places: list, run: str) -> tuple[list[dict], list[dict]]:
-    """Keep model values that occur verbatim in their field; span by code.
-
-    A repeated value (same role, field and verbatim) is dropped as `duplicate`:
-    its span and statement id would be the same, and stage 7 refuses a
-    statement id twice.
-    """
-    kept, rejected, seen = [], [], set()
-    for place in places if isinstance(places, list) else []:
-        reason = None
-        if not isinstance(place, dict):
-            reason = "not-an-object"
-        else:
-            verbatim, field = place.get("verbatim"), place.get("field")
-            if not isinstance(verbatim, str) or not verbatim.strip():
-                reason = "empty-verbatim"
-            elif field not in FIELDS:
-                reason = "unknown-field"
-            elif place.get("role") not in ROLES:
-                reason = "unknown-role"
-            elif "\ufffd" in verbatim or "Ã" in verbatim:
-                reason = "mojibake"
-        if reason is None:
-            text = field_text(record[field])
-            start = boilerplate_end(text, record["providerSlug"]) if field == "description" else 0
-            at = token_bounded_find(text, verbatim, start)
-            if "\n" in verbatim:
-                reason = "crosses-list-item"
-            elif at < 0:
-                if verbatim not in text:
-                    reason = "not-verbatim-in-field"
-                elif verbatim not in text[start:]:
-                    reason = "only-in-boilerplate"
-                else:
-                    reason = "not-token-bounded"
-        if reason is None and (place["role"], field, verbatim) in seen:
-            reason = "duplicate"
-        if reason:
-            rejected.append({"recordId": record["id"], "value": place, "reason": reason, "run": run})
-            continue
-        seen.add((place["role"], field, verbatim))
-        guess = place.get("granularity")
-        kept.append(
-            {
-                "recordId": record["id"],
-                "verbatim": verbatim,
-                "sourceField": field,
-                "span": [at, at + len(verbatim)],
-                "role": place["role"],
-                "granularityGuess": guess if guess in GRANULARITY_GUESSES else None,
-                "run": run,
-            }
-        )
-    return kept, rejected
-
-
-def call_batch(client, model: str, batch: list[dict], json_schema: bool) -> str:
-    """One chat request; the raw answer text is returned unparsed."""
-    kwargs = {
-        "model": model,
-        "messages": messages_for(batch),
-        "temperature": 0,
-        "seed": 0,
-    }
-    if json_schema:
-        kwargs["response_format"] = {
-            "type": "json_schema",
-            "json_schema": {"name": "places", "schema": RESPONSE_SCHEMA},
-        }
-    response = client.chat.completions.create(**kwargs)
-    return response.choices[0].message.content or ""
-
-
-def process_batches(
-    client,
-    model: str,
-    records: list[dict],
-    batch_size: int,
-    json_schema: bool,
-    out: Path,
-) -> dict:
-    """Run or replay every batch, freeze answers per record, verify values."""
-    started = datetime.now(UTC).isoformat(timespec="seconds")
-    run_id = f"dhinfra-{sha256_text(model + PROMPT_SHA256)[:12]}"
-    cache_dir = out / "cache"
-    kept, rejected, errors = [], [], []
-    for batch in batches(records, batch_size):
-        todo = [r for r in batch if not (cache_dir / f"{cache_key(r, model)}.json").exists()]
-        if todo and client is not None:
-            try:
-                raw = call_batch(client, model, todo, json_schema)
-                answer = parse_answer(raw)
-            except Exception as exc:  # noqa: BLE001 - foreign call: skip-and-log, never abort the run
-                # Only the class name and an HTTP status: an SDK message can quote
-                # the base URL or request headers, which must never reach a file.
-                errors.append(
-                    {
-                        "records": [r["id"] for r in todo],
-                        "error": type(exc).__name__,
-                        "status": getattr(exc, "status_code", None),
-                    }
-                )
-                continue
-            by_id = {item.get("id"): item for item in answer.get("records", []) if isinstance(item, dict)}
-            for record in todo:
-                write_json(
-                    cache_dir / f"{cache_key(record, model)}.json",
-                    {
-                        "recordId": record["id"],
-                        "contentHash": record["contentHash"],
-                        "promptSha256": PROMPT_SHA256,
-                        "model": model,
-                        "temperature": 0,
-                        "seed": 0,
-                        "run": f"kp:run/{run_id}",
-                        "raw": raw,
-                        "places": (by_id.get(record["id"]) or {}).get("places", []),
-                    },
-                )
-        for record in batch:
-            path = cache_dir / f"{cache_key(record, model)}.json"
-            if not path.exists():
-                continue
-            frozen = json.loads(path.read_text(encoding="utf-8"))
-            k, r = verify_places(record, frozen["places"], frozen["run"])
-            kept.extend(k)
-            rejected.extend(r)
-    run_node = {
-        "@id": f"kp:run/{run_id}",
-        "@type": "prov:Activity",
-        "kp:model": model,
-        "kp:promptSha256": PROMPT_SHA256,
-        "kp:temperature": 0,
-        "kp:seed": 0,
-        "prov:startedAtTime": started,
-        "kp:cache": display_path(cache_dir),
-    }
-    return {"run": run_node, "kept": kept, "rejected": rejected, "errors": errors}
 
 
 def placed_records(sample: str) -> tuple[set[str], set[str]]:
@@ -692,23 +429,6 @@ def gazetteer_run(sample: str, names: dict) -> dict:
         "kp:configSha256": digest,
         "prov:startedAtTime": None,
         "kp:cache": None,
-    }
-
-
-def llm_dry_run(sample: str, llm: dict) -> dict:
-    """Run node of a dry LLM plan: nothing was sent, the prompt hash names what would be."""
-    return {
-        "@id": f"kp:run/{llm['run']}",
-        "@type": "prov:Activity",
-        "kp:producer": "llm:dhinfra",
-        "kp:model": None,
-        "kp:promptSha256": PROMPT_SHA256,
-        "kp:temperature": 0,
-        "kp:seed": 0,
-        "kp:dryRun": True,
-        "kp:plannedRequests": llm["requests"],
-        "prov:startedAtTime": None,
-        "kp:cache": llm["planned"],
     }
 
 
@@ -925,8 +645,238 @@ def gazetteer_match(
     return found
 
 
-def run(sample: str, batch_size: int = 10, dry_run: bool = False, offline: bool = False) -> dict:
-    """Gazetteer, then the LLM step (a dry plan unless credentials are set) for a sample."""
+# LLM values (module docstring)
+
+# The default producing model of the benchmark (knowledge/benchmark.md, Models and settings).
+LLM_MODEL = "deepseek-v4.1-flash"
+LLM_PRODUCER = f"llm:{LLM_MODEL}"
+# Samples whose benchmark run was made (knowledge/benchmark.md). The frozen answers are keyed by record,
+# so a larger sample holding these records would replay them under a run that was never made.
+LLM_SAMPLES = frozenset({"S1"})
+PRIMARY_TIME_ROLES = ("creation", "publication", "collecting")
+DATE_FIELDS = ("created", "issued", "date", "temporal")
+
+
+def llm_runs(sample: str, cache: Path | None = None) -> tuple[list[dict], dict[str, dict]]:
+    """(benchmark pool rows, run per model) replayed from the frozen answers in cache; sends nothing."""
+    from pipeline import llm_bench  # lazy: llm_bench imports this module
+
+    rows = llm_bench.draw_sample(sample)
+    cache = llm_bench.BENCH / "cache" if cache is None else cache
+    runs = {m: llm_bench.assemble_run(rows, m, sample, cache) for m in llm_bench.MODELS}
+    return rows, runs
+
+
+def llm_run_node(run: dict) -> dict:
+    """Run node of a replayed LLM run; its id is the prompt version, model, sample and prompt hash."""
+    return {
+        "@id": f"kp:run/{run['runId']}",
+        "@type": "prov:Activity",
+        "kp:producer": f"llm:{run['model']}",
+        "kp:model": run["model"],
+        "kp:promptSha256": run["promptSha256"],
+        "kp:temperature": run["setting"]["temperature"],
+        "kp:seed": run["setting"]["seed"],
+        "prov:startedAtTime": None,
+        "kp:cache": f"data/benchmark/cache/{run['model']}",
+    }
+
+
+def place_index(sample: str) -> dict[str, str]:
+    """Name -> place id of the sample's places with authority coordinates; a name of several places is left out."""
+    out = sample_out(sample)
+    entities = {e["@id"]: e for e in read_jsonl(out / "entities.jsonl")}
+    resolution = json.loads((out / "resolution.json").read_text(encoding="utf-8"))
+    names: dict[str, set[str]] = defaultdict(set)
+    for pid, entity in entities.items():
+        if "schema:geo" in entity:
+            names[entity["schema:name"]].add(pid)
+    for row in read_jsonl(out / "places.jsonl"):
+        pid = (resolution.get(row["key"]) or {}).get("placeId")
+        if pid in entities and "schema:geo" in entities[pid] and not row["candidateOnly"]:
+            names[row["name"]].add(pid)
+    return {name: next(iter(pids)) for name, pids in names.items() if len(pids) == 1}
+
+
+def label_row(name: str, providers: Counter) -> dict:
+    """A stage-2 place row for an LLM place name, so the stage-4 cascade can resolve it as a label."""
+    return {
+        "key": f"label:{slugify(name)}", "name": name, "reconcileLabel": name, "slug": slugify(name),
+        "granularityGuess": None, "labels": {name: sum(providers.values())}, "mentions": sum(providers.values()),
+        "candidateOnly": False, "byField": {}, "byPredicate": {}, "byProvider": dict(providers), "flags": {},
+        "authorities": {"gnd": [], "geonames": [], "wikidata": []}, "institutionIds": [], "altLabels": [],
+        "textStates": {}, "institutionCoordinates": None,
+    }  # fmt: skip
+
+
+def reconcile_labels(labels: dict[str, Counter], known: dict[str, dict], offline: bool,
+                     fetcher=None) -> tuple[dict[str, str], dict[str, dict], dict]:  # fmt: skip
+    """Resolve LLM place names with the stage-4 label cascade; (name -> place id, new entities, report).
+
+    A name the cascade leaves unresolved gets no id. A resolved place the sample already holds keeps
+    the sample's entity; a new one is returned without kp:within (module docstring).
+    """
+    from pipeline.reconcile import (  # lazy: only this pass needs the cascade
+        Fetcher,
+        Reconciler,
+        _ordered,
+    )
+
+    fetcher = fetcher or Fetcher(offline=offline)
+    reconciler = Reconciler(fetcher)
+    resolved, reasons = {}, Counter()
+    for name in sorted(labels):
+        result = reconciler.resolve(label_row(name, labels[name]))
+        if result.get("via"):
+            resolved[name] = result["placeId"]
+        reasons[result.get("via") or (result.get("reason") or "not-a-place").split(" (")[0]] += 1
+    reconciler.assign_granularity()
+    # A place the sample holds under another id (its GND record names the sample's Wikidata item, say)
+    # is that entity: one place, one entity, or stage 6 joins the two by URI and stage 7 refuses it.
+    by_uri = {_uri(same["@id"]): pid for pid, e in known.items() for same in e.get("schema:sameAs", [])}
+    for name, pid in resolved.items():
+        uris = [_uri(same["@id"]) for same in reconciler.entities[pid].get("schema:sameAs", [])]
+        resolved[name] = next((by_uri[u] for u in uris if u in by_uri), pid)
+    new = {pid: _ordered(reconciler.entities[pid]) for pid in sorted(set(resolved.values())) if pid not in known}
+    report = {"labels": len(labels), "resolved": len(resolved), "byResult": dict(reasons.most_common()),
+              "newEntities": len(new), "newWithGeo": sum(1 for e in new.values() if "schema:geo" in e),
+              "http": dict(sorted(fetcher.stats.items())), "httpErrors": fetcher.errors}  # fmt: skip
+    return resolved, new, report
+
+
+def _uri(uri: str) -> str:
+    return uri.rstrip("/")
+
+
+def llm_places(items: list[dict], index: dict[str, str], resolved: dict[str, str]) -> list[dict]:
+    """Statement rows of verbatim-checked LLM places, one per predicate, place, field and verbatim."""
+    rows, seen = [], set()
+    for item in items:
+        name = item.get("name") or item["verbatim"]
+        sample_place = index.get(name) or index.get(item["verbatim"])
+        via = "sample-place" if sample_place else "label-cascade" if name in resolved else None
+        place_id = sample_place or resolved.get(name) or f"kp:place/label-{slugify(name)}"
+        key = (item["role"], place_id, item["sourceField"], item["verbatim"])
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append({
+            "recordId": item["record"], "predicate": item["role"], "placeId": place_id, "name": name,
+            "verbatim": item["verbatim"], "sourceField": item["sourceField"], "span": item["span"],
+            "concerns": item["concerns"], "run": item["run"], "producer": item["producer"],
+            "via": via,
+        })  # fmt: skip
+    return rows
+
+
+def llm_span(item: dict) -> dict:
+    """The time span of a verbatim-checked LLM time value; begin, end and EDTF come from the date rule."""
+    return {
+        "kp:begin": item["begin"], "kp:end": item["end"], "kp:origin": origin_of(item["producer"]),
+        "kp:sourceField": item["sourceField"], "kp:edtf": item["edtf"], "kp:original": item["verbatim"],
+        "kp:producer": item["producer"], "kp:qualifiers": [item["edtfRule"]], "kp:timeRole": item["role"],
+        "kp:concerns": item["concerns"], "kp:span": item["span"], "kp:run": item["run"],
+    }  # fmt: skip
+
+
+def llm_times(items: list[dict], spans_row: dict) -> dict | None:
+    """The LLM spans of a record without a primary span, the primary one first, or None when none is usable.
+
+    Values the existing spans already quote (same field, verbatim inside kp:original) are left out.
+    """
+    if spans_row.get("creation"):
+        return None
+    existing = spans_row.get("spans") or []
+    usable, seen = [], set()
+    for item in items:
+        key = (item["sourceField"], item["verbatim"], item["role"])
+        if not item.get("edtf") or item["role"] not in TIME_ROLES or key in seen:
+            continue
+        if any(
+            s["kp:sourceField"] == item["sourceField"] and item["verbatim"] in s.get("kp:original", "")
+            for s in existing
+        ):
+            continue
+        seen.add(key)
+        usable.append(item)
+    if not usable:
+        return None
+    eligible = [i for i in usable if i["concerns"] == "object" and i["role"] in PRIMARY_TIME_ROLES]
+    primary = min(eligible, key=lambda i: (PRIMARY_TIME_ROLES.index(i["role"]), i["end"] - i["begin"],
+                                           FIELD_ORDER.index(i["sourceField"]), i["span"][0]), default=None)  # fmt: skip
+    ordered = ([primary] if primary else []) + [i for i in usable if i is not primary]
+    return {"recordId": spans_row["id"], "primary": llm_span(primary) if primary else None,
+            "spans": [llm_span(i) for i in ordered]}  # fmt: skip
+
+
+# Date fields first: a date field states the object's date, a description may name any date.
+FIELD_ORDER = (*DATE_FIELDS, "title", "description", "subject", "spatial", "coverage", "currentLocation")
+
+
+def llm_values(sample: str, placed: set[str], offline: bool, fetcher=None, cache: Path | None = None) -> dict:
+    """Place statement rows, time span rows, new entities, run nodes and the report of the LLM values."""
+    out = sample_out(sample)
+    rows, runs = llm_runs(sample, cache)
+    run = runs[LLM_MODEL]
+    items = run["items"]
+    others = {(i["record"], i["kind"], i["sourceField"], i["verbatim"]) for m, r in runs.items() if m != LLM_MODEL
+              for i in r["items"]}  # fmt: skip
+    places = [i for i in items if i["kind"] == "place" and i["record"] not in placed
+              and i["sourceField"] in SOURCE_FIELDS and i["role"] in PREDICATES]  # fmt: skip
+    entities = {e["@id"]: e for e in read_jsonl(out / "entities.jsonl")}
+    index = place_index(sample)
+    providers = {r["record"]: r["provider"] for r in rows}
+    labels: dict[str, Counter] = defaultdict(Counter)
+    for item in places:
+        name = item.get("name") or item["verbatim"]
+        if name not in index and item["verbatim"] not in index:
+            labels[name][providers[item["record"]]] += 1
+    resolved, new, cascade = reconcile_labels(labels, entities, offline, fetcher) if labels else ({}, {}, {})
+    place_rows = llm_places(places, index, resolved)
+    known = {**entities, **new}
+    for row in place_rows:
+        if row["placeId"] not in known:
+            new[row["placeId"]] = {"@id": row["placeId"], "@type": "schema:Place", "schema:name": row["name"],
+                                   "schema:sameAs": [], "kp:humanVerified": False}  # fmt: skip
+            known[row["placeId"]] = new[row["placeId"]]
+        row["hasGeo"] = "schema:geo" in known[row["placeId"]]
+    times_by_record: dict[str, list[dict]] = defaultdict(list)
+    for item in items:
+        if item["kind"] == "time" and item["sourceField"] in FIELD_ORDER:
+            times_by_record[item["record"]].append(item)
+    time_rows = []
+    for spans_row in read_jsonl(out / "timespans.jsonl"):
+        if spans_row["id"] in times_by_record and (found := llm_times(times_by_record[spans_row["id"]], spans_row)):
+            time_rows.append(found)
+    placing = [r for r in place_rows if r["hasGeo"] and r["predicate"] != "kp:currentPlace"
+               and (r["concerns"] == "object" or (r["concerns"] == "depicted_object" and r["predicate"] == "kp:depictedPlace"))]  # fmt: skip
+    report = {
+        "run": f"kp:run/{run['runId']}", "model": LLM_MODEL, "poolRecords": len(rows),
+        "recordsAnswered": run["records"] - len(run["missing"]), "itemsVerbatimOk": len(items),
+        "rejected": dict(Counter(r["reason"] for r in run["rejected"]).most_common()),
+        "placeStatements": len(place_rows), "placeStatementsByVia": dict(Counter(r["via"] or "label" for r in place_rows)),
+        "placeStatementsWithGeo": sum(r["hasGeo"] for r in place_rows),
+        "recordsWithPlacingCandidate": len({r["recordId"] for r in placing}),
+        "recordsWithTimeSpans": len(time_rows),
+        "recordsWithPrimaryTimeSpan": sum(1 for r in time_rows if r["primary"]),
+        "secondModelSameValue": {"places": sum((r["recordId"], "place", r["sourceField"], r["verbatim"]) in others for r in place_rows),
+                                 "timeSpans": sum((t["recordId"], "time", s["kp:sourceField"], s["kp:original"]) in others
+                                                  for t in time_rows for s in t["spans"])},
+        "labelCascade": cascade,
+    }  # fmt: skip
+    nodes = [llm_run_node(run)] if place_rows or time_rows else []
+    return {"places": place_rows, "times": time_rows, "entities": list(new.values()), "runs": nodes, "report": report}
+
+
+NO_LLM = {"places": [], "times": [], "entities": [], "runs": [], "report": {"note": "no benchmark run for this sample"}}
+
+
+def run(sample: str, offline: bool = False, llm_cache: Path | None = None, fetcher=None) -> dict:
+    """Gazetteer, then the frozen LLM values, for a sample.
+
+    `llm_cache` (default data/benchmark/cache/) and `fetcher` (the label cascade's authority
+    fetcher) let tests replace the frozen answers and lookups.
+    """
     out = sample_out(sample)
     extract_out = out / "extract"
     placed, structured = placed_records(sample)
@@ -934,7 +884,7 @@ def run(sample: str, batch_size: int = 10, dry_run: bool = False, offline: bool 
     known = known_place_names(sample)
     pattern = name_pattern(names)
     dropped: Counter = Counter()
-    proposals, gained, still_open, candidates = [], set(), [], 0
+    proposals, gained, candidates = [], set(), 0
     for record in read_jsonl(out / "records.jsonl"):
         if record["id"] in placed:
             continue
@@ -943,21 +893,16 @@ def run(sample: str, batch_size: int = 10, dry_run: bool = False, offline: bool 
         proposals.extend(matches)
         if matches:
             gained.add(record["id"])
-        else:
-            still_open.append(record)
     run_node = gazetteer_run(sample, names)
     for proposal in proposals:
         proposal["run"] = run_node["@id"]
     write_jsonl(out / "gazetteer.jsonl", proposals)
     write_jsonl(out / "gazetteer-sample.jsonl", gazetteer_sample(sample, proposals))
-    pending = selected(still_open)
-    if dry_run or not credentials_present():
-        llm = plan(sample, pending, batch_size, extract_out)
-    else:
-        llm = _live(sample, pending, batch_size, offline, extract_out)
-    runs = [run_node]
-    if llm["mode"] == "dry":
-        runs.append(llm_dry_run(sample, llm))
+    llm = llm_values(sample, placed, offline, fetcher, llm_cache) if sample in LLM_SAMPLES else NO_LLM
+    write_jsonl(extract_out / "llm.jsonl", llm["places"])
+    write_jsonl(extract_out / "llm-times.jsonl", llm["times"])
+    write_jsonl(extract_out / "llm-entities.jsonl", llm["entities"])
+    runs = [run_node, *llm["runs"]]
     reconcile_run = out / "reconcile-run.json"
     if reconcile_run.exists():
         runs.insert(0, json.loads(reconcile_run.read_text(encoding="utf-8")))
@@ -978,40 +923,7 @@ def run(sample: str, batch_size: int = 10, dry_run: bool = False, offline: bool 
             "proposalsByField": dict(Counter(p["sourceField"] for p in proposals).most_common()),
             "sample": display_path(out / "gazetteer-sample.jsonl"),
         },
-        "llm": llm,
+        "llm": llm["report"],
     }
     write_json(out / "extract-report.json", report)
     return report
-
-
-def _live(sample: str, records: list[dict], batch_size: int, offline: bool, extract_out: Path) -> dict:
-    model = os.environ.get("DHINFRA_MODEL")
-    if not model:
-        raise SystemExit("FEHLER DHINFRA_MODEL is not set; set it before a live extract run.")
-    client = None
-    if not offline:
-        from openai import OpenAI  # lazy: dry mode and tests run without the SDK
-
-        client = OpenAI(
-            base_url=os.environ["DHINFRA_BASE_URL"],
-            api_key=os.environ["DHINFRA_API_KEY"],
-        )
-    result = process_batches(
-        client,
-        model,
-        records,
-        batch_size,
-        os.environ.get("DHINFRA_JSON_SCHEMA") == "1",
-        extract_out,
-    )
-    write_jsonl(extract_out / "llm.jsonl", result["kept"])
-    write_jsonl(extract_out / "rejected.jsonl", result["rejected"])
-    write_jsonl(extract_out / "runs.jsonl", [result["run"]])
-    return {
-        "mode": "live" if client else "offline-replay",
-        "sample": sample,
-        "records": len(records),
-        "kept": len(result["kept"]),
-        "rejected": len(result["rejected"]),
-        "errors": result["errors"],
-    }

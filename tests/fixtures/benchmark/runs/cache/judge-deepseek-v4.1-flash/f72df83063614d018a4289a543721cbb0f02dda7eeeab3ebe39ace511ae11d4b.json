@@ -1,0 +1,30 @@
+{
+  "itemId": "ef926cdfe168ed45",
+  "recordId": "9657665b-7b58-4104-9cfe-e5baf0b7bf6a",
+  "contentHash": "cb5e8343dd67907610f029ef7fae8459a7307aa02cf890154ff40ed7f06c7840",
+  "judgeVersion": "judge-v1",
+  "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+  "model": "deepseek-v4.1-flash",
+  "temperature": 0,
+  "seed": 0,
+  "thinking": false,
+  "settings": {},
+  "maxTokens": 6144,
+  "batch": "b1c1f79dbcbf",
+  "batchSize": 12,
+  "localId": "c11",
+  "raw": "{\"verdicts\": [{\"claim\": \"c1\", \"verdict\": \"unsupported\", \"evidence\": \"1636/1636\", \"evidenceField\": \"temporal\"}, {\"claim\": \"c2\", \"verdict\": \"unsupported\", \"evidence\": \"1702/1702\", \"evidenceField\": \"temporal\"}, {\"claim\": \"c3\", \"verdict\": \"contradicted\", \"evidence\": \"Wiener Philharmoniker 1922/23, 4. Konzert\", \"evidenceField\": \"title\"}, {\"claim\": \"c4\", \"verdict\": \"supported\", \"evidence\": \"1923/1923\", \"evidenceField\": \"created\"}, {\"claim\": \"c5\", \"verdict\": \"unsupported\", \"evidence\": \"1897, Copyright 1917 Josef Weinberger\", \"evidenceField\": \"temporal\"}, {\"claim\": \"c6\", \"verdict\": \"supported\", \"evidence\": \"1937\", \"evidenceField\": \"created\"}, {\"claim\": \"c7\", \"verdict\": \"supported\", \"evidence\": \"17. März 1780\", \"evidenceField\": \"description\"}, {\"claim\": \"c8\", \"verdict\": \"supported\", \"evidence\": \"um 1928\", \"evidenceField\": \"created\"}, {\"claim\": \"c9\", \"verdict\": \"supported\", \"evidence\": \"Sudhause\", \"evidenceField\": \"description\"}, {\"claim\": \"c10\", \"verdict\": \"contradicted\", \"evidence\": \"bis 1816\", \"evidenceField\": \"description\"}, {\"claim\": \"c11\", \"verdict\": \"supported\", \"evidence\": \"Wolfdietrichstollen\", \"evidenceField\": \"description\"}, {\"claim\": \"c12\", \"verdict\": \"supported\", \"evidence\": \"Hallein\", \"evidenceField\": \"description\"}]}",
+  "finishReason": "stop",
+  "promptTokens": 2281,
+  "completionTokens": 402,
+  "reasoningTokens": 0,
+  "seconds": 3.109,
+  "answeredAt": "2026-11-30T15:52:47+00:00",
+  "verdict": {
+    "claim": "c11",
+    "verdict": "supported",
+    "evidence": "Wolfdietrichstollen",
+    "evidenceField": "description"
+  },
+  "parseError": null
+}

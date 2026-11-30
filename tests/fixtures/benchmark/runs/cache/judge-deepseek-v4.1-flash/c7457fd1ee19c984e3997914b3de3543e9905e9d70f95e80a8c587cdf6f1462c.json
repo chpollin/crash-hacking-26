@@ -1,0 +1,30 @@
+{
+  "itemId": "51a496f2b08f4f9a",
+  "recordId": "aeaa6ee1-66a1-4a94-8383-53c9d88222f7",
+  "contentHash": "e406505c711e8a9307fca5c27451863a77d792c4a30baec979985a70a6ed6bd4",
+  "judgeVersion": "judge-v1",
+  "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+  "model": "deepseek-v4.1-flash",
+  "temperature": 0,
+  "seed": 0,
+  "thinking": false,
+  "settings": {},
+  "maxTokens": 6144,
+  "batch": "a198268ad14c",
+  "batchSize": 12,
+  "localId": "c9",
+  "raw": "{\"verdicts\": [{\"claim\": \"c1\", \"verdict\": \"supported\", \"evidence\": \"um 1470\", \"evidenceField\": \"created\"}, {\"claim\": \"c2\", \"verdict\": \"contradicted\", \"evidence\": \"Antwortschreiben von Eva und Valentin Rosenfeld, Wien XIII., Wattmanngasse 11\", \"evidenceField\": \"title\"}, {\"claim\": \"c3\", \"verdict\": \"supported\", \"evidence\": \"1785-1851\", \"evidenceField\": \"created\"}, {\"claim\": \"c4\", \"verdict\": \"supported\", \"evidence\": \"um 1640\", \"evidenceField\": \"created\"}, {\"claim\": \"c5\", \"verdict\": \"supported\", \"evidence\": \"1888\", \"evidenceField\": \"created\"}, {\"claim\": \"c6\", \"verdict\": \"supported\", \"evidence\": \"1800\", \"evidenceField\": \"created\"}, {\"claim\": \"c7\", \"verdict\": \"unsupported\", \"evidence\": \"Baedeker, Nordamerika 1893\", \"evidenceField\": \"title\"}, {\"claim\": \"c8\", \"verdict\": \"unsupported\", \"evidence\": \"Baedeker, Mittelmeer 1909\", \"evidenceField\": \"title\"}, {\"claim\": \"c9\", \"verdict\": \"supported\", \"evidence\": \"Mittelmeer\", \"evidenceField\": \"spatial\"}, {\"claim\": \"c10\", \"verdict\": \"contradicted\", \"evidence\": \"1909/1909\", \"evidenceField\": \"temporal\"}, {\"claim\": \"c11\", \"verdict\": \"unsupported\", \"evidence\": \"Baedeker, Palästina und Syrien 1875\", \"evidenceField\": \"title\"}, {\"claim\": \"c12\", \"verdict\": \"supported\", \"evidence\": \"Palestina\", \"evidenceField\": \"spatial\"}]}",
+  "finishReason": "stop",
+  "promptTokens": 1344,
+  "completionTokens": 414,
+  "reasoningTokens": 0,
+  "seconds": 2.86,
+  "answeredAt": "2026-11-30T15:52:27+00:00",
+  "verdict": {
+    "claim": "c9",
+    "verdict": "supported",
+    "evidence": "Mittelmeer",
+    "evidenceField": "spatial"
+  },
+  "parseError": null
+}

@@ -1,0 +1,30 @@
+{
+  "itemId": "d17352c64823632a",
+  "recordId": "188df9d6-6f77-4529-9f87-3a50f3bb7c3f",
+  "contentHash": "1b34c882b688753a69162df4267af7601bdf3e21369bf1792aec6206c7debd9b",
+  "judgeVersion": "judge-v1",
+  "judgePromptSha256": "7676bdc9a41a23f6e2633b636a2ef55933dfa8de77452229e9e5e9f081048138",
+  "model": "deepseek-v4.1-flash",
+  "temperature": 0,
+  "seed": 0,
+  "thinking": false,
+  "settings": {},
+  "maxTokens": 6144,
+  "batch": "b6f218cf3810",
+  "batchSize": 6,
+  "localId": "c1",
+  "raw": "{\"verdicts\": [{\"claim\": \"c1\", \"verdict\": \"contradicted\", \"evidence\": \"Das Cafe öffnete im Jahr 1847.\", \"evidenceField\": \"description\"}, {\"claim\": \"c2\", \"verdict\": \"contradicted\", \"evidence\": \"Cafe Traxlmayr\", \"evidenceField\": \"title\"}, {\"claim\": \"c3\", \"verdict\": \"supported\", \"evidence\": \"Das Cafe Traxlmayr ist ein geschichsträchtiges Kaffeehaus in der Linzer Innenstadt.\", \"evidenceField\": \"description\"}, {\"claim\": \"c4\", \"verdict\": \"unsupported\", \"evidence\": \"1847/1868\", \"evidenceField\": \"temporal\"}, {\"claim\": \"c5\", \"verdict\": \"unsupported\", \"evidence\": \"1835\", \"evidenceField\": \"temporal\"}, {\"claim\": \"c6\", \"verdict\": \"supported\", \"evidence\": \"10. oder 11. Jahrhundert\", \"evidenceField\": \"created\"}]}",
+  "finishReason": "stop",
+  "promptTokens": 948,
+  "completionTokens": 227,
+  "reasoningTokens": 0,
+  "seconds": 2.75,
+  "answeredAt": "2026-11-30T15:53:55+00:00",
+  "verdict": {
+    "claim": "c1",
+    "verdict": "contradicted",
+    "evidence": "Das Cafe öffnete im Jahr 1847.",
+    "evidenceField": "description"
+  },
+  "parseError": null
+}

@@ -161,7 +161,7 @@ def test_label_rule_needs_one_exact_hit() -> None:
         # Same class: "Bernhardsthal (Neuhaus am Rennweg)", a deserted village in Thuringia.
         ("Bernhardsthal", ["https://d-nb.info/gnd/7555536-0"]),
         # A state's settlement homonyms compete: "Berlin (Seedorf, Segeberg)" lies in another
-        # Land (XA-DE-SH), "Tirol (Ort)" names a locality; "Berlin (West)" and the sectors do not.
+        # state (XA-DE-SH), "Tirol (Ort)" names a locality. "Berlin (West)" and the sectors are excluded.
         ("Berlin", ["https://d-nb.info/gnd/4087298-1"]),
         ("Tirol", ["https://d-nb.info/gnd/4136145-3", "https://d-nb.info/gnd/4724888-9",
                    "https://d-nb.info/gnd/7836022-5"]),
@@ -208,7 +208,10 @@ def _run_all(root: Path, monkeypatch: pytest.MonkeyPatch) -> dict:
     places.run("S1-mini")
     timespan.run("S1-mini")
     report = reconcile.run("S1-mini", fetcher=Fetcher(cache_root=AUTHORITY, offline=True))
-    extract.run("S1-mini", dry_run=True)
+    # No frozen LLM answers for S1-mini: the empty cache keeps the run independent of data/benchmark/.
+    extract.run(
+        "S1-mini", offline=True, llm_cache=root / "no-llm-cache", fetcher=Fetcher(cache_root=AUTHORITY, offline=True)
+    )
     summary = build.run("S1-mini")
     measured = measure.run("S1-mini")
     graph = [
@@ -505,13 +508,13 @@ def test_marseille_en_beauvaisis_is_no_district_of_marseille() -> None:
 
 def test_provider_region_rule_picks_the_candidate_in_austria() -> None:
     # S2: "Bernhardsthal" (Richard Simoncic-Museum, Niederösterreich) has a deserted-village
-    # homonym in Thuringia; the provider's Land picks the Lower Austrian municipality.
+    # homonym in Thuringia. The provider's state picks the Lower Austrian municipality.
     reconciler = reconcile.Reconciler(Fetcher(cache_root=AUTHORITY, offline=True))
     row = {"byProvider": {"Richard Simoncic-Museum": 3}}
     assert reconciler.by_region("Bernhardsthal", row) == "4005797-5"
     decision = reconciler.region_decisions["Bernhardsthal"]
     assert decision["rule"] == "provider-state" and decision["state"] == "Niederösterreich"
-    # Providers in two Länder: only the Austria tier and below decide.
+    # For providers in two federal states, decisions start at the Austria tier.
     reconciler.by_region("Bernhardsthal", {"byProvider": {"Richard Simoncic-Museum": 1, "Graz Museum": 1}})
     assert reconciler.region_decisions["Bernhardsthal"]["rule"] == "austria"
 
@@ -682,9 +685,9 @@ def test_text_states_read_the_land_after_the_label() -> None:
     assert places.text_states("Lienz", ["Lienz (Tirol), Hauptplatz"]) == {"Tirol"}
     assert places.text_states("Hafning", ["Hafning und Steiermark"]) == set()
     assert places.text_states("Lienz", ["Lienz, Tirol"]) == {"Tirol"}
-    # Wien and Salzburg are cities too: after a comma they name a city, not the Land.
+    # Wien and Salzburg also name cities. After a comma, use the city.
     assert places.text_states("Linz", ["Linz, Wien"]) == set()
-    # S2 Volkskundemuseum titles: the photographer's city after a comma, the Land in brackets.
+    # S2 Volkskundemuseum titles put the photographer's city after a comma and the state in parentheses.
     assert places.text_states("Strobl", ['Schmuckkarton, bezeichnet mit "Marianne Strobl, Wien."']) == set()
     assert places.text_states("Strobl", ["Walter Csonka in Strobl (Salzburg) im Sommer 1919"]) == {"Salzburg"}
     assert places.text_states("Abtenau", ["Abtenau, Land Salzburg"]) == {"Salzburg"}

@@ -49,11 +49,11 @@ from pipeline.timespan import parse_value
 from pipeline.values import canonical_authority
 
 AUTHORITY_ORDER = ("gnd", "geonames", "wikidata")
-# An Austrian Land the record text names right after the label ("Marterl in Hafning, Steiermark",
-# "Hafning (Steiermark)"): stage 4 decides a homonym by it before the provider's Land.
+# A federal state named immediately after the label ("Marterl in Hafning, Steiermark",
+# "Hafning (Steiermark)") takes precedence over the provider's state in stage 4.
 TEXT_STATES = ("Burgenland", "Kärnten", "Niederösterreich", "Oberösterreich", "Salzburg", "Steiermark", "Tirol",
                "Vorarlberg", "Wien")  # fmt: skip
-# Wien and Salzburg are cities as well as Länder: "Linz, Wien" lists two cities, and "Marianne
+# Wien and Salzburg are cities as well as federal states: "Linz, Wien" lists two cities, and "Marianne
 # Strobl, Wien" names a photographer's city. Those two count only in brackets ("Strobl
 # (Salzburg)") or with the word Land ("Abtenau, Land Salzburg").
 CITY_STATES = frozenset({"Wien", "Salzburg"})
@@ -447,8 +447,10 @@ def _add_place(places: dict[str, dict], key: str, mention: dict, record: dict) -
 
 
 def text_states(label: str, texts: list[str]) -> set[str]:
-    """The Länder the texts name right after the label: "<label>, <Land>" or "<label> (<Land>)";
-    a Land that is also a city (CITY_STATES) only in brackets or with the word Land."""
+    """Find federal states named after the label, as "<label>, <state>" or "<label> (<state>)".
+
+    A state that shares its name with a city must appear in parentheses or with the word "Land".
+    """
     if not label:
         return set()
     found = set()
