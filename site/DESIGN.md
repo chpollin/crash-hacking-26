@@ -28,7 +28,7 @@ Source: [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions), and the 
 
 - Header: title, one line, the stub tag while `meta.stub` is true, the view switch Karte | Würfel | Liste (Liste is the text equivalent: a table of the shown marks).
 - Composition bar: all records in four disjoint parts (Auf der Karte, Nur Datum, Nur Ort, Weder Ort noch Datum) that sum to the count line; a part is a selector (`teil=`) for the band and the matrix.
-- Filter row: origin chips whose glyph is the key (filled disc Institution, disc with ring Normdatei, hollow dashed ring LLM-Vorschlag), role chips, Naturkunde-Belege, provider select, place search.
+- Filter row: origin chips whose glyph is the key (filled disc Institution, disc with ring Normdatei, hollow dotted ring Textregel, hollow dashed ring LLM-Vorschlag), role chips, Naturkunde-Belege, provider select, place search.
 - Map: one floor surface, Central Europe inset when zoomed in. Right column: provider × decade matrix of the selected population (single-hue log scale, undated column apart).
 - Time band: mirrored histogram on one piecewise scale (before 1400 one slot, 1400–1800 compressed, 1800 on linear), records on the map above, without place below, undated pair apart, each half with its own maximum; range handles and two number inputs.
 - Drawer for an opened mark: per record title and years / placement line / links Kulturpool and Institution, preview and attribution where the rights allow.
@@ -81,6 +81,7 @@ Test inputs: `tests/site/fixtures/graph-stub.jsonl` (Graz Museum, coordinates vi
 
 ## Operator feedback
 
-- 2026-11-30, paraphrase via coordinator: "ich will zuerst ein sehr gutes Design und UI haben. Ohne Text. Nur die Strukturen und Farben und Fonts." Rule: none. Status: fixed in 46db0a6 (three variants).
-- 2026-11-30, paraphrase via coordinator: "B mit C-Elementen". Rule: 39, 42. Status: fixed in 85ef88a.
-- 2026-11-30, paraphrase via coordinator: finest place positions a record, LLM placements marked; specimens hidden by default; publication places as a layer. Rule: 7, 38. Status: fixed in e87cbd4 and 85ef88a.
+Feedback of the human operator on this interface; the decisions it led to are in the register (see above). Rule numbers refer to "Messbare Gestaltungsregeln" of the vault yardstick "UI-Praxis für agentisch erzeugte Frontends".
+
+- 2026-11-30, paraphrase via coordinator: "ich will zuerst ein sehr gutes Design und UI haben. Ohne Text. Nur die Strukturen und Farben und Fonts." Rule: none. Status: fixed in 46db0a6 (three text-free variants).
+- 2026-11-30, paraphrase via coordinator: "B mit C-Elementen". Rules 39 (representations as a switch of one object) and 42 (each dimension as a linked overview). Status: fixed in 85ef88a.

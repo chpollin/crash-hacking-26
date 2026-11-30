@@ -30,14 +30,14 @@ Completed; contract and final report in [lanes-history.md](lanes-history.md#netw
 ```
 Lane ID: CUBE-01, cube, Space-Time Cube
 State: RUN
-Result: The site under site/ renders the Graz Museum stub (315 real records, 8 places, Wikidata coordinates) on a canvas cube with Central Europe floor window and zoom, bins or single records, origin and role facets, time band, place search, Orte list as text equivalent, records panel with placement, verbatim, span and links to Kulturpool and the institution, all state in the URL. The export builder writes site/data/ from graph JSONL (stub until spacetime's graph exists; accepts --graph data/graph/<sample>). Paused for CUBE-02.
-Evidence: commits b20b0bd, b3c831c, 65049f7, 778d26f; site/DESIGN.md; tests/site/test_build_site_data.py (9 passed); tests/site/fixtures/graph-stub.jsonl and wikidata-coords.json; density check at 1280 and 360 px within the work profile.
-Verification: independent walk-through subagent 2026-11-30: all 315 records match the harvest in links, rights, preview, retrieval date; all 68 agent verbatims at their spans; coordinates equal the frozen Wikidata answer; pointer and keyboard opening, Escape, URL restore, LLM-only filter pass. Its main defect (a finer LLM proposal hid the institution's place) is fixed in 778d26f. Fresh-reader test passed on the core reading.
-Deviation: the LLM statements of the stub are a string-match stand-in, run kp:run/stub-string-match, marked in the stub tag; network relations not shown (no relations yet); interface plan presented and built without a separate approval stop, for hackathon speed.
-Next action: after the operator's CUBE-02 decision, apply the chosen design to site/ and switch the builder to data/graph/<sample>/.
-Attention: Richtung, the placement rule (finest place vs most trusted place) decides whether an LLM proposal can move a record; recommendation in site/DESIGN.md.
+Result: The site under site/ follows design B with C's elements (composition bar, map with time band and provider × decade matrix, origin chips as key, hollow rings for proposals, drawer with provenance); the exporter follows the decision register (finest place, origins institution/authority/agent/rule, role publication, specimens hidden by default) and reads the real graph data/graph/S1 (924 records, 290 on the map at 70 places).
+Evidence: commits b20b0bd … 85ef88a (design B), 2ba00ac (composition fix), ca6b206 and 0cb05ec (DESIGN.md, origin rule); tests/site 13 passed; screenshots data/site/design/app-b-*.png and app-b-s1-*.png; site/DESIGN.md.
+Verification: geprüft by two independent walk-throughs 2026-11-30 (stub: 315 records against the harvest; S1: 290 bin records against records/entities/runs and raw EDM, zero mismatches). Open from the second: one mark per place in the Karte, provenance in words ("per Regel …"), the "Nur Ort" matrix; being fixed, not yet re-verified.
+Deviation: site/data is built from S1 by hand; the default input of the builder is still the stub until S2 exists.
+Next action: integrate the fixes of the second walk-through, re-check them, then switch to data/graph/S2 when it exists.
+Attention: läuft, fixes in progress.
 Blocker: none
-Proposal: kp:retrieved on Record (CLAUDE.md requires the retrieval date; data-model has no field); an attribution field for CC BY / CC BY-SA previews.
+Proposal: none
 ```
 
 ## SPACETIME-02
