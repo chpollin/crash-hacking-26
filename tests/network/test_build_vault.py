@@ -95,6 +95,11 @@ def test_vault_from_merged_graph_cites_values_and_embeds_figures(
     assert (vault / "figures" / "collections" / "albertina" / "time.svg").exists()
     home = (vault / "HOME.md").read_text(encoding="utf-8")
     assert "![[figures/01-place-and-date.svg]]" in home and "Place and date?" in home
+    assert (
+        "from the merged graph `" in home
+        and "graph-mini`" in home
+        and "Built on 20" in home
+    )
     assert "03-vocabularies" not in home
     albertina = (vault / "collections" / "Albertina.md").read_text(encoding="utf-8")
     assert (

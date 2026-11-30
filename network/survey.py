@@ -63,7 +63,8 @@ NAME_LIKE = re.compile(
 )  # "Surname, Forename" as catalogues write persons
 ROLE = re.compile(r"\s*\((?:[^()]*)\)\s*$")  # trailing role such as "(Fotograf)"
 SERIES = re.compile(
-    r"\b(?:Nr\.|Heft|Bd\.|Band|Teil|Blatt|Folge|Jg\.|Jahrgang|Lieferung)\s*\d+", re.I
+    r"\b(?:Nr\.|Heft|Bd\.|Band|Teil|Blatt|Folge|Jg\.|Jahrgang|Lieferung)\s*\d+",
+    re.IGNORECASE,
 )
 YEAR_SECONDS = 31556952
 

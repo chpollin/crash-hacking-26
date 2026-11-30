@@ -31,7 +31,8 @@ Design decisions and their origin:
   and entity URIs containing "placeholder" (Wien Museum placeholder#p1) are never used as identity.
 - Every rule id the build emits is looked up in RULES; an unknown id fails (closed register, carried over from
   the producer register in architecture.md).
-- Output is written in a deterministic order (sorted keys and records), so two runs are byte-identical.
+- Output is written in a deterministic order (sorted keys and records), so two runs are byte-identical;
+  summary.json differs only in its build date.
 - The full pair expansion up to SPECIFIC gave 2.35 million relations (1.2 GB) on the harvest of 2026-11-30;
   hence the group nodes above PAIR_MAX.
 
@@ -136,8 +137,28 @@ LINK_FIELD = {
     "kp:sameCollectingEvent": "creator/dateMin",
     "kp:partOf": "isPartOf",
 }
-# Weakest first, the order of kp:origin in knowledge/data-model.md; a relation takes the weakest of its evidence.
+# Weakest first, the order of kp:origin in knowledge/data-model.md; a relation takes the weakest of its evidence
+# and, for every type outside STATED_TYPES, of the rule that matched the key.
 ORIGIN_RANK = {"llm-agent": 0, "rule": 1, "authority": 2, "institution": 3}
+# Only kp:references is stated by a record itself; every other type is a shared-key match that a rule makes, so
+# the rule is part of what the relation rests on (origin at most `rule`, status `proposal`;
+# knowledge/relations.md, Reliability).
+STATED_TYPES = frozenset({"kp:references"})
+# Recommendation of knowledge/relations.md; until the human operator fixes the set (knowledge/plan.md) every type
+# stays a candidate, and summary.json counts what the build emits against this recommendation. sameCreator joins
+# providers only on authority URIs by construction (string entities are provider-scoped); the samePlace condition
+# "below country or region level" is not checked here, the place role is.
+RECOMMENDED = {
+    "kp:sameCreator": "all",
+    "kp:correspondence": "all",
+    "kp:samePlace": "role kp:place",
+    "kp:partOf": "all",
+    "kp:sameCollectingEvent": "all",
+    "kp:sameSubject": "within-provider",
+    "kp:samePeriod": "none",
+    "kp:references": "none",
+    "kp:sameDigitalObject": "none",
+}
 ENTITY_TYPE = {
     "place": "schema:Place",
     "person": "schema:Person",
@@ -1126,9 +1147,14 @@ def project(
     )
     hubs: list[dict] = []
     group_rows: list[dict] = []
+    group_scope: dict[str, str] = {}
+    emitted: collections.Counter = collections.Counter()
+    against: collections.Counter = collections.Counter()
 
-    def judged(evidence: list[str]) -> tuple[str, str]:
+    def judged(rtype: str, evidence: list[str]) -> tuple[str, str]:
         found = [stmt_judgement[s] for s in evidence]
+        if rtype not in STATED_TYPES:
+            found.append(("rule", "proposal"))
         origin = min(
             (o for o, _ in found), key=ORIGIN_RANK.__getitem__, default="institution"
         )
@@ -1142,7 +1168,7 @@ def project(
     def relation(
         rtype: str, source: str, target: str, basis: str, evidence: list[str]
     ) -> dict:
-        origin, status = judged(evidence)
+        origin, status = judged(rtype, evidence)
         cited = [e for e in evidence if e.startswith(SOURCE_REF)]
         evidence = [e for e in evidence if not e.startswith(SOURCE_REF)]
         row = {
@@ -1202,6 +1228,7 @@ def project(
             scope = providers.pop() if len(providers) == 1 else "cross-provider"
             if len(ids) > pair_max:
                 gid = f"kp:group/{local(rtype)}/{short_hash(rtype, key)}"
+                group_scope[gid] = scope
                 group_rows.append(
                     {
                         "@id": gid,
@@ -1235,7 +1262,20 @@ def project(
             yield relation("kp:references", source, target, uri, [])
         by_type["all"]["kp:references unresolved"] = unresolved
 
-    n_rel = _write_jsonl(out / "relations.jsonl", relations())
+    def tallied() -> Iterator[dict]:
+        for row in relations():
+            rtype, target = row["kp:relationType"], row["kp:target"]
+            cross = (
+                group_scope[target] == "cross-provider"
+                if target in group_scope
+                else provider_of_rec[row["kp:source"]] != provider_of_rec[target]
+            )
+            emitted[rtype] += 1
+            if not recommended(rtype, cross, row.get("kp:placeRole")):
+                against[rtype] += 1
+            yield row
+
+    n_rel = _write_jsonl(out / "relations.jsonl", tallied())
     _write_jsonl(out / "groups.jsonl", group_rows)
     corr_rows = []
     for (sender, addressee), rids in sorted(letters.items()):
@@ -1249,9 +1289,9 @@ def project(
                 "kp:target": addressee,
                 "kp:basis": sorted(rids),
                 "kp:letters": len(rids),
-                "kp:origin": "institution",
+                "kp:origin": "rule",
                 "kp:rule": rule("letter-edge"),
-                "kp:status": "stated-by-source",
+                "kp:status": "proposal",
                 "kp:humanVerified": False,
             }
         )
@@ -1282,7 +1322,32 @@ def project(
             sorted(collections.Counter(h["kp:relationType"] for h in hubs).items())
         ),
         "entities": len(ents.nodes),
+        "relation_set": {
+            "status": "candidates until the human operator fixes the set (knowledge/plan.md)",
+            "recommendation": RECOMMENDED,
+            "emitted": dict(
+                sorted(
+                    (
+                        emitted
+                        + collections.Counter({"kp:correspondence": len(corr_rows)})
+                    ).items()
+                )
+            ),
+            "against_recommendation": dict(sorted(against.items())),
+        },
     }
+
+
+def recommended(rtype: str, cross: bool, place_role: str | None) -> bool:
+    """Whether a relation falls inside the recommendation of knowledge/relations.md (RECOMMENDED)."""
+    keep = RECOMMENDED.get(rtype, "none")
+    if keep == "none":
+        return False
+    if keep == "within-provider":
+        return not cross
+    if keep == "role kp:place":
+        return place_role == "kp:place"
+    return True
 
 
 def build(
@@ -1319,6 +1384,11 @@ def build(
     counts = project(stream, ents, out, specific, pair_max)
     summary = {
         "mode": mode,
+        # UTC date only, so reruns on one day stay byte-identical; the vault's HOME names graph and date.
+        "built": datetime.now(timezone.utc).date().isoformat(),
+        "source_graph": sorted(
+            {(g if g.is_dir() else g.parent).as_posix() for g in graph or []}
+        ),
         "inputs": dict(sorted(inputs.items())),
         **counts,
         "adapter_rules_applied": dict(sorted(applied.items())),

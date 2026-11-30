@@ -428,6 +428,23 @@ def _moc(kind: str, notes: list[Note]) -> str:
     return "\n".join([*lines, "", "## Related", "", "- [[HOME]]", ""])
 
 
+def _built_from(summary: dict) -> str:
+    """The build the counts of HOME belong to, so a reader never takes a sample for the full holdings."""
+    graphs = summary.get("source_graph") or []
+    inputs = summary.get("inputs", {})
+    source = (
+        "the merged graph " + ", ".join(f"`{g}`" for g in graphs)
+        if graphs
+        else f"the {summary.get('mode', 'unknown')} input ({len(inputs)} files), not from a merged graph"
+    )
+    records = sum(p.get("records", 0) for p in summary.get("providers", {}).values())
+    return (
+        f"Built on {summary.get('built', 'an unrecorded date')} from {source}, {records} records. "
+        "The record counts of the collections below belong to this build and are not the full holdings of the institutions. "
+        "The figures are the data operator's and name the record set they were drawn from in their captions."
+    )
+
+
 def _home(notes: dict[str, Note], summary: dict, figures: list) -> str:
     collections_ = sorted(
         (n for n in notes.values() if n.kind == "collection"), key=lambda n: n.name
@@ -446,6 +463,8 @@ def _home(notes: dict[str, Note], summary: dict, figures: list) -> str:
     ]
     lines += [
         "Knowledge layer of crash-hacking-26: one note per place, person, theme, period and collection, built from the metadata that Kulturpool aggregates from Austrian holding institutions. Every statement names the record, the source field and the verbatim string it rests on. Rules for agents and the note form stand in [[CLAUDE]], the reasons for this form in [[Decision Log]].",
+        "",
+        _built_from(summary),
         "",
         "## Collections",
         "",
@@ -569,8 +588,8 @@ def build_vault(network: Path, vault: Path, figures: Path = FIGURES) -> dict:
     by_kind = collections.defaultdict(list)
     for note in notes.values():
         by_kind[note.kind].append(note)
-    for kind in FOLDER:
-        path = vault / FOLDER[kind] / f"{TITLE[kind]} MOC.md"
+    for kind, folder in FOLDER.items():
+        path = vault / folder / f"{TITLE[kind]} MOC.md"
         _write(path, _moc(kind, by_kind[kind]))
         written.add(path)
     _write(vault / "HOME.md", _home(notes, summary, overview))

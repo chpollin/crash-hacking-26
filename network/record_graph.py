@@ -42,11 +42,12 @@ DEGREE_BUDGET = 20_000  # above this sum of group sizes a node's degree is the u
 PLACEHOLDER = re.compile(
     r"^\[?\s*(o\.?\s?o\.?|o\.?\s?j\.?|s\.\s?l\.?|s\.\s?n\.?|n\.\s?n\.?|unbekannt|unknown|anonym|anonymous|ohne ort|ohne angabe|"
     r"ohne jahresangabe|keine angabe|nicht bekannt|k\.\s?a\.?|-+|\?+)\s*\]?$",
-    re.I,
+    re.IGNORECASE,
 )
 # Values that only state that the value is unknown, with a qualifier: "UNBEKANNT (Person)", "Salinenverwaltung (Jahr unbekannt)".
 UNKNOWN_QUALIFIED = re.compile(
-    r"^(?:unbekannt|unknown|anonym)\b|\((?:[^()]*\s)?(?:unbekannt|unknown)\)$", re.I
+    r"^(?:unbekannt|unknown|anonym)\b|\((?:[^()]*\s)?(?:unbekannt|unknown)\)$",
+    re.IGNORECASE,
 )
 
 # Edge type -> (EDM elements, which part of the value). "label" is the literal or prefLabel, "uri" the entity id,

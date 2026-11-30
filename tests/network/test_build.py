@@ -267,13 +267,14 @@ def test_relation_origin_is_the_weakest_of_its_basis(tmp_path: Path, weak: str) 
     project(items, ents, tmp_path)
     statements = {s["@id"]: s for r, _, _ in items for s in r["kp:statements"]}
     for rel in read(tmp_path / "relations.jsonl"):
-        if not rel[
-            "kp:evidence"
-        ]:  # field-value links (isPartOf) rest on no statement and stay institution
-            assert rel["kp:origin"] == "institution"
-            continue
+        # a shared-key match is the rule's claim: origin at most rule, status proposal; a record's own reference is stated
         origins = [statements[s]["kp:origin"] for s in rel["kp:evidence"]]
-        assert rel["kp:origin"] == min(origins, key=ORIGIN_RANK.__getitem__)
+        if rel["kp:relationType"] != "kp:references":
+            origins.append("rule")
+            assert rel["kp:status"] == "proposal"
+        assert rel["kp:origin"] == min(
+            origins, key=ORIGIN_RANK.__getitem__, default="institution"
+        )
         if target["@id"] in rel["kp:evidence"]:
             assert rel["kp:origin"] == weak and rel["kp:status"] == "proposal"
     assert any(
@@ -345,6 +346,34 @@ def test_merged_relations_resolve_in_the_graph(tmp_path: Path) -> None:
     every place basis is a graph entity, and every value the graph lacks is cited as a source value of the record."""
     summary = build(tmp_path, graph=[GRAPH_MINI], source=EXPORT_GRAPH)
     assert summary["mode"] == "merged" and summary["errors"] == []
+    assert summary["source_graph"] == [GRAPH_MINI.as_posix()]
+    # recompute the recommendation count from the written relations and groups
+    provider = {
+        r["@id"]: r["schema:provider"] for r in read(tmp_path / "records.jsonl")
+    }
+    members = collections.defaultdict(set)
+    rels = list(read(tmp_path / "relations.jsonl"))
+    for rel in rels:
+        if rel["kp:target"].startswith("kp:group/"):
+            members[rel["kp:target"]].add(provider[rel["kp:source"]])
+    against = collections.Counter()
+    for rel in rels:
+        rtype, target = rel["kp:relationType"], rel["kp:target"]
+        providers = (
+            members[target]
+            if target in members
+            else {provider[rel["kp:source"]], provider[target]}
+        )
+        if (
+            rtype in ("kp:samePeriod", "kp:references", "kp:sameDigitalObject")
+            or (rtype == "kp:sameSubject" and len(providers) > 1)
+            or (rtype == "kp:samePlace" and rel["kp:placeRole"] != "kp:place")
+        ):
+            against[rtype] += 1
+    assert summary["relation_set"]["against_recommendation"] == dict(against)
+    assert sum(summary["relation_set"]["emitted"].values()) - summary["relation_set"][
+        "emitted"
+    ].get("kp:correspondence", 0) == len(rels)
     statements, entities = {}, set()
     for line in read(GRAPH_MINI / "records-0000.jsonld"):
         for s in line["kp:statements"]:

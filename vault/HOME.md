@@ -9,6 +9,8 @@ generated-by: network/build_vault.py
 
 Knowledge layer of crash-hacking-26: one note per place, person, theme, period and collection, built from the metadata that Kulturpool aggregates from Austrian holding institutions. Every statement names the record, the source field and the verbatim string it rests on. Rules for agents and the note form stand in [[CLAUDE]], the reasons for this form in [[Decision Log]].
 
+Built on 2026-11-30 from the harvest input (36 files), not from a merged graph, 770175 records. The record counts of the collections below belong to this build and are not the full holdings of the institutions. The figures are the data operator's and name the record set they were drawn from in their captions.
+
 ## Collections
 
 Records come from Kulturpool (https://kulturpool.at), metadata under CC0, held by these institutions:
@@ -48,6 +50,28 @@ Records come from Kulturpool (https://kulturpool.at), metadata under CC0, held b
 - [[collections/Österreichische Galerie Belvedere|Österreichische Galerie Belvedere]], 545 records
 - [[collections/Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie|Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie]], 5 records
 - [[collections/Österreichische Nationalbibliothek|Österreichische Nationalbibliothek]], 22385 records
+
+## Figures
+
+![[figures/01-place-and-date.svg]]
+
+How many records of each collection carry a place, a date, both or neither? 25 largest of 108 collections, sorted by the share with both. Placeholders such as o.O. and dates in coverage count as no place; a date is dateMin or a year in a date field.
+
+![[figures/02-completeness.svg]]
+
+How full are the records of each collection? Share of records with each field. Derived span: Kulturpool's dateMin, present for harvested OPEN records only.
+
+![[figures/04-decades.svg]]
+
+In which decade does each record's time span begin? Start of Kulturpool's dateMin, else the earliest year in the date fields. Undated: no year in any date field.
+
+![[figures/05-provider-decade.svg]]
+
+Which periods does each collection cover? Records per start decade, log scale.
+
+![[figures/08-place-sources.svg]]
+
+Where could each record's place come from? Institution: the institution delivers a place value without an authority URI, to be reconciled; counted here regardless of the weakest-origin rule, which the human operator is still deciding. Authority: the institution's place carries an authority URI. Rule: a place name of the holding found in title or subject, a proposal with 69 % precision. Open for LLM: no place found, what remains for the LLM step; no place in this figure was made by an LLM. No place: not placeable from Kulturpool data (OÖ specimens).
 
 ## Maps of content
 
