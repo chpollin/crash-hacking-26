@@ -134,6 +134,31 @@ Fresh reader (screenshots only) understood place, time, the origin colours and t
 1. Where does a mark sit when a record has several places: at the finest place (now, so an LLM refinement such as a street moves the record off the institution's "Graz") or at the most trusted place (institution first, so in the Graz Museum stub no record is placed by an LLM at all, and LLM proposals only refine in the panel)? Recommendation: most trusted place for the position, finest place as a second mark only in the LLM view, because a Trust interface should not let an unchecked proposal move a record.
 2. Time axis on the begin year of the span (now) or its middle.
 
+## Design round CUBE-02: three text-free variants, 2026-11-30
+
+Commission of the human operator (via coordinator): "ich will zuerst ein sehr gutes Design und UI haben. Ohne Text. Nur die Strukturen und Farben und Fonts." Prototypes under `site/prototype/` (`index.html` links them; serve the repository root, e.g. `python -m http.server 8772`, and open `/site/prototype/`). Screenshots at 1280×800 and 360×740 in `data/site/design/` (not versioned), contrast table `data/site/design/contrast.md`.
+
+Shared for all three: white ground; every text replaced by bars whose height is the cap height of its type size and whose length follows the real string; only a font specimen in the footer. Real data: the map shows the Graz stub (315 records, 77 place × year groups); the time views show all 770,175 OPEN records from `data/site/prototype/open-agg.json` (built by `site/prototype/aggregate_open.py` from `data/open/`: with `dateMin` and a place label 193,060; with `dateMin` only 342,000; place label only 11,437; neither 223,678). One piecewise time scale in all views: an "earlier" slot before 1400, 1400–1800 compressed to 15 % of the height, 1800–2030 linear, a break mark at 1800; the undated block keeps the same area per record as the decade bars.
+
+| | A Würfel mit Zeitwand | B Karte und Zeitband | C Belegt oder vorgeschlagen |
+|---|---|---|---|
+| Main figure | oblique cube; records without place as bars on the cube's back wall, undated as a shelf below the floor | top-down map with Central Europe inset; full-width mirrored time band (with place above, without below, undated set apart); provider × decade matrix right | composition bar of all records on top (four disjoint parts, primary filter); cube left, a time column on the cube's own time axis right |
+| Origin encoding | pie discs: institution ink, authority blue, LLM ochre + outer ring | institution slate, authority blue + white dot, LLM amber + hatch | monochrome: institution solid, authority solid + ring, LLM hollow dashed ochre ring |
+| Fonts | Instrument Sans | Inter | Instrument Sans, Junicode for record titles |
+| Detail | right panel | right drawer | sheet over the right edge, proposals first |
+| Weakness (builder's own) | wall dominates and suggests a relation between two populations | map mostly empty floor; drawer covers the matrix | cube smaller under composition bar and undated foot |
+
+All origin colours reach 3:1 as marks against white; against each other they stay below 3:1 in A and B, so each variant adds a form cue (ring, hatch, hollow). Authority marks do not occur in the stub (authority = 0), so that cue is not seen in the images.
+
+Independent review against the web-style rules (fresh-context subagent, screenshots only, 2026-11-30): B serves the tasks best (all four dimensions as linked overviews, the majority without place visible in the band, flat and readable); carry over C's composition bar as the band's selector, C's hollow dashed ring for proposals, and the cube as a switch in B's view control instead of the start view; from A the collection list with share bars. Failures it names: A colours institution and authority alone (1.50:1) and has four levels in the sidebar; B nests three frames around the map and puts the filters 1,150 px down on the phone; C has no collection overview (rule 42), leaves the left of the cube empty at 1280 px, and uses one grey ramp for two meanings. Its double-count concern on origin split bars does not arise in the data: each record has exactly one placement, so origin parts are disjoint by construction (export contract, placement rule).
+
+Open questions for the human operator:
+
+1. Which variant leads (the review recommends B with C's composition bar and proposal ring), and which elements of the others go into it?
+2. Origin by colour (A, B) or by fill and outline with colour only for the LLM (C)? Recommendation: C's encoding, because "hollow = proposal" reads as unconfirmed without a key.
+3. The records without place (the majority): on the cube's own time axis (A, C) or in a separate horizontal band (B)?
+4. Compressed time scale before 1800: acceptable, or a linear axis with the early centuries folded into one slot?
+
 ## Operator feedback
 
 None yet.

@@ -105,7 +105,18 @@ Proposal: (1) kp:evidence with the statement ids on kp:Relation; (2) candidate t
 
 ### Report
 
-Not started.
+```
+Lane ID: CUBE-01, cube, Space-Time Cube
+State: RUN
+Result: The site under site/ renders the Graz Museum stub (315 real records, 8 places, Wikidata coordinates) on a canvas cube with Central Europe floor window and zoom, bins or single records, origin and role facets, time band, place search, Orte list as text equivalent, records panel with placement, verbatim, span and links to Kulturpool and the institution, all state in the URL. The export builder writes site/data/ from graph JSONL (stub until spacetime's graph exists; accepts --graph data/graph/<sample>). Paused for CUBE-02.
+Evidence: commits b20b0bd, b3c831c, 65049f7, 778d26f; site/DESIGN.md; tests/site/test_build_site_data.py (9 passed); tests/site/fixtures/graph-stub.jsonl and wikidata-coords.json; density check at 1280 and 360 px within the work profile.
+Verification: independent walk-through subagent 2026-11-30: all 315 records match the harvest in links, rights, preview, retrieval date; all 68 agent verbatims at their spans; coordinates equal the frozen Wikidata answer; pointer and keyboard opening, Escape, URL restore, LLM-only filter pass. Its main defect (a finer LLM proposal hid the institution's place) is fixed in 778d26f. Fresh-reader test passed on the core reading.
+Deviation: the LLM statements of the stub are a string-match stand-in, run kp:run/stub-string-match, marked in the stub tag; network relations not shown (no relations yet); interface plan presented and built without a separate approval stop, for hackathon speed.
+Next action: after the operator's CUBE-02 decision, apply the chosen design to site/ and switch the builder to data/graph/<sample>/.
+Attention: Richtung, the placement rule (finest place vs most trusted place) decides whether an LLM proposal can move a record; recommendation in site/DESIGN.md.
+Blocker: none
+Proposal: kp:retrieved on Record (CLAUDE.md requires the retrieval date; data-model has no field); an attribution field for CC BY / CC BY-SA previews.
+```
 
 ## SPACETIME-02
 
@@ -163,7 +174,18 @@ Proposal: see NETWORK-01
 
 ### Report
 
-Not started.
+```
+Lane ID: CUBE-02, cube, Space-Time Cube
+State: DONE
+Result: Three text-free variants of the whole screen under site/prototype/ (A cube with time wall, B map and time band, C confirmed or proposed), each rendering the Graz stub on map or cube and all 770,175 OPEN records in the time and without-place views, with origin encodings, type and fonts; screenshots at desktop, desktop with detail and phone in data/site/design/.
+Evidence: commit 46db0a6 and the following DESIGN commit; data/site/design/*.png and contrast.md; site/prototype/aggregate_open.py → data/site/prototype/open-agg.json.
+Verification: rendered with Playwright, no console errors, no horizontal overflow, no visible text outside the specimen; contrast: all text ≥ 4.5:1 and marks ≥ 3:1; independent web-style review subagent recommends B with C's composition bar and hollow proposal ring.
+Deviation: site/DESIGN.md records decisions instead of a separate design document; the map shows only the Graz stub while the time views show the national holding.
+Next action: the human operator chooses the leading variant and answers the four open questions in site/DESIGN.md.
+Attention: Richtung, the design choice is the operator's.
+Blocker: none
+Proposal: none
+```
 
 ## REGESTA-01
 
