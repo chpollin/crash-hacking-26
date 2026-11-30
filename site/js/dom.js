@@ -63,11 +63,33 @@ export function replaceKeepingFocus(container, nodes) {
   }
 }
 
-/** Numbers in German grouping. */
-export const num = (n) => Math.round(n).toLocaleString("de-AT");
+/** Numbers in German grouping with a dot (585.462); de-AT would group with a narrow space. */
+export const num = (n) => Math.round(n).toLocaleString("de-DE");
 
 /** Years of a span: "1883–1930", "1883", or "ohne Jahr". */
 export function years(a, b) {
   if (a === null || a === undefined) return b === null || b === undefined ? "ohne Jahr" : String(b);
   return b === null || b === undefined || b === a ? String(a) : `${a}–${b}`;
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+function svg(tag, attrs) {
+  const el = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  return el;
+}
+
+/**
+ * The glyph of a placement origin, the key of the marks: inst = filled ink disc, auth = filled
+ * disc with an outer ring, llm = hollow dashed ring in the LLM colour (a proposal), llmOk =
+ * filled LLM disc (a confirmed LLM placement). Colours come from css/tokens.css.
+ */
+export function glyph(kind, size = 14) {
+  const c = size / 2;
+  const el = svg("svg", { class: `glyph glyph-${kind}`, width: size, height: size, viewBox: `0 0 ${size} ${size}`, "aria-hidden": "true", focusable: "false" });
+  if (kind === "inst") el.append(svg("circle", { cx: c, cy: c, r: c - 1.5, fill: "var(--ink)" }));
+  else if (kind === "auth") el.append(svg("circle", { cx: c, cy: c, r: c - 3.6, fill: "var(--ink)" }), svg("circle", { cx: c, cy: c, r: c - 0.8, fill: "none", stroke: "var(--ink)", "stroke-width": 1.2 }));
+  else if (kind === "llmOk") el.append(svg("circle", { cx: c, cy: c, r: c - 1.5, fill: "var(--llm)" }));
+  else el.append(svg("circle", { cx: c, cy: c, r: c - 1.4, fill: "none", stroke: "var(--llm)", "stroke-width": 1.6, "stroke-dasharray": "2.4 1.8" }));
+  return el;
 }

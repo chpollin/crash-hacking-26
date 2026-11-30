@@ -1,44 +1,71 @@
 /**
- * The records of an opened mark, in three levels per entry: title with years; placement
- * (origin in a swatch and a word, source field, verbatim, characters for agent placements);
- * links to Kulturpool and the institution with the provider. A preview image only where the
- * export filled it (the object rights allow it).
+ * The drawer of an opened mark: its records in three levels per entry, title with years; the
+ * placement line (origin glyph and word, source field, verbatim, characters for LLM placements,
+ * the institution's own place, and the producer and run as quiet evidence) with an LLM
+ * proposal line where one exists; links to Kulturpool and the institution. A preview image
+ * only where the export filled it (the object rights allow it), with its attribution.
  */
-import { h, num, safeUrl, years } from "./dom.js";
-import { ORIGINS, originIndex } from "./state.js";
+import { glyph, h, num, safeUrl, years } from "./dom.js";
+import { ORIGINS, hiddenSlugs, originIndex } from "./state.js";
 
 const GRANULARITY = { country: "Staat", region: "Region", settlement: "Stadt", district: "Stadtteil", street: "Straße", building: "Gebäude", address: "Adresse" };
 const FIELD = { spatial: "Feld Ort", subject: "Schlagwort", description: "Beschreibung", title: "Titel", creator: "Urheber" };
+const fieldWord = (f) => FIELD[String(f ?? "").replace(/^.*[:/]/, "")] ?? f;
+const local = (s) => String(s ?? "").replace(/^kp:/, "").replace(/^.*\//, "");
 
 function originWord(pl) {
   const k = originIndex(pl.origin);
-  if (k === 2 && pl.status === "proposal" && !pl.humanVerified) return "LLM-Vorschlag, ungeprüft";
-  if (k === 2 && pl.humanVerified) return "LLM-Vorschlag, geprüft";
+  if (k === 2) return pl.humanVerified ? "LLM-Vorschlag, geprüft" : "LLM-Vorschlag, ungeprüft";
   return k >= 0 ? ORIGINS[k].label : "Herkunft unbekannt";
 }
+const glyphOf = (pl) => {
+  const k = originIndex(pl.origin);
+  if (k === 2) return pl.humanVerified ? "llmOk" : "llm";
+  return k >= 0 ? ORIGINS[k].glyph : null;
+};
 
 /** The place the institution itself names, when the drawn placement is someone else's. */
 function sourcePlace(also) {
   const own = (also ?? []).filter((a) => a.origin === "institution" && a.name);
-  if (!own.length) return null;
-  return h("span", { class: "rec-also", text: `Institution nennt: ${[...new Set(own.map((a) => a.name))].join(", ")}` });
+  return own.length ? `Institution nennt: ${[...new Set(own.map((a) => a.name))].join(", ")}` : null;
 }
 
-function entry(rec, target, onRec, showProvider) {
+/** Producer and run of a placement, as evidence: a run is named, a collection only in the title. */
+function evidence(pl) {
+  const run = pl.run ? local(pl.run) : null;
+  const title = [pl.producer ? `Erzeugt von ${pl.producer}` : null, pl.run ? `Lauf ${pl.run}` : null].filter(Boolean).join(" · ") || null;
+  return { text: run ? `Lauf ${run}` : null, title };
+}
+
+function entry(rec, places, target, onRec, showProvider) {
   const pl = rec.placement ?? {};
   const k = originIndex(pl.origin);
-  const field = FIELD[String(pl.sourceField ?? "").replace(/^.*[:/]/, "")] ?? pl.sourceField;
+  const ev = evidence(pl);
+  const parts = [originWord(pl), fieldWord(pl.sourceField), pl.verbatim ? `„${pl.verbatim}“` : null];
+  if (k === 2 && Array.isArray(pl.span)) parts.push(`Zeichen ${pl.span[0]}–${pl.span[1]}`);
+  // A finer LLM placement must not hide the place the source itself names (independent check,
+  // 2026-11-30): the institution's own place follows in the same line.
+  if (k === 2) parts.push(sourcePlace(rec.also));
+  const g = glyphOf(pl);
   const place = h(
     "p",
     { class: "rec-place" },
-    h("span", {}, k >= 0 ? h("span", { class: `swatch ${ORIGINS[k].cls}` }) : null, " ", originWord(pl)),
-    field ? h("span", { text: field }) : null,
-    pl.verbatim ? h("span", { text: `„${pl.verbatim}“` }) : null,
-    k === 2 && Array.isArray(pl.span) ? h("span", { class: "num", title: "Zeichenposition im Quellfeld", text: `Zeichen ${pl.span[0]}–${pl.span[1]}` }) : null,
-    // A finer LLM proposal must not hide the place the source itself names (independent check,
-    // 2026-11-30): the institution's own place follows in the same line.
-    k === 2 ? sourcePlace(rec.also) : null,
+    g ? glyph(g, 12) : null,
+    h("span", { title: ev.title, text: parts.filter(Boolean).join(" · ") }),
+    ev.text ? h("span", { class: "rec-ev", title: ev.title, text: ev.text }) : null,
   );
+  const pr = rec.proposal;
+  const proposal =
+    pr && pr.verbatim
+      ? h(
+          "p",
+          { class: "rec-place" },
+          glyph(pr.humanVerified ? "llmOk" : "llm", 12),
+          h("span", {
+            text: `${pr.humanVerified ? "LLM-Vorschlag, geprüft" : "LLM-Vorschlag, ungeprüft"}: „${pr.verbatim}“ ${fieldWord(pr.sourceField) ?? ""}${Array.isArray(pr.span) ? `, Zeichen ${pr.span[0]}–${pr.span[1]}` : ""}${places[pr.place] ? ` → ${places[pr.place].name}` : ""}`,
+          }),
+        )
+      : null;
   const kp = safeUrl(rec.kp);
   const url = safeUrl(rec.url);
   const links = h(
@@ -55,18 +82,20 @@ function entry(rec, target, onRec, showProvider) {
     h(
       "p",
       { class: "rec-title" },
-      h("button", { type: "button", "aria-pressed": target ? "true" : "false", title: "Datensatz in der Adresse festhalten", onclick: () => onRec(target ? null : rec.id) }, title),
+      h("button", { type: "button", "aria-pressed": target ? "true" : "false", title: "Datensatz auswählen", onclick: () => onRec(target ? null : rec.id) }, title),
       " ",
       h("span", { class: "rec-years", text: years(rec.begin, rec.end) }),
     ),
     place,
+    proposal,
     links,
   );
   const src = safeUrl(rec.preview);
   if (src) {
     const img = h("img", { class: "rec-thumb", src, alt: title, loading: "lazy", decoding: "async" });
+    const fig = h("figure", { class: "rec-fig" }, img, rec.attribution ? h("figcaption", { text: String(rec.attribution) }) : null);
     img.addEventListener("error", () => img.remove());
-    li.append(img);
+    li.append(fig);
   }
   return li;
 }
@@ -90,7 +119,7 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace }) {
       { class: "rec-head" },
       h("h2", { id: "records-title" }, name),
       h("button", { type: "button", class: "close", "aria-label": "Datensätze schließen", title: "Schließen (Esc)", text: "×", onclick: onClose }),
-      h("p", { class: "rec-meta" }, parts.join(" · "), " · ", h("button", { type: "button", class: "text-btn", text: "Hierher zoomen", onclick: () => onZoomPlace(b.place) })),
+      h("p", { class: "rec-meta" }, `${parts.join(" · ")} · `, h("button", { type: "button", class: "text-btn", text: "Hierher zoomen", onclick: () => onZoomPlace(b.place) })),
     );
   }
 
@@ -104,16 +133,16 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace }) {
       if (!model.loaded(binId)) container.replaceChildren(head(b, year, null), h("p", { class: "more", text: "Datensätze werden geladen …" }));
       await model.load(binId);
       if (mine !== token) return;
-      const recs = model.recordsUnder(b, state, year);
+      const recs = model.recordsUnder(b, { ...state, hidden: hiddenSlugs(state, model.meta) }, year);
       const keepScroll = container.scrollTop;
       const hadFocus = container.contains(document.activeElement) ? document.activeElement : null;
       const focusKey = hadFocus?.closest("li")?.id ?? null;
-      // A provider shared by every listed record stands once in the head (yardstick rule 7).
+      // A provider shared by every listed record stands once in the head.
       const provs = new Set(recs.map((r) => r.providerName ?? r.provider));
       const shared = provs.size === 1 ? [...provs][0] : null;
       container.replaceChildren(
         head(b, year, recs.length, shared),
-        recs.length ? h("ul", { class: "rec-list" }, recs.map((r) => entry(r, r.id === state.rec, onRec, !shared))) : h("p", { class: "more", text: "Keine Datensätze für diese Auswahl." }),
+        recs.length ? h("ul", { class: "rec-list" }, recs.map((r) => entry(r, model.places, r.id === state.rec, onRec, !shared))) : h("p", { class: "more", text: "Keine Datensätze für diese Auswahl." }),
       );
       container.scrollTop = keepScroll;
       if (focusKey) document.getElementById(focusKey)?.querySelector("button")?.focus({ preventScroll: true });

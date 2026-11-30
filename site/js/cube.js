@@ -1,76 +1,102 @@
 /**
- * The space-time cube on a canvas: places on the floor (js/projection.js), time rising, one
- * disc per mark with its area by record count and a pie of the placement origins.
+ * The one figure of the page on a canvas, in two camera positions of the same object: Karte
+ * (top down, the default) and Würfel (oblique, time rising). Places lie on the floor
+ * (js/projection.js), one disc per mark with its area by record count.
  *
- * Camera, fit and views are ported from regesta js/itinerary.js (code MIT): an orthographic
- * camera raw(yaw, pitch), the time height fitted so the oblique view fills the drawing area,
- * three snapping views Würfel (oblique), Karte (top) and Zeit (side) with an eased turn that
- * reduced motion skips, drag to rotate, decade frames with their years at the leftmost corner,
- * the busiest places named on the floor with collision boxes, nearest-mark picking and a drop
- * line from a pointed mark to the floor. Zoom changes the floor window, not the camera
- * (operator's decision): wheel and +/− zoom around the pointed position or the centre.
+ * Encoding (decision CUBE-02, after variant C): filled ink disc = placed by the institution;
+ * filled disc with an outer ring = placed through an authority file; hollow dashed ring in the
+ * LLM colour = placed or proposed by an LLM and not yet confirmed; filled LLM disc = an LLM
+ * placement a person confirmed. A finer proposal that does not position its record is drawn
+ * as a hollow dashed ring at its own place, and joined by a hairline to the record's mark when
+ * that record is selected.
  *
- * Canvas instead of SVG, so tens of thousands of marks stay fluid. Colours are read from the
- * custom properties of css/tokens.css at draw time.
+ * Camera and fit are ported from regesta js/itinerary.js (code MIT): orthographic camera
+ * raw(yaw, pitch), the time height fitted so the oblique view fills the drawing area, an eased
+ * turn between the views that reduced motion skips. In Karte the marks of one place (its
+ * years) would coincide; they are pushed apart around their place and tied to it by a
+ * hairline, blending in as the camera reaches the top view. Zoom changes the floor window, not
+ * the camera: wheel, pinch and +/− zoom around the pointer or the centre; in Karte a drag or the
+ * arrow keys move the window, in Würfel they turn the cube.
+ *
+ * Canvas instead of SVG, so thousands of marks stay fluid. Colours are read from the custom
+ * properties of css/tokens.css at draw time.
  */
 import { h, num, years } from "./dom.js";
+import { HOME_WINDOW } from "./state.js";
 import { createProjection, zoomWindow } from "./projection.js";
-import { ORIGINS } from "./state.js";
 
 const DEG = Math.PI / 180;
 export const CAMERAS = Object.freeze({
-  wuerfel: { yaw: -28 * DEG, pitch: 22 * DEG },
   karte: { yaw: 0, pitch: 90 * DEG },
-  zeit: { yaw: 0, pitch: 0 },
+  wuerfel: { yaw: -28 * DEG, pitch: 22 * DEG },
 });
 const HEIGHT_MIN = 1.1;
 const HEIGHT_MAX = 3.6;
-const MARGIN = { left: 46, right: 18, top: 18, bottom: 30 };
+const MARGIN = { left: 46, right: 18, top: 18, bottom: 26 };
 const NAMED_PLACES = 5;
 /** Largest disc radius in px for bins and for single place-years. */
 const R_BIN = 18;
-const R_POINT = 11;
-const R_MIN = 2.5;
-const PICK_PX = 12;
+const R_POINT = 12;
+const R_MIN = 3;
+const PICK_PX = 10;
 const DWELL_MS = 90;
 const GRACE_MS = 220;
 const ZOOM_STEP = 0.7;
-const FONT = '500 12px "Instrument Sans", system-ui, sans-serif';
-const FONT_SMALL = '500 11px "Instrument Sans", system-ui, sans-serif';
+const RELAX_MAX = 600;
+const FONT = '500 12px "Inter", system-ui, sans-serif';
+const FONT_STRONG = '600 12px "Inter", system-ui, sans-serif';
+const FONT_SMALL = '500 11px "Inter", system-ui, sans-serif';
 
 /**
  * @param {{model: any, onOpen: (g: any, opener: Element) => void, onWindow: (w: number[]) => void,
- *   onView: (v: string|null) => void, onHome: () => void}} options
+ *   onHome: () => void}} options
  */
 export function createCube(options) {
   const { model } = options;
   const { places, first, last } = model;
   const canvas = h("canvas", { "aria-hidden": "true" });
   const tip = h("div", { class: "tip", role: "tooltip", id: "cube-tip", hidden: true });
-  const host = h(
-    "div",
-    {
-      class: "scene",
-      tabindex: "0",
-      role: "group",
-      "aria-label":
-        "Raum-Zeit-Würfel. Pfeiltasten drehen, Plus und Minus zoomen das Kartenfenster, Pos1 setzt Ansicht und Fenster zurück. Die Liste „Orte“ im Filterbereich nennt dieselben Marken als Text.",
-    },
-    canvas,
-  );
+  const host = h("div", { class: "scene", tabindex: "0", role: "group" }, canvas);
   const element = h("div", { class: "scene-wrap" }, host, tip);
   const ctx = canvas.getContext("2d");
 
-  const view = { yaw: CAMERAS.wuerfel.yaw, pitch: CAMERAS.wuerfel.pitch };
-  let snap = "wuerfel";
+  const view = { ...CAMERAS.karte };
+  let snap = "karte";
   let width = 0;
   let heightPx = 0;
   let timeH = 2.4;
-  let proj = createProjection([5, 45, 20, 55.5]);
-  let data = { groups: [], dim: [], mode: "bins", openBin: null, openYear: null, from: null, to: null };
+  let proj = createProjection([...HOME_WINDOW]);
+  const europe = createProjection([...HOME_WINDOW]);
+  let data = { groups: [], rings: [], items: [], dim: [], mode: "bins", openBin: null, openYear: null, from: null, to: null, link: null };
   let screen = [];
   let pointed = null;
   let basemap = null;
+  let relaxed = null;
+  let want = [...HOME_WINDOW];
+
+  /**
+   * In the top view the window widens along one axis to the drawing area's aspect, so the map
+   * fills the area; the window in the address stays the requested one, the least that is shown.
+   */
+  function fitWindow() {
+    let win = want;
+    if (snap === "karte" && width && heightPx) {
+      const [lon0, lat0, lon1, lat1] = want;
+      const k = Math.cos((((lat0 + lat1) / 2) * Math.PI) / 180);
+      const wx = (lon1 - lon0) * k;
+      const wy = lat1 - lat0;
+      const aspect = (width - 24) / (heightPx - 24);
+      if (wx / wy < aspect) {
+        const half = ((wy * aspect) / k - (lon1 - lon0)) / 2;
+        win = [lon0 - half, lat0, lon1 + half, lat1];
+      } else {
+        const half = (wx / aspect - wy) / 2;
+        win = [lon0, lat0 - half, lon1, lat1 + half];
+      }
+    }
+    proj = createProjection(win);
+    if (width) fitHeight();
+  }
 
   fetch("assets/basemap.json")
     .then((r) => (r.ok ? r.json() : null))
@@ -80,7 +106,18 @@ export function createCube(options) {
     })
     .catch(() => {});
 
-  const toY = (year) => ((year - first) / (last + 1 - first) - 0.5) * timeH;
+  const span = Math.max(1, last + 1 - first);
+  const clampYear = (y) => Math.min(last + 1, Math.max(first, y));
+  const toY = (year) => ((clampYear(year) - first) / span - 0.5) * timeH;
+
+  function label() {
+    host.setAttribute(
+      "aria-label",
+      snap === "wuerfel" || snap === null
+        ? "Raum-Zeit-Würfel. Pfeiltasten drehen, Plus und Minus zoomen das Kartenfenster, Pos1 setzt Ansicht und Fenster zurück. Die Ansicht Liste nennt dieselben Marken als Text."
+        : "Karte. Pfeiltasten verschieben, Plus und Minus zoomen das Kartenfenster, Pos1 kehrt zu Mitteleuropa zurück. Die Ansicht Liste nennt dieselben Marken als Text.",
+    );
+  }
 
   function raw(yaw, pitch) {
     const [cy, sy, cp, sp] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
@@ -113,21 +150,24 @@ export function createCube(options) {
     const want = ((flat.x1 - flat.x0) * ah) / aw - (flat.y1 - flat.y0);
     timeH = Math.min(HEIGHT_MAX, Math.max(HEIGHT_MIN, want / Math.cos(cam.pitch)));
   }
-  /** Screen projection for the current camera, with its parameters for the inverse. */
-  function projector() {
-    const project = raw(view.yaw, view.pitch);
+  /** Screen projection for a camera, with its parameters for the inverse. */
+  function projectorFor(yaw, pitch) {
+    const project = raw(yaw, pitch);
     const e = extent(project, timeH);
-    const aw = width - MARGIN.left - MARGIN.right;
-    const ah = heightPx - MARGIN.top - MARGIN.bottom;
-    const base = Math.min(aw / (e.x1 - e.x0), ah / (e.y1 - e.y0));
-    const midX = MARGIN.left + aw / 2 - base * ((e.x0 + e.x1) / 2);
-    const midY = MARGIN.top + ah / 2 - base * ((e.y0 + e.y1) / 2);
+    const top = pitch > 80 * DEG;
+    const m = top ? { left: 12, right: 12, top: 12, bottom: 12 } : MARGIN;
+    const aw = width - m.left - m.right;
+    const ah = heightPx - m.top - m.bottom;
+    const base = Math.min(aw / (e.x1 - e.x0 || 1), ah / (e.y1 - e.y0 || 1));
+    const midX = m.left + aw / 2 - base * ((e.x0 + e.x1) / 2);
+    const midY = m.top + ah / 2 - base * ((e.y0 + e.y1) / 2);
     const P = (x, y, z) => {
       const p = project(x, y, z);
       return { x: midX + base * p.x, y: midY + base * p.y, depth: p.depth };
     };
     return Object.assign(P, { base, midX, midY });
   }
+  const projector = () => projectorFor(view.yaw, view.pitch);
   /** Floor coordinate under a screen point, or null when the camera looks along the floor. */
   function floorAt(sx, sy) {
     const P = projector();
@@ -140,12 +180,11 @@ export function createCube(options) {
     const z = a * syaw + c * cy;
     return proj.fromXZ(x, z);
   }
+  /** How far the camera is in the top view: 0 in Würfel, 1 in Karte. */
+  const topness = () => Math.min(1, Math.max(0, (view.pitch - 62 * DEG) / (26 * DEG)));
 
   const color = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#000";
-
-  function radius(n, maxN, rMax) {
-    return Math.max(R_MIN, Math.min(rMax, Math.sqrt(n / maxN) * rMax));
-  }
+  const radius = (n, maxN, rMax) => Math.max(R_MIN, Math.min(rMax, Math.sqrt(n / maxN) * rMax));
 
   function poly(P, pts, y) {
     ctx.beginPath();
@@ -156,56 +195,112 @@ export function createCube(options) {
     });
     ctx.closePath();
   }
-
   function frameStep() {
-    const span = last + 1 - first;
     for (const s of [10, 20, 25, 50, 100, 200, 500]) if (span / s <= 16) return s;
     return 1000;
+  }
+  function line(pts) {
+    ctx.beginPath();
+    pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.stroke();
+  }
+
+  /**
+   * Offsets that push the discs of the top view apart around their place, computed once per
+   * data, window and size (not per pointer move).
+   */
+  function relaxFor(items, rMax, maxN) {
+    const key = `${width}x${heightPx}|${proj.win.join(",")}`;
+    if (relaxed && relaxed.items === items && relaxed.key === key) return relaxed.off;
+    const P = projectorFor(CAMERAS.karte.yaw, CAMERAS.karte.pitch);
+    const yF = toY(first);
+    const byPlace = new Map();
+    for (const g of items) {
+      const list = byPlace.get(g.place) ?? [];
+      list.push(g);
+      byPlace.set(g.place, list);
+    }
+    const discs = [];
+    for (const list of byPlace.values()) {
+      list.sort((a, b) => b.n - a.n || a.y - b.y);
+      const p = places[list[0].place];
+      const [x, z] = proj.toXZ(p.lon, p.lat);
+      const a = P(x, yF, z);
+      list.forEach((g, i) => {
+        const ang = i * 2.399963;
+        const rr = Math.sqrt(i) * 5;
+        discs.push({ g, ax: a.x, ay: a.y, x: a.x + Math.cos(ang) * rr, y: a.y + Math.sin(ang) * rr, r: radius(g.n, maxN, rMax) });
+      });
+    }
+    if (discs.length <= RELAX_MAX) {
+      for (let it = 0; it < 140; it++) {
+        for (const d of discs) {
+          d.x += (d.ax - d.x) * 0.04;
+          d.y += (d.ay - d.y) * 0.04;
+        }
+        for (let i = 0; i < discs.length; i++)
+          for (let j = i + 1; j < discs.length; j++) {
+            const a = discs[i];
+            const b = discs[j];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy) || 0.01;
+            const min = a.r + b.r + 1.5;
+            if (dist < min) {
+              const push = (min - dist) / 2;
+              a.x -= (dx / dist) * push;
+              a.y -= (dy / dist) * push;
+              b.x += (dx / dist) * push;
+              b.y += (dy / dist) * push;
+            }
+          }
+      }
+    }
+    const off = new Map(discs.map((d) => [d.g.key, [d.x - d.ax, d.y - d.ay]]));
+    relaxed = { items, key, off };
+    return off;
+  }
+
+  function colors() {
+    return {
+      ink: color("--ink"),
+      muted: color("--muted"),
+      faint: color("--faint"),
+      hairline: color("--hairline"),
+      accent: color("--accent"),
+      accentText: color("--accent-text"),
+      ground: color("--ground"),
+      floor: color("--floor"),
+      line: color("--map-line"),
+      river: color("--map-river"),
+      llm: color("--llm"),
+    };
   }
 
   function draw() {
     if (!width) return;
-    const c = {
-      text: color("--text"),
-      muted: color("--muted"),
-      hairline: color("--hairline"),
-      edge: color("--edge"),
-      accent: color("--accent"),
-      accentText: color("--accent-text"),
-      stage: color("--stage"),
-      floor: color("--floor"),
-      rim: color("--floor-rim"),
-      coast: color("--map-coast"),
-      river: color("--map-river"),
-      origin: ORIGINS.map((o) => color(o.token)),
-    };
+    const c = colors();
     const P = projector();
+    const t = topness();
     const yF = toY(first);
     ctx.clearRect(0, 0, width, heightPx);
 
-    // Floor: the compressed rim, the undistorted window on it.
-    poly(P, proj.floor, yF);
-    ctx.fillStyle = c.rim;
-    ctx.fill();
+    // Floor: one surface, the undistorted window; the compressed rim around it stays ground.
     poly(P, proj.core, yF);
     ctx.fillStyle = c.floor;
     ctx.fill();
-    ctx.strokeStyle = c.hairline;
-    ctx.lineWidth = 1;
-    ctx.stroke();
 
-    // Base map: lines with a vertex inside the window, cut to the floor.
     if (basemap) {
       ctx.save();
       poly(P, proj.floor, yF);
       ctx.clip();
-      const line = (coords, stroke, w) => {
+      const at = ([lon, lat]) => {
+        const [x, z] = proj.toXZ(lon, lat);
+        return P(x, yF, z);
+      };
+      const path = (coords, stroke, w) => {
         // A segment is drawn when one of its ends lies in the window; the far end then runs
         // into the compressed rim in its direction.
-        const at = ([lon, lat]) => {
-          const [x, z] = proj.toXZ(lon, lat);
-          return P(x, yF, z);
-        };
         ctx.beginPath();
         let pen = false;
         for (let i = 1; i < coords.length; i++) {
@@ -227,198 +322,337 @@ export function createCube(options) {
         ctx.lineWidth = w;
         ctx.stroke();
       };
-      for (const co of basemap.coast ?? []) line(co, c.coast, 1);
-      for (const r of basemap.rivers ?? []) line(r, c.river, 0.9);
+      for (const r of basemap.rivers ?? []) path(r, c.river, proj.width < 1 ? 3 : 1.2);
+      for (const co of basemap.coast ?? []) path(co, c.line, 1);
       ctx.restore();
     }
 
-    // Frames of the time axis, the top lid, and the chosen range as dashed frames.
-    const step = frameStep();
-    ctx.strokeStyle = c.hairline;
-    ctx.lineWidth = 1;
-    for (let y = Math.ceil(first / step) * step; y <= last + 1; y += step) {
-      if (y === first) continue;
-      poly(P, proj.floor, toY(y));
-      ctx.stroke();
-    }
-    poly(P, proj.floor, toY(last + 1));
-    ctx.stroke();
-    // Vertical edges of the box.
-    for (const [x, z] of proj.floor) {
-      const a = P(x, yF, z);
-      const b = P(x, toY(last + 1), z);
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
-    }
-    if (data.from !== null || data.to !== null) {
-      ctx.save();
-      ctx.setLineDash([4, 3]);
-      ctx.strokeStyle = c.edge;
-      if (data.from !== null) {
-        poly(P, proj.floor, toY(data.from));
+    // The box of the time axis, only while time has height on screen.
+    if (t < 1) {
+      ctx.globalAlpha = 1 - t;
+      const step = frameStep();
+      ctx.strokeStyle = c.hairline;
+      ctx.lineWidth = 1;
+      for (let y = Math.ceil(first / step) * step; y <= last + 1; y += step) {
+        if (y === first) continue;
+        poly(P, proj.floor, toY(y));
         ctx.stroke();
       }
-      if (data.to !== null) {
-        poly(P, proj.floor, toY(data.to + 1));
-        ctx.stroke();
+      poly(P, proj.floor, toY(last + 1));
+      ctx.stroke();
+      for (const [x, z] of proj.floor) line([P(x, yF, z), P(x, toY(last + 1), z)]);
+      if (data.from !== null || data.to !== null) {
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = c.muted;
+        if (data.from !== null && data.from > first) {
+          poly(P, proj.floor, toY(data.from));
+          ctx.stroke();
+        }
+        if (data.to !== null && data.to < last) {
+          poly(P, proj.floor, toY(data.to + 1));
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
       }
-      ctx.restore();
+      ctx.globalAlpha = 1;
     }
 
     const boxes = [];
-    const label = (text, x, y, font, fill) => {
+    const text = (s, x, y, font, fill) => {
       ctx.font = font;
-      const w = ctx.measureText(text).width;
-      const b = { x0: x - 1, x1: x + w + 1, y0: y - 11, y1: y + 3 };
+      const w = ctx.measureText(s).width;
+      const b = { x0: x - 2, x1: x + w + 2, y0: y - 11, y1: y + 4 };
       if (b.x0 < 0 || b.x1 > width || b.y0 < 0 || b.y1 > heightPx) return false;
       if (boxes.some((o) => o.x0 < b.x1 && b.x0 < o.x1 && o.y0 < b.y1 && b.y0 < o.y1)) return false;
       boxes.push(b);
-      ctx.fillStyle = c.stage;
-      ctx.globalAlpha = 0.8;
+      ctx.fillStyle = c.ground;
+      ctx.globalAlpha = 0.85;
       ctx.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
       ctx.globalAlpha = 1;
       ctx.fillStyle = fill;
-      ctx.fillText(text, x, y);
+      ctx.fillText(s, x, y);
       return true;
     };
 
-    // Year labels at the leftmost corner of each frame, while time has height on screen.
-    if (view.pitch < 70 * DEG) {
+    if (t < 0.5) {
+      const step = frameStep();
       for (let y = Math.ceil(first / step) * step; y <= last + 1; y += step) {
         const corner = proj.floor.map(([x, z]) => P(x, toY(y), z)).sort((a, b) => a.x - b.x)[0];
         ctx.font = FONT_SMALL;
-        label(String(y), corner.x - ctx.measureText(String(y)).width - 6, corner.y + 4, FONT_SMALL, c.muted);
+        text(String(y), corner.x - ctx.measureText(String(y)).width - 6, corner.y + 4, FONT_SMALL, c.faint);
       }
     }
 
-    // Marks: positions, then drawn far to near.
-    const groups = data.groups;
+    // Marks and rings: positions, then drawn far to near.
+    const items = data.items;
     const rMax = data.mode === "points" ? R_POINT : R_BIN;
-    const maxN = data.mode === "points" ? Math.max(1, ...groups.map((g) => g.n)) : model.maxBinN;
-    screen = groups.map((g) => {
+    const maxN = data.mode === "points" ? Math.max(1, ...items.map((g) => g.n)) : model.maxBinN;
+    const off = t > 0 ? relaxFor(items, rMax, maxN) : null;
+    screen = items.map((g) => {
       const p = places[g.place];
       const [x, z] = proj.toXZ(p.lon, p.lat);
       const q = P(x, toY(g.y), z);
-      return { x: q.x, y: q.y, depth: q.depth, r: radius(g.n, maxN, rMax), g, fx: x, fz: z };
+      const o = off?.get(g.key) ?? [0, 0];
+      return { x: q.x + o[0] * t, y: q.y + o[1] * t, depth: q.depth, r: radius(g.n, maxN, rMax), g, fx: x, fz: z, ox: o[0] * t, oy: o[1] * t };
     });
 
     // Bins outside the filters stay as faint context.
-    ctx.fillStyle = c.edge;
-    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = c.line;
+    ctx.globalAlpha = 0.25;
     for (const b of data.dim) {
       const p = places[b.place];
       if (!p) continue;
       const [x, z] = proj.toXZ(p.lon, p.lat);
       const q = P(x, toY((b.y0 + b.y1 + 1) / 2), z);
       ctx.beginPath();
-      ctx.arc(q.x, q.y, R_MIN, 0, 2 * Math.PI);
+      ctx.arc(q.x, q.y, 2, 0, 2 * Math.PI);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
 
+    // Top view: a hairline from each pushed disc to its place, and the place as a dot.
+    if (t > 0) {
+      ctx.globalAlpha = t;
+      ctx.strokeStyle = c.hairline;
+      ctx.lineWidth = 1;
+      const anchors = new Map();
+      for (const s of screen) {
+        const a = { x: s.x - s.ox, y: s.y - s.oy };
+        anchors.set(s.g.place, a);
+        if (Math.hypot(s.ox, s.oy) > s.r) line([a, s]);
+      }
+      ctx.fillStyle = c.ink;
+      for (const a of anchors.values()) {
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, 1.8, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
     const order = screen.map((_, i) => i).sort((a, b) => screen[b].depth - screen[a].depth);
+    // Spans rise as thin lines from the begin year, while time has height on screen.
+    if (t < 1) {
+      ctx.globalAlpha = 0.5 * (1 - t);
+      ctx.lineWidth = 1;
+      for (const i of order) {
+        const s = screen[i];
+        for (const [b0, b1, k] of s.g.spans ?? []) {
+          ctx.strokeStyle = k === 2 ? c.llm : c.ink;
+          line([P(s.fx, toY(b0), s.fz), P(s.fx, toY(Math.min(b1, last) + 0.999), s.fz)]);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
     for (const i of order) {
       const s = screen[i];
-      if (s.g.spans.length) {
-        ctx.globalAlpha = 0.55;
-        ctx.lineWidth = 1;
-        for (const [b0, b1, k] of s.g.spans) {
-          const a = P(s.fx, toY(b0), s.fz);
-          const b = P(s.fx, toY(Math.min(b1, last) + 0.999), s.fz);
-          ctx.strokeStyle = k >= 0 ? c.origin[k] : c.edge;
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.stroke();
-        }
-        ctx.globalAlpha = 1;
-      }
+      if (s.g.ring) ring(s, c);
+      else mark(s, c);
     }
-    for (const i of order) pie(screen[i], c);
 
     // Opened marks: accent ring.
     for (const s of screen) {
       if (!isOpen(s.g)) continue;
       ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r + 3.5, 0, 2 * Math.PI);
+      ctx.arc(s.x, s.y, s.r + 4, 0, 2 * Math.PI);
       ctx.strokeStyle = c.accent;
       ctx.lineWidth = 2;
       ctx.stroke();
     }
 
-    // The five places with most shown records, named on the floor.
-    const byPlace = new Map();
-    for (const g of groups) byPlace.set(g.place, (byPlace.get(g.place) ?? 0) + g.n);
-    const ranked = [...byPlace.entries()].sort((a, b) => b[1] - a[1]).slice(0, NAMED_PLACES);
-    const pointedPlace = pointed !== null && screen[pointed] ? screen[pointed].g.place : null;
-    for (const [id] of ranked) {
-      if (id === pointedPlace) continue;
-      floorName(id, P, yF, c, label, false);
+    // The selected record's proposal: a hairline from its mark to the ring at the proposal place.
+    if (data.link) {
+      const from = screen.find((s) => s.g.key === data.link.fromKey);
+      const to = screen.find((s) => s.g.key === data.link.toKey);
+      if (from && to) {
+        ctx.strokeStyle = c.llm;
+        ctx.lineWidth = 1;
+        line([from, to]);
+        ctx.beginPath();
+        ctx.arc(to.x, to.y, to.r + 4, 0, 2 * Math.PI);
+        ctx.setLineDash([3, 2]);
+        ctx.strokeStyle = c.accent;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
     }
 
-    // Pointed: drop line to the floor, ring, and its place on the floor.
+    // The places with most shown records, named beside their cluster.
+    const byPlace = new Map();
+    for (const s of screen) {
+      if (s.g.ring) continue;
+      const e = byPlace.get(s.g.place) ?? { n: 0, x1: -Infinity, ys: [] };
+      e.n += s.g.n;
+      e.x1 = Math.max(e.x1, s.x + s.r);
+      e.ys.push(s.y);
+      byPlace.set(s.g.place, e);
+    }
+    for (const s of screen) boxes.push({ x0: s.x - s.r, x1: s.x + s.r, y0: s.y - s.r, y1: s.y + s.r });
+    const pointedPlace = pointed !== null && screen[pointed] ? screen[pointed].g.place : null;
+    const ranked = [...byPlace.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, NAMED_PLACES);
+    for (const [id, e] of ranked) {
+      if (id === pointedPlace) continue;
+      placeName(id, e, P, yF, t, c, text, false);
+    }
+
     if (pointed !== null && screen[pointed]) {
       const s = screen[pointed];
-      const f = P(s.fx, yF, s.fz);
-      ctx.beginPath();
-      ctx.moveTo(s.x, s.y);
-      ctx.lineTo(f.x, f.y);
-      ctx.strokeStyle = c.accentText;
-      ctx.lineWidth = 1;
-      ctx.setLineDash([2, 2]);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      if (t < 1) {
+        const f = P(s.fx, yF, s.fz);
+        ctx.strokeStyle = c.accentText;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 2]);
+        line([s, f]);
+        ctx.setLineDash([]);
+      }
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r + 2.5, 0, 2 * Math.PI);
       ctx.strokeStyle = c.accentText;
       ctx.lineWidth = 1.5;
       ctx.stroke();
-      floorName(s.g.place, P, yF, c, label, true);
+      const e = byPlace.get(s.g.place) ?? { x1: s.x + s.r, ys: [s.y] };
+      placeName(s.g.place, e, P, yF, t, c, text, true);
     }
+
+    if (t === 1 && proj.width < (HOME_WINDOW[2] - HOME_WINDOW[0]) * 0.5) inset(c);
   }
 
-  function floorName(id, P, yF, c, label, strong) {
+  function placeName(id, e, P, yF, t, c, text, strong) {
     const p = places[id];
     if (!p) return;
+    const name = p.name;
+    if (t === 1) {
+      const y = e.ys.reduce((a, b) => a + b, 0) / e.ys.length;
+      for (const dy of [4, -12, 20]) if (text(name, e.x1 + 6, y + dy, strong ? FONT_STRONG : FONT, strong ? c.accentText : c.ink)) return;
+      return;
+    }
     const [x, z] = proj.toXZ(p.lon, p.lat);
     const q = P(x, yF, z);
     ctx.beginPath();
     ctx.arc(q.x, q.y, strong ? 3 : 2.5, 0, 2 * Math.PI);
     ctx.fillStyle = strong ? c.accentText : c.muted;
     ctx.fill();
-    label(p.name, q.x + 6, q.y - 5, strong ? '600 12px "Instrument Sans", system-ui, sans-serif' : FONT, strong ? c.accentText : c.text);
+    text(name, q.x + 6, q.y - 5, strong ? FONT_STRONG : FONT, strong ? c.accentText : c.ink);
   }
 
-  function pie(s, c) {
+  /** The disc of a mark: filled for stated or confirmed placements, hollow dashed for LLM proposals. */
+  function mark(s, c) {
     const { x, y, r, g } = s;
-    const total = g.o.reduce((a, b) => a + b, 0) || 1;
-    let a0 = -Math.PI / 2;
-    const parts = g.o.map((v, k) => [v, k]).filter(([v]) => v > 0);
-    for (const [v, k] of parts) {
-      const a1 = a0 + (v / total) * 2 * Math.PI;
+    const n = g.n || 1;
+    const prop = Math.max(0, g.o[2] - (g.ok ?? 0));
+    const conf = Math.max(0, n - prop);
+    if (prop > 0) {
       ctx.beginPath();
-      if (parts.length > 1) ctx.moveTo(x, y);
-      ctx.arc(x, y, r, a0, a1);
-      ctx.closePath();
-      ctx.fillStyle = c.origin[k];
+      ctx.arc(x, y, r, 0, 2 * Math.PI);
+      ctx.fillStyle = c.ground;
       ctx.fill();
-      if (parts.length > 1) {
-        ctx.strokeStyle = c.stage;
-        ctx.lineWidth = 0.75;
+      ctx.setLineDash([3, 2]);
+      ctx.strokeStyle = c.llm;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (conf > 0.01) {
+      const rc = prop > 0 ? Math.max(1.8, r * Math.sqrt(conf / n) - 1.8) : r;
+      const auth = g.o[1] > 0;
+      const rf = auth ? Math.max(1.5, rc - 2.6) : rc;
+      const inkN = g.o[0] + g.o[1];
+      const okN = g.ok ?? 0;
+      if (okN > 0 && inkN > 0) {
+        const a1 = -Math.PI / 2 + (2 * Math.PI * inkN) / (inkN + okN);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.arc(x, y, rf, -Math.PI / 2, a1);
+        ctx.closePath();
+        ctx.fillStyle = c.ink;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.arc(x, y, rf, a1, 1.5 * Math.PI);
+        ctx.closePath();
+        ctx.fillStyle = c.llm;
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(x, y, rf, 0, 2 * Math.PI);
+        ctx.fillStyle = okN > 0 ? c.llm : c.ink;
+        ctx.fill();
+      }
+      if (prop === 0 && !auth) {
+        ctx.strokeStyle = c.ground;
+        ctx.lineWidth = 1;
         ctx.stroke();
       }
-      a0 = a1;
+      if (auth) {
+        ctx.beginPath();
+        ctx.arc(x, y, rc, 0, 2 * Math.PI);
+        ctx.strokeStyle = c.ink;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
     }
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, 2 * Math.PI);
-    ctx.strokeStyle = c.stage;
-    ctx.lineWidth = 1;
-    ctx.stroke();
   }
 
-  const isOpen = (g) => data.openBin !== null && g.bin === data.openBin && (data.openYear === null || g.year === data.openYear);
+  /** A finer proposal at its own place: hollow dashed, no fill, so what lies below stays visible. */
+  function ring(s, c) {
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, 2 * Math.PI);
+    if (s.g.ok >= s.g.n) {
+      ctx.fillStyle = c.llm;
+      ctx.fill();
+      return;
+    }
+    ctx.setLineDash([3, 2]);
+    ctx.strokeStyle = c.llm;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  /** Central Europe in a corner of the floor while the window is zoomed in, marking the window. */
+  function inset(c) {
+    const iw = Math.min(130, width * 0.28);
+    const [[ex0, ez0], , [ex1, ez1]] = europe.core;
+    const ih = (iw * (ez1 - ez0)) / (ex1 - ex0);
+    // In the lower left corner of the floor, inside it.
+    const P = projector();
+    const corner = P(proj.core[0][0], toY(first), proj.core[0][1]);
+    const x0 = Math.max(4, corner.x + 10);
+    const y0 = Math.min(heightPx - 4, corner.y - 10) - ih;
+    const E = (lon, lat) => {
+      const [x, z] = europe.toXZ(lon, lat);
+      return { x: x0 + ((x - ex0) / (ex1 - ex0)) * iw, y: y0 + ((ez1 - z) / (ez1 - ez0)) * ih };
+    };
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x0, y0, iw, ih);
+    ctx.clip();
+    ctx.fillStyle = c.ground;
+    ctx.globalAlpha = 0.8;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    if (basemap) {
+      ctx.lineWidth = 0.8;
+      ctx.strokeStyle = c.line;
+      for (const l of basemap.coast ?? []) if (l.some(([lo, la]) => europe.inside(lo, la))) line(l.map(([lo, la]) => E(lo, la)));
+      ctx.strokeStyle = c.river;
+      for (const l of basemap.rivers ?? []) if (l.some(([lo, la]) => europe.inside(lo, la))) line(l.map(([lo, la]) => E(lo, la)));
+    }
+    ctx.restore();
+    const [lon0, lat0, lon1, lat1] = proj.win;
+    const a = E(lon0, lat1);
+    const b = E(lon1, lat0);
+    const cx = (a.x + b.x) / 2;
+    const cy = (a.y + b.y) / 2;
+    const w = Math.max(8, b.x - a.x);
+    const hh = Math.max(8, b.y - a.y);
+    ctx.strokeStyle = c.ink;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(cx - w / 2, cy - hh / 2, w, hh);
+  }
+
+  const isOpen = (g) => !g.ring && data.openBin !== null && g.bin === data.openBin && (data.openYear === null || g.year === data.openYear);
 
   function nearest(event) {
     const r = canvas.getBoundingClientRect();
@@ -428,13 +662,34 @@ export function createCube(options) {
     let dist = Infinity;
     screen.forEach((s, i) => {
       const d = Math.hypot(s.x - x, s.y - y);
+      // A ring is hollow: it is picked near its line, a disc anywhere inside.
       const reach = Math.max(PICK_PX, s.r + 2);
-      if (d <= reach && d < dist) {
+      if (d <= reach && d - (s.g.ring ? 0.5 : 0) < dist) {
         dist = d;
         best = i;
       }
     });
     return best;
+  }
+
+  function tipText(g) {
+    const p = places[g.place];
+    const when = g.year !== null ? String(g.year) : years(g.y0, g.y1);
+    if (g.ring) {
+      const verified = g.ok >= g.n;
+      return [`${p?.name ?? g.place} · ${when}`, `${num(g.n)} ${g.n === 1 ? "LLM-Vorschlag" : "LLM-Vorschläge"}, ${verified ? "geprüft" : "ungeprüft"}; ${g.n === 1 ? "der Datensatz steht" : "die Datensätze stehen"} am Ort der Institution`];
+    }
+    const prop = Math.max(0, g.o[2] - (g.ok ?? 0));
+    const parts = [
+      [g.o[0], "Institution"],
+      [g.o[1], "Normdatei"],
+      [g.ok ?? 0, "LLM, geprüft"],
+      [prop, "LLM-Vorschlag, ungeprüft"],
+    ]
+      .filter(([v]) => v > 0)
+      .map(([v, w]) => `${w} ${num(v)}`)
+      .join(", ");
+    return [`${p?.name ?? g.place} · ${when}`, `${g.approx ? "ungefähr " : ""}${num(g.n)} ${g.n === 1 ? "Datensatz" : "Datensätze"}: ${parts}`];
   }
 
   function showTip(i) {
@@ -444,17 +699,10 @@ export function createCube(options) {
       return;
     }
     const { g, x, y, r } = screen[i];
-    const p = places[g.place];
-    const words = g.o
-      .map((v, k) => [v, k])
-      .filter(([v]) => v > 0)
-      .map(([v, k]) => `${ORIGINS[k].label} ${num(v)}`)
-      .join(", ");
-    tip.replaceChildren(
-      h("div", {}, h("strong", { text: p?.name ?? g.place }), ` · ${g.year !== null ? g.year : years(g.y0, g.y1)}`),
-      h("div", { text: `${g.approx ? "ungefähr " : ""}${num(g.n)} · ${words}` }),
-    );
+    const [a, b] = tipText(g);
+    tip.replaceChildren(h("div", { class: "tip-head", text: a }), h("div", { text: b }));
     tip.hidden = false;
+    host.setAttribute("aria-describedby", "cube-tip");
     const w = tip.offsetWidth;
     const left = x + r + 10 + w < width ? x + r + 10 : Math.max(4, x - r - 10 - w);
     tip.style.left = `${left}px`;
@@ -481,6 +729,8 @@ export function createCube(options) {
     const target = CAMERAS[key];
     if (!target) return;
     snap = key;
+    label();
+    fitWindow();
     let dYaw = (target.yaw - view.yaw) % (2 * Math.PI);
     if (dYaw > Math.PI) dYaw -= 2 * Math.PI;
     if (dYaw < -Math.PI) dYaw += 2 * Math.PI;
@@ -507,27 +757,43 @@ export function createCube(options) {
   }
   function rotate(dYaw, dPitch) {
     animation = {};
-    if (snap !== null) {
+    if (snap === "karte") {
       snap = null;
-      options.onView(null);
+      fitWindow();
     }
+    snap = null;
     view.yaw += dYaw;
-    view.pitch = Math.min(90 * DEG, Math.max(-5 * DEG, view.pitch + dPitch));
+    view.pitch = Math.min(88 * DEG, Math.max(-5 * DEG, view.pitch + dPitch));
     draw();
+  }
+  const inKarte = () => snap === "karte";
+  /** Move the window by a screen distance (top view). */
+  function pan(dx, dy) {
+    const P = projector();
+    const [[x0, z0], [x1]] = proj.core;
+    const pxW = Math.abs(P(x1, 0, z0).x - P(x0, 0, z0).x) || 1;
+    const [lon0, lat0, lon1, lat1] = proj.win;
+    const k = Math.cos((((lat0 + lat1) / 2) * Math.PI) / 180);
+    const dLon = (-dx / pxW) * (lon1 - lon0);
+    const dLat = (dy / pxW) * (lon1 - lon0) * k;
+    const next = [want[0] + dLon, want[1] + dLat, want[2] + dLon, want[3] + dLat];
+    if (next[0] < -180 || next[2] > 180 || next[1] < -85 || next[3] > 85) return;
+    options.onWindow(next);
   }
   /** Zoom the floor window around a screen point, or its centre. */
   function zoomBy(f, sx = null, sy = null) {
     const anchor = sx === null ? null : floorAt(sx, sy);
-    options.onWindow(zoomWindow(proj.win, f, anchor));
+    options.onWindow(zoomWindow(want, f, anchor));
   }
 
   host.addEventListener("keydown", (event) => {
     const step = 10 * DEG;
+    const move = 40;
     const act = {
-      ArrowLeft: () => rotate(step, 0),
-      ArrowRight: () => rotate(-step, 0),
-      ArrowUp: () => rotate(0, step * 0.75),
-      ArrowDown: () => rotate(0, -step * 0.75),
+      ArrowLeft: () => (inKarte() ? pan(move, 0) : rotate(step, 0)),
+      ArrowRight: () => (inKarte() ? pan(-move, 0) : rotate(-step, 0)),
+      ArrowUp: () => (inKarte() ? pan(0, move) : rotate(0, step * 0.75)),
+      ArrowDown: () => (inKarte() ? pan(0, -move) : rotate(0, -step * 0.75)),
       "+": () => zoomBy(ZOOM_STEP),
       "=": () => zoomBy(ZOOM_STEP),
       "-": () => zoomBy(1 / ZOOM_STEP),
@@ -550,11 +816,32 @@ export function createCube(options) {
     },
     { passive: false },
   );
+  const pointers = new Map();
   let drag = null;
+  let pinch = null;
   host.addEventListener("pointerdown", (e) => {
-    if (e.button === 0) drag = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) };
+      drag = null;
+      return;
+    }
+    drag = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
   });
   host.addEventListener("pointermove", (e) => {
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d > 0 && pinch.d > 0) {
+        const r = canvas.getBoundingClientRect();
+        zoomBy(pinch.d / d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+      }
+      pinch.d = d;
+      return;
+    }
     if (drag && drag.id === e.pointerId) {
       const dx = e.clientX - drag.x;
       const dy = e.clientY - drag.y;
@@ -563,14 +850,25 @@ export function createCube(options) {
       drag.moved = true;
       drag.x = e.clientX;
       drag.y = e.clientY;
-      rotate(-dx * 0.008, dy * 0.006);
+      if (inKarte()) pan(dx, dy);
+      else rotate(-dx * 0.008, dy * 0.006);
       return;
     }
-    aim(nearest(e));
+    if (e.pointerType === "mouse") aim(nearest(e));
   });
   host.addEventListener("pointerleave", () => aim(null));
+  const end = (e) => {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinch = null;
+  };
+  host.addEventListener("pointercancel", (e) => {
+    end(e);
+    drag = null;
+  });
   host.addEventListener("pointerup", (e) => {
-    if (drag && !drag.moved) {
+    const wasPinch = !!pinch;
+    end(e);
+    if (drag && drag.id === e.pointerId && !drag.moved && !wasPinch) {
       const i = nearest(e);
       if (i !== null) options.onOpen(screen[i].g, host);
     }
@@ -590,28 +888,28 @@ export function createCube(options) {
     canvas.style.width = `${w}px`;
     canvas.style.height = `${hh}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    fitHeight();
+    fitWindow();
     draw();
   }
   new ResizeObserver(resize).observe(element);
   document.fonts?.ready.then(draw);
+  label();
 
   return {
     element,
     host,
     snapTo,
     zoomBy,
-    snap: () => snap,
     /** New marks and state; keeps the camera. */
     setData(next) {
-      data = next;
+      data = { ...next, items: [...next.groups, ...next.rings] };
       pointed = null;
       tip.hidden = true;
       draw();
     },
     setWindow(win) {
-      proj = createProjection(win);
-      if (width) fitHeight();
+      want = win;
+      fitWindow();
       draw();
     },
   };

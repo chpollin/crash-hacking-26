@@ -1,22 +1,14 @@
-/* Design tokens, the only file with raw colour values; components and the canvas read var()
-   only (js/cube.js and js/timeband.js read the custom properties at draw time). The system is
-   taken over from chpollin/regesta-assertive-edition (css/tokens.css, code MIT): white ground,
-   warm grey ink, one accent for selection, Instrument Sans. Text reaches at least 7:1 on white
-   and on the side ground; the accent itself (3.5:1) marks graphics and selection only, text in
-   the accent hue uses --accent-text. */
+/* Design tokens, the only file with raw colour values; components and the canvases read var()
+   only (js/cube.js, js/band.js and js/matrix.js read the custom properties at draw time).
+   Palette of the accepted design variant B "Karte und Zeitband" (decision CUBE-02): white
+   ground, cool ink, one accent for selection only, one colour for everything an LLM made.
+   Text tokens reach 4.5:1 on white; mark tokens reach 3:1 as graphics. */
 @layer reset, base, tokens, layout, components, utilities;
 
 @font-face {
-  font-family: "Instrument Sans";
-  src: url("../fonts/InstrumentSans-500.woff2") format("woff2");
-  font-weight: 400 500;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Instrument Sans";
-  src: url("../fonts/InstrumentSans-600.woff2") format("woff2");
-  font-weight: 600 700;
+  font-family: "Inter";
+  src: url("../fonts/inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
@@ -24,50 +16,46 @@
 @layer tokens {
   :root {
     color-scheme: light;
-    --font-ui: "Instrument Sans", system-ui, sans-serif;
+    --font-ui: "Inter", system-ui, sans-serif;
 
-    --stage: #ffffff;
-    --side: #f7f5f1;
-    --text: #22201c;
-    --muted: #4d4741;
-    --hairline: #e0dad1;
-    /* Informative lines of the figure, 3.5:1 against white. */
-    --edge: #8f877c;
+    --ground: #ffffff;
+    --ink: #1d232b;
+    --muted: #55606e;
+    /* Quiet text on canvases (year labels, ends of the ramp). */
+    --faint: #66717e;
+    --hairline: #dde2e7;
+    /* Selection only: opened mark, chosen part, chosen range. Text in the accent hue uses
+       --accent-text. */
+    --accent: #0e7c86;
+    --accent-text: #0b6870;
+    --focus: #0b6870;
+    /* Everything an LLM made: hollow dashed rings for proposals, a filled disc once a person
+       confirmed it. */
+    --llm: #b86a00;
+    /* Records without a place: light fill with an outline of 3:1. */
+    --noplace-fill: #d5dbe2;
+    --noplace-line: #7b8794;
 
-    --accent: #0097a7;
-    --accent-text: #005c64;
-    --accent-faint: #e3f4f6;
-    --focus: #005c64;
+    /* Floor of the map: one surface, the window; the compressed rim stays ground. */
+    --floor: #f3f5f7;
+    --map-line: #9aa5b1;
+    --map-river: #c9d6e3;
+    /* Sequential single-hue ramp of the matrix (log scale), light to ink. */
+    --heat-min: #e3e8ed;
+    --heat-max: #1d232b;
+    --veil: rgb(255 255 255 / 0.72);
 
-    /* Placement origins, the key of every mark. Institution in the muted ink, authority in the
-       blue and agent in the ochre of the regesta edition (its colour for LLM statements); the
-       three stay apart under the common colour-vision deficiencies there, and every place that
-       shows them also names them in words. */
-    --origin-inst: #4d4741;
-    --origin-auth: #4058c8;
-    --origin-agent: #9c7a2e;
-
-    /* Floor of the cube: the undistorted window and the compressed rim around it. */
-    --floor: #fbfaf7;
-    --floor-rim: #f1ede6;
-    --map-coast: #9a8f7f;
-    --map-river: #b3aa9b;
-
-    /* Records without a place, a quiet grey strip under the count line. */
-    --unplaced: #8f877c;
-
-    --step--1: 0.875rem;
-    --step-0: 1rem;
+    --step--1: 0.75rem;
+    --step-0: 0.875rem;
     --step-1: 1.25rem;
 
     --space-1: 0.25rem;
     --space-2: 0.5rem;
     --space-3: 0.75rem;
     --space-4: 1rem;
-    --space-5: 1.5rem;
+    --space-5: 1.25rem;
 
-    --radius: 2px;
-    --aside-width: 19rem;
-    --detail-width: 26rem;
+    --radius: 4px;
+    --side-width: minmax(20rem, 1fr);
   }
 }

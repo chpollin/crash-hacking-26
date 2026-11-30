@@ -4,45 +4,52 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Kulturpool im Raum-Zeit-Würfel</title>
-    <meta name="description" content="Offen lizenzierte Objekte aus Kulturpool: Ort am Boden, Zeit nach oben." />
+    <meta name="description" content="Offen lizenzierte Objekte aus Kulturpool nach Ort und Zeit." />
+    <link rel="icon" href="data:," />
+    <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="css/tokens.css" />
     <link rel="stylesheet" href="css/app.css" />
     <script type="module" src="js/app.js"></script>
   </head>
   <body>
-    <a class="skip" href="#orte">Zur Liste der Orte</a>
+    <a class="skip" href="#main">Zum Inhalt</a>
     <header class="site-head">
-      <div>
+      <div class="brand">
         <h1>Kulturpool im Raum-Zeit-Würfel</h1>
-        <p class="lede">Offen lizenzierte Objekte aus Kulturpool: Ort am Boden, Zeit nach oben.</p>
+        <p class="lede">Offen lizenzierte Objekte nach Ort und Zeit.</p>
       </div>
       <span class="stub-tag" id="stub-tag" hidden title="Testdaten: echte Datensätze des Graz Museum, Koordinaten aus Wikidata. Die LLM-Vorschläge sind ein Wortabgleich ohne Modell, nicht die Ausgabe der Pipeline.">Stub-Daten</span>
+      <div class="views" id="views" role="group" aria-label="Ansicht">
+        <button type="button" data-view="karte" aria-pressed="true">Karte</button>
+        <button type="button" data-view="wuerfel" aria-pressed="false">Würfel</button>
+        <button type="button" data-view="liste" aria-pressed="false">Liste</button>
+      </div>
     </header>
-    <main class="layout" id="layout">
-      <section class="figure" aria-label="Raum-Zeit-Würfel">
-        <div class="tools" role="toolbar" aria-label="Ansicht">
-          <div class="seg" id="views">
-            <button type="button" data-view="wuerfel" aria-pressed="true">Würfel</button>
-            <button type="button" data-view="karte" aria-pressed="false">Karte</button>
-            <button type="button" data-view="zeit" aria-pressed="false">Zeit</button>
-          </div>
-          <div class="zoom">
-            <button type="button" id="zoom-in" aria-label="Kartenfenster vergrößern" title="Hineinzoomen">+</button>
-            <button type="button" id="zoom-out" aria-label="Kartenfenster verkleinern" title="Herauszoomen">−</button>
-            <button type="button" id="zoom-home" class="text-btn" title="Zurück zu Mitteleuropa">Mitteleuropa</button>
-          </div>
-        </div>
+    <main class="app" id="main" tabindex="-1">
+      <section class="comp" id="comp" aria-label="Zusammensetzung aller Datensätze"></section>
+      <div class="filters" id="filters"></div>
+      <section class="stage-wrap" id="stage-wrap" aria-label="Karte">
         <div class="stage" id="stage"></div>
+        <div class="list-wrap" id="list" hidden></div>
+        <div class="map-tools" id="map-tools">
+          <button type="button" id="zoom-in" aria-label="Hineinzoomen" title="Hineinzoomen">+</button>
+          <button type="button" id="zoom-out" aria-label="Herauszoomen" title="Herauszoomen">−</button>
+          <button type="button" id="zoom-home" title="Zurück zu Mitteleuropa">Mitteleuropa</button>
+        </div>
       </section>
-      <section class="records" id="records" aria-labelledby="records-title" hidden></section>
-      <aside class="filters" id="filters" aria-label="Filter"></aside>
+      <aside class="side" id="matrix" aria-label="Bestand und Zeit"></aside>
+      <aside class="drawer" id="drawer" aria-labelledby="records-title" hidden></aside>
+      <section class="band" id="band"></section>
     </main>
-    <footer class="site-foot" id="foot">
+    <footer class="site-foot">
       <p>
-        Metadaten: <a href="https://kulturpool.at">Kulturpool</a> (CC0).
-        Bestände: <span id="foot-providers">…</span>.
+        Metadaten: <a href="https://kulturpool.at">Kulturpool</a> (CC0) und die besitzenden Institutionen.
+        <span lang="en">The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).</span>
       </p>
-      <p lang="en">The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).</p>
+      <details>
+        <summary>Institutionen</summary>
+        <p id="foot-providers">…</p>
+      </details>
     </footer>
   </body>
 </html>
