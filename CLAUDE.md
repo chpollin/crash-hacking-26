@@ -11,6 +11,18 @@ Agent instructions for crash-hacking-26. Read `knowledge/INDEX.md` first; it rou
 - The cluster API key and base URL are read from the environment variables `DHINFRA_API_KEY` and `DHINFRA_BASE_URL`, which the human operator sets. They never appear in the repository, a notebook, a log or a chat.
 - Name Kulturpool and the holding institutions wherever results are shown, and add the DHinfra.at acknowledgement to published data and code: "The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at)."
 - Each fact lives in one document; others link to it. Decisions of the human operator live only in the register of `knowledge/plan.md`.
+- Every result of a work step goes to exactly one canonical place, and the lane report links it:
+
+  | Result | Place |
+  |---|---|
+  | Finding about the data, with numbers, examples and figures | the owner's document in `knowledge/` (`data.md`, `api.md`, `relations.md`, `pipeline.md`), figures in `knowledge/figures/` |
+  | Decision of the human operator | register in `knowledge/plan.md` |
+  | Change of the contract | `knowledge/data-model.md`, through the orchestrator |
+  | Knowledge about one place, person, theme, period or collection | generated note in `vault/`, never hand-edited |
+  | Method or technology knowledge that holds beyond this project | proposal to the orchestrator, who writes it as an atom in the operator's Obsidian vault |
+  | State of a lane, verification, what is open | the lane's report block in `mission-control/lanes.md` and its board row |
+  | What happened when | `knowledge/journal.md` (orchestrator) and the commit history |
+
 - Write only inside your package's paths (`knowledge/operators.md`). A change to `knowledge/data-model.md`, `schema/context.jsonld` or this file goes through the orchestrator.
 - The templates under `templates/` stay untouched.
 - Work on `main` and commit each verified unit with an English imperative message, always with a pathspec (`git commit <paths> -m …`), because several operators share one index and a plain `git commit` takes their staged files too. Pushing stays with the human operator.
