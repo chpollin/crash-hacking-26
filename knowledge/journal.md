@@ -31,6 +31,12 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-11-30 Reproduce the S2 demo from its release baseline
+
+The baseline source is `3eaf1dbdde733d8c023f99985c586532f995818a`. The local archive `data/baselines/3eaf1dbdde/S2.zip` contains the five input graph files with their repository-relative paths. Its SHA-256 is `6c5b16982779741beb10d320c69c43815ac6a93ab2abe004ca4f27d4ff0d252b`. The adjacent manifest records each file hash.
+
+In an isolated clone with Python 3.13, 505 tests passed and nine S2 checks skipped before the data were restored. After extracting the archive at the repository root and running `python site/build_site_data.py --graph data/graph/S2`, all 514 passed. An independent recount found 7,892 records and 658 detail files. Each detail file matched the previous export byte for byte. The index timestamp and the newly English attribution accounted for the two index differences.
+
 ### 2026-11-30 Curate review of the coordinator documents
 
 - Trigger: curate (against the project) at the close; fresh-context review of the twelve coordinator documents at `3cf5562` (agentic review).
