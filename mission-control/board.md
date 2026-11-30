@@ -7,9 +7,9 @@ Research Mission Control of crash-hacking-26. The lane contracts are in [lanes.m
 | Kennung | Operator | Auftrag | Zustand | Wartet auf | Liefert an | Prüfung |
 |---|---|---|---|---|---|---|
 | `DATA-01` | `data` | Analyse the harvested records and document data structure and API in `knowledge/` | läuft | – | `spacetime`, `network`, `cube` | nicht erfasst |
-| `SPACETIME-01` | `spacetime` | Normalise time, extract and reconcile places, emit place and time statements with origin | läuft | Human User (DHinfra key and console values for the LLM step) | `network`, `cube` | nicht erfasst |
+| `SPACETIME-01` | `spacetime` | Normalise time, extract and reconcile places, emit place and time statements with origin | erledigt | – | `network`, `cube` | geprüft: fresh-context subagent, 2026-11-30 |
 | `NETWORK-01` | `network` | Determine the relations the data support, build network and knowledge layer | läuft | – | `cube` | nicht erfasst |
-| `SPACETIME-02` | `spacetime` | Move the pipeline onto the samples and build stages 2 to 5 and 7 of knowledge/pipeline.md, measuring each enrichment step's share | vergeben | – | `network`, `cube` | nicht erfasst |
+| `SPACETIME-02` | `spacetime` | Move the pipeline onto the samples and build stages 2 to 5 and 7 of knowledge/pipeline.md, measuring each enrichment step's share | läuft | – | `network`, `cube` | nicht erfasst |
 | `NETWORK-02` | `network` | Measure candidate relations as record graphs and emit relations in the data-model shape for the merge | vergeben | – | `spacetime`, `cube` | nicht erfasst |
 | `CUBE-02` | `cube` | Design first: a text-free prototype with test data showing only structure, colour and type, for the human operator's design decision | vergeben | – | Human User | nicht erfasst |
 | `REGESTA-01` | `regesta` | Analyse technology and architecture of the regesta-assertive-edition space-time cube and propose how to adapt, optimise and improve it | vergeben | – | `cube`, `orchestrator` | nicht erfasst |

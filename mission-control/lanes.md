@@ -32,7 +32,18 @@ Not started.
 
 ### Report
 
-Not started.
+```
+Lane ID: spacetime, Place and Time
+State: DONE
+Result: pipeline/ (normalise, timespan, reconcile, extract dry mode, build, run) and the closed producer register schema/producers.py run end to end on the Graz Museum slice: all 315 records with a time span (dateMin/dateMax) and at least one institution place statement; 14 places reconciled to GND, 5 with authority coordinates (Graz, three districts, Domkirche); fixture tests/fixtures/pipeline/graph-sample.jsonl with 50 records and their places delivered to network and cube.
+Evidence: commits 8f3994c, d3e5683; python -m pytest tests/pipeline -q (69 passed); python -m pipeline.run --source graz-museum --stage all --dry-run --offline gives byte-identical graph twice; data/spacetime/summary-graz-museum.json; dry-mode extract plans 32 requests, about 360 payload characters per record (chars/4 proxy, not a measurement).
+Verification: geprüft by a fresh-context subagent, 2026-11-30: all 50 fixture records and 79 statements checked against the raw records, all 5 coordinates against frozen GND/Wikidata, trust probes; its defects (validator gaps, district granularity, model missing in the extract cache key, exception text) fixed in d3e5683 and re-checked by the same subagent.
+Deviation: output under data/spacetime/ instead of data/graph/ (moves to data/graph/<sample>/ in SPACETIME-02); 93 subject places without GND link (mostly Graz streets) are not yet placed; rivers get no point coordinate (Wikidata point of the Mur lies in Salzburg).
+Next action: SPACETIME-02, sample reader and stages 1 to 4 on S1.
+Attention: läuft, the remaining work is in SPACETIME-02.
+Blocker: none
+Proposal: kp:retrieved on records; shape for kp:collection nodes; kp:producer on statements and sameAs so the confirming rule is visible; institution URNs allowed in schema:sameAs; kp:begin in astronomical year numbering; an attribution field for CC BY previews; kp:publicationPlace for providers that use spatial as publication place (Wienbibliothek).
+```
 
 ## NETWORK-01
 
