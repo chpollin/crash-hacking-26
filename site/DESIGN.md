@@ -34,6 +34,28 @@ Source: [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions), and the 
 - Drawer for an opened mark: per record title and years / placement line / links Kulturpool and Institution, preview and attribution where the rights allow.
 - Palette (B): ink `#1d232b`, muted `#55606e`, hairline `#dde2e7`, accent `#0e7c86` for selection only, LLM `#b86a00`, no-place fill `#d5dbe2` with outline `#7b8794`.
 
+## Semantic zoom (ZOOM-01, approved by the human operator 2026-11-30)
+
+As the floor window narrows, the unit of a mark changes. A record hangs at its finest place and is counted into every coarser unit through the chain `places[*].within` (from `kp:within`, nearest first). Thresholds are the window width in degrees of longitude; the Würfel view uses the same unit as the Karte.
+
+| Level | Window width | Unit | Mark |
+|---|---|---|---|
+| Land und Region | > 6° | country or region of the chain | density: a translucent filled disc per unit, area = count, origin share as in every mark |
+| Stadt | 1.2° – 6° | settlement | Karte: one disc per city; Würfel: a column of decade discs over the city |
+| Stadtteil | 0.12° – 1.2° | district (Vienna districts, Graz districts) | one mark per district |
+| Straße und Gebäude | < 0.12° | street, building, address | one mark per street or building |
+| Datensatz | any level once the window shows at most 300 records | single record | one small mark per record, with a preview thumbnail where the rights allow |
+
+Rules:
+
+- Display unit of a record at a level: walk its place and then `within` from fine to coarse, and take the first place that is as coarse as the level or coarser. Where the record's own place is already coarser than the level (only "Wien" at the Stadtteil level), the record stays at its own place as a hollow ring meaning "somewhere in Wien", never moved to a district or street. Where the chain ends finer than the level (a street without `within`), the coarsest known place of the chain is used.
+- Origin and proposal encoding stay the same at every level; the ring for "somewhere in" is solid and grey, distinct from the dashed LLM ring and the dotted rule ring.
+- Transitions: when a unit splits on zooming in, its children move out from the parent's position to their own (about 300 ms), and merge back on zooming out; no animation under reduced motion.
+- The level in use is named in the zoom control ("Stadt", "Stadtteil", …), so the reader knows what one mark counts.
+- Hackathon scope: country, region, city, district and the Graz streets that have coordinates. The Graz stub gets `kp:within` from Wikidata P131 (frozen); the pipeline graphs get it from `spacetime`.
+
+Export change: every place carries `within` (list of enclosing place keys with coordinates, nearest first); places that only enclose others are exported too. No new bin files: the site maps each bin's place to its display unit per level.
+
 ## Export contract (`site/data/`)
 
 Built by `site/build_site_data.py` from graph JSONL/JSON-LD (one file or a folder of shards; `summary.json` is skipped). Refused at the trust boundary: an `llm-agent` place statement without `kp:span` and `kp:run`, a place whose `schema:geo` origin is not `authority`, a drawable place without granularity.
@@ -51,7 +73,7 @@ Built by `site/build_site_data.py` from graph JSONL/JSON-LD (one file or a folde
            "unplacedBy": {"<slug>": {"n": 15, "years": {"1889": 3}, "placeOnly": 2}},
            "providers": {"<slug>": {"name": "Graz Museum", "records": 315, "placed": 315}},
            "acknowledgement": "<DHinfra.at sentence>", "attribution": "<Kulturpool line>"},
-  "places": {"<placeKey>": {"name", "granularity", "lat", "lon", "sameAs", "sameAsStatus", "geoFrom"}},
+  "places": {"<placeKey>": {"name", "granularity", "lat", "lon", "sameAs", "sameAsStatus", "geoFrom", "within": ["<enclosing placeKey>", "…"]}},
   "bins": [{"id": "<placeKey>-1880", "place": "<placeKey>", "y0": 1880, "y1": 1889, "n": 12,
             "o": [<one count per originOrder entry>], "r": [<one count per roleOrder entry>], "prov": {"<slug>": 12}}],
   "proposals": [{"place": "<placeKey>", "y0": 1880, "n": 3}]

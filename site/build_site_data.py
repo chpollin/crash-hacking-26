@@ -145,12 +145,36 @@ def load_context(files: list[Path]) -> tuple[dict, dict, bool]:
                 # A link made by a rule (e.g. exact label) stays a proposal; the panel says so.
                 "sameAsStatus": same_link.get("kp:status") if same_link else None,
                 "geoFrom": geo.get("prov:wasDerivedFrom") if geo else None,
+                # Enclosing places (kp:within, data-model.md), for semantic zoom.
+                "_within": [
+                    w["@id"] for w in node.get("kp:within") or [] if w.get("@id")
+                ],
             }
         elif "schema:Collection" in t:
             collections[node["@id"]] = node.get("schema:name")
         elif "kp:StubMarker" in t:
             stub = True
+    resolve_within(places)
     return places, collections, stub
+
+
+def resolve_within(places: dict) -> None:
+    """Give every place the chain of its enclosing places that have coordinates, nearest first,
+    following kp:within transitively (first parent at each step; cycles stop the walk). A place
+    without kp:within aggregates only to itself; the site then keeps it as its own mark."""
+    for pid, p in places.items():
+        chain, seen, cur = [], {pid}, pid
+        while True:
+            parents = [
+                w for w in places.get(cur, {}).get("_within", []) if w not in seen
+            ]
+            if not parents:
+                break
+            cur = parents[0]
+            seen.add(cur)
+            if places.get(cur, {}).get("lat") is not None:
+                chain.append(cur)
+        p["within"] = chain
 
 
 def place_statements(record: dict) -> Iterator[dict]:
@@ -403,6 +427,7 @@ def build(graph: Path, out: Path, bin_years: int, rule: str = "finest") -> dict:
         shutil.rmtree(spool_dir, ignore_errors=True)
 
     used = {b["_pid"] for b in bins.values()} | proposal_pids
+    used |= {w for pid in list(used) for w in places[pid]["within"]}
     epoch = os.environ.get("SOURCE_DATE_EPOCH")
     generated = (
         datetime.fromtimestamp(int(epoch), UTC) if epoch else datetime.now(UTC)
@@ -446,16 +471,19 @@ def build(graph: Path, out: Path, bin_years: int, rule: str = "finest") -> dict:
         },
         "places": {
             key_of(pid): {
-                k: places[pid][k]
-                for k in (
-                    "name",
-                    "granularity",
-                    "lat",
-                    "lon",
-                    "sameAs",
-                    "sameAsStatus",
-                    "geoFrom",
-                )
+                **{
+                    k: places[pid][k]
+                    for k in (
+                        "name",
+                        "granularity",
+                        "lat",
+                        "lon",
+                        "sameAs",
+                        "sameAsStatus",
+                        "geoFrom",
+                    )
+                },
+                "within": [key_of(w) for w in places[pid]["within"]],
             }
             for pid in sorted(used)
         },
