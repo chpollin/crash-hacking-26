@@ -17,6 +17,8 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
   "kp:preview": "<previewImage or null>",
   "kp:objectRights": "<edmRightsName>",
   "kp:contentHash": "<hash of the normalised text fields>",
+  "kp:retrieved": "<ISO date of the export or API retrieval>",
+  "kp:attribution": "<attribution line for CC BY / CC BY-SA previews, else null>",
   "kp:timeSpan": {"kp:begin": 1889, "kp:end": 1913, "kp:origin": "institution", "kp:sourceField": "dateMin/dateMax"},
   "kp:statements": ["<Statement>", "..."]
 }
@@ -37,6 +39,7 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
   "kp:verbatim": "<exact string in the source field>",
   "kp:span": [112, 116],
   "kp:run": "kp:run/<id>",
+  "kp:producer": "<entry of the producer register: institution, authority service, model run, rule id, or person>",
   "kp:humanVerified": false
 }
 ```
@@ -76,6 +79,7 @@ A relation between two records, or between a record and a group of records that 
   "kp:basis": "kp:place/<id> | kp:person/<id> | kp:theme/<id> | <field value>",
   "kp:origin": "institution | authority | llm-agent",
   "kp:rule": "<rule id from the network rule register>",
+  "kp:evidence": ["kp:stmt/<uuid>/<n>", "..."],
   "kp:status": "stated-by-source | proposal | confirmed",
   "kp:humanVerified": false
 }

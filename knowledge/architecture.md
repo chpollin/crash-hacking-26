@@ -42,7 +42,7 @@ Consequences for the pipeline: the LLM returns compact field JSON for several re
 
 ## Scale
 
-The holding is far larger than what the regesta cube draws. That cube renders one SVG circle per point and suits about ten thousand points. The site therefore draws build-time aggregates: one mark per place and time bin, sized by record count, and loads the records of a bin when the user opens it. Rendering individual points at full scale needs WebGL instancing and is a later step.
+The holding is far larger than what the regesta cube draws. That cube renders one SVG circle per point; measured in `knowledge/cube-reference.md`, it stays within the 60 Hz budget only up to one or two thousand points and fails above about 125,000. The site therefore draws build-time aggregates: one mark per place and time bin, sized by record count, and loads the records of a bin when the user opens it. Rendering individual points at full scale needs WebGL instancing and is a later step.
 
 ## Rules carried over from earlier projects
 
