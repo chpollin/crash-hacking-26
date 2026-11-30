@@ -1,6 +1,6 @@
 # Data
 
-What the Kulturpool holding delivers, field by field, and what its place and date fields mean. The behaviour of the API is in [api.md](api.md). Figures are a snapshot of 2026-11-30, computed over all 770,175 OPEN records. Each table names the script that produces it. Plots are written to `data/analysis/plots/S3/` and `data/overview/`, which are not versioned and are rebuilt by the scripts.
+What the Kulturpool holding delivers, field by field, and what its place and date fields mean. Endpoints, field names, types and syntax are in [api.md](api.md), and this document links there instead of repeating them. Figures are a snapshot of the export of 26 November 2026 and the harvest of 30 November 2026, computed over all OPEN records. The script outputs listed under Reproducing the figures are the source of truth for every count. This document keeps the counts that a decision rests on and states the others qualitatively. Plots are written to `data/analysis/plots/S3/` and `data/overview/`, which are not versioned and are rebuilt by the scripts.
 
 ## Decision inputs
 
@@ -23,15 +23,15 @@ The holding reaches the project in two forms, and the pipeline needs both.
 | Has | the record as the institution delivered it, entities with ids, `prefLabel`, links (`exactMatch`, `sameAs`), coordinates where delivered, image rights on `isShownBy` | Kulturpool's derived `dateMin`/`dateMax`, `edmRightsReusePolicy`, `previewImage`, provider keys |
 | Lacks | `dateMin`/`dateMax`, `edmRightsReusePolicy`, `previewImage` | entity ids, links, coordinates, all but the first rights statement |
 
-The export of 26 November 2026 (675,797,751 bytes, SHA-256 in `data/raw/records_export_full.sha256`) holds 87 JSON Lines files, one per institution pipeline. Its keys are the compact JSON-LD keys of the object endpoint, and `dataProvider` is a string for most providers and a language map for some. `scripts/sample.py` counts a record as OPEN when the aggregation's `edmRights` is the Public Domain Mark or CC0, also where the Akademie sends a malformed, repeated CC0 URI (734 of its records). Per provider this equals the API's OPEN count, 770,175 in total (`data/samples/stats.json` against `data/open/manifest.json`). The two forms join on the Kulturpool UUID (`kp_id`, `id`, and `https://id.kulturpool.at/<uuid>/aggregation` in EDM). Bulk EDM can also be fetched from `/v2/search` with `include_fields=sourceRecord` ([api.md](api.md)).
+The export of 26 November 2026 (675,797,751 bytes, SHA-256 in `data/raw/records_export_full.sha256`) holds 87 JSON Lines files, one per institution pipeline. Its keys are the compact JSON-LD keys of the object endpoint, and `dataProvider` is a string for most providers and a language map for some. `scripts/sample.py` counts a record as OPEN when the aggregation's `edmRights` is the Public Domain Mark or CC0, also where the Akademie sends a malformed, repeated CC0 URI (see Known artefacts). Per provider this equals the API's OPEN count (`data/samples/stats.json` against `data/open/manifest.json`). The two forms join on the Kulturpool UUID (`kp_id`, `id`, and `https://id.kulturpool.at/<uuid>/aggregation` in EDM). Bulk EDM can also be fetched from `/v2/search` with `include_fields=sourceRecord` ([api.md](api.md)).
 
-Samples for development follow [plan.md](plan.md): S0 Graz Museum (315), S1 up to 30 per provider (924), S2 up to 300 per provider (7,892), S3 all (770,175), deterministic by SHA-256 of the record id.
+Samples S0 to S3 for development are defined in [plan.md](plan.md), their sizes are in `data/samples/stats.json`.
 
 ## Rights
 
 The Kulturpool API reference states that metadata are published as open data under CC0 (read on 2026-11-30). The metadata of every record may therefore be processed and published. The rights statements apply to the digital object and its images.
 
-A record can carry several rights statements, and `edmRightsReusePolicy:=OPEN` matches a record where at least one allows free reuse ([api.md](api.md), facet counts). The image named in `isShownBy` carries the aggregation's rights for Albertina, Wien Museum, Volkskundemuseum Wien, WIFAR, Graz Museum and the ARCHE-hosted collections. For OÖ Landes-Kultur the aggregation is CC0 while all 184,713 `isShownBy` images are CC BY-NC, and seven Mahler records have InC images. Most smaller providers state no rights on `isShownBy` (`analysis/profile_edm.py`, overview in `data/analysis/edm_profile_S3.md`). The legacy search document lists only the first rights name, so a CC0 OÖ record looks unconditionally open there.
+A record can carry several rights statements, and `edmRightsReusePolicy:=OPEN` matches a record where at least one allows free reuse ([api.md](api.md), facet counts). The image named in `isShownBy` carries the aggregation's rights for Albertina, Wien Museum, Volkskundemuseum Wien, WIFAR, Graz Museum and the ARCHE-hosted collections. For OÖ Landes-Kultur the aggregation is CC0 while every `isShownBy` image is CC BY-NC, and a handful of Mahler records have InC images. Most smaller providers state no rights on `isShownBy` (`analysis/profile_edm.py`, overview in `data/analysis/edm_profile_S3.md`). The legacy search document lists only the first rights name, so a CC0 OÖ record looks unconditionally open there.
 
 A preview image is therefore shown when the rights of the image itself (`isShownBy.edmRights`, or the aggregation's `edmRights` where `isShownBy` states none) are Public Domain or CC0, or CC BY or CC BY-SA with the attribution from the record. Rights URIs must be compared after normalisation, because the Akademie sends `…/zero/1.0/deed.de` and concatenations of it. Records with other image rights appear without an image and link to the institution. Whether a preview image is reachable is not yet checked.
 
@@ -60,7 +60,7 @@ Completeness differs more between providers than between fields (`analysis/eda.p
 
 These counts (`place_date_quadrants` in `eda_S3.json`) treat placeholders and MAK's `coverage` periods as no place and read all values of each field. The overview plots of `scripts/overview.py` in `data/overview/` read only the first place and date value and count placeholders as places, which gives 222,958 records with both. The most frequent field combinations are place, date, creator and subject together (149,355 records), date and creator only (124,922) and date, creator and description (115,810), plot `field_combinations.png`.
 
-Records with an entity URI per vocabulary (same table and plot). GND dominates for Wienbibliothek (95 %), Österreichische Nationalbibliothek (100 %), Volkskundemuseum (99 %), Albertina (89 %), Akademie (86 %), Belvedere and Graz Museum (100 %, Graz through the `exactMatch` of its subject concepts). Iconclass covers Wien Museum (95 %) and the Jüdisches Museum (94 %). Getty AAT covers Salzburg Museum, Keltenmuseum, MAK (74 %) and Albertina (42 %), ULAN the Museum der Moderne Salzburg (99 %). GeoNames appears for MAK (its building), Mahler (89 %), the Freud Museum (67 %) and Belvedere (25 %). Wikidata and VIAF appear only in the ARCHE-hosted collections and the Jüdisches Museum. OÖ Landes-Kultur, READ-COOP, WIFAR and most local museums carry no URI at all.
+Shares of records with an entity URI per vocabulary are in the same table and plot. GND covers nearly all records of Wienbibliothek, the Österreichische Nationalbibliothek, the Volkskundemuseum, Belvedere and the Graz Museum (through the `exactMatch` of its subject concepts) and most of Albertina and the Akademie. Iconclass covers nearly all of Wien Museum and the Jüdisches Museum. Getty AAT covers Salzburg Museum and Keltenmuseum fully, MAK mostly and Albertina partly, ULAN the Museum der Moderne Salzburg. GeoNames appears for MAK (its building), Mahler, the Freud Museum and part of Belvedere. Wikidata and VIAF appear only in the ARCHE-hosted collections and the Jüdisches Museum. OÖ Landes-Kultur, READ-COOP, WIFAR and most local museums carry no URI at all.
 
 ## Fields read against their EDM meaning
 
@@ -73,7 +73,7 @@ Kulturpool's guide to EDM (wissen.kulturpool.at, book "Europeana Data Model (EDM
 | `edm:currentLocation` | current location, institution or storage | MAK (GeoNames of its building, every record), shelf and accession marks for Wienbibliothek and the Volkskundemuseum ("43ACC_OMFV ; 10317 N:33"), holding locations for Salzburg Museum, Keltenmuseum and Belvedere |
 | `dc:coverage` | contextual, temporal or spatial description, discouraged in favour of the specific fields | period as year range for MAK, places and `TimeSpan` entities for the Freud Museum |
 | `dcterms:created` | date or period of creation | creation date for most providers, with role prefixes at the Akademie |
-| `dcterms:issued` | date of publication | publication year for Wienbibliothek and Belvedere, a further date for Wien Museum (2,018 values, such as "um 1900") and the Volkskundemuseum (167) |
+| `dcterms:issued` | date of publication | publication year for Wienbibliothek and Belvedere, a further date for Wien Museum ("um 1900") and some Volkskundemuseum records |
 | `dc:date` | another date significant for the object | creation date for Wien Museum (where `created` is also filled, the depicted or original state, see Conflicts between date fields), Salzburg Museum, Keltenmuseum, Künstlerhaus-Archiv and the Freud Museum, collecting date of OÖ specimens |
 
 By this definition, the Wienbibliothek, Belvedere, Künstlerhaus and Mahler use of `spatial` departs from Kulturpool's guide. A place statement from these fields therefore keeps the field and the provider, and the role is assigned per provider from this table.
@@ -82,39 +82,14 @@ The API reference (`/reference/api/suche/`, read 2026-11-30) adds that the searc
 
 ## Search document fields
 
-Fill rate is the share of all OPEN search documents with a non-empty value, from `analysis/profile_fields.py` (`data/analysis/field_profile.md`). Empty list fields are present as `[]`. `dateMin`, `dateMax` and `iiifManifest` are missing from records without a value.
+Field names, types, the legacy-to-v2 mapping and which fields are filterable are in [api.md](api.md), Response fields. Exact fill rates per field and per provider are in `data/analysis/field_profile.md` (`analysis/profile_fields.py`). By fill, the fields of the OPEN search documents fall into four groups.
 
-| Field | Filled % | Content |
-|---|---|---|
-| `id`, `kp_id` | 100 | Kulturpool UUID, identical |
-| `title`, `titleSort` | 100 | title as list, sort form |
-| `dataProvider`, `institution_id`, `db`, `pipeline_id`, `collection` | 100 | provider name, Kulturpool's institution and pipeline keys, pipeline version timestamp |
-| `edmType` | 100 | IMAGE or TEXT |
-| `edmRights`, `edmRightsName`, `edmRightsReusePolicy` | 100 | first rights statement only, see Rights |
-| `isShownAt`, `isShownBy`, `previewImage`, `fullViewMetadata` | 100 | institution page, image, Kulturpool preview, legacy object URL |
-| `identifier` | 100 | inventory number or URL |
-| `dcType` | 94 | object type in the provider's vocabulary |
-| `creator` | 80 | creator names as strings |
-| `isPartOf` | 71 | collection or database name |
-| `dateMin`, `dateMax` | 69 | derived time span as integers, see Time |
-| `language` | 67 | language codes |
-| `object` | 54 | thumbnail URL |
-| `iiifManifest` | 45 | IIIF manifest URL |
-| `subject` | 43 | subjects as strings |
-| `created` | 42 | creation date as written by the institution |
-| `medium` | 37 | material and technique |
-| `description` | 34 | free text |
-| `spatial` | 31 | place labels, including placeholders |
-| `date` | 31 | date as written by the institution |
-| `dcRights` | 28 | rights holder statement |
-| `intermediateProvider` | 25 | aggregator between institution and Kulturpool (JACQ for OÖ) |
-| `contributor` | 17 | further persons |
-| `coverage` | 11 | period or place labels |
-| `temporal` | 3 | period labels |
-| `disclaimer`, `issued`, `publisher` | 2 to 3 | |
-| `alternative`, `isReferencedBy`, `triggerWarning` | under 1 | |
+- Every record: identifiers, title, provider and pipeline keys, `edmType`, the first rights statement, `isShownAt`, `isShownBy`, `previewImage` and the legacy object URL.
+- Most records: `dcType`, `creator` (about four in five), `isPartOf`, the derived `dateMin`/`dateMax` (about seven in ten) and `language`.
+- About half to a third: thumbnail (`object`), IIIF manifest, `subject`, `created`, `medium`, `description`, `spatial` (placeholders included), `date` and the rights holder in `dcRights`.
+- Few records: `intermediateProvider` (JACQ for all OÖ specimens), `contributor`, `coverage` (MAK periods, Freud Museum places), `temporal`, `issued`, `publisher` and `disclaimer`.
 
-The search document has no coordinates and no entity identifiers.
+The meaning of the place and date fields is read against Kulturpool's definitions in the previous section.
 
 ## Time
 
@@ -174,7 +149,7 @@ Recommendation: `pipeline/timespan.py` splits the role term from the date before
 
 ### What `dateMin` and `dateMax` mean
 
-`dateMin` and `dateMax` are Unix epoch seconds in UTC, derived by Kulturpool from the institution's date text. `dateMin` is 1 January 00:00 of the first year. `dateMax` is 31 December 00:00 of the last year, the start of the last day of the end year, in 406,480 of the 535,060 dated records. The others are day-precise, with `dateMin` equal to `dateMax` in 118,012 records, or sub-year ranges. The year of either bound is the UTC year of the decoded value. Python's `datetime` cannot decode values before year 1 and fails for negative values on Windows, so the scripts decode with integer arithmetic (`civil_from_epoch` in `analysis/profile_fields.py`, tested in `tests/data/`). An independent recount confirmed the convention for every record of 19 providers whose first date value is a plain year or year range.
+`dateMin` and `dateMax` are Unix epoch seconds derived by Kulturpool from the institution's date text. Their convention (1 January 00:00 of the first year, 31 December 00:00 of the last) and how to decode them are in [api.md](api.md), Date convention. Over the holding, most dated records follow the year convention, and the rest are day-precise (`dateMin` equal to `dateMax`, mostly OÖ collecting dates) or sub-year ranges (`data/analysis/field_profile.md`).
 
 Interval widths differ by provider (`data/analysis/eda_S3.md`, plot `interval_width.png`). Single years dominate Wienbibliothek, Wien Museum, READ-COOP and Mahler. Days dominate OÖ Landes-Kultur, the Freud Museum, Künstlerhaus-Archiv and Belvedere. Spans of decades to a century are frequent for the Nationalbibliothek, the Volkskundemuseum, WIFAR, the Franziskanerkloster and the Graz Museum, whose photographs carry ranges such as 1883–1930. A cube that draws a span as its start year misplaces these collections, so the z-axis needs an uncertainty display for spans above a decade.
 
@@ -330,7 +305,7 @@ Coordinates delivered by an institution exist for the ARCHE-hosted collections o
 
 Agents and subjects carry identifiers for a minority of providers (`data/analysis/edm_profile_S3.md`, overview).
 
-- GND identifiers as entity ids: Wienbibliothek (creator, subject, contributor, publisher, spatial), Österreichische Nationalbibliothek (creator, contributor, subject, spatial), Volkskundemuseum (subject, contributor), Belvedere (creator, contributor), MAK (contributor, 36,564 values in 29,203 records), Albertina (creator, with `sameAs` to Wikipedia and the Österreichisches Biographisches Lexikon).
+- GND identifiers as entity ids: Wienbibliothek (creator, subject, contributor, publisher, spatial), Österreichische Nationalbibliothek (creator, contributor, subject, spatial), Volkskundemuseum (subject, contributor), Belvedere (creator, contributor), MAK (contributor, in about a third of its records), Albertina (creator, with `sameAs` to Wikipedia and the Österreichisches Biographisches Lexikon).
 - Local identifiers with GND links: Graz Museum (`urn:GrazMuseum5:{agent,place,concept}`, `exactMatch` to GND on 102 of 195 distinct concepts), Salzburg Museum (person pages with some GND links), Mahler and Franziskanerkloster (ARCHE ids with GND, VIAF and Wikidata).
 - Vocabularies: Iconclass subjects (Wien Museum, Jüdisches Museum), Getty AAT types and subjects (Albertina, Salzburg Museum, Keltenmuseum, MAK), ULAN creators (Museum der Moderne Salzburg), VIAF creators (Jüdisches Museum).
 - Identifiers without authority: Wien Museum (`placeholder#p<n>` for persons), Keltenmuseum (person pages), bare labels as ids for Albertina's anonymous and school attributions ("Anonym", "Französisch").
@@ -373,19 +348,9 @@ These values are statements of absence or artefacts and must not become places, 
 
 Cataloguer brackets ("[Wien]", "[1786]") mark values the cataloguer supplied. They are usable, and the statement records that the record did not state them directly.
 
-## First slice: Graz Museum
+## Notes from the first slice, 2026-11-30 morning
 
-All OPEN records of the Graz Museum are harvested with `python scripts/harvest.py "Graz Museum" graz-museum` into `data/graz-museum/` (315 records, all CC0, each with its object record) and form sample S0.
-
-- Content. Photographs of the Graz townscape by Leopold Bude, a few with a studio or publisher as manufacturer. The descriptions date most photographs to the late 1880s and 1890s and often add what happened to the place later, including demolitions in the 1900s.
-- Object record. Creator, place and every subject are entities with their own identifier. 102 of the 195 distinct subjects have an `exactMatch` to the GND (`data/analysis/edm_profile_graz-museum.md`). The one place entity is "Graz", without authority link.
-- Subjects. About ninety distinct subjects name streets, squares, buildings or addresses in Graz, the rest are districts, building types and depicted content. A large share recur in five or more records.
-- Descriptions. Every description opens with the same sentence about Bude documenting the changing townscape, and the record-specific content follows. Statements must be cited from the specific part.
-- Dates. `created` gives wide ranges such as 1883–1930, which `dateMin`/`dateMax` reproduce, while the description usually names month and year of the shot. A Trust check has to say which one an answer rests on.
-
-## Earlier sample-based tables
-
-Before the full harvest, `scripts/explore_density.py` and `scripts/explore_candidates.py` profiled 100 to 400 records per provider on the morning of 2026-11-30. The census above supersedes their fill rates. One finding is not covered by the census. The median description is longest for the Mahler Gesellschaft (several hundred characters of formulaic concert programmes), followed by the Graz Museum, the Volkskundemuseum and the Salzburg Museum, while the large providers have none or a formula ("A PreservedSpecimen of <taxon>"). Shared subject strings across collections are few and generic, with two dozen townscape subjects shared by the Graz Museum and WIFAR.
+Before the full harvest, the Graz Museum was harvested with its object records (`scripts/harvest.py`, `data/graz-museum/`, now sample S0), and `scripts/explore_density.py` and `scripts/explore_candidates.py` profiled a few hundred records per provider. The census above supersedes their counts. Three findings remain. Every Graz Museum description opens with the same sentence about Leopold Bude documenting the changing townscape, so a statement must be cited from the record-specific part that follows. Descriptions are longest at the Mahler Gesellschaft (formulaic concert programmes), the Graz Museum, the Volkskundemuseum and the Salzburg Museum, while the large providers have none or a formula ("A PreservedSpecimen of <taxon>"). Subject strings shared across collections are few and generic, so links between collections come from shared identifiers, places and dates.
 
 ## Reproducing the figures
 
