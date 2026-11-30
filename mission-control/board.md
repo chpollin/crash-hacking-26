@@ -15,6 +15,8 @@ Research Mission Control of crash-hacking-26. The lane contracts are in [lanes.m
 | `CUBE-02` | `cube` | Design first: a text-free prototype with test data showing only structure, colour and type, for the human operator's design decision | abgenommen | – | Human User | abgenommen: Human User, 2026-11-30 (variant B with C's composition bar and proposal ring) |
 | `REGESTA-01` | `regesta` | Analyse technology and architecture of the regesta-assertive-edition space-time cube and propose how to adapt, optimise and improve it | erledigt | Human User (content acceptance) | `cube`, `orchestrator` | geprüft: 30 code claims by a fresh-context subagent, 2026-11-30; measurements behauptet |
 | `CUBE-01` | `cube` | Port the space-time cube and show places, time, network and origin | läuft | backend fix round 2 (S2 rebuild) | `orchestrator` | geprüft: independent check of the licence/origin round on S2 test harness, 2026-11-30 (follow-up fixes behauptet) |
+| `BACKEND-01` | `backend` (spacetime session) | Data, modelling, pipeline, relations and knowledge layer after the merge: fix round 2, LLM-01 live on S1, relation rerun, REFACTOR-01 (Python) | läuft | – | `frontend` | nicht erfasst |
+| `FRONTEND-01` | `frontend` (cube session) | Export, start page, views, design: UI-01, then REFACTOR-01 (HTML, CSS, JS, exporter) | läuft | `backend` (rebuilt S2 for the real build) | Human User | geprüft: fresh-context check of 0b3e7f4 on an S2 harness, 2026-11-30 |
 
 Zustand: `vergeben`, `läuft`, `blockiert`, `erledigt`, `abgenommen`. Prüfung: `nicht erfasst`, `behauptet`, `geprüft: <source>, <date>`, `abgenommen: <person>, <date>`. The operator updates Zustand, Wartet auf and Prüfung of its own row; the orchestrator adds rows and writes `abgenommen`.
 
