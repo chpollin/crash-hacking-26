@@ -21,7 +21,7 @@ Consequences for the pipeline: the LLM returns compact field JSON for several re
 
 ## Scale
 
-Measured in [cube-reference.md](cube-reference.md): the regesta cube's SVG rendering holds a fluid frame rate only up to a few thousand points; canvas drops to about 5 frames per second at 223,000 points; WebGL draws all 770,175 records as individual points within the 30 fps cap the test laptop imposed on battery. Individual points at full scale therefore need WebGL with a grid or id-buffer for picking; build-time aggregates remain useful for the zoomed-out density view. The choice of rendering technology is open with the human operator.
+Measured in [cube-reference.md](cube-reference.md): the regesta cube's SVG rendering stays fluid only up to 1,000 to 2,000 points; canvas drops to about 5 frames per second at 223,000 points; WebGL draws all 770,175 records as individual points at about 120 frames per second on mains power and within the 30 fps cap on battery (one laptop, not re-measured elsewhere). Individual points at full scale therefore need WebGL with a grid or id-buffer for picking; build-time aggregates remain useful for the zoomed-out density view. The choice of rendering technology is open with the human operator.
 
 ## Rules carried over from earlier projects
 
