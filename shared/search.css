@@ -1,0 +1,105 @@
+@layer components {
+  .place-search {
+    position: relative;
+    margin-inline-start: auto;
+  }
+  .place-search-overlay {
+    position: absolute;
+    z-index: 8;
+    inset-block-start: calc(100% + var(--space-2));
+    inset-inline-end: 0;
+    inline-size: min(22rem, calc(100vw - 2rem));
+    padding: var(--space-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    background: var(--ground);
+  }
+  .autocomplete input {
+    display: block;
+    inline-size: 100%;
+    min-block-size: 2rem;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    background: var(--ground);
+    font-size: max(1rem, var(--step-0));
+  }
+  .autocomplete-options {
+    display: grid;
+    margin: var(--space-1) 0 0;
+    padding: 0;
+    max-block-size: min(16rem, 55vh);
+    overflow: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+  }
+  .autocomplete-options [role="option"] {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.2rem var(--space-2);
+    min-block-size: 2rem;
+    cursor: pointer;
+  }
+  .autocomplete-options .is-active,
+  .autocomplete-options [role="option"]:hover {
+    background: var(--floor);
+  }
+  .autocomplete-main {
+    display: grid;
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .autocomplete-context,
+  .autocomplete-count,
+  .autocomplete-status,
+  .collection-selected {
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+  .autocomplete-count {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .autocomplete-status {
+    margin: var(--space-2) 0 0;
+  }
+  .autocomplete-check {
+    inline-size: 1rem;
+    flex: none;
+    color: var(--accent-text);
+  }
+  .collection-selected {
+    margin-inline-start: auto;
+    font-weight: 500;
+  }
+  .facet summary .collection-selected:not([hidden]) + .icon-chevron {
+    margin-inline-start: 0;
+  }
+  .object-type-options {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .object-type-options .opt {
+    min-block-size: 24px;
+  }
+  .object-type-label {
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+  @media (max-width: 45rem) {
+    .site-head {
+      position: relative;
+    }
+    .place-search {
+      position: static;
+      grid-area: search;
+    }
+    .place-search-overlay {
+      inset-inline: var(--space-3);
+      inset-block-start: calc(100% + var(--space-1));
+      inline-size: auto;
+    }
+  }
+}

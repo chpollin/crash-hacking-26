@@ -1,0 +1,127 @@
+/* The geographic view (Map, Cube, List): its figure, zoom control and table. Colours
+   come from shared/tokens.css; the layers are those declared there. */
+
+@layer components {
+  .map-credit {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
+  }
+  .map-caption.selected-nameplate {
+    align-self: flex-start;
+    margin-inline: var(--space-2);
+    color: var(--ground);
+    background: var(--ink);
+    font-weight: 600;
+  }
+  .geo {
+    position: absolute;
+    inset: 0;
+  }
+  .stage,
+  .list-wrap {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .list-wrap {
+    overflow: auto;
+    padding: var(--space-3) var(--space-5);
+  }
+  .scene-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .scene {
+    position: relative;
+    flex: 1;
+    min-block-size: 0;
+    overflow: hidden;
+    touch-action: none;
+    cursor: grab;
+  }
+  .scene:active {
+    cursor: grabbing;
+  }
+  .scene:focus-visible {
+    outline-offset: -2px;
+  }
+  .map-overlay {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline: var(--space-3);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-2);
+    pointer-events: none;
+  }
+  .map-tools {
+    display: flex;
+    gap: var(--space-1);
+    pointer-events: auto;
+  }
+  .map-tools .extent-back {
+    inline-size: auto;
+    padding-inline: var(--space-2);
+    font-size: var(--step--1);
+  }
+  .extent-back[aria-disabled="true"] {
+    color: var(--muted);
+    background: var(--ground);
+    border-color: var(--hairline);
+    cursor: default;
+  }
+  .map-caption {
+    margin: 0;
+    padding: 0.25rem var(--space-3);
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+  .map-grouping {
+    margin: 0;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    font-size: var(--step--1);
+    color: var(--ink);
+    background: var(--ground);
+    padding: var(--space-1) var(--space-2);
+  }
+
+  /* List. */
+  .marks {
+    border-collapse: collapse;
+    inline-size: 100%;
+  }
+  .marks th,
+  .marks td {
+    text-align: start;
+    padding: 0.25rem 0.5rem 0.25rem 0;
+  }
+  .marks tbody tr + tr {
+    border-block-start: 1px solid var(--floor);
+  }
+  .marks th {
+    border-block-end: 1px solid var(--hairline);
+    color: var(--muted);
+    font-weight: 500;
+    font-size: var(--step--1);
+  }
+  .marks .num {
+    text-align: end;
+  }
+  .marks .list-btn {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  @media (max-width: 45rem) {
+    /* A phone zooms by pinching; the controls keep the way back and home. */
+    .map-tools .zoom-btn {
+      display: none;
+    }
+  }
+}
