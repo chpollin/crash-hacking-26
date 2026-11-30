@@ -1,0 +1,73 @@
+/* Design tokens, the only file with raw colour values; components and the canvas read var()
+   only (js/cube.js and js/timeband.js read the custom properties at draw time). The system is
+   taken over from chpollin/regesta-assertive-edition (css/tokens.css, code MIT): white ground,
+   warm grey ink, one accent for selection, Instrument Sans. Text reaches at least 7:1 on white
+   and on the side ground; the accent itself (3.5:1) marks graphics and selection only, text in
+   the accent hue uses --accent-text. */
+@layer reset, base, tokens, layout, components, utilities;
+
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../fonts/InstrumentSans-500.woff2") format("woff2");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../fonts/InstrumentSans-600.woff2") format("woff2");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer tokens {
+  :root {
+    color-scheme: light;
+    --font-ui: "Instrument Sans", system-ui, sans-serif;
+
+    --stage: #ffffff;
+    --side: #f7f5f1;
+    --text: #22201c;
+    --muted: #4d4741;
+    --hairline: #e0dad1;
+    /* Informative lines of the figure, 3.5:1 against white. */
+    --edge: #8f877c;
+
+    --accent: #0097a7;
+    --accent-text: #005c64;
+    --accent-faint: #e3f4f6;
+    --focus: #005c64;
+
+    /* Placement origins, the key of every mark. Institution in the muted ink, authority in the
+       blue and agent in the ochre of the regesta edition (its colour for LLM statements); the
+       three stay apart under the common colour-vision deficiencies there, and every place that
+       shows them also names them in words. */
+    --origin-inst: #4d4741;
+    --origin-auth: #4058c8;
+    --origin-agent: #9c7a2e;
+
+    /* Floor of the cube: the undistorted window and the compressed rim around it. */
+    --floor: #fbfaf7;
+    --floor-rim: #f1ede6;
+    --map-coast: #9a8f7f;
+    --map-river: #b3aa9b;
+
+    /* Records without a place, a quiet grey strip under the count line. */
+    --unplaced: #8f877c;
+
+    --step--1: 0.875rem;
+    --step-0: 1rem;
+    --step-1: 1.25rem;
+
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+
+    --radius: 2px;
+    --aside-width: 19rem;
+    --detail-width: 26rem;
+  }
+}

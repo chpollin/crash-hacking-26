@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kulturpool im Raum-Zeit-Würfel</title>
+    <meta name="description" content="Offen lizenzierte Objekte aus Kulturpool: Ort am Boden, Zeit nach oben." />
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <script type="module" src="js/app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#orte">Zur Liste der Orte</a>
+    <header class="site-head">
+      <div>
+        <h1>Kulturpool im Raum-Zeit-Würfel</h1>
+        <p class="lede">Offen lizenzierte Objekte aus Kulturpool: Ort am Boden, Zeit nach oben.</p>
+      </div>
+      <span class="stub-tag" id="stub-tag" hidden title="Testdaten: echte Datensätze des Graz Museum aus einer Stichprobe, nicht die Ausgabe der Pipeline.">Stub-Daten</span>
+    </header>
+    <main class="layout" id="layout">
+      <section class="figure" aria-label="Raum-Zeit-Würfel">
+        <div class="tools" role="toolbar" aria-label="Ansicht">
+          <div class="seg" id="views">
+            <button type="button" data-view="wuerfel" aria-pressed="true">Würfel</button>
+            <button type="button" data-view="karte" aria-pressed="false">Karte</button>
+            <button type="button" data-view="zeit" aria-pressed="false">Zeit</button>
+          </div>
+          <div class="zoom">
+            <button type="button" id="zoom-in" aria-label="Kartenfenster vergrößern" title="Hineinzoomen">+</button>
+            <button type="button" id="zoom-out" aria-label="Kartenfenster verkleinern" title="Herauszoomen">−</button>
+            <button type="button" id="zoom-home" class="text-btn" title="Zurück zu Mitteleuropa">Mitteleuropa</button>
+          </div>
+        </div>
+        <div class="stage" id="stage"></div>
+      </section>
+      <section class="records" id="records" aria-labelledby="records-title" hidden></section>
+      <aside class="filters" id="filters" aria-label="Filter"></aside>
+    </main>
+    <footer class="site-foot" id="foot">
+      <p>
+        Metadaten: <a href="https://kulturpool.at">Kulturpool</a> (CC0).
+        Bestände: <span id="foot-providers">…</span>.
+      </p>
+      <p lang="en">The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).</p>
+    </footer>
+  </body>
+</html>
