@@ -30,12 +30,12 @@ Completed; contract and final report in [lanes-history.md](lanes-history.md#netw
 ```
 Lane ID: CUBE-01, cube, Space-Time Cube
 State: RUN
-Result: The site under site/ follows design B with C's elements (composition bar, map with time band and provider × decade matrix, origin chips as key, hollow rings for proposals, drawer with provenance); the exporter follows the decision register (finest place, origins institution/authority/agent/rule, role publication, specimens hidden by default) and reads the real graph data/graph/S1 (924 records, 290 on the map at 70 places).
-Evidence: commits b20b0bd … 85ef88a (design B), 2ba00ac (composition fix), ca6b206 and 0cb05ec (DESIGN.md, origin rule); tests/site 13 passed; screenshots data/site/design/app-b-*.png and app-b-s1-*.png; site/DESIGN.md.
-Verification: geprüft by two independent walk-throughs 2026-11-30 (stub: 315 records against the harvest; S1: 290 bin records against records/entities/runs and raw EDM, zero mismatches). Open from the second: one mark per place in the Karte, provenance in words ("per Regel …"), the "Nur Ort" matrix; being fixed, not yet re-verified.
-Deviation: site/data is built from S1 by hand; the default input of the builder is still the stub until S2 exists.
-Next action: integrate the fixes of the second walk-through, re-check them, then switch to data/graph/S2 when it exists.
-Attention: läuft, fixes in progress.
+Result: site/ follows design B with C's elements, split into site/shared/ (core with view registry) and site/geo/ (Karte, Würfel, Liste, semantic zoom over kp:within). The exporter reads kp:placedBy from the graph and never chooses a placement, refuses kp:currentPlace placements, takes the weakest origin along statement → place link → coordinate, exports timeOriginal; rule placements are hidden by default. site/data is built from data/graph/S2 (7,892 records, 2,643 on the map at 299 places).
+Evidence: commits 85ef88a (design B), a7a35d4 (one mark per place, rule origin), 3c5b6ff and aa53fba (kp:within), 516496c (shared/geo split, zoom), 1a67b8e (REVIEW-02); tests/site 16 passed; screenshots data/site/design/app-b-*.png, app-b-s1-*.png, zoom-*.png; site/DESIGN.md.
+Verification: geprüft by two independent walk-throughs 2026-11-30 (stub against the harvest; S1 against records/entities/runs and raw EDM, zero mismatches); the fixes since then (one mark per place, rule origin, zoom, placedBy, weakest origin) are behauptet, checked by me in the browser and by tests, not yet by an independent check.
+Deviation: relations and an original date string were claimed in the specification; the original date string is shown since 1a67b8e, relations are not built (no relation control, none in the drawer).
+Next action: an independent walk-through of zoom and the placedBy export on S2; switch to S3 when spacetime announces it.
+Attention: reden, under the weakest-origin rule every real placement is "Normdatei" (the coordinate always comes through an authority link), so the chip "Institution" is 0 on S1 and S2; the human operator should see whether that reads right.
 Blocker: none
 Proposal: none
 ```

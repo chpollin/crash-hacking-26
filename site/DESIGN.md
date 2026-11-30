@@ -4,7 +4,7 @@ Design document of the cube under `site/`, owned by the operator `cube` (lanes `
 
 ## Agent briefing
 
-No-build regime: ES modules, plain CSS with cascade layers, prebuilt JSON, vendored fonts (Inter, OFL), no runtime CDN, no API call at runtime. Skill `web-style` and the vault yardstick "UI-Praxis für agentisch erzeugte Frontends" apply. Colour values live only in `site/css/tokens.css`. Regime trigger: none of the Vite thresholds holds (one page, no npm module graph). Camera, projection and fit are ported from `chpollin/regesta-assertive-edition` (`js/itinerary.js`, `js/map.js`, code MIT).
+No-build regime: ES modules, plain CSS with cascade layers, prebuilt JSON, vendored fonts (Inter, OFL), no runtime CDN, no API call at runtime. Skill `web-style` and the vault yardstick "UI-Praxis für agentisch erzeugte Frontends" apply. Colour values live only in `site/shared/tokens.css`. Regime trigger: none of the Vite thresholds holds (one page, no npm module graph). Camera, projection and fit are ported from `chpollin/regesta-assertive-edition` (`js/itinerary.js`, `js/map.js`, code MIT).
 
 Run: `python -X utf8 site/build_site_data.py --graph data/graph/<sample>` (or no argument for the stub), then serve the repository root (`python -m http.server 8772`) and open `/site/`.
 
@@ -17,12 +17,18 @@ Source: [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions), and the 
 | Map covers Central Europe, outliers compressed | floor window default lon 5–20, lat 45–55.5 with a compressed rim; wheel, pinch, +/− and "Hierher zoomen" narrow it (URL `fenster=`) |
 | Records without place get their own view | composition bar (four disjoint parts), the lower half of the time band and the provider × decade matrix; never placed at an institution's seat |
 | Design B with C's elements | map with time band and matrix; C's composition bar on top; filled mark = stated or confirmed, hollow dashed ring in the LLM colour = proposal; colour only for the LLM |
-| Finest place positions a record, also an LLM's | exporter default `--placement finest`; LLM placements drawn as hollow dashed rings; the drawer shows origin, field, verbatim, span, run and producer, and "Institution nennt: …" when the institution names a coarser place |
+| Finest place positions a record, also an LLM's | the pipeline names the positioning statement in `kp:placedBy` (stage 7); the exporter only reads it and never chooses; `kp:currentPlace` never places (refused); LLM placements drawn as hollow dashed rings; the drawer shows origin, field, verbatim, span, run and producer, and "Institution nennt" when the institution names a coarser place |
 | Begin year, span as vertical line | `y` = begin year; spans drawn in the Würfel view |
 | OÖ Landes-Kultur specimens filtered out by default | chip "Naturkunde-Belege" unpressed; URL `naturkunde=1` shows them |
 | Publication places as their own layer | role `kp:publicationPlace`, fifth entry of `r` (`meta.roleOrder`); chip "Erscheinungsort" unpressed by default |
-| Relation types deferred | no relation control yet |
-| Origin `rule` for gazetteer-text placements | its own origin chip and mark (hollow, distinguishable from the LLM ring); the placement line says "per Regel <name>" |
+| Relation types deferred | relations are not shown yet: no relation control and no relations in the drawer (FR-05 and US-04 open for the cube) |
+| Origin `rule` for gazetteer-text placements and rule-made authority links | its own chip and mark (hollow dotted ring); hidden by default until the human operator decides DATA-03 question 3, switchable with the chip "Textregel"; the placement line says "per Regel <name>" |
+
+## Structure (A2, commit 516496c)
+
+- `site/shared/`: design tokens and base CSS, time scale, URL state (time range, selected record and collection, origin, role and specimen filters, composition part), selection and counting over the export, composition bar, filter row, time band, matrix, drawer, DOM helpers, and the view registry `views.js`. A view registers itself with `registerView({id, label, mount(container, ctx), unmount(), update(state, v), resolveOpen?, zoomToPlace?, focusTarget?})`; `ctx` gives the model, the state store (`state`, `set`, `subscribe`), `open(...)` for the drawer and `refresh()`. The API is documented at the top of `views.js`.
+- `site/geo/`: projection, the canvas figure shared by Karte and Würfel, the Liste table, the inset, semantic zoom (`zoom.js`, `units.js`).
+- `site/main.js` imports the views and starts the shell; further views (`site/categorial/`, `site/relational/`) register the same way without touching `site/geo/`.
 
 ## Design as built (CUBE-01, commit 85ef88a and later)
 
@@ -64,11 +70,11 @@ Built by `site/build_site_data.py` from graph JSONL/JSON-LD (one file or a folde
 
 ```json
 {
-  "meta": {"generated": "<ISO>", "source": "<input path>", "stub": false, "binYears": 10, "placementRule": "finest",
+  "meta": {"generated": "<ISO>", "source": "<input path>", "stub": false, "binYears": 10, "placementRule": "kp:placedBy",
            "records": 924, "placed": 290, "unplaced": 634, "undated": 372, "years": [1500, 2023],
            "composition": {"placeDate": 290, "dateOnly": 262, "placeOnly": 112, "neither": 260},
-           "origins": {"institution": 264, "authority": 26, "agent": 0, "rule": 0},
-           "originOrder": ["institution", "authority", "agent", "rule"],
+           "origins": {"institution": 0, "authority": 2643, "llm-agent": 0, "rule": 0},
+           "originOrder": ["institution", "authority", "llm-agent", "rule"],
            "roles": [109, 9, 30, 121, 21], "roleOrder": ["depicted", "creation", "current", "unassigned", "publication"],
            "unplacedBy": {"<slug>": {"n": 15, "years": {"1889": 3}, "placeOnly": 2}},
            "providers": {"<slug>": {"name": "Graz Museum", "records": 315, "placed": 315}},
@@ -81,9 +87,9 @@ Built by `site/build_site_data.py` from graph JSONL/JSON-LD (one file or a folde
 ```
 
 - `composition` parts are disjoint and sum to `records`. In `unplacedBy`, `n` = dated without place (`years`) + placed but undated (`placeOnly`) + neither.
-- `proposals` holds finer LLM proposals of placed records; it is filled only under `--placement trusted`.
-- `bins/<id>.json`: `{"bin", "records": [{"id", "title", "provider", "providerName", "url", "kp", "preview", "rights", "attribution", "retrieved", "begin", "end", "timeOrigin", "timeField", "y", "placement": {"place", "predicate", "origin", "status", "sourceField", "verbatim", "span", "run", "producer", "humanVerified"}, "proposal": {…} | null, "also": [{"place", "name", "origin", "status", "sourceField", "verbatim"}]}]}`. `kp` is `https://kulturpool.at/objekte/<uuid>`; `preview` is null unless the object rights allow showing the image.
-- Placement rule `finest`: of a record's place statements whose place has authority coordinates, the finest granularity wins, ties institution, authority, rule, agent. Origin `rule` (a deterministic rule found the place in free text, e.g. a gazetteer match) is appended as the fourth entry of `o` and drawn in proposal style, distinguishable from the LLM. Rule `trusted` (origin first) stays for comparison.
+- `proposals` holds LLM statements finer than the placing statement, drawn as hollow rings at their place.
+- `bins/<id>.json`: `{"bin", "records": [{"id", "title", "provider", "providerName", "url", "kp", "preview", "rights", "attribution", "retrieved", "begin", "end", "timeOrigin", "timeField", "timeOriginal", "y", "placement": {"place", "predicate", "origin", "statementOrigin", "linkOrigin", "status", "sourceField", "verbatim", "span", "run", "producer", "humanVerified"}, "proposal": {…} | null, "also": [{"place", "name", "origin", "status", "sourceField", "verbatim"}]}]}`. `kp` is `https://kulturpool.at/objekte/<uuid>`; `preview` is null unless the object rights allow showing the image.
+- Placement: the record is drawn at the place of its `kp:placedBy` statement; a record without it is unplaced; a `kp:placedBy` that is a `kp:currentPlace`, not a place statement, or without coordinates is refused. `placement.origin` is the weakest of statement origin, place link origin (the `schema:sameAs` the coordinate derives from) and coordinate origin, in the strength order institution, authority, rule, llm-agent (data-model.md); `statementOrigin` and `linkOrigin` stand beside it. Because every coordinate comes through an authority link, a placement is `institution` only where the institution itself links the authority record that carries the coordinate. `timeOriginal` is the date string as the source writes it.
 
 Test inputs: `tests/site/fixtures/graph-stub.jsonl` (Graz Museum, coordinates via GND → Wikidata, frozen in `wikidata-coords.json`; its LLM statements are a string-match stand-in, run `kp:run/stub-string-match`); `data/site/stub-graph/` = that stub plus all other OPEN search documents without place statements (`tests/site/fixtures/make_open_stub.py`). Real input: `data/graph/S0`, `S1`; the site switches to S2 when it exists.
 
