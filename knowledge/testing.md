@@ -27,7 +27,7 @@ What the project's checks guarantee about the graph, the knowledge layer and the
 | Stage tests with real fixtures | wrong parsing, cleaning, reconciliation, relation or export logic on small real samples | `tests/pipeline/`, `tests/network/`, `tests/site/`, `tests/data/` |
 | Validation over the whole sample | structural errors in the real output that small fixtures do not contain | stage 7 in `pipeline/build.py` per shard, `network/check_relations.py` |
 | Reproduction of figures | counts in the knowledge documents drifting from the data | scripts in `analysis/` regenerate `data/analysis/` and `knowledge/figures/` ([data.md](data.md)) |
-| LLM benchmark | rule and LLM values that are well formed but wrong for the record | gold standard of the human operator ([data-model.md](data-model.md#gold-standard)), method in `knowledge/benchmark.md` (in preparation) |
+| LLM benchmark | rule and LLM values that are well formed but wrong for the record | judged sample (two LLM judges) ([data-model.md](data-model.md#judged-sample)), method in `knowledge/benchmark.md` (in preparation) |
 | Agentic review | wrong placements and dates that pass all rules, contradictions between documents and code | fresh-context subagents per lane; reports in `mission-control/lanes.md` |
 | Scholarly validation | whether a place or a date is right for the source, whether the cube serves the research purpose | not carried out |
 
@@ -53,18 +53,18 @@ One row per Trust check of [specification.md](specification.md#trust-check), plu
 |---|---|---|---|---|
 | Traceability (Trust 1) | does every point resolve to its record and to the statements that place and date it, with metadata values verbatim in the cited field | stage 7 validation, relation resolution, site export tests | automatic | stage 7 report, `check_relations.py` output, test run |
 | Origin shares (Trust 2) | how many placed records rest on institution, authority, rule and LLM, per provider and stage | stage summaries and the measurement report | automatic | `data/graph/<sample>/summary.json`, `data/spacetime/<sample>/report.md` |
-| Faithfulness (Trust 3) | are rule and LLM values supported by the record, judged by a person | the gold standard per case group ([data-model.md](data-model.md#gold-standard)), scored by the benchmark | professional | benchmark scores per case group (`knowledge/benchmark.md`, in preparation); agentic reviews are proposals and do not count as this measure |
+| Faithfulness (Trust 3) | are rule and LLM values supported by the record, judged by two LLM judges | the judged sample per case group ([data-model.md](data-model.md#judged-sample)), scored by the benchmark | professional | benchmark scores per case group (`knowledge/benchmark.md`, in preparation); agentic reviews are proposals and do not count as this measure |
 | Repeatability (Trust 4) | identical output on the same sample | offline rerun test | automatic | test run |
 | Cube | does a point open to its record with its provenance | browser walk-through on the rendered state | visual | `site/DESIGN.md`, Checks; lane report of `frontend` |
 
 ## LLM benchmark
 
-The benchmark is a level of its own: it measures, per task and case group, whether a rule or a model finds the values a person found, with verbatim hit rate, precision, recall, agreement between models, and tokens and time per record ([data-model.md](data-model.md#gold-standard), [plan.md](plan.md), LLM benchmark). Its method, case groups and results will stand in `knowledge/benchmark.md` (in preparation). Its scores are Trust check 3 only where the gold standard comes from the human operator's annotation; a model judgement alone is not reported as a measurement.
+The benchmark is a level of its own: it measures, per task and case group, whether a rule or a model finds values that the LLM judges find supported by the record, with verbatim hit rate, precision, recall, agreement between models, and tokens and time per record ([data-model.md](data-model.md#judged-sample), [plan.md](plan.md), LLM benchmark). Its method, case groups and results will stand in `knowledge/benchmark.md` (in preparation). Its scores are Trust check 3 only where the gold standard comes from the human operator's annotation; a model judgement alone is not reported as a measurement.
 
 ## What is deliberately not checked
 
 - Scholarly validation of places and dates. No person with knowledge of the collections has judged a sample; agentic hand checks stay proposals.
-- Faithfulness as a measure. Until the human operator has annotated the gold standard, Trust check 3 has no result.
+- Confirmation. There is no human gold standard; Trust check 3 rests on LLM judgements, which estimate and do not confirm.
 - LLM output in the graph. As long as extract runs dry, there is no LLM value to check; the run nodes record `kp:dryRun`.
 - The provenance checks in standard vocabulary (SHACL, SPARQL, round trip) until backend's refactoring adds them to stage 7.
 - Samples beyond the largest one built and validated, and the full material; stage 7 and `check_relations.py` are written to run at any sample size, but a run counts only where its report exists.

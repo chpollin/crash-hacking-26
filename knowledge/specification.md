@@ -50,7 +50,7 @@ The CRASH focus area Trust asks that every result leads to its record and that g
 
 1. **Traceability.** Every point resolves to its record and to the statements that place and date it; values taken from metadata stand verbatim in the cited field.
 2. **Origin shares.** Placed records by origin of their placement (institution, authority, rule, LLM), per provider and per pipeline stage.
-3. **Faithfulness.** The gold standard (about 20 records per case group, annotated by the human operator in the LLM-Labor view, [data-model.md](data-model.md#gold-standard)) measures rule and LLM values against a person's judgement; a model judgement alone is not reported as a measurement.
+3. **Faithfulness.** A judged sample per case group (two LLM judges on the cluster, each other than the producing model, [data-model.md](data-model.md#judged-sample)) estimates how often rule and LLM values are supported by the record; reported as LLM judgements, never as confirmation.
 4. **Repeatability.** As NFR-03.
 
 ## Epics and user stories

@@ -39,7 +39,7 @@ Knowledge base of crash-hacking-26, following the Promptotyping document functio
 | [architecture.md](architecture.md) | Architecture | Which components, which LLM infrastructure, which limits of scale? |
 | [cube-reference.md](cube-reference.md) | Architecture | What do we adopt, adapt or replace from the regesta space-time cube, and where are the measured rendering limits? |
 | [testing.md](testing.md) | Quality assurance | Which checks exist, what do they guarantee, and what is not checked? |
-| [benchmark.md](benchmark.md) | Architecture | How are the LLM prompts P1 to P5 scored against their rule alternatives on the gold standard, with which models and run files? |
+| [benchmark.md](benchmark.md) | Architecture | How are the LLM prompts P1 to P5 scored against their rule alternatives on a sample judged by LLMs, with which models and run files? |
 | [operators.md](operators.md) | Governance | Which operator owns which package and which paths? |
 | [journal.md](journal.md) | Provenance | What is open, and how did we get here? Read its section Open first. |
 
@@ -54,7 +54,7 @@ Outside this folder: `site/DESIGN.md` (design and export contract of the cube), 
 ## Terms
 
 - **Case group**: a class of place or time wording, defined by its signature, field and provider (for places also whether an authority URI is present); the unit by which the gold standard is drawn and the benchmark is scored ([case-catalogue.md](case-catalogue.md)).
-- **Gold standard**: values the human operator has judged per record in the LLM-Labor view, stored as confirmed decisions; the yardstick of the benchmark and Trust check 3 ([data-model.md](data-model.md#gold-standard), [plan.md](plan.md#decisions)).
+- **Judged sample**: per case group a sample whose rule and LLM values two LLM judges rate as supported, unsupported or contradicted; an estimate, never a confirmation ([data-model.md](data-model.md#judged-sample)).
 - **Knowledge layer**: the generated notes in `vault/`, one per place, person, theme, period and collection.
 - **kp:concerns**: what a place or time value is about, `object`, `depicted_object`, `person` or `provenance`; it decides whether the value may place a record in the cube ([data-model.md](data-model.md#statement)).
 - **Kulturpool**: the Austrian cultural heritage aggregator; API at `https://api.kulturpool.at`, nightly export of all records.

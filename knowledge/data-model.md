@@ -136,18 +136,9 @@ A key shared by more records than a pair list can carry becomes a group node, an
 {"@id": "kp:group/<id>", "@type": "kp:RecordGroup", "kp:relationType": "<type>", "kp:basis": "<shared key>", "kp:size": 42, "kp:rule": "<rule id>"}
 ```
 
-## Gold standard
+## Judged sample
 
-The benchmark's gold standard lives in `tests/fixtures/benchmark/gold.jsonl`, one line per judged record, written from the annotations of the human operator in the LLM-Labor view.
-
-```json
-{"record": "kp:record/<uuid>", "caseGroup": "<case id from the case catalogue>", "judgedBy": "<person>", "judgedAt": "<ISO date>",
- "items": [{"kind": "place | time", "verbatim": "<exact substring>", "sourceField": "title | description | <field>", "span": [0, 0],
-            "concerns": "object | depicted_object | person | provenance", "role": "<role>", "granularity": "<for places>", "authority": "<URI or null>"}],
- "notes": "<free text or null>"}
-```
-
-A gold item is a confirmed value (status `confirmed`, `kp:humanVerified` true) for that record. Benchmark runs are scored against it per case group: verbatim hit rate, precision and recall on (kind, verbatim, concerns, role), agreement between models, tokens and time per record.
+There is no human gold standard (plan.md › LLM judges). The benchmark draws a sample per case group into `tests/fixtures/benchmark/sample.jsonl`; each item is judged by two LLMs on the cluster, each a model other than the one that produced the value, with the record text as evidence. A verdict is `supported`, `unsupported` or `contradicted` with the quoted evidence span, recorded as a `prov:Activity` with the judge model as `prov:SoftwareAgent` and the judge prompt as `prov:Plan`. Verdicts are estimates labelled as LLM judgements and never set `confirmed`; scores per case group (verbatim hit rate, precision against the judges, agreement between the judges, tokens per record) stand in [benchmark.md](benchmark.md). The file shape is backend's, documented there.
 
 ## Run
 
