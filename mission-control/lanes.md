@@ -45,6 +45,63 @@ Blocker: downloads waiting for the human operator's consent: three Natural Earth
 Proposal: none
 ```
 
+## BACKEND-01
+
+- Operator: `backend` (the spacetime session after MERGE-01), Data, modelling and pipeline
+- Zweck: One backend delivers the whole graph: records with place and time statements carrying their origin, relations merged, the knowledge layer built, and the data findings behind every rule.
+- Abnahme: Freigabe
+- Inputs:
+  - knowledge: `knowledge/data-model.md`, `pipeline.md`, `reconciliation.md`, `benchmark.md`, `data.md`, `case-catalogue.md`, `relations.md`, `plan.md` (Principles, Decisions);
+  - data: `data/samples/`, `data/samples_all/`;
+  - handovers of the closed lanes in lanes-history.md: [SPACETIME-02](lanes-history.md#spacetime-02), [NETWORK-02](lanes-history.md#network-02), [DATA-03](lanes-history.md#data-03).
+- Goal, in content order:
+  1. follow-up round and relations on the shared rule register;
+  2. case catalogue;
+  3. next pipeline round (place roles by collection type, rule:identifier-not-place, new date rules);
+  4. RECON-01;
+  5. STORE-01;
+  6. PROV-01 within REFACTOR-01;
+  7. LLM-01 and BENCH-01 with LLM judges.
+- Verification: pytest and ruff after every step; offline reruns byte-identical unless a change is named; a fresh-context agentic review per result before its commit.
+
+Relations and vault, from the NETWORK-02 handover, run from the repository root after any change of statement ids:
+
+```
+for S in S0 S1 S2:
+  python -m pipeline.run --source <S> --stage build --without-relations
+  python network/build.py --graph data/graph/<S> --source <S> --out data/network/<S>
+  python network/check_relations.py --graph data/graph/<S> --network data/network/<S>   # exit 1 on any failure
+  python -m pipeline.run --source <S> --stage build,report
+python network/build_vault.py --network data/network/S2          # vault/HOME.md is versioned, the notes are not
+python -m pytest -q tests/network
+```
+
+For S3, once data/graph/S3 exists, use the same commands with S3, run the network build in the background, regenerate vault/HOME.md from it, and have a fresh-context agent check the vault.
+
+### Report
+
+```
+Lane ID: backend (BACKEND-01)
+State: RUN
+Result:
+  - fix round 2 committed in fa2205f (content-hash ids, rights gate, PRINCIPLES-01, provider-region rule, relation register, streaming stage 7, German names);
+  - curation committed in 0718471.
+  Uncommitted, under review:
+  - follow-up round: merged parallel hierarchies, rule:institution-link-doubt, region rule for publication places, rule:gnd-unqualified-name, kp:concerns, correspondence with persons;
+  - network on the shared register, relations in stage 7 (S2: 13,024 relations, check_relations 0 failures);
+  - IIIF-01: kp:iiifService only where verified, kp:iiifImageApi, rule:iiif-manifest-service;
+  - case catalogue and knowledge/case-catalogue.md;
+  - licence classes by image rights;
+  - DISTILL-01.
+Evidence: commits aedd622, fa2205f, 0718471; data/graph/S0-S2/summary.json; data/spacetime/recontest/, iiif/; data/analysis/case_catalogue_A3.*; knowledge/pipeline.md, reconciliation.md, benchmark.md.
+Verification: fa2205f geprüft by a fresh-context agentic review, no blocking finding. Gazetteer 45 of 50 correct (90 %, Wilson 95 % 78.6-95.7 %); provider-region rule 25 of 29. Case catalogue: a fresh-context recount matched within 0.01 %; one blocking misclassification is being fixed. The follow-up round and IIIF are in review.
+Deviation: none open against the contract.
+Next action: reviews → pipeline commit → analysis and DISTILL commit; then the next pipeline round, RECON-01, STORE-01, PROV-01 in REFACTOR-01, LLM-01/BENCH-01.
+Attention: läuft.
+Blocker: none
+Proposal: none open. Open with the human operator: none (ADOPTED_RULES stays empty; LLM judges replace a human gold standard).
+```
+
 ## SPACETIME-02
 
 Completed; contract and final report in [lanes-history.md](lanes-history.md#spacetime-02).
