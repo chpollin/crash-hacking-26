@@ -487,3 +487,15 @@ def test_exporter_reads_the_pipeline_sample() -> None:
         assert pl["originKey"] in m["originOrder"]
         if pl["producer"] and str(pl["producer"]).startswith("rule:gazetteer"):
             assert pl["originKey"] in ("rule-text", "llm-agent"), (r["id"], pl)
+
+
+def test_showcase_holds_the_placed_dated_records_of_its_provider() -> None:
+    _, out = _build(STUB)
+    show = json.loads((out / "showcase.json").read_text(encoding="utf-8"))
+    expected = sorted(
+        r["id"] for r in _bin_records(out) if r["provider"] == bsd.SHOWCASE
+    )
+    assert expected and show["provider"] == bsd.SHOWCASE
+    assert sorted(r["id"] for r in show["records"]) == expected
+    assert all(r["place"] in show["places"] for r in show["records"])
+    assert all(r["y"] is not None for r in show["records"])

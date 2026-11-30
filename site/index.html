@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Kulturpool im Raum-Zeit-Würfel</title>
-    <meta name="description" content="Offen lizenzierte Objekte aus Kulturpool nach Ort und Zeit." />
+    <title>Found in Space and Time</title>
+    <meta name="description" content="Found in Space and Time (by a team of AI agents): Objekte aus Kulturpool nach Ort und Jahr, mit der Herkunft jedes Orts." />
     <link rel="icon" href="data:," />
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="shared/tokens.css" />
@@ -15,26 +15,27 @@
   <body>
     <a class="skip" href="#stage-wrap">Zur Karte</a>
     <!-- Start page: the bare address. Every address of the main view carries ansicht=, so deep
-         links (?ansicht=…&offen=…) open the main view directly. Figures and the example come
-         from data/bins.json at runtime. -->
+         links (?ansicht=…&offen=…) open the main view directly. The entry sketches and the cube
+         come from data/bins.json at runtime. No demo cube of a single collection (decision No demo). -->
     <main class="start" id="start" tabindex="-1" hidden>
       <div class="start-first">
-      <h1>Kulturpool im Raum-Zeit-Würfel</h1>
-      <p>Offen lizenzierte Objekte aus Kulturpool auf einer Karte mit Zeitachse.</p>
-      <div class="figures" id="start-figures"></div>
-      <p>Jeder Punkt führt zu seinem Datensatz, seiner Quelle, seiner Lizenz und dazu, wie sein Ort entstand.</p>
-      <nav class="entry" id="start-entry" aria-label="Ansicht wählen"></nav>
-      <section class="example" id="start-example" aria-label="Beispiel vom Punkt zur Quelle" hidden></section>
+        <div class="start-head">
+          <h1>Found in Space<br />and Time</h1>
+          <p class="start-sub">(by a team of AI agents)</p>
+          <p class="start-lede" id="start-lede"></p>
+        </div>
+        <nav class="tiles" id="start-entry" aria-label="Ansicht wählen"></nav>
       </div>
       <footer class="start-foot">
         <p>Metadaten: <a href="https://kulturpool.at">Kulturpool</a> (CC0) und die besitzenden Institutionen: <span class="js-providers">…</span>.</p>
         <p lang="en">The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).</p>
         <p lang="en">GPU cluster: Atzenhofer-Baumgartner et al. (2026), Design and Operation of a Federated GPU Cluster for Digital Humanities within DHinfra.at, <a href="https://doi.org/10.48550/arXiv.2609.10552">arXiv:2609.10552</a>.</p>
+        <p class="js-floor-credit" hidden></p>
         <p><a href="https://github.com/chpollin/crash-hacking-26/tree/main/knowledge">Methode und Wissensbasis im Repository</a></p>
       </footer>
     </main>
     <header class="site-head">
-      <h1 class="brand"><a href="./" data-tip="Zur Startseite">Kulturpool im Raum-Zeit-Würfel</a></h1>
+      <h1 class="brand"><a href="./" data-tip="Zur Startseite. Found in Space and Time (by a team of AI agents)">Found in Space and Time</a></h1>
       <span class="stub-tag" id="stub-tag" hidden tabindex="0" data-tip="Testdaten: echte Datensätze des Graz Museum, Koordinaten aus Wikidata. Die LLM-Vorschläge sind ein Wortabgleich ohne Modell, nicht die Ausgabe der Pipeline.">Stub-Daten</span>
       <div class="views" id="views" role="group" aria-label="Ansicht"></div>
       <button type="button" class="icon-btn info-btn" id="info-btn" aria-haspopup="dialog" aria-controls="info" aria-label="Quellen und Danksagung" data-tip="Quellen und Danksagung"></button>
@@ -42,7 +43,6 @@
     <main class="app" id="main" tabindex="-1">
       <div class="center">
         <div class="active-filters" id="chips" hidden></div>
-        <div class="comp" id="comp"></div>
         <section class="stage-wrap" id="stage-wrap" aria-label="Karte" tabindex="-1">
           <div class="view" id="view"></div>
         </section>
@@ -60,6 +60,7 @@
       <p>Metadaten: <a href="https://kulturpool.at">Kulturpool</a> (CC0) und die besitzenden Institutionen.</p>
       <p lang="en">The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).</p>
       <p class="info-providers"><span class="info-label">Institutionen:</span> <span class="js-providers">…</span></p>
+      <p class="js-floor-credit" hidden></p>
     </dialog>
   </body>
 </html>

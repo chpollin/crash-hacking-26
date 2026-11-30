@@ -2,9 +2,15 @@
  * The time band, full width at the foot (design variant B): a mirrored histogram on the shared
  * time scale of timescale.js. Records on the map stand above the baseline (ink, LLM
  * placements hollow in the LLM colour), records without place below it (light fill with an
- * outline); after a gap the undated pair as one slim bar with its count (capped at the half's
+ * outline); after a gap the undated block "o. J.", placed undated above (Nur Ort), neither place
+ * nor date below, each with its count where the band is wide enough (capped at the half's
  * height). Each half has its own scale, named by its largest value at the left edge, because the
  * map holds a few hundred records and the rest several hundred thousand.
+ *
+ * The parts without a map place are entries into the Ohne Ort view (UI-02, replacing the
+ * composition bar): a click on the lower half or its label "Ohne Ort" chooses the dated records
+ * without place (teil=datum), the two halves of the undated block choose teil=ort and
+ * teil=weder. Label and halves are buttons, so the keyboard reaches them.
  *
  * Two handles set the range (veil outside it); arrows move a handle by a year, PageUp and
  * PageDown by ten; a handle's year is its tooltip. The text equivalent is the Zeit facet of the
@@ -19,15 +25,20 @@ const FONT = '500 11px "Inter", system-ui, sans-serif';
 const FONT_HALF = '600 11px "Inter", system-ui, sans-serif';
 
 /**
- * @param {{domain: [number, number], onChange: (from: number|null, to: number|null) => void}} options
+ * @param {{domain: [number, number], onChange: (from: number|null, to: number|null) => void, onPart: (code: string) => void}} options
  */
-export function createBand({ domain, onChange }) {
+export function createBand({ domain, onChange, onPart }) {
   const [lo, hi] = domain;
   const canvas = h("canvas", { "aria-hidden": "true" });
   const handle = (label) => h("button", { type: "button", class: "band-handle", role: "slider", "aria-label": label, "aria-valuemin": lo, "aria-valuemax": hi });
   const hFrom = handle("Zeitraum von");
   const hTo = handle("Zeitraum bis");
-  const plot = h("div", { class: "band-plot" }, canvas, hFrom, hTo);
+  const part = (code, cls) => h("button", { type: "button", class: cls, onclick: () => onPart(code) });
+  const lowerBtn = part("datum", "band-half");
+  lowerBtn.textContent = "Ohne Ort";
+  const undUp = part("ort", "band-und");
+  const undDown = part("weder", "band-und");
+  const plot = h("div", { class: "band-plot" }, canvas, hFrom, hTo, lowerBtn, undUp, undDown);
   const element = h("section", { class: "band", "aria-label": "Zeitband" }, plot);
 
   let from = null;
@@ -36,6 +47,7 @@ export function createBand({ domain, onChange }) {
   let teil = null;
   let open = null;
   let L = null;
+  let geo = null;
 
   const clamp = (v) => Math.min(hi, Math.max(lo, Math.round(v)));
   const norm = () => {
@@ -81,9 +93,21 @@ export function createBand({ domain, onChange }) {
     const maxTop = Math.max(1, ...data.placed.map(sum));
     const maxBot = Math.max(1, ...data.unplaced);
     const gap = phone ? 10 : 16;
-    const wu = 8;
+    const wu = phone ? 10 : 12;
+    // The undated block: its bar at the right edge, the two counts left of it where room allows.
+    ctx.font = FONT;
+    const nUp = num(data.placedUndated);
+    const nDown = num(data.unplacedUndated);
+    // The two parts are named, not only counted (independent check of the start-page round).
+    const lUp = `mit Ort ${nUp}`;
+    const lDown = `ohne Ort ${nDown}`;
+    const showN = true;
+    const ru = showN ? Math.max(ctx.measureText(lUp).width, ctx.measureText(lDown).width) + 6 + wu : Math.max(wu, ctx.measureText("o. J.").width);
     const xu = w - right - wu;
-    L = layout(left, xu - gap);
+    const xr = w - right - ru;
+    L = layout(left, xr - gap);
+    // Geometry of the lower half and the undated block, for clicks and the part buttons.
+    geo = { left, x1: L.x1, base, top, bottom: hh - bottom };
     const kTop = half / maxTop;
     const kBot = half / maxBot;
     const fade = (part) => (teil && teil !== part ? 0.25 : 1);
@@ -167,6 +191,30 @@ export function createBand({ domain, onChange }) {
       ctx.strokeRect(xu + 0.5, base + 1.5, wu - 1, Math.max(0, hun - 1));
     }
     ctx.globalAlpha = 1;
+    if (showN) {
+      ctx.font = FONT;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = c.muted;
+      if (data.placedUndated) ctx.fillText(lUp, xu - 5, base - Math.max(7, Math.min(half, Math.max(1, hup)) / 2));
+      if (data.unplacedUndated) ctx.fillText(lDown, xu - 5, base + Math.max(7, Math.min(half, Math.max(1, hun)) / 2));
+    }
+    const tipUp = `Ohne Jahr, mit Ort: ${nUp} · in der Ansicht Ohne Ort zeigen`;
+    const tipDown = `Ohne Jahr und ohne Ort: ${nDown} · in der Ansicht Ohne Ort zeigen`;
+    for (const [btn, y0, y1, n, tip] of [
+      [undUp, top, base, data.placedUndated, tipUp],
+      [undDown, base, hh - bottom, data.unplacedUndated, tipDown],
+    ]) {
+      btn.hidden = !n || from !== null || to !== null;
+      Object.assign(btn.style, { left: `${xr}px`, top: `${y0}px`, width: `${w - right - xr}px`, height: `${y1 - y0}px` });
+      btn.setAttribute("aria-label", tip.replace(" · ", ", "));
+      btn.dataset.tip = tip;
+      btn.setAttribute("aria-pressed", String(teil === (btn === undUp ? "ort" : "weder")));
+    }
+    lowerBtn.style.left = `${left + 2}px`;
+    lowerBtn.style.top = `${hh - bottom - 16}px`;
+    lowerBtn.setAttribute("aria-pressed", String(teil === "datum"));
+    lowerBtn.dataset.tip = "Datiert, ohne Ort: in der Ansicht Ohne Ort zeigen";
     // Baselines.
     ctx.strokeStyle = c.ink;
     ctx.lineWidth = 1;
@@ -214,7 +262,7 @@ export function createBand({ domain, onChange }) {
     ctx.fillStyle = c.veil;
     if (xa > left) ctx.fillRect(left, 0, xa - left, hh - bottom);
     if (xz < L.x1) ctx.fillRect(xz, 0, L.x1 - xz, hh - bottom);
-    if (from !== null || to !== null) ctx.fillRect(xu - 2, 0, wu + 4, hh - bottom);
+    if (from !== null || to !== null) ctx.fillRect(xr - 2, 0, w - right - xr + 4, hh - bottom);
     ctx.strokeStyle = c.ink;
     ctx.lineWidth = 1.5;
     for (const x of [xa, xz]) {
@@ -230,8 +278,6 @@ export function createBand({ domain, onChange }) {
     ctx.fillStyle = c.ink;
     ctx.textAlign = "left";
     ctx.fillText("Auf der Karte", left + 4, top + 7);
-    ctx.fillStyle = c.muted;
-    ctx.fillText("Ohne Ort", left + 4, hh - bottom - 8);
     ctx.font = FONT;
     ctx.textAlign = "right";
     ctx.fillStyle = c.faint;
@@ -256,10 +302,10 @@ export function createBand({ domain, onChange }) {
       ctx.fillText(text, x, ly);
     };
     ctx.textAlign = "right";
-    const und = `o. J. ${num(data.placedUndated + data.unplacedUndated)}`;
+    const und = "o. J.";
     ctx.fillStyle = c.faint;
     ctx.fillText(und, w - right + 2, ly);
-    taken.push([w - right - ctx.measureText(und).width - 4, w]);
+    taken.push([Math.min(xr, w - right - ctx.measureText(und).width) - 4, w]);
     ctx.textAlign = "center";
     yearLabel("früher", L.bx(0) + L.bw(0) / 2);
     for (const y of [1800, 1900, 2000, 1850, 1950, EARLY, 1600]) yearLabel(String(y), L.xOf(y, "from"));
@@ -327,6 +373,16 @@ export function createBand({ domain, onChange }) {
       el.addEventListener("pointercancel", up);
     });
   }
+  // A click on the lower half (dated, without place) opens those records in the Ohne Ort view.
+  const inLower = (e) => {
+    if (!geo) return false;
+    const r = plot.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    return x >= geo.left && x <= geo.x1 && y > geo.base && y <= geo.bottom;
+  };
+  canvas.addEventListener("click", (e) => inLower(e) && onPart("datum"));
+  canvas.addEventListener("pointermove", (e) => (canvas.style.cursor = inLower(e) ? "pointer" : ""));
   new ResizeObserver(draw).observe(plot);
 
   return {

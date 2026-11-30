@@ -106,22 +106,19 @@
   }
   .center {
     display: grid;
-    grid-template-rows: auto auto minmax(0, 1fr) 10rem;
+    grid-template-rows: auto minmax(0, 1fr) 10rem;
     min-block-size: 0;
     min-inline-size: 0;
   }
-  /* Fixed rows, so the hidden chip row leaves the map its place. */
-  .center > .active-filters {
+  /* Fixed rows: the chip line (active filters left, the count right), map, band. */
+  .center > .chip-line {
     grid-row: 1;
   }
-  .center > .comp {
+  .center > .stage-wrap {
     grid-row: 2;
   }
-  .center > .stage-wrap {
-    grid-row: 3;
-  }
   .center > .band {
-    grid-row: 4;
+    grid-row: 3;
   }
   .view {
     position: absolute;
@@ -459,12 +456,20 @@
   }
 
   /* Active filters above the map, removable. */
+  .chip-line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: 2.25rem;
+    padding: var(--space-1) var(--space-4);
+  }
   .active-filters {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-4) 0;
+    flex: 1;
+    min-inline-size: 0;
   }
   .chip {
     display: inline-flex;
@@ -486,57 +491,11 @@
   }
 
   /* Composition summary: count line and one slim bar in greys, labels inside the parts. */
-  .comp {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-4);
-  }
   .count-line {
+    margin-inline-start: auto;
     font-size: var(--step--1);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-  }
-  .comp-bar {
-    display: flex;
-    gap: 2px;
-    flex: 1;
-    min-inline-size: 0;
-  }
-  .comp-seg {
-    flex: 1 1 0;
-    min-inline-size: 4px;
-    block-size: 1.15rem;
-    border: 0;
-    padding: 0 0.4rem;
-    overflow: hidden;
-    font-size: var(--step--1);
-    line-height: 1.15rem;
-    text-align: start;
-    white-space: nowrap;
-    color: var(--ink);
-  }
-  .comp-name {
-    display: inline-block;
-  }
-  .comp-seg[aria-pressed="true"] {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-  }
-  .comp-seg.is-off {
-    opacity: 0.45;
-  }
-  .seg-karte {
-    background: var(--map-line);
-  }
-  .seg-datum {
-    background: var(--noplace-fill);
-  }
-  .seg-ort {
-    background: var(--heat-min);
-  }
-  .seg-weder {
-    background: repeating-linear-gradient(135deg, var(--noplace-fill) 0 1.5px, var(--ground) 1.5px 5px);
   }
 
   .tip {
@@ -709,6 +668,33 @@
     position: absolute;
     inset: 0;
   }
+  /* The entries into the Ohne Ort view inside the band: the lower half's label and the two
+     halves of the undated block (transparent over the canvas bars). */
+  .band-half {
+    position: absolute;
+    padding: 0 var(--space-1);
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--muted);
+    font-size: var(--step--1);
+    line-height: 1rem;
+    text-decoration: underline dotted;
+    text-underline-offset: 2px;
+  }
+  .band-und {
+    position: absolute;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .band-half:hover,
+  .band-half[aria-pressed="true"],
+  .band-und:hover,
+  .band-und[aria-pressed="true"] {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+  }
   .band-handle {
     position: absolute;
     inset-block-start: 50%;
@@ -787,112 +773,299 @@
     inline-size: auto;
   }
 
-  /* Start page: one column of reading width, three text styles. */
+  /* Start page: the whole first screen. Left a slim column (title, one sentence, entry tiles),
+     right the cube, across the bottom the holding ribbon; credits below the first screen.
+     Three text styles: the title, body (step-0, ink) and quiet (step--1, muted). */
   .start {
-    max-inline-size: 46rem;
-    margin-inline: auto;
-    padding: var(--space-5) var(--space-4) var(--space-5);
-    display: grid;
-    gap: var(--space-4);
+    padding: 0 clamp(var(--space-4), 2.5vw, 2.5rem);
   }
   .start:focus {
     outline: none;
   }
-  .start h1,
-  .fig-n {
-    font-size: var(--step-1);
-    font-weight: 600;
-    line-height: 1.2;
-  }
-  .figures {
+  .start-first {
+    block-size: 100dvh;
+    min-block-size: 36rem;
     display: grid;
-    grid-template-columns: auto auto minmax(12rem, 1fr);
-    gap: var(--space-3) var(--space-5);
-    align-items: end;
+    grid-template-columns: minmax(16rem, 1fr) minmax(0, 2.2fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: "head cube" "tiles cube" "story cube";
+    gap: var(--space-4) clamp(var(--space-4), 3vw, 3rem);
+    padding-block: clamp(var(--space-4), 4vh, 2.5rem) var(--space-4);
   }
-  .fig {
+  .no-cube .start-first {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-template-areas: "head" "tiles";
+    align-content: start;
+    /* The credits stay below the first screen on every width. */
+    block-size: auto;
+    min-block-size: 100dvh;
+  }
+  .start-head {
+    grid-area: head;
     display: grid;
-    gap: 0.15rem;
+    gap: var(--space-3);
+    align-content: start;
   }
-  .fig-l {
+  .start h1 {
+    font-size: clamp(2rem, 3.4vw, 3rem);
+    font-weight: 650;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+  .start-sub {
     color: var(--muted);
     font-size: var(--step--1);
   }
-  .fig-l .glyph {
-    vertical-align: -1px;
+  .start-sub {
+    margin-block-start: calc(-1 * var(--space-2));
   }
-  .share-bar {
-    display: flex;
-    gap: 2px;
-    block-size: 0.75rem;
+  .start-lede {
+    max-inline-size: 30ch;
   }
-  .sh {
-    flex: 1 1 0;
+  .tiles {
+    grid-area: tiles;
+    display: grid;
+    gap: var(--space-1);
+    align-content: start;
   }
-  .sh-authority {
-    background: var(--auth);
+  .tile {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    align-items: center;
+    gap: var(--space-3);
+    margin-inline-start: calc(-1 * var(--space-2));
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+    border-radius: var(--radius);
+    color: var(--ink);
+    text-decoration: none;
+    outline-offset: 0;
   }
-  .sh-agent {
-    background: var(--llm);
+  .tile:hover,
+  .tile:focus-visible {
+    background: var(--floor);
   }
-  .sh-ruleLink {
-    background: var(--rule);
+  .tile:hover .tile-name span {
+    text-decoration: underline;
   }
-  .sh-ruleText {
-    background: repeating-linear-gradient(135deg, var(--rule) 0 2px, var(--ground) 2px 4px);
+  .tile-sketch {
+    inline-size: 100%;
+    block-size: 3.6rem;
+    border-block-end: 1px solid var(--hairline);
   }
-  .entry {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-  .entry-link {
+  .tile-name {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    padding: 0.4rem 0.8rem;
-    border: 1px solid var(--accent);
-    border-radius: var(--radius);
-    color: var(--accent-text);
-    text-decoration: none;
-    justify-self: start;
   }
-  .entry-link:hover,
-  .entry-link:focus-visible {
-    text-decoration: underline;
-  }
-  .example {
+
+  /* The cube: a stage with the canvas, the switch over its top corner and the hover tip; the
+     story card floats over the stage's top left; the scrubber stands under it. */
+  .start-cube {
+    grid-area: cube;
+    position: relative;
     display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
     gap: var(--space-2);
+    min-block-size: 0;
+    margin: 0;
   }
-  .walk {
+  .cube-stage {
+    position: relative;
+    min-block-size: 0;
+  }
+  .cube-canvas {
+    inline-size: 100%;
+    block-size: 100%;
+    cursor: grab;
+    /* A vertical swipe still scrolls the page on a phone; a horizontal one rotates. */
+    touch-action: pan-y;
+    border-radius: var(--radius);
+  }
+  .cube-canvas:focus-visible {
+    outline-offset: -2px;
+  }
+  /* Legend and switch share the title's top line, over the stage's top edge. */
+  .cube-top {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 0;
+    inset-inline: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1) var(--space-2);
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+  .cube-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-  .walk li + li::before {
-    content: "→";
     color: var(--muted);
-    margin-inline-end: var(--space-2);
+    font-size: var(--step--1);
   }
-  .walk a {
-    color: var(--accent-text);
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
   }
-  /* The first screen holds purpose, figures, promise, entries and the example; the credits
-     stand at the bottom of the page, after it. */
-  .start-first {
+  .legend-item.is-off {
+    opacity: 0.45;
+  }
+  .trust {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--veil);
+  }
+  .trust-track {
+    position: relative;
+    inline-size: 2rem;
+    block-size: 1.1rem;
+    border-radius: 1rem;
+    background: var(--noplace-line);
+    transition: background 0.2s;
+  }
+  .trust-track::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 0.15rem;
+    inset-inline-start: 0.15rem;
+    inline-size: 0.8rem;
+    block-size: 0.8rem;
+    border-radius: 50%;
+    background: var(--ground);
+    transition: transform 0.2s;
+  }
+  .trust[aria-checked="true"] .trust-track {
+    background: var(--accent);
+  }
+  .trust[aria-checked="true"] .trust-track::after {
+    transform: translateX(0.9rem);
+  }
+  .cube-tip {
+    position: absolute;
+    z-index: 3;
     display: grid;
-    align-content: start;
-    gap: var(--space-4);
-    min-block-size: calc(100dvh - 2 * var(--space-5));
+    gap: 2px;
+    max-inline-size: 13rem;
+    padding: var(--space-2);
+    background: var(--ground);
+    border-radius: var(--radius);
+    box-shadow: 0 1px 6px color-mix(in srgb, var(--ink) 18%, transparent);
+    pointer-events: none;
   }
+  .cube-tip img {
+    max-block-size: 7rem;
+    inline-size: auto;
+    margin-block-end: var(--space-1);
+  }
+  .tip-meta {
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+  /* The story card stands in the left column under the entries, so it never covers the cube;
+     the accent ring and the drop line mark its point in the cube. */
+  .start-story {
+    grid-area: story;
+    min-block-size: 0;
+  }
+  .story {
+    position: relative;
+    display: grid;
+    gap: var(--space-2);
+    padding-block-start: var(--space-3);
+    border-block-start: 2px solid var(--accent);
+  }
+  .story-close {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-end: var(--space-1);
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--muted);
+  }
+  .story-thumb {
+    max-block-size: 6.5rem;
+    inline-size: auto;
+  }
+  .story-title {
+    padding-inline-end: 1.5rem;
+  }
+  .story-title a {
+    color: var(--ink);
+  }
+  .story-meta,
+  .story-steps {
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+  .story-meta .glyph {
+    vertical-align: -1px;
+  }
+  /* The chain from point to source: one step per line, joined by a hairline. */
+  .story-steps {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0 0 0 var(--space-3);
+    list-style: none;
+    border-inline-start: 1px solid var(--hairline);
+  }
+  .story-steps li {
+    transition: opacity 0.35s, transform 0.35s;
+  }
+  .story-steps li.is-pending {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  .story-steps mark {
+    background: color-mix(in srgb, var(--auth) 16%, var(--ground));
+    color: inherit;
+  }
+  .story-src a + a::before {
+    content: "·";
+    display: inline-block;
+    margin-inline: 0.35em;
+    color: var(--muted);
+  }
+  /* Exactly the canvas width; the year stands over the track's end. */
+  .scrub {
+    position: relative;
+    display: grid;
+  }
+  .scrub-hist {
+    inline-size: 100%;
+    block-size: 1.5rem;
+  }
+  .scrub-input {
+    inline-size: 100%;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+  .scrub-year {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+
   .start-foot {
     display: grid;
     gap: var(--space-1);
-    padding-block-start: var(--space-3);
+    padding-block: var(--space-3) var(--space-5);
     border-block-start: 1px solid var(--hairline);
     color: var(--muted);
     font-size: var(--step--1);
@@ -937,30 +1110,28 @@
     .panel {
       inline-size: 100%;
     }
-    .active-filters,
-    .comp,
+    .chip-line,
     .band {
       padding-inline: var(--space-3);
     }
-    /* The bar takes the full width, so its labels fit inside the parts. */
-    .comp {
-      flex-wrap: wrap;
-      gap: var(--space-1);
+    /* One column: head, the cube at full width, the story card, tiles. */
+    .start-first {
+      block-size: auto;
+      min-block-size: 0;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto;
+      grid-template-areas: "head" "cube" "story" "tiles";
     }
-    .comp-bar {
-      flex-basis: 100%;
+    .start-cube {
+      grid-template-rows: auto;
     }
-    .figures {
-      grid-template-columns: 1fr 1fr;
+    .cube-top {
+      position: static;
+      justify-content: flex-start;
     }
-    .fig-share {
-      grid-column: 1 / -1;
-    }
-    .walk {
-      display: grid;
-    }
-    .walk li + li::before {
-      content: "↓ ";
+    .cube-stage {
+      block-size: min(100vw, 26rem);
+      margin-inline: calc(-1 * var(--space-4));
     }
   }
 }

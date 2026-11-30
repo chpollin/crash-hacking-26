@@ -65,6 +65,8 @@ ROLES = [
     "kp:publicationPlace",  # appended (DECISIONS-02), so earlier positions keep their meaning
 ]  # order of `r`
 SPOOL_BATCH = 50_000
+# Provider whose placed and dated records the start page draws as its cube (showcase.json).
+SHOWCASE = "graz-museum"
 
 
 class Refused(Exception):
@@ -298,6 +300,70 @@ def finer_proposal(record: dict, places: dict, stmt: dict) -> dict | None:
     return best
 
 
+def showcase_record(r: dict) -> dict:
+    """The fields of a bin record the start page's cube and story card read."""
+    pl = r["placement"]
+    return {
+        **{
+            k: r[k]
+            for k in (
+                "id",
+                "title",
+                "y",
+                "begin",
+                "end",
+                "preview",
+                "attribution",
+                "rights",
+                "rightsUri",
+                "url",
+                "kp",
+            )
+        },
+        "place": pl["place"],
+        "originKey": pl["originKey"],
+        "humanVerified": pl["humanVerified"],
+        "sourceField": pl["sourceField"],
+        "verbatim": pl["verbatim"],
+        "span": pl["span"],
+    }
+
+
+def write_showcase(
+    out: Path, records: list[dict], places: dict, providers: dict
+) -> None:
+    """showcase.json: the placed and dated records of SHOWCASE with their places, read from
+    the spooled bin records (no second graph pass). Without such records the file is removed,
+    so a stale showcase of an earlier build never survives."""
+    path = out / "showcase.json"
+    if not records:
+        path.unlink(missing_ok=True)
+        return
+    records.sort(key=lambda r: (r["y"], r["id"]))
+    by_key = {key_of(pid): p for pid, p in places.items()}
+    keys = sorted({r["place"] for r in records})
+    path.write_text(
+        json.dumps(
+            {
+                "provider": SHOWCASE,
+                "name": providers[SHOWCASE]["name"],
+                "places": {
+                    k: {
+                        f: by_key[k][f]
+                        for f in ("name", "granularity", "lat", "lon", "sameAs")
+                    }
+                    for k in keys
+                },
+                "records": records,
+            },
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ),
+        encoding="utf-8",
+    )
+
+
 def build(graph: Path, out: Path, bin_years: int) -> dict:
     files = input_files(graph)
     places, collections, stub = load_context(files)
@@ -505,6 +571,7 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
             for old in bins_dir.glob("*.json"):  # stale bins of an earlier build
                 old.unlink()
         bins_dir.mkdir(exist_ok=True)
+        showcase: list[dict] = []
         for bid in sorted(bins):
             recs = [
                 json.loads(line)
@@ -514,6 +581,8 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
             for r in recs:
                 shared = images.get(r["preview"], 0) if r["preview"] else 0
                 r["sharedImage"] = shared if shared > 1 else None
+                if r["provider"] == SHOWCASE:
+                    showcase.append(showcase_record(r))
             (bins_dir / f"{bid}.json").write_text(
                 json.dumps(
                     {"bin": bid, "records": recs},
@@ -602,6 +671,7 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
             {k: v for k, v in bins[bid].items() if k != "_pid"} for bid in sorted(bins)
         ],
     }
+    write_showcase(out, showcase, places, providers)
     (out / "bins.json").write_text(
         json.dumps(result, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
         encoding="utf-8",

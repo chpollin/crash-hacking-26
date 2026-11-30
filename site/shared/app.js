@@ -1,22 +1,21 @@
 /**
- * The shared shell of the page: loads data/bins.json, keeps the state, and ties sidebar, filter
- * chips, composition summary, time band and drawer to the registered views (views.js), of
+ * The shared shell of the page: loads data/bins.json, keeps the state, and ties sidebar, the
+ * chip line (active filters, the count), time band and drawer to the registered views (views.js), of
  * which one draws the figure at a time. The bare address shows the start page (start.js). The
  * page reads only data/bins.json and data/bins/<id>.json relative to itself, plus its own assets.
  */
 import { createBand } from "./band.js";
-import { createComposition } from "./composition.js";
-import { h, icon, installTips } from "./dom.js";
+import { h, icon, installTips, num } from "./dom.js";
 import { createFilterBar } from "./filterbar.js";
 import { createModel } from "./model.js";
 import { createPanel } from "./panel.js";
+import { FLOOR_ATTRIBUTION, FLOOR_FILE } from "./showcube.js";
 import { renderStart } from "./start.js";
 import { configureOrigins, readState, rolesOf, writeState } from "./state.js";
 import { listViews, viewById } from "./views.js";
 
 const app = document.getElementById("main");
 const head = document.querySelector(".site-head");
-const compEl = document.getElementById("comp");
 const chipsEl = document.getElementById("chips");
 const stageWrap = document.getElementById("stage-wrap");
 const viewEl = document.getElementById("view");
@@ -28,7 +27,7 @@ const phone = window.matchMedia("(max-width: 45rem)");
 const ENTRIES = ["karte", "wuerfel", "liste"];
 
 function fail() {
-  compEl.replaceChildren(h("span", { class: "count-line", text: "Daten nicht geladen" }));
+  chipsEl.replaceWith(h("div", { class: "chip-line" }, h("span", { class: "count-line", text: "Daten nicht geladen" })));
   viewEl.replaceChildren(h("div", { class: "stage-note" }, h("p", { text: "Die Datei data/bins.json konnte nicht geladen werden." })));
 }
 
@@ -40,7 +39,8 @@ function valid(d) {
 export async function start() {
   installTips();
   const views = listViews();
-  const isStart = !location.search;
+  // The bare address is the start page; the undocumented colour flag (showcube.js) keeps it.
+  const isStart = [...new URLSearchParams(location.search).keys()].every((k) => k === "farbe");
   head.hidden = isStart;
   app.hidden = isStart;
   let data;
@@ -82,6 +82,16 @@ export async function start() {
   let current = null;
 
   document.getElementById("stub-tag").hidden = !data.meta.stub;
+  // The credit of the start page's floor map, only when that file is vendored.
+  fetch(FLOOR_FILE, { method: "HEAD" })
+    .then((r) => {
+      if (!r.ok) return;
+      for (const el of document.querySelectorAll(".js-floor-credit")) {
+        el.textContent = FLOOR_ATTRIBUTION;
+        el.hidden = false;
+      }
+    })
+    .catch(() => {});
   const info = document.getElementById("info");
   const infoBtn = document.getElementById("info-btn");
   infoBtn.append(icon("info"));
@@ -116,17 +126,19 @@ export async function start() {
   };
   const zoomToPlace = (id) => current?.zoomToPlace?.(id);
 
-  // A part of the composition filters the band; the parts without a map place open the Ohne Ort view.
-  const comp = createComposition({
-    total: data.meta.records,
-    state,
-    onPart: (code) => {
-      state.teil = state.teil === code ? null : code;
-      if (state.teil && state.teil !== "karte" && viewById("ohne-ort")) setView("ohne-ort");
-      else refresh();
-    },
-  });
-  compEl.replaceWith(comp.element);
+  // A part without a map place (the band's lower half, the undated block) opens the Ohne Ort view.
+  const choosePart = (code) => {
+    state.teil = state.teil === code ? null : code;
+    if (state.teil && state.teil !== "karte" && viewById("ohne-ort")) setView("ohne-ort");
+    else refresh();
+  };
+  // The count of shown records, right-aligned in the chip line.
+  const countLine = h("span", { class: "count-line", "aria-live": "polite" });
+  const countText = (c) => {
+    const total = data.meta.records;
+    const shown = c.placeDate + c.dateOnly + c.placeOnly + c.neither;
+    return shown === total ? `${num(total)} Datensätze` : `${c.approx ? "ungefähr " : ""}${num(shown)} von ${num(total)} Datensätzen`;
+  };
 
   const bar = createFilterBar({
     model,
@@ -143,11 +155,11 @@ export async function start() {
     onRemoved: () => requestAnimationFrame(() => (bar.chips.querySelector("button") ?? current?.focusTarget?.())?.focus()),
   });
   app.prepend(bar.sidebar);
-  chipsEl.replaceWith(bar.chips);
+  chipsEl.replaceWith(h("div", { class: "chip-line" }, bar.chips, countLine));
   head.querySelector(".brand").after(bar.headToggle);
   switchEl.after(bar.searchElement);
 
-  const band = createBand({ domain, onChange: (from, to) => store.set({ from, to }) });
+  const band = createBand({ domain, onChange: (from, to) => store.set({ from, to }), onPart: choosePart });
   bandEl.replaceWith(band.element);
 
   const panel = createPanel({
@@ -190,7 +202,7 @@ export async function start() {
         refresh();
       });
     }
-    comp.update(v.composition);
+    countLine.textContent = countText(v.composition);
     bar.update(v);
     band.update(v.band, state, state.bin ? (state.year ?? model.binById.get(state.bin)?.y0 ?? null) : null);
     current?.update(state, v);
