@@ -4,6 +4,17 @@
 
 Understand the data before fixing place roles, time semantics and relation types. Every processing step is first developed on a small sample and extended stepwise, in the stage order of [pipeline.md](pipeline.md). S1 is contained in S2 and S2 in S3, so results stay comparable across steps; S0, the whole Graz Museum, stands apart as the dense reference slice (S1 holds only 30 of its records).
 
+## Principles
+
+Adopted by the human operator on 2026-11-30. Each principle answers a class of detail questions; a detail that follows from one is decided by the orchestrator and recorded in the journal, and the human operator can overrule it. The first four correspond to the jury criteria of the Trust focus area (Check, Clarity, Limits).
+
+1. **Traceable.** Every point leads to its record, its holding institution, its source and its licence. Every place and time value names who made it, how, and from which wording, and a rerun produces the same graph. Only then can someone outside the project check any point.
+2. **A proposal is not a confirmation.** Rules and LLMs propose. A statement is confirmed only by a person with knowledge of the material or by a rule the human operator has validated and adopted. A placement is as strong as the weakest link of statement, authority link and coordinate. Otherwise a machine passes off its own assumption as a fact.
+3. **Keep the meaning.** The time axis shows the creation of the object; other times of the same object stand in the detail view. A place gets a specific role only where the provider's data show it. A coarse value stays coarse, as a span or as "somewhere in". A display more precise than its source claims more than the source says.
+4. **Show gaps and uncertainty.** Records without place or date are part of the result and have their own view. Every value is marked by its origin; what the sources state or an authority resolves is visible by default, text-rule and LLM proposals can be switched on. What is hidden is read as absent.
+5. **Use what is allowed, and use it gently.** All metadata are used, images are shown by their own rights (Material, below). The nightly export is the source; the API serves checks only. Open data stay open when they are credited correctly and the infrastructure is not burdened.
+6. **Measure before building.** Relations, rules and new sources enter only after they have been measured on the data. The work grows stepwise from a small checked sample to a large one. A small checked state convinces more than a large unchecked one.
+
 ## Material
 
 Every Kulturpool record is material. Kulturpool publishes the metadata of every record under CC0, so place, time, title and relations of all records may be used, analysed and published. The rights of the digital object decide only whether its image is shown.
@@ -52,6 +63,7 @@ The register of decisions of the human operator. Each entry is dated; the journa
 | 2026-11-30 | Material, widened | Records under CC BY-NC may be used as well. Read by the orchestrator as admitting the Creative Commons licences without a no-derivatives clause (CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA) next to OPEN; `scripts/sample.py --licensed` builds this selection into `data/samples_licensed/`. Still outside: ND licences, rightsstatements NoC-NC and InC (open question below). |
 | 2026-11-30 | Placement origin | The coordinate counts in the weakest-origin chain (statement, link, coordinate). Since every coordinate comes from an authority record, no placement has origin `institution`; the strongest placement origin is `authority`. Whether the institution delivered the place statement or the authority link stays visible as statement and link origin. |
 | 2026-11-30 | Material, all | Everything that is allowed: every record (metadata CC0), images by the rights of the image per the table under Material; every data point linked to its source and licensed. Supersedes the widening to CC licences without ND. |
+| 2026-11-30 | Principles | The six principles under Principles are adopted; details that follow from them are decided by the orchestrator. |
 | 2026-11-30 | API load | The Kulturpool API is used sparingly: the export and local data first, API calls only for checks, sequential with pauses, never in parallel bursts. |
 
 ## Open
