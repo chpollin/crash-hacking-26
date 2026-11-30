@@ -1,6 +1,6 @@
 # Relations
 
-Which relations between records the harvested data support, how often, on what basis and how far each can be trusted, and how they could be modelled as statements with origin. The relation types listed here are candidates. The build writes the recommended set below by default, and the human operator confirms or changes it. The measures come from `python network/record_graph.py <sample>`, the first survey of the harvest from `python network/survey.py`; the network itself is built by `network/build.py` and the knowledge layer by `network/build_vault.py`.
+Which relations between records the harvested data support, how often, on what basis and how far each can be trusted, and how they could be modelled as statements with origin. The relation types listed here are candidates. The build writes the recommended set below by default, which the human operator adopted ([plan.md](plan.md) › Decisions, Relations and persons). The measures come from `python network/record_graph.py <sample>`, the first survey of the harvest from `python network/survey.py`; the network itself is built by `network/build.py` and the knowledge layer by `network/build_vault.py`.
 
 ## How a relation arises
 
@@ -204,9 +204,8 @@ Relations follow the Relation section of [data-model.md](data-model.md#relation)
 
 ## Open questions
 
-- The human operator confirms or changes the recommended set, which the build applies by default.
 - Whether the derived reading of `kp:samePlace` holds: every role except publication and current place, measured so far only for `kp:place`. A measurement per role on S2 and S3 would settle it.
-- Whether persons, themes and periods become entities of the graph. Until then their relations cite raw values in `kp:sourceValues`, and `kp:sameSubject` relations whose key is an authority URI keep that URI as basis (109 on S2 in the default set).
+- Persons become graph entities joined through the GND URIs institutions deliver (decided, [plan.md](plan.md) › Decisions); until the pipeline emits them, their relations cite raw values in `kp:sourceValues`. Whether themes and periods become entities is open; until then `kp:sameSubject` relations whose key is an authority URI keep that URI as basis (109 on S2 in the default set).
 - Whether a validated rule may confirm a relation, for example an exact match on a GND URI, or only a person.
 - A rule that keeps only specific subject headings would allow `kp:sameSubject` across providers; none is measured yet.
 
