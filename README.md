@@ -4,15 +4,16 @@ A project for CRASH 2026, the Cultural Heritage Advanced Search Hackathon in Gra
 
 ## Abstract
 
-crash-hacking-26 turns the 315 openly licensed photographs of the Graz townscape that the Graz Museum provides through Kulturpool into an Obsidian vault and builds a search on it whose answers can be traced to their sources. The photographs, most of them taken by Leopold Bude in the late 1880s and 1890s, come with descriptions, dates and subjects that name streets, buildings and places, many of which have since disappeared. Each record becomes a note that keeps its frozen API response, and places, streets, districts and subjects become entity notes, linked to the GND where the museum provides the link. An agent adds connections between the notes, and every connection records whether it comes from the museum's metadata, was proposed by the agent or was checked by a person. The search answers a question with statements that each cite the note and the record they rest on, and it says when the vault holds no answer. A fixed set of questions checks whether the answers agree with the sources and how many of them depend on connections that only the agent has asserted.
+crash-hacking-26 asks how knowledge that AI agents produce about a cultural heritage collection can be represented in a knowledge layer, so that an exploration application can be organised by it. The material is every record in Kulturpool, the Austrian cultural heritage aggregator, that is free to use, meaning Public Domain or CC0, from some thirty institutions. Most of these records carry a date, but few carry a place, and none carries coordinates. Places sit in titles, descriptions and subject terms instead. Agents read the records, extract places, persons, periods and themes, resolve them against authority files such as the GND and GeoNames, and write the result as an Obsidian vault of entity notes and connections. Every coordinate, date and connection in that vault records whether it comes from the institution's metadata, from an authority file or from an agent, and whether a person has checked it. The application reads the knowledge layer and places the records in a space-time cube, with geography on the ground plane and time on the vertical axis. A user who selects a point can follow it back to the entity note, the origin of its place and date, and the Kulturpool record. The check measures how many points in the cube rest on agent-made placements and whether a sample of them holds against the sources.
 
 ## Goals
 
-1. Build a vault from all OPEN Graz Museum records, with one note per photograph, entity notes for places, streets, districts and subjects, and the frozen API record behind every note.
-2. Let an agent curate connections between notes and record the origin of each one as metadata, agent-proposed or human verified.
-3. Build a search that answers with cited statements, resolves every citation to note and Kulturpool record, and abstains when the vault has no answer.
-4. Run the Trust check on a fixed question set: valid citations, agreement of each statement with its source as judged by a person, abstention on unanswerable questions, identical answers on repeated runs, and the share of answers resting on agent-only connections.
-5. Publish code and a demo that opens from a link without an account, and run the same pipeline on a second collection to show that it transfers.
+1. Harvest all OPEN Kulturpool records and keep each one with its retrieval time as the frozen source.
+2. Represent agentic knowledge in a vault: entity notes for places, persons, periods, themes and collections, connections between them, and for every statement its origin as institution metadata, authority file or agent, with a separate human verified state.
+3. Give places coordinates and records a normalised time span, so that the knowledge layer can drive a space-time cube.
+4. Build the space-time cube as an exploration interface that reads an export of the knowledge layer and lets every point be traced to its entity note and record.
+5. Check the layer in the focus area Trust: the share of points whose place or date was set by an agent, the agreement of a human-judged sample with the sources, and identical results on repeated runs.
+6. Publish code and a demo that opens from a link without an account.
 
 ## Layout
 

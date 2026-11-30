@@ -16,3 +16,6 @@ Knowledge base of crash-hacking-26. Read in this order.
 - **Research vault**: the Obsidian vault built from the records, following `templates/research-vault/`; it holds object notes, hubs and the connections an agent proposes.
 - **Grounded vault**: the provenance chain from `templates/grounded-vault/`, from frozen source over Markdown and distillate to the verified assertion.
 - **Trust**: the CRASH focus area asking whether a user can see why a result is there.
+- **Knowledge layer**: the vault between records and interface, holding entities, coordinates, time spans, connections and the origin of each statement.
+- **Space-time cube**: the exploration interface, with geography on the ground plane and time on the vertical axis.
+- **Origin**: where a statement in the knowledge layer comes from, as institution metadata, authority file or agent; human verified is a separate state.

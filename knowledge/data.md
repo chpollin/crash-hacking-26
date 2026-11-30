@@ -4,7 +4,20 @@
 
 Kulturpool search API, `https://api.kulturpool.at/search/`, Typesense syntax. `filter_by=edmRightsReusePolicy:=OPEN` selects the records this project may use. `per_page` accepts 1 to 250. Each hit carries `id`, `title`, `creator`, `description`, `subject`, `medium`, `dcType` (all arrays), `dataProvider`, `edmType`, `edmRightsName`, `dateMin`/`dateMax`, `isShownAt`, `isShownBy` and `previewImage`.
 
-## Focus collection: Graz Museum
+## Place and time coverage, 2026-11-30
+
+Share of 100 sampled OPEN records per provider with a `spatial` value and with `dateMin`, for the 25 largest OPEN providers. No record carries coordinates; the search document has no coordinate field.
+
+- Time is widely available. Most providers date most of their records; MAK, Museum der Moderne Salzburg and Universität Wien are the main exceptions in the sample.
+- Place is sparse. Only Wienbibliothek, Volkskundemuseum Wien, READ-COOP, Wiener Filmarchiv der Arbeiterbewegung, Gustav Mahler Gesellschaft, Belvedere, Graz Museum and a few small museums fill `spatial` in most records. Albertina, Wien Museum, MAK, ÖNB, Salzburg Museum and the Jüdisches Museum fill it rarely or never.
+- Where place is missing in `spatial`, it often stands in the title or the description, for example a view of an abbey in an Albertina print title. Extracting and resolving these places is the main work an agent contributes to the space-time cube, and the main source of agent-made placements the Trust check has to count.
+- Labels range from countries and regions to districts and addresses, and some are `unbekannt`. A place note has to record the granularity of a placement.
+
+## Harvest scale
+
+About 770,000 OPEN search documents at 250 per page means roughly 3,100 search requests. The EDM object record needs one request per record and is fetched only for slices where its entity identifiers are needed, such as the Graz Museum. Whether deep pagination of the search API is capped is untested; partitioning the harvest by provider avoids the question. The OAI-PMH endpoint is the alternative for bulk EDM.
+
+## First slice: Graz Museum
 
 All OPEN records of the Graz Museum are harvested with `python scripts/harvest.py "Graz Museum" graz-museum` into `data/graz-museum/`, one file per record holding the search document, the EDM object record from `/object/` and the retrieval time, plus `manifest.json`. Harvested on 2026-11-30: 315 records, all CC0, each with its object record.
 

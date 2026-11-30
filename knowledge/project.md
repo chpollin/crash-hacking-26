@@ -2,7 +2,7 @@
 
 ## Purpose
 
-crash-hacking-26 builds an Obsidian vault from openly licensed Kulturpool records and a search on that vault whose every answer can be traced to the records it rests on. The vault is curated by an agent, and each connection it adds carries its origin: taken from the metadata, proposed by the agent, or checked by a person.
+crash-hacking-26 investigates how knowledge that AI agents produce about a cultural heritage collection is represented in a knowledge layer, and how that layer organises an exploration application. The application is a space-time cube over the openly licensed records of Kulturpool. The knowledge layer is an Obsidian vault built from the two templates under `templates/`.
 
 ## Context
 
@@ -10,12 +10,25 @@ The project is built at CRASH 2026, the Cultural Heritage Advanced Search Hackat
 
 ## Material
 
-Records from the Kulturpool API with `edmRightsReusePolicy:=OPEN`. The focus collection is the Graz Museum: Leopold Bude's photographs of the Graz townscape from the late nineteenth century, every record with creator, description and subjects, small enough to harvest and model completely. The reasons are in [data.md](data.md). A second collection, such as the Wiener Filmarchiv der Arbeiterbewegung or the Volkskundemuseum Wien, can serve to show that the pipeline transfers. The event also provides a Kulturpool sample with ready-made image and text vectors, usable for comparison.
+Every Kulturpool record with `edmRightsReusePolicy:=OPEN`, which in Kulturpool means Public Domain or CC0, across all providers. [data.md](data.md) holds the size of this holding, its rights and its coverage of place and time. The Graz Museum photographs are the first slice, because every record there carries place, date, description and subjects with authority links, which makes them a reference for testing the layer before it extends to providers with sparser records.
+
+## Architecture
+
+```
+Kulturpool API ──► frozen records ──► agents ──► knowledge layer (vault) ──► export ──► space-time cube
+ (OPEN only)        data/, with         extract,    entity notes for          JSON        ground plane: place
+                    retrieval time      resolve,    places, persons,                      vertical axis: time
+                                        connect     periods, themes,                      point → note → record
+                                                    collections; every
+                                                    statement with origin
+```
+
+The records themselves stay in the data store. The vault holds the knowledge about them: entities, their coordinates and time spans, the connections between them and the origin of each statement. A vault of several hundred thousand object notes would not be workable in Obsidian, and the knowledge an agent adds lives at the level of entities, so the object level stays in the data and is referenced by identifier.
 
 ## Method
 
-The two knowledge structures under `templates/` divide the work. The grounded vault holds the chain from the frozen API record to the verified assertion. The research vault conventions organise object notes, hubs and agent-proposed connections on top of it. The working vault is instantiated once the focus is decided.
+The grounded vault supplies the chain from frozen source to checked statement. The research vault supplies the conventions for entity notes, hubs and agent curation. Origin is recorded per statement with the values institution metadata, authority file and agent, and human verified is a separate state that only a person sets.
 
 ## Prior work
 
-The Kulturpool API was explored agentically in March 2026 for an exploratory interface to the Volkskundemuseum Wien holdings (repository `chpollin/vkm-explorer`, local `DHCraft/kulturpool-demo`). That project built a static interface without a model at runtime. This project adds the model to the search itself and checks its answers.
+The Kulturpool API was explored agentically in March 2026 for an exploratory interface to the Volkskundemuseum Wien holdings (repository `chpollin/vkm-explorer`, local `DHCraft/kulturpool-demo`). That project built a static interface without a model at runtime and without a knowledge layer between data and interface.
