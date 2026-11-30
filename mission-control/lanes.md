@@ -171,16 +171,24 @@ Proposal: kp:placedBy on Record (the statement that positions the record); kp:ed
 ```
 Lane ID: network, Relations and Knowledge Layer (NETWORK-02)
 State: RUN
-Result: Metadata Record Graph measures on S0, S1, S2 and S3 are in knowledge/relations.md (absorbing NETWORK-01-GRAPH);
-  kp:Relation nodes for S0 to S2 are in data/network/<sample>/relations.jsonl in the shape of the Relation section.
-Evidence: network/record_graph.py, network/build.py --source S0|S1|S2, commits 1e6f2fc and ffe37c3.
-Verification: geprüft as part of the NETWORK-01 check (fresh-context subagent, 2026-11-30); behauptet for anything later.
-Deviation: none so far
-Next action: build relations and the vault from data/graph/<sample>/ once spacetime's stage 7 delivers it
-  (python network/build.py --graph data/graph/S1).
-Attention: läuft, waiting for the merged graph and the relation set the human operator chooses.
+Result: every candidate relation type is measured as a Metadata Record Graph on S2 and S3, with place measures split by
+  role (kp:place, kp:publicationPlace), one table per type, one real example each and a recommendation in
+  knowledge/relations.md section "Measures per relation type". Separating publication places cuts cross-provider place
+  components from 215 to 56 and shared place values from 503 to 118. Recommended for the graph: sameCreator (GND URI
+  across providers), correspondence (person-person), samePlace for role kp:place below country level, partOf as group
+  membership, sameCollectingEvent; sameSubject within providers only; not samePeriod, references, sameDigitalObject.
+  kp:Relation nodes for S0 to S2 in data/network/<sample>/relations.jsonl, place relations joined only within one role.
+Evidence: commits 1e6f2fc, ffe37c3, 359bf22, 4206193; network/record_graph.py, network/build.py; data/network/
+  record_graph_S0..S3.json (unversioned); pytest tests/network 14 passed; ruff clean.
+Verification: geprüft by fresh-context subagents on 2026-11-30: the NETWORK-01 state, then the per-type measures (all 34
+  table rows against the JSON, S2 types re-implemented with identical results, S3 place graphs by role recomputed by
+  streaming all records within 2 to 3 records, all 18 example records traced). One wrong sentence on sameDigitalObject
+  was corrected before commit.
+Deviation: none
+Next action: build relations and the vault from data/graph/<sample>/ once spacetime's stage 7 delivers it.
+Attention: reden, the human operator decides the relation set from the recommendation.
 Blocker: data/graph/<sample>/ does not exist yet
-Proposal: see NETWORK-01
+Proposal: kp:placeRole on kp:samePlace relations; open NETWORK-01 proposals 2 to 9 stand.
 ```
 
 ## CUBE-02
