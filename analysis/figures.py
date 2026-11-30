@@ -39,6 +39,8 @@ from html import escape
 from pathlib import Path
 
 # the site keeps its tokens in site/shared/ (earlier site/css/); the first file that exists is read
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 TOKEN_FILES = (Path("site/shared/tokens.css"), Path("site/css/tokens.css"))
 WIDTH = 760
 LABEL_W = 230
@@ -105,8 +107,11 @@ def text_on(tokens: dict[str, str], t: float) -> str:
 
 
 def slug(name: str) -> str:
-    """The provider slug of scripts/harvest_open.py, which the graph uses in kp:collection/<slug>."""
-    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    """The collection slug of the graph (kp:collection/<slug>), taken from the pipeline's own slugify so the
+    figure index and the graph cannot drift apart; it expands umlauts ("OÖ" -> "ooe")."""
+    from pipeline._common import slugify
+
+    return slugify(name)
 
 
 def short(name: str, n: int = 34) -> str:

@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-30T11:54:22+00:00",
+ "generated": "2026-11-30T11:57:46+00:00",
  "stage": "S3",
  "overview": [
   {
@@ -70,15 +70,15 @@
   }
  ],
  "collections": {
-  "kp:collection/o-landes-kultur-gmbh": [
+  "kp:collection/ooe-landes-kultur-gmbh": [
    {
-    "file": "collections/o-landes-kultur-gmbh/time.svg",
+    "file": "collections/ooe-landes-kultur-gmbh/time.svg",
     "title": "When does the derived time span of the OÖ Landes-Kultur GmbH records begin?",
     "caption": "184,713 OPEN records of OÖ Landes-Kultur GmbH in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "OÖ Landes-Kultur GmbH"
    },
    {
-    "file": "collections/o-landes-kultur-gmbh/completeness.svg",
+    "file": "collections/ooe-landes-kultur-gmbh/completeness.svg",
     "title": "How full are the OÖ Landes-Kultur GmbH records?",
     "caption": "184,713 OPEN records of OÖ Landes-Kultur GmbH in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "OÖ Landes-Kultur GmbH"
@@ -138,41 +138,41 @@
     "provider": "Wien Museum"
    }
   ],
-  "kp:collection/mak-museum-f-r-angewandte-kunst-wien": [
+  "kp:collection/mak-museum-fuer-angewandte-kunst-wien": [
    {
-    "file": "collections/mak-museum-f-r-angewandte-kunst-wien/time.svg",
+    "file": "collections/mak-museum-fuer-angewandte-kunst-wien/time.svg",
     "title": "When does the derived time span of the MAK - Museum für angewandte Kunst, Wien records begin?",
     "caption": "82,077 OPEN records of MAK - Museum für angewandte Kunst, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "MAK - Museum für angewandte Kunst, Wien"
    },
    {
-    "file": "collections/mak-museum-f-r-angewandte-kunst-wien/completeness.svg",
+    "file": "collections/mak-museum-fuer-angewandte-kunst-wien/completeness.svg",
     "title": "How full are the MAK - Museum für angewandte Kunst, Wien records?",
     "caption": "82,077 OPEN records of MAK - Museum für angewandte Kunst, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "MAK - Museum für angewandte Kunst, Wien"
    },
    {
-    "file": "collections/mak-museum-f-r-angewandte-kunst-wien/places.svg",
+    "file": "collections/mak-museum-fuer-angewandte-kunst-wien/places.svg",
     "title": "At which granularity does MAK - Museum für angewandte Kunst, Wien name places?",
     "caption": "82,077 OPEN records of MAK - Museum für angewandte Kunst, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "MAK - Museum für angewandte Kunst, Wien"
    }
   ],
-  "kp:collection/sterreichische-nationalbibliothek": [
+  "kp:collection/oesterreichische-nationalbibliothek": [
    {
-    "file": "collections/sterreichische-nationalbibliothek/time.svg",
+    "file": "collections/oesterreichische-nationalbibliothek/time.svg",
     "title": "When does the derived time span of the Österreichische Nationalbibliothek records begin?",
     "caption": "22,385 OPEN records of Österreichische Nationalbibliothek in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Österreichische Nationalbibliothek"
    },
    {
-    "file": "collections/sterreichische-nationalbibliothek/completeness.svg",
+    "file": "collections/oesterreichische-nationalbibliothek/completeness.svg",
     "title": "How full are the Österreichische Nationalbibliothek records?",
     "caption": "22,385 OPEN records of Österreichische Nationalbibliothek in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Österreichische Nationalbibliothek"
    },
    {
-    "file": "collections/sterreichische-nationalbibliothek/places.svg",
+    "file": "collections/oesterreichische-nationalbibliothek/places.svg",
     "title": "At which granularity does Österreichische Nationalbibliothek name places?",
     "caption": "22,385 OPEN records of Österreichische Nationalbibliothek in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Österreichische Nationalbibliothek"
@@ -198,21 +198,21 @@
     "provider": "Volkskundemuseum Wien"
    }
   ],
-  "kp:collection/kunstsammlungen-der-akademie-der-bildenden-k-nste-wien": [
+  "kp:collection/kunstsammlungen-der-akademie-der-bildenden-kuenste-wien": [
    {
-    "file": "collections/kunstsammlungen-der-akademie-der-bildenden-k-nste-wien/time.svg",
+    "file": "collections/kunstsammlungen-der-akademie-der-bildenden-kuenste-wien/time.svg",
     "title": "When does the derived time span of the Kunstsammlungen der Akademie der bilden… records begin?",
     "caption": "7,617 OPEN records of Kunstsammlungen der Akademie der bildenden Künste Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Kunstsammlungen der Akademie der bildenden Künste Wien"
    },
    {
-    "file": "collections/kunstsammlungen-der-akademie-der-bildenden-k-nste-wien/completeness.svg",
+    "file": "collections/kunstsammlungen-der-akademie-der-bildenden-kuenste-wien/completeness.svg",
     "title": "How full are the Kunstsammlungen der Akademie der bilden… records?",
     "caption": "7,617 OPEN records of Kunstsammlungen der Akademie der bildenden Künste Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Kunstsammlungen der Akademie der bildenden Künste Wien"
    },
    {
-    "file": "collections/kunstsammlungen-der-akademie-der-bildenden-k-nste-wien/places.svg",
+    "file": "collections/kunstsammlungen-der-akademie-der-bildenden-kuenste-wien/places.svg",
     "title": "At which granularity does Kunstsammlungen der Akademie der bilden… name places?",
     "caption": "7,617 OPEN records of Kunstsammlungen der Akademie der bildenden Künste Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Kunstsammlungen der Akademie der bildenden Künste Wien"
@@ -326,21 +326,21 @@
     "provider": "Richard Simoncic-Museum"
    }
   ],
-  "kp:collection/j-disches-museum-der-stadt-wien-gmbh": [
+  "kp:collection/juedisches-museum-der-stadt-wien-gmbh": [
    {
-    "file": "collections/j-disches-museum-der-stadt-wien-gmbh/time.svg",
+    "file": "collections/juedisches-museum-der-stadt-wien-gmbh/time.svg",
     "title": "When does the derived time span of the Jüdisches Museum der Stadt Wien GmbH records begin?",
     "caption": "2,882 OPEN records of Jüdisches Museum der Stadt Wien GmbH in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Jüdisches Museum der Stadt Wien GmbH"
    },
    {
-    "file": "collections/j-disches-museum-der-stadt-wien-gmbh/completeness.svg",
+    "file": "collections/juedisches-museum-der-stadt-wien-gmbh/completeness.svg",
     "title": "How full are the Jüdisches Museum der Stadt Wien GmbH records?",
     "caption": "2,882 OPEN records of Jüdisches Museum der Stadt Wien GmbH in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Jüdisches Museum der Stadt Wien GmbH"
    },
    {
-    "file": "collections/j-disches-museum-der-stadt-wien-gmbh/places.svg",
+    "file": "collections/juedisches-museum-der-stadt-wien-gmbh/places.svg",
     "title": "At which granularity does Jüdisches Museum der Stadt Wien GmbH name places?",
     "caption": "2,882 OPEN records of Jüdisches Museum der Stadt Wien GmbH in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Jüdisches Museum der Stadt Wien GmbH"
@@ -380,21 +380,21 @@
     "provider": "Keltenmuseum Hallein"
    }
   ],
-  "kp:collection/k-nstlerhaus-archiv-wien": [
+  "kp:collection/kuenstlerhaus-archiv-wien": [
    {
-    "file": "collections/k-nstlerhaus-archiv-wien/time.svg",
+    "file": "collections/kuenstlerhaus-archiv-wien/time.svg",
     "title": "When does the derived time span of the Künstlerhaus-Archiv, Wien records begin?",
     "caption": "2,064 OPEN records of Künstlerhaus-Archiv, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Künstlerhaus-Archiv, Wien"
    },
    {
-    "file": "collections/k-nstlerhaus-archiv-wien/completeness.svg",
+    "file": "collections/kuenstlerhaus-archiv-wien/completeness.svg",
     "title": "How full are the Künstlerhaus-Archiv, Wien records?",
     "caption": "2,064 OPEN records of Künstlerhaus-Archiv, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Künstlerhaus-Archiv, Wien"
    },
    {
-    "file": "collections/k-nstlerhaus-archiv-wien/places.svg",
+    "file": "collections/kuenstlerhaus-archiv-wien/places.svg",
     "title": "At which granularity does Künstlerhaus-Archiv, Wien name places?",
     "caption": "2,064 OPEN records of Künstlerhaus-Archiv, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Künstlerhaus-Archiv, Wien"
@@ -420,35 +420,35 @@
     "provider": "Internationale Gustav Mahler Gesellschaft"
    }
   ],
-  "kp:collection/universit-t-wien": [
+  "kp:collection/universitaet-wien": [
    {
-    "file": "collections/universit-t-wien/time.svg",
+    "file": "collections/universitaet-wien/time.svg",
     "title": "When does the derived time span of the Universität Wien records begin?",
     "caption": "1,355 OPEN records of Universität Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Universität Wien"
    },
    {
-    "file": "collections/universit-t-wien/completeness.svg",
+    "file": "collections/universitaet-wien/completeness.svg",
     "title": "How full are the Universität Wien records?",
     "caption": "1,355 OPEN records of Universität Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Universität Wien"
    }
   ],
-  "kp:collection/sterreichische-galerie-belvedere": [
+  "kp:collection/oesterreichische-galerie-belvedere": [
    {
-    "file": "collections/sterreichische-galerie-belvedere/time.svg",
+    "file": "collections/oesterreichische-galerie-belvedere/time.svg",
     "title": "When does the derived time span of the Österreichische Galerie Belvedere records begin?",
     "caption": "545 OPEN records of Österreichische Galerie Belvedere in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Österreichische Galerie Belvedere"
    },
    {
-    "file": "collections/sterreichische-galerie-belvedere/completeness.svg",
+    "file": "collections/oesterreichische-galerie-belvedere/completeness.svg",
     "title": "How full are the Österreichische Galerie Belvedere records?",
     "caption": "545 OPEN records of Österreichische Galerie Belvedere in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Österreichische Galerie Belvedere"
    },
    {
-    "file": "collections/sterreichische-galerie-belvedere/places.svg",
+    "file": "collections/oesterreichische-galerie-belvedere/places.svg",
     "title": "At which granularity does Österreichische Galerie Belvedere name places?",
     "caption": "545 OPEN records of Österreichische Galerie Belvedere in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Österreichische Galerie Belvedere"
@@ -534,15 +534,15 @@
     "provider": "Schaubetrieb Ofenkachelmanufaktur Erndt"
    }
   ],
-  "kp:collection/museum-f-r-dorfkultur-gro-engersdorf": [
+  "kp:collection/museum-fuer-dorfkultur-grossengersdorf": [
    {
-    "file": "collections/museum-f-r-dorfkultur-gro-engersdorf/time.svg",
+    "file": "collections/museum-fuer-dorfkultur-grossengersdorf/time.svg",
     "title": "When does the derived time span of the Museum für Dorfkultur Großengersdorf records begin?",
     "caption": "101 OPEN records of Museum für Dorfkultur Großengersdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Museum für Dorfkultur Großengersdorf"
    },
    {
-    "file": "collections/museum-f-r-dorfkultur-gro-engersdorf/completeness.svg",
+    "file": "collections/museum-fuer-dorfkultur-grossengersdorf/completeness.svg",
     "title": "How full are the Museum für Dorfkultur Großengersdorf records?",
     "caption": "101 OPEN records of Museum für Dorfkultur Großengersdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Museum für Dorfkultur Großengersdorf"
@@ -588,15 +588,15 @@
     "provider": "Fahrradmuseum Ybbs"
    }
   ],
-  "kp:collection/stadtmuseum-hollabrunn-alte-hofm-hle": [
+  "kp:collection/stadtmuseum-hollabrunn-alte-hofmuehle": [
    {
-    "file": "collections/stadtmuseum-hollabrunn-alte-hofm-hle/time.svg",
+    "file": "collections/stadtmuseum-hollabrunn-alte-hofmuehle/time.svg",
     "title": "When does the derived time span of the Stadtmuseum Hollabrunn Alte Hofmühle records begin?",
     "caption": "59 OPEN records of Stadtmuseum Hollabrunn Alte Hofmühle in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Stadtmuseum Hollabrunn Alte Hofmühle"
    },
    {
-    "file": "collections/stadtmuseum-hollabrunn-alte-hofm-hle/completeness.svg",
+    "file": "collections/stadtmuseum-hollabrunn-alte-hofmuehle/completeness.svg",
     "title": "How full are the Stadtmuseum Hollabrunn Alte Hofmühle records?",
     "caption": "59 OPEN records of Stadtmuseum Hollabrunn Alte Hofmühle in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Stadtmuseum Hollabrunn Alte Hofmühle"
@@ -656,35 +656,35 @@
     "provider": "Austrian Centre for Digital Humanities"
    }
   ],
-  "kp:collection/sterreichische-gesellschaft-f-r-mittelalter-und-neuzeitarch-ologie": [
+  "kp:collection/oesterreichische-gesellschaft-fuer-mittelalter-und-neuzeitarchaeologie": [
    {
-    "file": "collections/sterreichische-gesellschaft-f-r-mittelalter-und-neuzeitarch-ologie/time.svg",
+    "file": "collections/oesterreichische-gesellschaft-fuer-mittelalter-und-neuzeitarchaeologie/time.svg",
     "title": "When does the derived time span of the Österreichische Gesellschaft für Mittel… records begin?",
     "caption": "5 OPEN records of Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie"
    },
    {
-    "file": "collections/sterreichische-gesellschaft-f-r-mittelalter-und-neuzeitarch-ologie/completeness.svg",
+    "file": "collections/oesterreichische-gesellschaft-fuer-mittelalter-und-neuzeitarchaeologie/completeness.svg",
     "title": "How full are the Österreichische Gesellschaft für Mittel… records?",
     "caption": "5 OPEN records of Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie"
    },
    {
-    "file": "collections/sterreichische-gesellschaft-f-r-mittelalter-und-neuzeitarch-ologie/places.svg",
+    "file": "collections/oesterreichische-gesellschaft-fuer-mittelalter-und-neuzeitarchaeologie/places.svg",
     "title": "At which granularity does Österreichische Gesellschaft für Mittel… name places?",
     "caption": "5 OPEN records of Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie"
    }
   ],
-  "kp:collection/universit-t-f-r-angewandte-kunst-wien": [
+  "kp:collection/universitaet-fuer-angewandte-kunst-wien": [
    {
-    "file": "collections/universit-t-f-r-angewandte-kunst-wien/time.svg",
+    "file": "collections/universitaet-fuer-angewandte-kunst-wien/time.svg",
     "title": "When does the derived time span of the Universität für angewandte Kunst Wien records begin?",
     "caption": "4 OPEN records of Universität für angewandte Kunst Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Universität für angewandte Kunst Wien"
    },
    {
-    "file": "collections/universit-t-f-r-angewandte-kunst-wien/completeness.svg",
+    "file": "collections/universitaet-fuer-angewandte-kunst-wien/completeness.svg",
     "title": "How full are the Universität für angewandte Kunst Wien records?",
     "caption": "4 OPEN records of Universität für angewandte Kunst Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Universität für angewandte Kunst Wien"

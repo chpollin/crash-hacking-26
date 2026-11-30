@@ -26,19 +26,17 @@ def test_tokens_and_ramp_ends() -> None:
 
 
 def test_slug_matches_the_graph_collection_key() -> None:
-    sys.path.insert(0, str(ROOT / "scripts"))
-    import harvest_open
-
-    for name in (
-        "OÖ Landes-Kultur GmbH",
-        "Jüdisches Museum der Stadt Wien GmbH",
-        "Graz Museum",
-    ):
-        assert figures.slug(name) == harvest_open.slug(name)
+    # stage-7 graph ids, e.g. kp:collection/ooe-landes-kultur-gmbh
+    assert figures.slug("OÖ Landes-Kultur GmbH") == "ooe-landes-kultur-gmbh"
     assert (
         figures.slug("Österreichische Nationalbibliothek")
-        == "sterreichische-nationalbibliothek"
+        == "oesterreichische-nationalbibliothek"
     )
+    assert (
+        figures.slug("MAK - Museum für angewandte Kunst, Wien")
+        == "mak-museum-fuer-angewandte-kunst-wien"
+    )
+    assert figures.slug("Graz Museum") == "graz-museum"
 
 
 def test_histogram_is_wellformed_and_titled() -> None:
