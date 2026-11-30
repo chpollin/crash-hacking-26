@@ -21,7 +21,7 @@ Source: [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions), and the 
 | Begin year, span as vertical line | `y` = begin year; spans drawn in the Würfel view |
 | OÖ Landes-Kultur specimens filtered out by default | chip "Naturkunde-Belege" unpressed; URL `naturkunde=1` shows them |
 | Publication places as their own layer | role `kp:publicationPlace`, fifth entry of `r` (`meta.roleOrder`); chip "Erscheinungsort" unpressed by default |
-| Relation types deferred | relations are not shown yet: no relation control and no relations in the drawer (FR-05 and US-04 open for the cube) |
+| Relation types deferred | relations are not shown yet: no relation control and no relations in the drawer (FR-03 and US-08 open for the cube) |
 | Origin `rule` for gazetteer-text placements and rule-made authority links | its own chip and mark (hollow dotted ring); hidden by default until the human operator decides DATA-03 question 3, switchable with the chip "Textregel"; the placement line says "per Regel <name>" |
 
 ## Structure (A2, commit 516496c)
@@ -90,13 +90,14 @@ Built by `site/build_site_data.py` from graph JSONL/JSON-LD (one file or a folde
 ```json
 {
   "meta": {"generated": "<ISO>", "source": "<input path>", "stub": false, "binYears": 10, "placementRule": "kp:placedBy",
-           "records": 924, "placed": 290, "unplaced": 634, "undated": 372, "years": [1500, 2023],
-           "composition": {"placeDate": 290, "dateOnly": 262, "placeOnly": 112, "neither": 260},
+           "records": 7892, "placed": 2643, "unplaced": 5249, "undated": 2653, "years": [<first>, <last>],
+           "composition": {"placeDate": 2643, "dateOnly": 2596, "placeOnly": 594, "neither": 2059},
            "origins": {"institution": 0, "authority": 2643, "llm-agent": 0, "rule": 0},
+           "ruleKinds": {"text": 0, "link": 0},
            "originOrder": ["institution", "authority", "llm-agent", "rule"],
-           "roles": [109, 9, 30, 121, 21], "roleOrder": ["depicted", "creation", "current", "unassigned", "publication"],
-           "unplacedBy": {"<slug>": {"n": 15, "years": {"1889": 3}, "placeOnly": 2}},
-           "providers": {"<slug>": {"name": "Graz Museum", "records": 315, "placed": 315}},
+           "roles": [<one count per roleOrder entry>], "roleOrder": ["depicted", "creation", "current", "unassigned", "publication"],
+           "unplacedBy": {"<slug>": {"n": <n>, "years": {"<year>": <n>}, "placeOnly": <n>}},
+           "providers": {"<slug>": {"name": "Graz Museum", "records": <n>, "placed": <n>}},
            "acknowledgement": "<DHinfra.at sentence>", "attribution": "<Kulturpool line>"},
   "places": {"<placeKey>": {"name", "granularity", "lat", "lon", "sameAs", "sameAsStatus", "geoFrom", "within": ["<enclosing placeKey>", "…"]}},
   "bins": [{"id": "<placeKey>-1880", "place": "<placeKey>", "y0": 1880, "y1": 1889, "n": 12,
@@ -107,10 +108,10 @@ Built by `site/build_site_data.py` from graph JSONL/JSON-LD (one file or a folde
 
 - `composition` parts are disjoint and sum to `records`. In `unplacedBy`, `n` = dated without place (`years`) + placed but undated (`placeOnly`) + neither.
 - `proposals` holds LLM statements finer than the placing statement, drawn as hollow rings at their place.
-- `bins/<id>.json`: `{"bin", "records": [{"id", "title", "provider", "providerName", "url", "kp", "preview", "rights", "attribution", "retrieved", "begin", "end", "timeOrigin", "timeField", "timeOriginal", "y", "placement": {"place", "predicate", "origin", "statementOrigin", "linkOrigin", "status", "sourceField", "verbatim", "span", "run", "producer", "humanVerified"}, "proposal": {…} | null, "also": [{"place", "name", "origin", "status", "sourceField", "verbatim"}]}]}`. `kp` is `https://kulturpool.at/objekte/<uuid>`; `preview` is null unless the object rights allow showing the image.
-- Placement: the record is drawn at the place of its `kp:placedBy` statement; a record without it is unplaced; a `kp:placedBy` that is a `kp:currentPlace`, not a place statement, or without coordinates is refused. `placement.origin` is the weakest of statement origin, place link origin (the `schema:sameAs` the coordinate derives from) and coordinate origin, in the strength order institution, authority, rule, llm-agent (data-model.md); `statementOrigin` and `linkOrigin` stand beside it. Because every coordinate has origin `authority`, no placement can be `institution` under this rule, even where the institution states the place and links the authority record itself (on S2 that is most placements); the chip Institution stays empty until the human operator decides whether that reads right. `timeOriginal` is the date string as the source writes it.
+- `bins/<id>.json`: `{"bin", "records": [{"id", "title", "provider", "providerName", "url", "kp", "preview", "rights", "attribution", "retrieved", "begin", "end", "timeOrigin", "timeField", "timeOriginal", "y", "placement": {"place", "predicate", "origin", "statementOrigin", "linkOrigin", "ruleKind", "status", "sourceField", "verbatim", "span", "run", "producer", "humanVerified"}, "proposal": {…} | null, "also": [{"place", "name", "origin", "status", "sourceField", "verbatim"}]}]}`. `kp` is `https://kulturpool.at/objekte/<uuid>`; `preview` is the graph's `kp:preview` unchanged: the image rule has one gate, `pipeline/normalise.py` (provisional, open with the human operator), and the exporter adds none.
+- Placement: the record is drawn at the place of its `kp:placedBy` statement; a record without it is unplaced; a `kp:placedBy` that is a `kp:currentPlace`, not a place statement, or without coordinates is refused. `placement.origin` is the graph's `kp:placementOrigin`, which stage 7 computes as the weakest along statement, place link and coordinate (data-model.md); the exporter never recomputes it and refuses a placed record without it or with one stronger than its own statement. `statementOrigin` stands beside it, and `linkOrigin` is the origin of the record's `kp:placementLink` among the place's `schema:sameAs` (GeoNames URIs compared without trailing slash). Whether an `institution` placement can occur at all is pending with the human operator: under the rule as written the coordinate always counts as `authority`, so on S2 no placement is `institution`, although most rest on the institution's own statement and link. `ruleKind` (prepared, unused by the page) splits origin `rule` into `text` (a rule found the place in free text) and `link` (a rule linked someone else's place label to the authority); the chip Textregel and its default-off were meant for `text`, so a decision to split makes `link` a fifth origin slot. `timeOriginal` is the date string as the source writes it.
 
-Test inputs: `tests/site/fixtures/graph-stub.jsonl` (Graz Museum, coordinates via GND → Wikidata, frozen in `wikidata-coords.json`; its LLM statements are a string-match stand-in, run `kp:run/stub-string-match`); `data/site/stub-graph/` = that stub plus all other OPEN search documents without place statements (`tests/site/fixtures/make_open_stub.py`). Real input: `data/graph/S0`, `S1`; the site switches to S2 when it exists.
+Test inputs: `tests/site/fixtures/graph-stub.jsonl` (Graz Museum, coordinates via GND → Wikidata, frozen in `wikidata-coords.json`; its LLM statements are a string-match stand-in, run `kp:run/stub-string-match`); `data/site/stub-graph/` = that stub plus all other OPEN search documents without place statements (`tests/site/fixtures/make_open_stub.py`). Real input: `data/graph/S0` to `S2`; `site/data` was last built from S2 before the exporter required `kp:placementOrigin`, so S2 is refused now and the next build waits on spacetime's rebuild (S3). `tests/site` also runs the exporter on `tests/fixtures/pipeline/graph-sample.jsonl` once that sample states `kp:placementOrigin`.
 
 ## Checks
 

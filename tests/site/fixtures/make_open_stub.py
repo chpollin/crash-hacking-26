@@ -24,8 +24,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "site"))
-from build_site_data import preview_allowed  # noqa: E402
+sys.path.insert(0, str(Path(__file__).parent))
+from make_stub import preview_allowed  # stub stand-in for the pipeline gate
 
 SRC = REPO / "data" / "open"
 OUT = REPO / "data" / "site" / "stub-graph"

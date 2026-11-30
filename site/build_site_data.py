@@ -45,8 +45,8 @@ GRANULARITY = [
 # Order of `o`; `rule` (data-model.md, ORIGIN-RULE of 2026-11-30) is appended so the earlier
 # positions keep their meaning.
 ORIGINS = ["institution", "authority", "llm-agent", "rule"]
-# Strength, strongest first: the origin of a placement is the weakest along record statement →
-# place link → coordinate (data-model.md, Statement).
+# Strength, strongest first, to check the graph's kp:placementOrigin against its statement;
+# stage 7 computes it as the weakest along statement, place link and coordinate.
 STRENGTH = ["institution", "authority", "rule", "llm-agent"]
 # A place the record is kept at never positions it (pipeline.md; REVIEW-02).
 NEVER_PLACES = "kp:currentPlace"
@@ -58,16 +58,6 @@ ROLES = [
     "kp:publicationPlace",  # appended (DECISIONS-02), so earlier positions keep their meaning
 ]  # order of `r`
 SPOOL_BATCH = 50_000
-
-_PREVIEW_OPEN = {"cc0", "public domain", "public domain mark", "pdm"}
-_PREVIEW_BY = re.compile(r"^cc by(-sa)?( \d\.\d)?$")
-
-
-def preview_allowed(rights: str | None) -> bool:
-    """Project rule: show an image only for OPEN rights without conditions (Public Domain, CC0) and
-    for CC BY / CC BY-SA. NC, ND, in-copyright and unevaluated rights get no image."""
-    r = (rights or "").strip().lower()
-    return r in _PREVIEW_OPEN or bool(_PREVIEW_BY.match(r))
 
 
 class Refused(Exception):
@@ -110,6 +100,11 @@ def bin_id(place_key: str, y0: int) -> str:
     return f"{place_key}-{y0}" if y0 >= 0 else f"{place_key}-m{-y0}"
 
 
+def norm_uri(uri: str) -> str:
+    """GeoNames URIs occur with and without the trailing slash; compare them without it."""
+    return uri.rstrip("/")
+
+
 def load_context(files: list[Path]) -> tuple[dict, dict, bool]:
     places: dict[str, dict] = {}
     collections: dict[str, str] = {}
@@ -140,18 +135,6 @@ def load_context(files: list[Path]) -> tuple[dict, dict, bool]:
                 same[0] if same else None,
             )
             same_uri = same_link["@id"] if same_link else None
-            # The link the coordinate rests on: the sameAs whose target the coordinate was
-            # derived from, else the weakest link; a place without any link counts as authority.
-            derived = geo.get("prov:wasDerivedFrom") if geo else None
-            links = [x for x in same if x.get("kp:origin") in STRENGTH]
-            on = [x for x in links if x.get("@id") == derived]
-            link_origin = (
-                on[0]["kp:origin"]
-                if on
-                else max((x["kp:origin"] for x in links), key=STRENGTH.index)
-                if links
-                else "authority"
-            )
             places[node["@id"]] = {
                 "name": node.get("schema:name"),
                 "granularity": gran,
@@ -161,7 +144,11 @@ def load_context(files: list[Path]) -> tuple[dict, dict, bool]:
                 # A link made by a rule (e.g. exact label) stays a proposal; the panel says so.
                 "sameAsStatus": same_link.get("kp:status") if same_link else None,
                 "geoFrom": geo.get("prov:wasDerivedFrom") if geo else None,
-                "_linkOrigin": link_origin,
+                # Origin of each link by its normalised URI, to name the origin of the record's
+                # kp:placementLink beside the placement origin the graph states.
+                "_links": {
+                    norm_uri(x["@id"]): x.get("kp:origin") for x in same if x.get("@id")
+                },
                 # Enclosing places (kp:within, data-model.md), for semantic zoom.
                 "_within": [
                     w["@id"] for w in node.get("kp:within") or [] if w.get("@id")
@@ -236,11 +223,34 @@ def placed_by(record: dict, places: dict) -> dict | None:
     return s
 
 
-def placement_origin(stmt: dict, place: dict) -> str:
-    """Weakest origin along statement → place link → coordinate (always authority)."""
-    return max(
-        (stmt["kp:origin"], place["_linkOrigin"], "authority"), key=STRENGTH.index
-    )
+def placement_origin(record: dict, stmt: dict, place: dict) -> tuple[str, str | None]:
+    """(origin, link origin) of a placement as the graph states them. Stage 7 computes
+    kp:placementOrigin, the weakest along statement, place link and coordinate (data-model.md,
+    Record); the exporter reads it and never recomputes it (CURATE-02). It refuses a placement
+    without it, with an unknown value, or one stronger than its own statement, which no weakest
+    link can be."""
+    rid = record.get("@id")
+    origin = record.get("kp:placementOrigin")
+    if origin is None:
+        raise Refused(f"{rid}: kp:placedBy without kp:placementOrigin")
+    if origin not in STRENGTH:
+        raise Refused(f"{rid}: unknown kp:placementOrigin {origin!r}")
+    if STRENGTH.index(origin) < STRENGTH.index(stmt["kp:origin"]):
+        raise Refused(
+            f"{rid}: kp:placementOrigin {origin!r} is stronger than its statement "
+            f"({stmt['kp:origin']!r})"
+        )
+    link = record.get("kp:placementLink")
+    return origin, place["_links"].get(norm_uri(link)) if link else None
+
+
+def rule_kind(origin: str, statement_origin: str) -> str | None:
+    """For a placement of origin `rule`: `text` where a rule found the place in free text (the
+    statement is the rule's), `link` where the statement is someone else's and a rule only linked
+    its place label to the authority record. None for every other origin."""
+    if origin != "rule":
+        return None
+    return "text" if statement_origin == "rule" else "link"
 
 
 def finer_proposal(record: dict, places: dict, stmt: dict) -> dict | None:
@@ -269,6 +279,7 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
     providers: dict[str, dict] = {}
     unplaced_by: dict[str, dict] = {}
     origins = [0] * len(ORIGINS)
+    rule_kinds = {"text": 0, "link": 0}
     roles = [0] * len(ROLES)
     total = placed = undated = 0
     # Four disjoint parts of all records (yardstick rule 38): drawn place and date, date only,
@@ -347,7 +358,9 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                     "_pid": stmt["kp:object"],
                 },
             )
-            origin = placement_origin(stmt, places[stmt["kp:object"]])
+            origin, link_origin = placement_origin(
+                node, stmt, places[stmt["kp:object"]]
+            )
             oi = ORIGINS.index(origin)
             ri = ROLES.index(stmt["kp:predicate"])
             b["n"] += 1
@@ -355,6 +368,9 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
             b["r"][ri] += 1
             b["prov"][slug] = b["prov"].get(slug, 0) + 1
             origins[oi] += 1
+            kind = rule_kind(origin, stmt["kp:origin"])
+            if kind:
+                rule_kinds[kind] += 1
             roles[ri] += 1
 
             prop = finer_proposal(node, places, stmt)
@@ -369,7 +385,9 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                 "providerName": prov["name"],
                 "url": node.get("schema:url"),
                 "kp": KP_OBJECT + uuid,
-                "preview": node.get("kp:preview") if preview_allowed(rights) else None,
+                # The image rule has one gate, pipeline/normalise.py (provisional, open with the
+                # human operator): the graph fills kp:preview only where the rights allow it.
+                "preview": node.get("kp:preview"),
                 "rights": rights,
                 "attribution": node.get("kp:attribution"),
                 "retrieved": node.get("kp:retrieved"),
@@ -383,10 +401,11 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                 "placement": {
                     "place": pkey,
                     "predicate": stmt["kp:predicate"],
-                    # Weakest along statement, place link and coordinate; the parts beside it.
+                    # kp:placementOrigin of the graph; the parts beside it.
                     "origin": origin,
                     "statementOrigin": stmt["kp:origin"],
-                    "linkOrigin": places[stmt["kp:object"]]["_linkOrigin"],
+                    "ruleKind": kind,
+                    "linkOrigin": link_origin,
                     "status": stmt.get("kp:status"),
                     "sourceField": stmt.get("kp:sourceField"),
                     "verbatim": stmt.get("kp:verbatim"),
@@ -484,6 +503,9 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                 "llm-agent": origins[2],
                 "rule": origins[3],
             },
+            # Prepared, not yet used by the page: origin `rule` covers two cases the human
+            # operator may want apart (CURATE-02); the split is a fifth origin slot then.
+            "ruleKinds": rule_kinds,
             "roles": roles,
             "originOrder": ORIGINS,
             "roleOrder": [

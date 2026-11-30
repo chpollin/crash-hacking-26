@@ -9,7 +9,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "site"))
-import build_site_data as bsd  # noqa: E402
+import build_site_data as bsd
 
 STUB = REPO / "tests" / "site" / "fixtures" / "graph-stub.jsonl"
 
@@ -119,22 +119,18 @@ def test_agent_verbatim_stands_at_span() -> None:
     assert checked > 0
 
 
-def test_preview_null_when_rights_disallow() -> None:
+def test_preview_is_passed_through() -> None:
+    """The image rule has one gate, the pipeline's: the exporter shows kp:preview as the graph
+    gives it, a URL where the rights allow it and null otherwise, and adds no gate of its own."""
     nodes = _stub_nodes()
-    rec = next(n for n in nodes if n.get("@type") == "schema:CreativeWork")
-    rec = json.loads(json.dumps(rec))
-    rec["kp:objectRights"] = "Copyright not evaluated"
-    assert rec[
-        "kp:preview"
-    ]  # the stub record carries a preview URL; the builder must drop it
-    _, out = _build(
-        _write([n for n in nodes if n.get("@type") != "schema:CreativeWork"] + [rec])
-    )
-    [r] = _bin_records(out)
-    assert r["preview"] is None and r["rights"] == "Copyright not evaluated"
-    assert bsd.preview_allowed("CC BY-SA 4.0") and not bsd.preview_allowed(
-        "CC BY-NC 4.0"
-    )
+    recs = [n for n in nodes if n.get("@type") == "schema:CreativeWork"]
+    with_url = next(r for r in recs if r.get("kp:preview"))
+    without = next(r for r in recs if r is not with_url)
+    without["kp:preview"] = None
+    _, out = _build(_write(nodes))
+    got = {r["id"]: r["preview"] for r in _bin_records(out)}
+    assert got[with_url["schema:identifier"]] == with_url["kp:preview"]
+    assert got[without["schema:identifier"]] is None
 
 
 def test_agent_placement_without_span_is_refused() -> None:
@@ -238,23 +234,51 @@ def test_current_place_never_places() -> None:
         raise AssertionError("a kp:currentPlace placement must be refused")
 
 
-def test_placement_origin_is_the_weakest_link() -> None:
-    """Records whose only place is Graz rest on a label-rule link: origin rule."""
+def test_placement_origin_is_read_from_the_graph() -> None:
+    """The exporter shows the graph's kp:placementOrigin and never recomputes it; records whose
+    only place is Graz rest on a label-rule link, so the graph states rule (or llm-agent)."""
+    nodes = _stub_nodes()
+    stated = {
+        n["schema:identifier"]: n["kp:placementOrigin"]
+        for n in nodes
+        if n.get("kp:placedBy")
+    }
     res, out = _build(STUB)
     m = res["meta"]
     assert m["originOrder"] == ["institution", "authority", "llm-agent", "rule"]
     for r in _bin_records(out):
         pl = r["placement"]
-        strength = ["institution", "authority", "rule", "llm-agent"]
-        assert pl["origin"] == max(
-            (pl["statementOrigin"], pl["linkOrigin"], "authority"), key=strength.index
-        )
+        assert pl["origin"] == stated[r["id"]]
         if pl["place"] == "wd-Q13298":
             assert pl["linkOrigin"] == "rule" and pl["origin"] in ("rule", "llm-agent")
+            assert pl["ruleKind"] == ("link" if pl["origin"] == "rule" else None)
     assert m["origins"]["rule"] > 0 and m["origins"]["llm-agent"] > 0
+    assert sum(m["ruleKinds"].values()) == m["origins"]["rule"]
     assert len(m["roleOrder"]) == len(res["bins"][0]["r"]) == 5
     assert sum(m["composition"].values()) == m["records"]
     assert m["composition"]["placeDate"] == m["placed"]
+
+
+def test_placement_without_or_against_its_origin_is_refused() -> None:
+    """A placed record without kp:placementOrigin, or with one stronger than its own statement,
+    breaks the contract at the trust boundary and stops the build."""
+    for change, word in (
+        (lambda r: r.pop("kp:placementOrigin"), "without kp:placementOrigin"),
+        (lambda r: r.__setitem__("kp:placementOrigin", "institution"), "stronger"),
+    ):
+        nodes = _stub_nodes()
+        rec = next(
+            n
+            for n in nodes
+            if n.get("kp:placedBy") and n["kp:placementOrigin"] == "llm-agent"
+        )
+        change(rec)
+        try:
+            _build(_write(nodes))
+        except bsd.Refused as e:
+            assert word in str(e)
+        else:
+            raise AssertionError(f"build must refuse a placement {word}")
 
 
 def test_unplaced_parts_do_not_overlap() -> None:
@@ -286,10 +310,11 @@ def test_rule_origin_is_counted_apart() -> None:
     for st in rec["kp:statements"]:
         st["kp:origin"] = "rule"
         st["kp:status"] = "proposal"
+    rec["kp:placementOrigin"] = "rule"
     res, out = _build(_write(nodes))
     assert sum(b["o"][3] for b in res["bins"]) == res["meta"]["origins"]["rule"]
     r = next(r for r in _bin_records(out) if r["id"] == rec["schema:identifier"])
-    assert r["placement"]["origin"] == "rule"
+    assert r["placement"]["origin"] == "rule" and r["placement"]["ruleKind"] == "text"
 
 
 def test_within_chains_reach_the_country() -> None:
@@ -331,3 +356,36 @@ if __name__ == "__main__":
         if name.startswith("test_") and callable(fn):
             fn()
             print("ok", name)
+
+
+PIPELINE_SAMPLE = REPO / "tests" / "fixtures" / "pipeline" / "graph-sample.jsonl"
+
+
+def _sample_states_origin() -> bool:
+    return (
+        PIPELINE_SAMPLE.exists()
+        and "kp:placementOrigin" in PIPELINE_SAMPLE.read_text(encoding="utf-8")
+    )
+
+
+def test_exporter_reads_the_pipeline_sample() -> None:
+    """The exporter on the pipeline's own fixture, so a contract gap between stage 7 and the
+    cube fails here and not on the jury's screen. Skipped until spacetime rebuilds the sample
+    with kp:placementOrigin (CURATE-02); then it runs without change."""
+    import pytest
+
+    if not _sample_states_origin():
+        pytest.skip(
+            "graph-sample.jsonl predates kp:placementOrigin; spacetime rebuild pending"
+        )
+    res, out = _build(PIPELINE_SAMPLE)
+    m = res["meta"]
+    assert sum(m["composition"].values()) == m["records"]
+    assert (
+        m["composition"]["placeDate"] == m["placed"] == sum(b["n"] for b in res["bins"])
+    )
+    for r in _bin_records(out):
+        pl = r["placement"]
+        assert pl["origin"] in m["originOrder"]
+        if pl["producer"] and str(pl["producer"]).startswith("rule:gazetteer"):
+            assert pl["origin"] in ("rule", "llm-agent"), (r["id"], pl)

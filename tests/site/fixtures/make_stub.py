@@ -27,7 +27,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 sys.path.insert(0, str(REPO / "site"))
-from build_site_data import preview_allowed  # noqa: E402  shared rights rule
 
 CACHE = HERE / "wikidata-coords.json"
 WITHIN_CACHE = HERE / "wikidata-within.json"
@@ -57,6 +56,18 @@ STREET_SUFFIXES = (
 )
 SUFFIX_GRAZ = " (Graz)"
 WORD_CHAR = re.compile(r"\w")
+
+
+# Stub stand-in for the pipeline's image gate (pipeline/normalise.py, preview_allowed and
+# PREVIEW_RULE, provisional): the search documents give rights names, not URIs. Public Domain,
+# CC0, CC BY and CC BY-SA show a preview; follow PREVIEW_RULE when the human operator decides.
+_PREVIEW_OPEN = {"cc0", "public domain", "public domain mark", "pdm"}
+_PREVIEW_BY = re.compile(r"^cc by(-sa)?( \d\.\d)?$")
+
+
+def preview_allowed(rights: str | None) -> bool:
+    r = (rights or "").strip().lower()
+    return r in _PREVIEW_OPEN or bool(_PREVIEW_BY.match(r))
 
 
 def granularity(name: str) -> str:
@@ -317,7 +328,7 @@ def add_within(places: dict[str, dict], graz_item: str, refresh: bool) -> list[s
 
 def year(seconds: int) -> int:
     # timedelta handles negative Unix seconds where datetime.fromtimestamp fails on Windows.
-    return (datetime(1970, 1, 1) + timedelta(seconds=seconds)).year
+    return (datetime(1970, 1, 1, tzinfo=UTC) + timedelta(seconds=seconds)).year
 
 
 def label(entity: dict) -> str:
@@ -669,7 +680,22 @@ def main() -> None:
             and places[st["kp:object"]].get("schema:geo")
         ]
         if cands:
-            rec["kp:placedBy"] = max(cands)[2]
+            ref = max(cands)[2]
+            st = next(x for x in r["stmts"] if x["@id"] == ref)
+            pl = places[st["kp:object"]]
+            # Stage 7 also states the placement origin (data-model.md, Record): the weakest
+            # along statement, the link the coordinate derives from, and the coordinate.
+            src = pl["schema:geo"].get("prov:wasDerivedFrom")
+            link = next(
+                (x for x in pl.get("schema:sameAs", []) if x["@id"] == src), None
+            )
+            strength = ["institution", "authority", "rule", "llm-agent"]
+            chain = [st["kp:origin"], "authority"] + (
+                [link["kp:origin"]] if link else []
+            )
+            rec["kp:placedBy"] = ref
+            rec["kp:placementOrigin"] = max(chain, key=strength.index)
+            rec["kp:placementLink"] = link["@id"] if link else src
         lines.append(rec)
 
     with OUT.open("w", encoding="utf-8", newline="\n") as f:
