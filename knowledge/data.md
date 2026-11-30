@@ -23,7 +23,7 @@ The holding reaches the project in two forms, and the pipeline needs both.
 | Has | the record as the institution delivered it, entities with ids, `prefLabel`, links (`exactMatch`, `sameAs`), coordinates where delivered, image rights on `isShownBy` | Kulturpool's derived `dateMin`/`dateMax`, `edmRightsReusePolicy`, `previewImage`, provider keys |
 | Lacks | `dateMin`/`dateMax`, `edmRightsReusePolicy`, `previewImage` | entity ids, links, coordinates, all but the first rights statement |
 
-The export of 26 November 2026 (675,797,751 bytes, SHA-256 in `data/raw/records_export_full.sha256`) holds 87 JSON Lines files, one per institution pipeline. Its keys are the compact JSON-LD keys of the object endpoint, and `dataProvider` is a string for most providers and a language map for some. `scripts/sample.py` counts a record as OPEN when the aggregation's `edmRights` is the Public Domain Mark or CC0, also where the Akademie sends a malformed, repeated CC0 URI (see Known artefacts). Per provider this equals the API's OPEN count (`data/samples/stats.json` against `data/open/manifest.json`). The two forms join on the Kulturpool UUID (`kp_id`, `id`, and `https://id.kulturpool.at/<uuid>/aggregation` in EDM). Bulk EDM can also be fetched from `/v2/search` with `include_fields=sourceRecord` ([api.md](api.md)).
+The export of 26 November 2026 (675,797,751 bytes, SHA-256 in `data/raw/records_export_full.sha256`) holds 87 JSON Lines files, one per institution pipeline. Its keys are the compact JSON-LD keys of the object endpoint, and `dataProvider` is a string for most providers and a language map for some. `scripts/sample.py` counts a record as OPEN when the aggregation's `edmRights` is the Public Domain Mark or CC0, also where the Akademie sends a malformed, repeated CC0 URI (see Known artefacts). Per provider this equals the OPEN count of the legacy search, which the harvest uses (`data/samples/stats.json` against `data/open/manifest.json`). The v2 search counts 17 records more, see the next section. The two forms join on the Kulturpool UUID (`kp_id`, `id`, and `https://id.kulturpool.at/<uuid>/aggregation` in EDM). Bulk EDM can also be fetched from `/v2/search` with `include_fields=sourceRecord` ([api.md](api.md)).
 
 Samples S0 to S3 for development are defined in [plan.md](plan.md), their sizes are in `data/samples/stats.json`.
 
@@ -37,7 +37,9 @@ The image rule is open with the human operator ([plan.md](plan.md), Open). This 
 
 ## Holding overview
 
-770,175 OPEN records from 35 providers, every provider complete against the API's `found` count, no duplicate ids. The records are images and texts only.
+770,175 OPEN records from 35 providers, every provider complete against the `found` count of the legacy search, no duplicate ids. The records are images and texts only.
+
+The v2 search reports 770,192 OPEN records from 36 providers (2026-11-30, [api.md](api.md), facet counts). The 17 records more are 10 of the Internationale Gustav Mahler Gesellschaft and all 7 of the Österreichische UNESCO-Kommission, checked by query on 2026-11-30. They carry several rights statements whose first is not open, for example CC BY, InC and CC0 in that order. The v2 search counts a record as OPEN when any statement is open. The legacy search, whose `edmRightsReusePolicy` holds only the first statement, and `scripts/sample.py`, which reads the aggregation's `edmRights`, do not. This project follows the aggregation's statement, so these 17 records stay outside the holding.
 
 | Provider | OPEN records | Kind of record |
 |---|---|---|
