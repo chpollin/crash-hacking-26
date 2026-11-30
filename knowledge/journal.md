@@ -10,7 +10,7 @@ Operator state is kept in `mission-control/board.md` and `mission-control/lanes.
 
 ### Human operator
 - Set up cluster access later: `DHINFRA_API_KEY` and `DHINFRA_BASE_URL`, model IDs, rate limit, token budget and JSON schema support from the DHinfra console.
-- Create the GitHub repository and push.
+- Push to `https://github.com/chpollin/crash-hacking-26` (public, created 2026-11-30, remote `origin` set).
 
 ## 2026-11-30
 
@@ -26,3 +26,4 @@ Operator state is kept in `mission-control/board.md` and `mission-control/lanes.
 - Two independent routes agree: the API harvest (`scripts/harvest_open.py`) returned 770,175 unique OPEN records with no incomplete provider, and the export filtered by `scripts/sample.py` after the rights fix holds 770,175 OPEN records from 35 institutions. Samples: S0 315, S1 924, S2 7,892, S3 770,175.
 - Pipeline towards one JSON-LD graph defined in [pipeline.md](pipeline.md), with a Relation node added to [data-model.md](data-model.md); lanes SPACETIME-02 and NETWORK-02 opened.
 - Design decision of the human operator on CUBE-02: variant B (map with time band) leads, with C's composition bar and the dashed proposal ring; CUBE-02 accepted. Data model extended with `kp:retrieved`, `kp:attribution`, `kp:producer` and `kp:evidence` from the operators' proposals; the scale sentence in [architecture.md](architecture.md) corrected after the measurement in `knowledge/cube-reference.md`.
+- Decisions of the human operator in the question round, recorded in [plan.md](plan.md): finest place positions a record with full provenance of how it was made; begin year plus vertical span line; OÖ specimens filtered by default; `kp:publicationPlace` as its own role and layer; relation types and place roles deferred; cluster access after the rule-based stages. Public repository `chpollin/crash-hacking-26` created, pushing stays with the operator.

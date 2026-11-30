@@ -31,4 +31,9 @@ Selection is deterministic: within each provider, records are ordered by the SHA
 - The map covers Central Europe, extendable to Europe; outliers are compressed.
 - Records without a place are part of the result and get their own view next to the map, with their time distribution.
 - Place role, time semantics and relation types are decided after the profile of S1 and S2.
-- Cluster access follows later; until then every step runs deterministically or in dry mode.
+- Cluster access follows later; until then every step runs deterministically or in dry mode. It is set up once place cleaning, reconciliation and the gazetteer step run on S1 and S2.
+- Placement (2026-11-30): the finest place with authority coordinates positions a record, also when an LLM proposed it. Every statement records how it was made, with origin, producer, run, verbatim span and status in the JSON-LD, as in Klawiter-Rescue, and the cube marks LLM-made placements visibly.
+- Time axis (2026-11-30): a record stands at the begin year of its span, the span is drawn as a vertical line.
+- Natural history specimens of OÖ Landes-Kultur stay in the graph and the holding, and are filtered out of the cube by default.
+- Places that a provider uses as publication places (Wienbibliothek) get the role `kp:publicationPlace` and their own switchable layer in the cube.
+- Deferred to a later discussion: the relation types in the graph and the full set of place roles.

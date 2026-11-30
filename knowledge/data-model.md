@@ -31,7 +31,7 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
 ```json
 {
   "@id": "kp:stmt/<uuid>/<n>",
-  "kp:predicate": "kp:depictedPlace | kp:creationPlace | kp:currentPlace | kp:place | kp:person | kp:period | kp:theme",
+  "kp:predicate": "kp:depictedPlace | kp:creationPlace | kp:publicationPlace | kp:currentPlace | kp:place | kp:person | kp:period | kp:theme",
   "kp:object": "kp:place/<id> | kp:person/<id> | kp:period/<id> | kp:theme/<id>",
   "kp:origin": "institution | authority | llm-agent",
   "kp:status": "stated-by-source | proposal | doubted | confirmed",
