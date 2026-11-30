@@ -113,48 +113,78 @@ Proposal: none open; the field list went to the orchestrator, and data-model.md 
 ### Report
 
 ```
-Lane ID: network, Relations and Knowledge Layer (NETWORK-02, includes A5)
-State: RUN
+Lane ID: network, Relations and Knowledge Layer (NETWORK-02, includes A5, CURATE-02, PRINCIPLES-01)
+State: DONE, handed over to backend (MERGE-01)
 Result:
-  - Measures: every candidate relation type measured as a Metadata Record Graph on S2 and S3, place roles split, one
-    table per type with a real example, and a recommendation: knowledge/relations.md, "Measures per relation type".
-  - Relations on the graph (REL-IDS fixed): network/build.py --graph data/graph/<S> --source <S> builds relations whose
-    kp:evidence ids and place bases resolve in the stage-7 graph; persons, themes, periods and isPartOf/isShownBy links
-    are cited in kp:sourceValues (admitted as interim in data-model.md) and written per record to cited.jsonl.
-  - Vault (A5): network/build_vault.py --network data/network/<S> builds from that output, shows cited values as
-    statement rows, and embeds the data operator's figures from knowledge/figures/index.json (FIGURES-01, keyed by the
-    graph's kp:collection ids): overview 01/02/04/05/08 in HOME, time/completeness/places per collection note, copied to
-    vault/figures/ (unversioned). Trial on S2: 35 collection notes, 95 collection figures, none missing.
-  - network/check_relations.py runs the merged-relations conditions streamed at any sample size.
-  - CURATE-02: shared-key relations and correspondence edges carry origin rule (or llm-agent) and status proposal, only
-    kp:references stays institution (relations.md, Reliability); summary.json "relation_set" counts what the build
-    emits against the recommendation (S2: samePeriod 772, samePlace outside role kp:place 1,486, cross-provider
-    sameSubject 211); vault/HOME.md names build date and source (harvest, not a merged graph).
-Evidence: commits 4206193 (measures), a4b6344 (REL-IDS), 17d10cf, 73950bd, 87632e2 (vault and figures), 6eb8853 and
-  8efecc0 (relations.md review fixes, page-checked citation), 389d163 (CURATE-02); pytest tests/network 17 passed;
-  ruff clean; check_relations.py on S0, S1, S2: no failures (S2 rerun on spacetime's graph of 13:25).
-Verification: geprüft by fresh-context subagents on 2026-11-30: per-type measures (all table rows, S2 re-implemented, S3
-  place graphs recomputed, 18 examples traced) and the REL-IDS output on data/graph/S2 (3,537 evidence ids, 18,184
-  source values, records.jsonl identical to the graph). behauptet: the vault built from merged output and the figure
-  embedding (own test and S2 trial only). CURATE-02 geprüft by a fresh-context subagent (origin/status on S2,
-  relation_set recomputed, HOME line against summary.json); its findings are fixed in 389d163.
-Deviation: persons, themes and periods keep network ids, 316 sameSubject relations keep a GND URI as basis, because the
-  graph has no such entities yet.
-Next action: when spacetime announces data/graph/S3, run for S2 and S3
-  python network/build.py --graph data/graph/<S> --source <S> --out data/network/<S>
-  python network/check_relations.py --graph data/graph/<S> --network data/network/<S>
-  then python network/build_vault.py --network data/network/S3; have a fresh-context subagent check the vault; report.
-Attention: reden, the human operator decides the relation set (recommendation in relations.md) and whether spacetime
-  emits person, theme and period statements (plan.md, Open).
-Blocker: data/graph/S3 does not exist yet
-Proposal: spacetime emits kp:person, kp:theme and kp:period statements and entities; then kp:sourceValues falls away.
-  pipeline.md Running: relations read the merged graph and the merge takes the relations, so merge, relations, merge
-  again, vault (or the merge reads data/network/<S>/ if stage 1 to 5 records carry the same statement ids).
-  CURATE-02: data-model.md Relation reads "a relation inherits the weakest origin of the statements it rests on"; amend
-  to "and of the rule that matched the key, except kp:references", and correspondence keeps its letters in kp:basis, not
-  kp:evidence. Move the network rule ids (network/build.py RULES) into the schema register as rule:<id> and let
-  validate_relation check kp:rule against it (spacetime owns schema/producers.py; build.py then imports the register).
+  - Measures: every candidate relation type measured as a Metadata Record Graph on S2 and S3, one table per type
+    with a real example, and a recommendation: knowledge/relations.md, "Measures per relation type".
+  - Relations on the graph: network/build.py --graph data/graph/<S> --source <S> writes relations whose kp:evidence
+    ids and place bases resolve in the stage-7 graph; persons, themes, periods and isPartOf/isShownBy values are cited
+    in kp:sourceValues (interim, data-model.md).
+  - Relation set (principle 6): the build writes the recommended set by default and counts the rest in summary.json
+    "relation_set"; --candidates writes every type. No decade link (principle 3). samePlace keeps every role except
+    publication and current place below country/region level (derived reading, relations.md › Recommendation).
+  - Origin: shared-key relations and correspondence carry origin rule (or llm-agent) and status proposal; only
+    kp:references stays institution (data-model.md › Relation, amended by the orchestrator).
+  - Graz Museum concepts with GND take their GND entity type from the spacetime lobid cache (rule
+    graz-gnd-entity-type, 102 of 194 on S2); the 92 without GND keep the label rule.
+  - Vault: network/build_vault.py --network data/network/<S> builds notes and embeds the data operator's figures
+    (knowledge/figures/index.json); vault/HOME.md names build date and source.
+Evidence: commits 4206193 (measures), a4b6344 (REL-IDS), 17d10cf, 73950bd, 87632e2 (vault and figures), 6eb8853,
+  8efecc0 (citation), 389d163 (CURATE-02), 1e75abe (PRINCIPLES-01), 80ac426 (curate); pytest tests/network 18 passed;
+  ruff clean; check_relations.py on S0, S1, S2 (graphs before aedd622): no failures.
+Verification: geprüft by fresh-context subagents on 2026-11-30: per-type measures; REL-IDS output on S2; CURATE-02
+  (origin/status on S2, relation_set recomputed); PRINCIPLES-01 (default and candidates builds on S2 recounted,
+  byte-identical rebuild, GND classification recomputed from the sample, check_relations). behauptet: the vault from
+  merged output (own test and S2 trial, 35 collection notes, figures none missing).
+Deviation: persons, themes and periods keep network ids, and sameSubject relations on an authority URI keep the URI as
+  basis, because the graph has no such entities.
+Next action: backend, see Handover to backend.
+Attention: reden, the human operator confirms the relation set and decides whether persons, themes and periods
+  become graph entities.
+Blocker: none for the handover; the final relations wait on spacetime's fix round 2 (content-stable statement ids).
+Proposal: see Handover to backend.
 ```
+
+### Handover to backend
+
+Rerun after spacetime's fix round 2 (statement ids change once more), from the repository root:
+
+```
+for S in S0 S1 S2:
+  python network/build.py --graph data/graph/<S> --source <S> --out data/network/<S>
+  python network/check_relations.py --graph data/graph/<S> --network data/network/<S>   # exit 1 on any failure
+python network/build_vault.py --network data/network/S2          # trial; vault/HOME.md is versioned, the notes are not
+python -m pytest -q tests/network
+```
+
+S3, once data/graph/S3 exists (data/samples/S3.jsonl is the full OPEN export):
+
+```
+python network/build.py --graph data/graph/S3 --source S3 --out data/network/S3   # run in the background
+python network/check_relations.py --graph data/graph/S3 --network data/network/S3
+python network/build_vault.py --network data/network/S3    # regenerates vault/HOME.md from the merged graph; commit it
+```
+
+Then have a fresh-context subagent check the S3 vault (notes cite record, field and verbatim; figures not missing;
+HOME names data/graph/S3). `--candidates` writes every candidate type for measuring; the default is the recommended set.
+
+Run order in pipeline.md is still circular (relations read the merged graph, the merge takes the relations): merge,
+relations, merge again, vault.
+
+Relation-rule register: the 15 ids of network/build.py RULES with predicate and description went to spacetime on
+2026-11-30 (9 relation rules reach stage 7; 6 interim adapter rules). When spacetime commits them to
+schema/producers.py as rule:<id>, switch network/build.py to emit rule:<id> and import the register from schema
+instead of its own RULES dict, in the same commit that turns on validate_relation's kp:rule check; then rerun
+check_relations on S0–S2. The rule same-period is withdrawn; graz-gnd-entity-type is new and must be added to the list
+sent.
+
+Open with the human operator (knowledge/relations.md › Open questions): confirm the relation set; the derived
+samePlace role reading (a per-role measure on S2/S3 would settle it); whether persons, themes and periods become graph
+entities (then kp:sourceValues falls away); whether a validated rule may confirm a relation.
+
+Verified and how: see Verification above. Not verified: the vault from merged output by a fresh-context check, and
+anything on S3.
 
 ## CUBE-02
 
