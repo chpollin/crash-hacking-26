@@ -11,11 +11,11 @@ import { registerView } from "../shared/views.js";
 import { createCube } from "./cube.js";
 import { windowAround } from "./projection.js";
 import { binsOfUnit, cubeRecords, geoMarks } from "./units.js";
-import { levelOf, unitMapper, unitPlace } from "./zoom.js";
+import { LEVELS, levelOf, unitMapper, unitPlace } from "./zoom.js";
 
 let fig = null;
-/** The zoom level as a breadcrumb, coarse to fine: what one mark counts. */
-const CRUMBS = ["Country", "City", "District", "Street"];
+const EXTENT_HISTORY_LIMIT = 20;
+const sameExtent = (a, b) => a.every((value, i) => Math.abs(value - b[i]) < 1e-9);
 
 /** Resolve a unit or one cube cell against the same filtered bins that draw the marks. */
 export function selectedBins(model, key, state, v) {
@@ -35,11 +35,13 @@ function createGeoFigure(ctx) {
   let recordMarks = [];
   let lastV = null;
   let outsideSummary = "";
+  const previousExtents = [];
+  let lastGesture = null;
 
   const cube = createCube({
     model,
     onOpen: (g, el) => openMark(g, el),
-    onWindow: (win) => setWindow(win),
+    onWindow: setWindow,
     onHome: () => home(),
     onOutsideChange(summary) {
       outsideSummary = summary;
@@ -49,28 +51,49 @@ function createGeoFigure(ctx) {
   // An empty map says whether the selection has records elsewhere (without place) and leads there.
   const noteText = h("p");
   const toExplore = h("button", { type: "button", class: "text-btn", text: "Explore by collection and time",
-    onclick: () => store.set({ teil: "unplaced", exploreCollection: null, exploreDecade: null, explorePlace: null }).then(() => ctx.show("explore")),
+    onclick: () => ctx.show("explore", { teil: "unplaced" }),
   });
   const reset = h("button", { type: "button", class: "text-btn", text: "Reset filters", onclick: () => store.set(filterDefaults(state)).then(() => cube.host.focus()) });
   const note = h("div", { class: "stage-note", hidden: true }, h("div", { class: "note-line" }, noteText, toExplore, reset));
   const stage = h("div", { class: "stage" }, cube.element, note);
-  const level = h("p", { class: "level-path", "aria-live": "polite" });
-  let levelText = "";
+  const level = h("p", { class: "map-grouping", "aria-live": "polite" });
   const tool = (name, label, onclick, cls = null) => h("button", { type: "button", class: `icon-btn ${cls ?? ""}`, "aria-label": label, "data-tip": label, onclick }, icon(name));
+  const backButton = h("button", {
+    type: "button", class: "icon-btn extent-back", text: "Back",
+    "aria-label": "Back to previous extent", "data-tip": "Back to previous extent",
+    "aria-disabled": "true", onclick: previousExtent,
+  });
   const tools = h(
     "div",
     { class: "map-tools" },
+    backButton,
     tool("plus", "Zoom in", () => cube.zoomBy(0.7), "zoom-btn"),
     tool("minus", "Zoom out", () => cube.zoomBy(1 / 0.7), "zoom-btn"),
     tool("home", "Return to Europe", () => home()),
   );
-  const element = h("div", { class: "geo" }, stage, level, tools);
+  const element = h("div", { class: "geo" }, stage, h("div", { class: "map-overlay" }, level, tools));
   cube.setWindow(state.window);
 
-  function setWindow(win) {
+  function applyWindow(win) {
     cube.setWindow(win);
-    // The level and the record level follow the window.
     store.set({ window: win });
+  }
+  function setWindow(win, gesture = null) {
+    if (sameExtent(state.window, win)) return;
+    if (gesture === null || gesture !== lastGesture) {
+      previousExtents.push(state.window);
+      if (previousExtents.length > EXTENT_HISTORY_LIMIT) previousExtents.shift();
+      backButton.setAttribute("aria-disabled", "false");
+    }
+    lastGesture = gesture;
+    applyWindow(win);
+  }
+  function previousExtent() {
+    const win = previousExtents.pop();
+    if (!win) return;
+    lastGesture = null;
+    backButton.setAttribute("aria-disabled", String(previousExtents.length === 0));
+    applyWindow(win);
   }
   function home() {
     setWindow([...HOME_WINDOW]);
@@ -126,16 +149,11 @@ function createGeoFigure(ctx) {
       marks = geoMarks(model, st, v);
       recordMarks = mode === "wuerfel" ? cubeRecords(marks.records) : [];
       model.ensure(marks.need)?.then(ctx.refresh);
-      const detail = recordMarks.some(g => g.kind === "year") ? "Place and year" : "Records";
-      const path = CRUMBS.slice(0, marks.level + 1).concat(mode === "wuerfel" && marks.recordLevel ? [detail] : []);
-      // The live region speaks only when the level changes, not on every pan frame.
-      if (path.join("|") !== levelText) {
-        levelText = path.join("|");
-        level.replaceChildren(
-          h("span", { class: "visually-hidden", text: "Zoom level, what each marker represents: " }),
-          ...path.map((t, i) => h("span", { class: i === path.length - 1 ? "is-current" : null, text: t })),
-        );
-      }
+      const grouping = LEVELS[marks.level].label.toLowerCase();
+      const label = mode === "wuerfel" && recordMarks.length
+        ? "Markers by place and year"
+        : `Markers by ${grouping}`;
+      if (level.textContent !== label) level.textContent = label;
       const empty = !marks.units.length && !marks.records.length && !marks.rings.length;
       note.hidden = !empty;
       if (empty) {

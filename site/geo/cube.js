@@ -3,12 +3,8 @@
  * (top down, the default) and Cube (oblique, time rising). Places lie on the floor
  * (projection.js), one disc per mark with its area by record count.
  *
- * Encoding (decision CUBE-02, after variant C): filled ink disc = placed by the institution;
- * filled disc with an outer ring = placed through an authority file; hollow dashed ring in the
- * LLM colour = placed or proposed by an LLM and not yet confirmed; filled LLM disc = an LLM
- * placement a person confirmed. A finer proposal that does not position its record is drawn
- * as a hollow dashed ring at its own place, and joined by a hairline to the record's mark when
- * that record is selected.
+ * Filled ink marks use one area scale for record counts. A diamond marks a separate
+ * proposed location whose records are counted at their assigned location.
  *
  * Camera and fit are ported from regesta js/itinerary.js (code MIT): orthographic camera
  * raw(yaw, pitch), the time height fitted so the oblique view fills the drawing area, an eased
@@ -17,13 +13,13 @@
  * hairline, blending in as the camera reaches the top view. Zoom changes the floor window, not
  * the camera: wheel, pinch and +/− zoom around the pointer or the centre; in Map a drag or the
  * arrow keys move the window, in Cube they turn the cube. By keyboard, PageDown and PageUp
- * step through the marks in the window, largest first; the stepped mark gets a focus ring, a
+ * step through the marks in the window, largest first; brackets identify the stepped mark, a
  * live region names it, Enter opens it like a click and Escape lets it go.
  *
  * Canvas instead of SVG, so thousands of marks stay fluid. Colours are the custom properties of
  * shared/tokens.css (dom.js token).
  */
-import { h, nRecords, num, safeUrl, token, years } from "../shared/dom.js";
+import { h, nRecords, num, token, years } from "../shared/dom.js";
 import { HOME_WINDOW, OI, ORIGINS, countOf } from "../shared/state.js";
 import { createProjection, fitMapWindow, outsideDirection, zoomWindow } from "./projection.js";
 
@@ -36,19 +32,15 @@ const HEIGHT_MIN = 0.65;
 const HEIGHT_MAX = 4.6;
 const LABEL_BLOCK_R = 6;
 const NAMED_PLACES = 5;
-/** Largest disc radius in px for bins and for single place-years. */
-const R_BIN = 18;
-const R_MIN = 3;
+const R_MAX = 12;
+const MIN_MARK_AREA = 5;
+const MAX_COUNT_AT_SCALE = 300;
+const SUGGESTION_RADIUS = 3.5;
 const PICK_PX = 10;
 const DWELL_MS = 90;
 const GRACE_MS = 220;
 const ZOOM_STEP = 0.7;
 const RELAX_MAX = 600;
-/** Country and region: larger, translucent density discs. */
-const R_DENSITY = 30;
-/** Record level: the packed records of one unit stay within this radius; thumbnails from this step on. */
-const PACK_MAX = 46;
-const THUMB_STEP = 18;
 /** Largest nudge of a place mark away from its true position in the top view, in px. */
 const NUDGE_MAX = 12;
 const FONT = '500 12px "Inter", system-ui, sans-serif';
@@ -111,7 +103,7 @@ function prepareAtlas(data) {
 }
 
 /**
- * @param {{model: any, onOpen: (g: any, opener: Element) => void, onWindow: (w: number[]) => void,
+ * @param {{model: any, onOpen: (g: any, opener: Element) => void, onWindow: (w: number[], gesture?: object) => void,
  *   onHome: () => void, onOutsideChange?: (summary: string) => void}} options
  */
 export function createCube(options) {
@@ -142,27 +134,6 @@ export function createCube(options) {
   let proj = createProjection([...HOME_WINDOW]);
   const europe = createProjection([...HOME_WINDOW]);
   let data = { units: [], cells: [], records: [], rings: [], dim: [], level: 0, recordLevel: false, openBin: null, openYear: null, openUnit: null, from: null, to: null, link: null };
-  /** Preview images of the record level, by URL: {img, ok}; loaded lazily, kept for the session. */
-  const thumbs = new Map();
-  let thumbRedraw = 0;
-  function thumb(url) {
-    let t = thumbs.get(url);
-    if (!t) {
-      const img = new Image();
-      t = { img, ok: null };
-      img.decoding = "async";
-      img.onload = () => {
-        t.ok = true;
-        cancelAnimationFrame(thumbRedraw);
-        thumbRedraw = requestAnimationFrame(draw);
-      };
-      // A failed image falls back to the mark.
-      img.onerror = () => (t.ok = false);
-      img.src = url;
-      thumbs.set(url, t);
-    }
-    return t.ok ? t.img : null;
-  }
   /** Transition between levels: start positions by item key and the start time. */
   let lastSig = null;
   let lastBinPos = new Map();
@@ -280,7 +251,9 @@ export function createCube(options) {
   /** How far the camera is in the top view: 0 in Cube, 1 in Map. */
   const topness = () => Math.min(1, Math.max(0, (view.pitch - 62 * DEG) / (26 * DEG)));
 
-  const radius = (n, maxN, rMax) => Math.max(R_MIN, Math.min(rMax, Math.sqrt(n / maxN) * rMax));
+  // A fixed area scale gives equal counts equal sizes across places, filters and views.
+  const radius = (g) => g.ring ? SUGGESTION_RADIUS
+    : Math.sqrt(MIN_MARK_AREA + Math.min(g.n / MAX_COUNT_AT_SCALE, 1) * (R_MAX ** 2 - MIN_MARK_AREA));
 
   function poly(P, pts, y) {
     ctx.beginPath();
@@ -306,11 +279,11 @@ export function createCube(options) {
    * Offsets for the top view, where every place has one mark at its true position: marks of
    * different places that overlap are nudged apart by at most NUDGE_MAX px, and a nudged mark
    * keeps a hairline to its true position (walk-through on S1: a fan of year discs carried Wien's
-   * marks from Hallein to Budapest, so marks read as other places). A ring and a mark of the
+   * marks from Hallein to Budapest, so marks read as other places). A suggestion and a mark of the
    * same place share their position. Computed once per data (setData), camera snap, window and
    * size; the items are rebuilt on every draw, so they cannot be the key.
    */
-  function declutter(items, rMax, maxN) {
+  function declutter(items) {
     const key = `${width}x${heightPx}|${proj.win.join(",")}|${snap}`;
     if (relaxed && relaxed.data === data && relaxed.key === key) return relaxed.off;
     const P = projectorFor(CAMERAS.karte.yaw, CAMERAS.karte.pitch);
@@ -318,7 +291,7 @@ export function createCube(options) {
     const discs = new Map();
     for (const g of items) {
       const d = discs.get(g.place);
-      const r = radius(g.n, maxN, rMax);
+      const r = radius(g);
       if (d) {
         d.r = Math.max(d.r, r);
         d.keys.push(g.key);
@@ -377,7 +350,6 @@ export function createCube(options) {
       muted: token("--muted"),
       faint: token("--faint"),
       hairline: token("--hairline"),
-      accent: token("--accent"),
       accentText: token("--accent-text"),
       ground: token("--ground"),
       floor: token("--floor"),
@@ -389,10 +361,6 @@ export function createCube(options) {
       stream: token("--map-stream"),
       road: token("--map-road"),
       waterLabel: token("--map-water-label"),
-      llm: token("--llm"),
-      auth: token("--auth"),
-      rule: token("--rule"),
-      grey: token("--noplace-line"),
     };
     return palette;
   }
@@ -582,7 +550,7 @@ export function createCube(options) {
       }
     }
 
-    // Marks and rings: positions, then drawn far to near.
+    // Record dots and separate suggestions: positions, then drawn far to near.
     // Map: one mark per place over all shown years; Cube: one per place and year (or bin).
     // Map: one mark per display unit; Cube: per unit and decade; at the record level
     // single records packed at their unit.
@@ -607,24 +575,15 @@ export function createCube(options) {
     }
     const records = topMarks ? [] : data.records;
     const items = [...records, ...aggregates];
-    const rMax = data.level === 0 && !data.recordLevel ? R_DENSITY : R_BIN;
-    // At the record level a remaining aggregate (outside the window) is sized against the
-    // largest packed unit too, so one record far away does not get the largest disc.
-    const perUnit = new Map();
-    for (const g of records) perUnit.set(g.unitKey, (perUnit.get(g.unitKey) ?? 0) + g.n);
-    const maxN = Math.max(1, ...aggregates.map((g) => g.n), ...perUnit.values());
-    const off = t > 0 ? declutter(aggregates, rMax, maxN) : null;
-    const pack = packRecords(records.filter(g => g.kind === "record"));
+    const off = t > 0 ? declutter(items) : null;
     screen = items
       .filter((g) => places[g.place])
       .map((g) => {
         const p = places[g.place];
         const [x, z] = proj.toXZ(p.lon, p.lat);
         const q = P(x, toY(g.y), z);
-        const pk = pack.get(g.key);
-        const o = pk ? [pk.dx, pk.dy] : (off?.get(g.key) ?? [0, 0]);
-        const r = pk ? pk.r : radius(g.n, maxN, rMax);
-        return { x: q.x + o[0] * t, y: q.y + o[1] * t, depth: q.depth, r, g, fx: x, fz: z, ox: o[0] * t, oy: o[1] * t, thumb: pk?.thumb ?? false };
+        const [dx, dy] = off?.get(g.key) ?? [0, 0];
+        return { x: q.x + dx * t, y: q.y + dy * t, depth: q.depth, r: radius(g), g, fx: x, fz: z, ox: dx * t, oy: dy * t };
       });
     animate();
 
@@ -642,23 +601,13 @@ export function createCube(options) {
     }
     ctx.globalAlpha = 1;
 
-    // Top view: a hairline from each pushed disc to its place, and the place as a dot.
+    // A nudge keeps a hairline to the record’s assigned place.
     if (t > 0) {
       ctx.globalAlpha = t;
       ctx.strokeStyle = c.hairline;
       ctx.lineWidth = 1;
-      const anchors = new Map();
       for (const s of screen) {
-        const a = { x: s.x - s.ox, y: s.y - s.oy };
-        anchors.set(s.g.place, a);
-        if (Math.hypot(s.ox, s.oy) > 1) line([a, s]);
-      }
-      // Grey, not ink: under a translucent disc an ink dot would read as an institution mark.
-      ctx.fillStyle = c.grey;
-      for (const a of anchors.values()) {
-        ctx.beginPath();
-        ctx.arc(a.x, a.y, 1.8, 0, 2 * Math.PI);
-        ctx.fill();
+        if (Math.hypot(s.ox, s.oy) > 1) line([{ x: s.x - s.ox, y: s.y - s.oy }, s]);
       }
       ctx.globalAlpha = 1;
     }
@@ -670,43 +619,33 @@ export function createCube(options) {
       ctx.lineWidth = 1;
       for (const i of order) {
         const s = screen[i];
-        for (const [b0, b1, k] of s.g.spans ?? []) {
-          if (b1 < first) continue;
-          ctx.strokeStyle = k === OI.agent ? c.llm : k === OI.authority ? c.auth : k === OI.ruleLink || k === OI.ruleText ? c.rule : c.ink;
+        const painted = new Set();
+        for (const [b0, b1] of s.g.spans ?? []) {
+          const span = `${b0}:${b1}`;
+          if (b1 < first || painted.has(span)) continue;
+          painted.add(span);
+          ctx.strokeStyle = c.muted;
           line([P(s.fx, toY(Math.max(b0, first)), s.fz), P(s.fx, toY(Math.min(b1, last) + 0.999), s.fz)]);
         }
       }
       ctx.globalAlpha = 1;
     }
-    const density = data.level === 0 && !data.recordLevel;
     for (const i of order) {
       const s = screen[i];
-      if (s.g.ring) ring(s, c);
-      else if (s.g.kind === "record") recordMark(s, c);
-      else {
-        // Country and region: translucent density discs, so neighbours stay visible below.
-        if (density) ctx.globalAlpha = 0.6;
-        mark(s, c);
-        ctx.globalAlpha = 1;
-      }
+      if (s.g.ring) suggestion(s, c);
+      else mark(s, c);
     }
 
-    // The mark stepped to by keyboard: a focus ring, while the figure has focus.
+    // Keyboard focus uses two brackets and selection uses one.
     const stepped = focusKey && document.activeElement === host ? screen.find((s) => s.g.key === focusKey) : null;
-    if (stepped) {
-      ctx.beginPath();
-      ctx.arc(stepped.x, stepped.y, stepped.r + 6, 0, 2 * Math.PI);
-      ctx.strokeStyle = c.ink;
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-    }
+    if (stepped) cue(stepped, c.ink, [-1, 1]);
 
-    // The selected record's proposal: a hairline from its mark to the ring at the proposal place.
+    // Connect the selected record to its separate suggested location.
     if (data.link) {
       const from = screen.find((s) => s.g.key === data.link.fromKey);
       const to = screen.find((s) => s.g.key === data.link.toKey);
       if (from && to) {
-        ctx.strokeStyle = c.llm;
+        ctx.strokeStyle = c.muted;
         ctx.lineWidth = 1;
         line([from, to]);
       }
@@ -732,15 +671,7 @@ export function createCube(options) {
     const pointedPlace = pointed !== null && screen[pointed] ? screen[pointed].g.place : null;
     const selection = screen.filter(s => isOpen(s.g));
     const selected = selection[0];
-    if (!topMarks) {
-      ctx.strokeStyle = c.ink;
-      ctx.lineWidth = 1.5;
-      for (const s of selection) {
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r + 3, 0, 2 * Math.PI);
-        ctx.stroke();
-      }
-    }
+    for (const s of selection) if (s !== stepped) cue(s, c.ink, [1]);
     let caption = "";
     if (selected && (selected.g.kind !== "year" || data.openYear === null)) {
       const g = selected.g;
@@ -874,37 +805,7 @@ export function createCube(options) {
     if (!proj.inside(p.lon, p.lat)) return false;
     const [x, z] = proj.linearXZ(p.lon, p.lat);
     const q = P(x, yF, z);
-    ctx.beginPath();
-    ctx.arc(q.x, q.y, strong ? 3 : 2.5, 0, 2 * Math.PI);
-    ctx.fillStyle = strong ? c.accentText : c.muted;
-    ctx.fill();
     text(name, q.x + 6, q.y - 5, strong ? FONT_STRONG : FONT, strong ? c.accentText : c.ink);
-  }
-
-  /**
-   * Positions of single records around their place in the top view: a sunflower whose radius
-   * stays within PACK_MAX px, so the records never spread far from their place. Records get a
-   * preview thumbnail once there is room for one.
-   */
-  function packRecords(records) {
-    const out = new Map();
-    const byPlace = new Map();
-    for (const g of records) {
-      const list = byPlace.get(g.place);
-      if (list) list.push(g);
-      else byPlace.set(g.place, [g]);
-    }
-    for (const list of byPlace.values()) {
-      list.sort((a, b) => a.y - b.y);
-      const step = Math.min(THUMB_STEP + 2, PACK_MAX / (0.6 * Math.sqrt(list.length) + 0.4));
-      const withThumb = step >= THUMB_STEP;
-      list.forEach((g, i) => {
-        const rr = i === 0 ? 0 : step * 0.62 * Math.sqrt(i + 0.5);
-        const ang = i * 2.399963;
-        out.set(g.key, { dx: Math.cos(ang) * rr, dy: Math.sin(ang) * rr, r: Math.max(2.5, step / 2 - 0.5), thumb: withThumb });
-      });
-    }
-    return out;
   }
 
   /**
@@ -960,154 +861,40 @@ export function createCube(options) {
     }
   }
 
-  /** A single record: its preview where there is room and the image loads, else its mark. */
-  function recordMark(s, c) {
-    const src = s.thumb ? safeUrl(s.g.rec?.preview) : null;
-    const img = src ? thumb(src) : null;
-    if (!img) {
-      mark(s, c);
-      return;
-    }
-    const size = s.r * 2;
-    const k = s.g.o.findIndex((v) => v > 0);
-    const ar = img.naturalWidth / (img.naturalHeight || 1);
-    // Frame box: the square for a cropped preview; for a no-derivatives licence the whole image
-    // fitted inside the square, never cropped, with the frame drawn just outside it.
-    let fx = s.x - s.r;
-    let fy = s.y - s.r;
-    let fw = size;
-    let fh = size;
-    if (s.g.rec?.noDerivatives) {
-      fw = ar >= 1 ? size : size * ar;
-      fh = ar >= 1 ? size / ar : size;
-      ctx.drawImage(img, s.x - fw / 2, s.y - fh / 2, fw, fh);
-      fx = s.x - fw / 2 - 1.5;
-      fy = s.y - fh / 2 - 1.5;
-      fw += 3;
-      fh += 3;
-    } else {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(fx, fy, fw, fh);
-      ctx.clip();
-      const w = ar >= 1 ? size * ar : size;
-      const hh = ar >= 1 ? size : size / ar;
-      ctx.drawImage(img, s.x - w / 2, s.y - hh / 2, w, hh);
-      ctx.restore();
-    }
-    // The frame keeps the origin encoding: ink for the institution, double blue for an authority,
-    // dashed in the LLM colour, dotted in the rule colour.
-    const proposal = k === OI.agent && !s.g.ok;
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = k === OI.agent ? c.llm : k === OI.authority ? c.auth : k === OI.ruleLink || k === OI.ruleText ? c.rule : c.ink;
-    ctx.setLineDash(proposal ? [3, 2] : k === OI.ruleText ? [0.1, 2.6] : []);
-    ctx.lineCap = k === OI.ruleText ? "round" : "butt";
-    ctx.strokeRect(fx, fy, fw, fh);
-    if (k === OI.authority) ctx.strokeRect(fx - 2, fy - 2, fw + 4, fh + 4);
-    ctx.setLineDash([]);
-    ctx.lineCap = "butt";
-  }
-
-  /** Count of a mark by origin key. */
+  /** Count of a mark by origin key, used for the tooltip. */
   const by = (g, key) => countOf(g.o, key);
 
-  /**
-   * The disc of a mark: filled for stated or confirmed placements, as sectors in the origin hues
-   * (institution ink, authority blue with a ring around the disc, confirmed LLM orange), and
-   * outer hollow rings for what is unverified: dashed in the LLM colour for LLM suggestions, dotted
-   * in the rule colour for places a text rule found.
-   */
-  function mark(s, c) {
-    const { x, y, r, g } = s;
-    const n = g.n || 1;
-    const prop = Math.max(0, by(g, "agent") - (g.ok ?? 0));
-    // Unchecked placements as hollow rings from the outside in: LLM suggestion (dashed), place a
-    // rule found in text (dotted), label a rule linked to the authority (solid aqua).
-    const rings = [
-      [prop, c.llm, [3, 2], 1.6],
-      [by(g, "ruleText"), c.rule, [0.1, 2.6], 1.8],
-      [by(g, "ruleLink"), c.rule, [], 1.4],
-    ].filter(([v]) => v > 0);
-    const hollow = rings.reduce((acc, [v]) => acc + v, 0);
-    const conf = Math.max(0, n - hollow);
-    if (hollow > 0) {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, 2 * Math.PI);
-      ctx.fillStyle = c.ground;
-      ctx.fill();
-    }
-    rings.forEach(([, stroke, dash, lw], i) => {
-      ctx.beginPath();
-      ctx.arc(x, y, Math.max(2, r - 2.6 * i), 0, 2 * Math.PI);
-      ctx.setLineDash(dash);
-      ctx.lineCap = dash[0] < 1 ? "round" : "butt";
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = lw;
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.lineCap = "butt";
-    });
-    if (conf > 0.01) {
-      const inset = 2.6 * rings.length;
-      const rc = hollow > 0 ? Math.max(1.8, r * Math.sqrt(conf / n) - inset) : r;
-      const auth = by(g, "authority") > 0;
-      const rf = auth ? Math.max(1.5, rc - 2.6) : rc;
-      // Sectors clockwise from the top: institution, authority, confirmed LLM.
-      const parts = [
-        [by(g, "institution"), c.ink],
-        [by(g, "authority"), c.auth],
-        [g.ok ?? 0, c.llm],
-      ].filter(([v]) => v > 0);
-      const sum = parts.reduce((acc, [v]) => acc + v, 0);
-      if (parts.length > 1) {
-        let a0 = -Math.PI / 2;
-        for (const [v, fill] of parts) {
-          const a1 = a0 + (2 * Math.PI * v) / sum;
-          ctx.beginPath();
-          ctx.moveTo(x, y);
-          ctx.arc(x, y, rf, a0, a1);
-          ctx.closePath();
-          ctx.fillStyle = fill;
-          ctx.fill();
-          a0 = a1;
-        }
-        ctx.beginPath();
-        ctx.arc(x, y, rf, 0, 2 * Math.PI);
-      } else {
-        ctx.beginPath();
-        ctx.arc(x, y, rf, 0, 2 * Math.PI);
-        ctx.fillStyle = parts[0]?.[1] ?? c.ink;
-        ctx.fill();
-      }
-      if (hollow === 0 && !auth) {
-        ctx.strokeStyle = c.ground;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
-      if (auth) {
-        ctx.beginPath();
-        ctx.arc(x, y, rc, 0, 2 * Math.PI);
-        ctx.strokeStyle = c.auth;
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-      }
-    }
+  function mark({ x, y, r }, c) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 2 * Math.PI);
+    ctx.fillStyle = c.ink;
+    ctx.fill();
   }
 
-  /** A finer proposal at its own place: hollow dashed, no fill, so what lies below stays visible. */
-  function ring(s, c) {
+  function suggestion({ x, y, r }, c) {
     ctx.beginPath();
-    ctx.arc(s.x, s.y, s.r, 0, 2 * Math.PI);
-    if (s.g.ok >= s.g.n) {
-      ctx.fillStyle = c.llm;
-      ctx.fill();
-      return;
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(x + r, y);
+    ctx.lineTo(x, y + r);
+    ctx.lineTo(x - r, y);
+    ctx.closePath();
+    ctx.fillStyle = c.muted;
+    ctx.fill();
+  }
+
+  function cue({ x, y, r }, colour, sides) {
+    const gap = r + 2;
+    const arm = Math.min(gap, 5);
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = 1.5;
+    for (const side of sides) {
+      line([
+        { x: x - arm, y: y + side * (gap - 3) },
+        { x: x - arm, y: y + side * gap },
+        { x: x + arm, y: y + side * gap },
+        { x: x + arm, y: y + side * (gap - 3) },
+      ]);
     }
-    ctx.setLineDash([3, 2]);
-    ctx.strokeStyle = c.llm;
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-    ctx.setLineDash([]);
   }
 
   /** Europe in a corner of the floor while the window is zoomed in, marking the window. */
@@ -1179,7 +966,6 @@ export function createCube(options) {
     let dist = Infinity;
     screen.forEach((s, i) => {
       const d = Math.hypot(s.x - x, s.y - y);
-      // A ring is hollow: it is picked near its line, a disc anywhere inside.
       const reach = Math.max(PICK_PX, s.r + 2);
       if (d <= reach && d - (s.g.ring ? 0.5 : 0) < dist) {
         dist = d;
@@ -1198,12 +984,12 @@ export function createCube(options) {
       const precision = g.somewhere ? ". A more precise location is unavailable." : "";
       return [r.title || "Untitled", `${own}, ${years(r.begin ?? g.year, r.end)}${precision}`];
     }
-    if (g.somewhere && g.kind !== "year") {
-      return [`somewhere in ${p?.name ?? g.place}, ${when}`, `${nRecords(g.n, g.approx)} without a more specific place`];
-    }
     if (g.ring) {
       const verified = g.ok >= g.n;
-      return [`${p?.name ?? g.place}, ${when}`, `${num(g.n)} ${g.n === 1 ? "LLM suggestion" : "LLM suggestions"}, ${verified ? "verified" : "unverified"}. ${g.n === 1 ? "The record is shown" : "The records are shown"} at the institution’s location.`];
+      return [`${p?.name ?? g.place}, ${when}`, `${num(g.n)} ${g.n === 1 ? "LLM suggestion" : "LLM suggestions"}, ${verified ? "verified" : "unverified"}. ${g.n === 1 ? "The record is counted at its assigned location." : "The records are counted at their assigned locations."}`];
+    }
+    if (g.somewhere && g.kind !== "year") {
+      return [`somewhere in ${p?.name ?? g.place}, ${when}`, `${nRecords(g.n, g.approx)} without a more specific place`];
     }
     const prop = Math.max(0, by(g, "agent") - (g.ok ?? 0));
     const originLabel = (k) => ORIGINS[OI[k]]?.label;
@@ -1236,7 +1022,7 @@ export function createCube(options) {
   function positionTip({ x, y, r }) {
     const w = tip.offsetWidth;
     const h = tip.offsetHeight;
-    // Keep the place label and focus ring together. The label can sit just above or below the disc.
+    // Keep the place label and focused mark together. The label can sit just above or below the disc.
     const gap = r + 28;
     const below = y + gap;
     const above = y - gap - h;
@@ -1307,7 +1093,7 @@ export function createCube(options) {
   }
   const inKarte = () => snap === "karte";
   /** Move the window by a screen distance (top view). */
-  function pan(dx, dy) {
+  function pan(dx, dy, gesture) {
     const P = projector();
     const [[x0, z0], [x1]] = proj.core;
     const pxW = Math.abs(P(x1, 0, z0).x - P(x0, 0, z0).x) || 1;
@@ -1317,12 +1103,12 @@ export function createCube(options) {
     const dLat = (dy / pxW) * (lon1 - lon0) * k;
     const next = [want[0] + dLon, want[1] + dLat, want[2] + dLon, want[3] + dLat];
     if (next[0] < -180 || next[2] > 180 || next[1] < -85 || next[3] > 85) return;
-    options.onWindow(next);
+    options.onWindow(next, gesture);
   }
   /** Zoom the floor window around a screen point, or its centre. */
-  function zoomBy(f, sx = null, sy = null) {
+  function zoomBy(f, sx = null, sy = null, gesture) {
     const anchor = sx === null ? null : floorAt(sx, sy);
-    options.onWindow(zoomWindow(want, f, anchor));
+    options.onWindow(zoomWindow(want, f, anchor), gesture);
   }
 
   const inView = (s) => s.x >= 0 && s.x <= width && s.y >= 0 && s.y <= heightPx;
@@ -1391,23 +1177,29 @@ export function createCube(options) {
       act();
     }
   });
+  let wheelGesture = null;
+  let lastWheel = -Infinity;
   host.addEventListener(
     "wheel",
     (event) => {
       event.preventDefault();
+      if (event.timeStamp - lastWheel > 250) wheelGesture = {};
+      lastWheel = event.timeStamp;
       const r = canvas.getBoundingClientRect();
       // Proportional to the wheel delta, so a trackpad's many small events zoom smoothly.
       const dy = event.deltaY * (event.deltaMode === 1 ? 33 : 1);
       const f = Math.min(2, Math.max(0.5, ZOOM_STEP ** (-dy / 100)));
-      zoomBy(f, event.clientX - r.left, event.clientY - r.top);
+      zoomBy(f, event.clientX - r.left, event.clientY - r.top, wheelGesture);
     },
     { passive: false },
   );
   const pointers = new Map();
+  let pointerGesture = null;
   let drag = null;
   let pinch = null;
   host.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (!pointers.size) pointerGesture = {};
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
@@ -1424,7 +1216,7 @@ export function createCube(options) {
       const d = Math.hypot(a.x - b.x, a.y - b.y);
       if (d > 0 && pinch.d > 0) {
         const r = canvas.getBoundingClientRect();
-        zoomBy(pinch.d / d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+        zoomBy(pinch.d / d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, pointerGesture);
       }
       pinch.d = d;
       return;
@@ -1437,17 +1229,23 @@ export function createCube(options) {
       drag.moved = true;
       drag.x = e.clientX;
       drag.y = e.clientY;
-      if (inKarte()) pan(dx, dy);
+      if (inKarte()) pan(dx, dy, pointerGesture);
       else rotate(-dx * 0.008, dy * 0.006);
       return;
     }
     if (e.pointerType === "mouse") aim(nearest(e));
   });
-  host.addEventListener("pointerleave", () => aim(null));
   const end = (e) => {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinch = null;
   };
+  host.addEventListener("pointerleave", (e) => {
+    aim(null);
+    if (e.pointerType === "mouse" && drag?.id === e.pointerId && !drag.moved) {
+      end(e);
+      drag = null;
+    }
+  });
   host.addEventListener("pointercancel", (e) => {
     end(e);
     drag = null;
