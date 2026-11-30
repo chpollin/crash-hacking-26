@@ -398,6 +398,15 @@ def main() -> None:
                 )
                 agent_count += 1
 
+    # kp:producer (data-model.md, Statement): the institution for its own fields, the stand-in run
+    # for the simulated agent statements.
+    for r in records:
+        for st in r["stmts"]:
+            st["kp:producer"] = (
+                RUN_ID
+                if st["kp:origin"] == "llm-agent"
+                else "kp:collection/graz-museum"
+            )
     lines: list[dict] = [
         {
             "@id": "kp:stub",
@@ -446,6 +455,8 @@ def main() -> None:
             "kp:contentHash": "sha256:"
             + hashlib.sha256(content.encode("utf-8")).hexdigest(),
             "kp:retrieved": r["h"]["retrieved"],
+            # All stub records are CC0, so no attribution line is needed (data-model.md, Record).
+            "kp:attribution": None,
         }
         if s.get("dateMin") is not None and s.get("dateMax") is not None:
             rec["kp:timeSpan"] = {

@@ -166,21 +166,47 @@ def place_statements(record: dict) -> Iterator[dict]:
         yield s
 
 
-def placement(record: dict, places: dict) -> dict | None:
-    """Finest granularity among statements whose place has authority coordinates; ties go
-    institution, authority, agent, then statement order."""
+PLACEMENT_RULES = ("trusted", "finest")
+
+
+def placement(record: dict, places: dict, rule: str = "trusted") -> dict | None:
+    """Pick the statement that positions a record, among those whose place has authority
+    coordinates. Rule "trusted" (default, provisional until the human operator decides): origin
+    first (institution, authority, agent), then the finest granularity, so an LLM proposal never
+    moves a record away from a place the source names. Rule "finest": finest granularity first,
+    origin only on ties. Statement order breaks the remaining ties."""
     best, best_rank = None, None
     for i, s in enumerate(place_statements(record)):
         p = places.get(s.get("kp:object"))
         if p is None or p["lat"] is None:
             continue
-        rank = (-GRANULARITY.index(p["granularity"]), ORIGINS.index(s["kp:origin"]), i)
+        gran = -GRANULARITY.index(p["granularity"])
+        origin = ORIGINS.index(s["kp:origin"])
+        rank = (origin, gran, i) if rule == "trusted" else (gran, origin, i)
         if best_rank is None or rank < best_rank:
             best, best_rank = s, rank
     return best
 
 
-def build(graph: Path, out: Path, bin_years: int) -> dict:
+def finer_proposal(record: dict, places: dict, stmt: dict) -> dict | None:
+    """The finest llm-agent statement with coordinates that is finer than the drawn place: the
+    site draws it as a hollow ring beside the record's mark, so a refinement stays visible
+    without moving the record."""
+    base = GRANULARITY.index(places[stmt["kp:object"]]["granularity"])
+    best, best_g = None, base
+    for s in place_statements(record):
+        if s is stmt or s["kp:origin"] != "llm-agent":
+            continue
+        p = places.get(s.get("kp:object"))
+        if p is None or p["lat"] is None:
+            continue
+        g = GRANULARITY.index(p["granularity"])
+        if g > best_g:
+            best, best_g = s, g
+    return best
+
+
+def build(graph: Path, out: Path, bin_years: int, rule: str = "trusted") -> dict:
     files = input_files(graph)
     places, collections, stub = load_context(files)
 
@@ -190,6 +216,11 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
     origins = [0, 0, 0]
     roles = [0, 0, 0, 0]
     total = placed = undated = 0
+    # Four disjoint parts of all records (yardstick rule 38): drawn place and date, date only,
+    # place only, neither; they sum to `records`.
+    composition = {"placeDate": 0, "dateOnly": 0, "placeOnly": 0, "neither": 0}
+    proposals: dict[tuple[str, int], int] = defaultdict(int)
+    proposal_pids: set[str] = set()
     years: list[int] = []
 
     spool_dir = Path(tempfile.mkdtemp(prefix="cube-spool-"))
@@ -218,12 +249,20 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
             prov["records"] += 1
 
             stmt = placement(
-                node, places
+                node, places, rule
             )  # validates every place statement, placed or not
             span = node.get("kp:timeSpan") or {}
             y = span.get("kp:begin")
             if y is None:
                 undated += 1
+            if stmt is not None and y is not None:
+                composition["placeDate"] += 1
+            elif y is not None:
+                composition["dateOnly"] += 1
+            elif stmt is not None:
+                composition["placeOnly"] += 1
+            else:
+                composition["neither"] += 1
             if stmt is None or y is None:
                 ub = unplaced_by.setdefault(slug, {"n": 0, "years": {}})
                 ub["n"] += 1
@@ -260,6 +299,10 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
             origins[oi] += 1
             roles[ri] += 1
 
+            prop = finer_proposal(node, places, stmt)
+            if prop is not None:
+                proposals[(key_of(prop["kp:object"]), y0)] += 1
+                proposal_pids.add(prop["kp:object"])
             rights = node.get("kp:objectRights")
             rec = {
                 "id": uuid,
@@ -270,6 +313,7 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                 "kp": KP_OBJECT + uuid,
                 "preview": node.get("kp:preview") if preview_allowed(rights) else None,
                 "rights": rights,
+                "attribution": node.get("kp:attribution"),
                 "retrieved": node.get("kp:retrieved"),
                 "begin": span.get("kp:begin"),
                 "end": span.get("kp:end"),
@@ -286,6 +330,16 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                     "span": stmt.get("kp:span"),
                     "run": stmt.get("kp:run"),
                     "humanVerified": bool(stmt.get("kp:humanVerified")),
+                },
+                "proposal": None
+                if prop is None
+                else {
+                    "place": key_of(prop["kp:object"]),
+                    "sourceField": prop.get("kp:sourceField"),
+                    "verbatim": prop.get("kp:verbatim"),
+                    "span": prop.get("kp:span"),
+                    "status": prop.get("kp:status"),
+                    "humanVerified": bool(prop.get("kp:humanVerified")),
                 },
                 # The record's other place statements, so a finer LLM proposal never hides
                 # the institution's own place (independent check of CUBE-01, 2026-11-30).
@@ -337,7 +391,7 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
     finally:
         shutil.rmtree(spool_dir, ignore_errors=True)
 
-    used = {b["_pid"] for b in bins.values()}
+    used = {b["_pid"] for b in bins.values()} | proposal_pids
     epoch = os.environ.get("SOURCE_DATE_EPOCH")
     generated = (
         datetime.fromtimestamp(int(epoch), UTC) if epoch else datetime.now(UTC)
@@ -356,6 +410,8 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
             "placed": placed,
             "unplaced": total - placed,
             "undated": undated,
+            "placementRule": rule,
+            "composition": composition,
             "years": [min(years), max(years)] if years else None,
             "origins": {
                 "institution": origins[0],
@@ -372,10 +428,22 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
         "places": {
             key_of(pid): {
                 k: places[pid][k]
-                for k in ("name", "granularity", "lat", "lon", "sameAs", "sameAsStatus", "geoFrom")
+                for k in (
+                    "name",
+                    "granularity",
+                    "lat",
+                    "lon",
+                    "sameAs",
+                    "sameAsStatus",
+                    "geoFrom",
+                )
             }
             for pid in sorted(used)
         },
+        # Finer LLM proposals of placed records, per place and bin start: hollow rings.
+        "proposals": [
+            {"place": pk, "y0": y0, "n": n} for (pk, y0), n in sorted(proposals.items())
+        ],
         "bins": [
             {k: v for k, v in bins[bid].items() if k != "_pid"} for bid in sorted(bins)
         ],
@@ -395,11 +463,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--graph", dest="graph_opt", type=Path, default=None)
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--bin-years", type=int, default=10)
+    ap.add_argument("--placement", choices=PLACEMENT_RULES, default="trusted")
     args = ap.parse_args(argv)
     if args.bin_years < 1:
         ap.error("--bin-years must be at least 1")
     try:
-        result = build(args.graph_opt or args.graph or DEFAULT_INPUT, args.out, args.bin_years)
+        result = build(
+            args.graph_opt or args.graph or DEFAULT_INPUT,
+            args.out,
+            args.bin_years,
+            args.placement,
+        )
     except Refused as e:
         print(f"refused: {e}", file=sys.stderr)
         return 2
@@ -407,7 +481,8 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"{m['records']} records, {m['placed']} placed, {m['unplaced']} unplaced ({m['undated']} undated), "
         f"{len(result['bins'])} bins at {len(result['places'])} places; origins {m['origins']}; "
-        f"roles {m['roles']}; stub={m['stub']}"
+        f"roles {m['roles']}; rule={m['placementRule']}; composition {m['composition']}; "
+        f"proposal rings {len(result['proposals'])}; stub={m['stub']}"
     )
     return 0
 

@@ -210,6 +210,47 @@ def test_output_is_deterministic() -> None:
         assert ta == tb, f
 
 
+def test_trusted_rule_never_lets_an_agent_move_a_record() -> None:
+    """Default rule: a record whose source names a place with coordinates is drawn there; a
+    finer LLM statement becomes a proposal ring, and every ring points at an agent statement."""
+    res, out = _build(STUB)
+    assert res["meta"]["placementRule"] == "trusted"
+    stub = {
+        n["schema:identifier"]: n
+        for n in _stub_nodes()
+        if n.get("@type") == "schema:CreativeWork"
+    }
+    rings = 0
+    for r in _bin_records(out):
+        own = [
+            s
+            for s in stub[r["id"]]["kp:statements"]
+            if s["kp:origin"] == "institution"
+            and f"kp:place/{r['placement']['place']}" == s["kp:object"]
+        ]
+        if any(s["kp:origin"] == "institution" for s in stub[r["id"]]["kp:statements"]):
+            assert r["placement"]["origin"] == "institution" and own, r["id"]
+        if r["proposal"]:
+            rings += 1
+            assert any(
+                s["kp:origin"] == "llm-agent"
+                and s["kp:object"] == f"kp:place/{r['proposal']['place']}"
+                and s["kp:verbatim"] == r["proposal"]["verbatim"]
+                for s in stub[r["id"]]["kp:statements"]
+            ), r["id"]
+            assert r["proposal"]["place"] in res["places"]
+    assert rings == sum(p["n"] for p in res["proposals"]) > 0
+
+
+def test_finest_rule_and_composition() -> None:
+    out = Path(tempfile.mkdtemp())
+    res = bsd.build(STUB, out, 10, "finest")
+    m = res["meta"]
+    assert m["origins"]["agent"] > 0 and not res["proposals"]
+    assert sum(m["composition"].values()) == m["records"]
+    assert m["composition"]["placeDate"] == m["placed"]
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):

@@ -159,6 +159,17 @@ Open questions for the human operator:
 3. The records without place (the majority): on the cube's own time axis (A, C) or in a separate horizontal band (B)?
 4. Compressed time scale before 1800: acceptable, or a linear axis with the early centuries folded into one slot?
 
+## Decision CUBE-02, 2026-11-30 (relayed by the coordinator, paraphrase)
+
+The human operator chose "B mit C-Elementen": variant B (map with time band and provider × decade matrix) leads, with C's composition bar on top and C's proposal encoding (filled = stated or confirmed, hollow dashed ring = proposal, colour only for the LLM). Records without place stay in B's separate band.
+
+Provisional defaults, switchable, until the human operator decides:
+
+- Placement rule `trusted` (default): origin first (institution, authority, agent), then the finest granularity; a finer LLM statement becomes a hollow ring at its place (`proposals` in bins.json, `proposal` per record), so an LLM never moves a record silently. `--placement finest` builds the former rule into `site/data-finest/`; the site switches with `regel=feinst`.
+- Time: the point at the begin year, the span as a vertical line.
+
+Test input until `spacetime` delivers `data/graph/<sample>/`: `data/site/stub-graph/` = the Graz stub plus all other OPEN search documents as records with time span and without place statements (`tests/site/fixtures/make_open_stub.py`), so the composition bar, band and matrix show the real holding: 315 records on the map, 534,745 with date only, 235,115 with neither (by `dateMin`; place labels without authority coordinates count as no place).
+
 ## Operator feedback
 
-None yet.
+- 2026-11-30, paraphrase via coordinator: "B mit C-Elementen" (see Decision CUBE-02). Rule: 39, 42. Status: open, being built.
