@@ -18,12 +18,12 @@
 
 - Trigger: the human operator adopted the six principles ([plan.md](plan.md#principles)) and all-records material.
 - Decided by the orchestrator, each revisable by the human operator:
-  - Time (principle 3): the pipeline parses the date fields itself instead of relying on Kulturpool's dateMin, origin `rule`; creator life spans become wide spans with origin `rule`, off by default; undated records split into "undated by the institution" and "no date given"; inventory years are no date; finer dates from descriptions after the demo.
-  - Places (principles 3, 4): a place without a documented role is `kp:place`; the origin `rule` splits into "link by rule" (on by default) and "place from text" (off by default); gazetteer places from titles appear as rule proposals, off by default; institution coordinates without an authority link stay, marked as such; event places after the demo.
+  - Time (principle 3): the pipeline parses the date fields itself instead of relying on Kulturpool's dateMin, origin `rule`; creator life spans become wide spans with origin `rule`, off by default; undated records split into "undated by the institution" and "no date given"; inventory years are no date; finer dates from descriptions as a later step.
+  - Places (principles 3, 4): a place without a documented role is `kp:place`; the origin `rule` splits into "link by rule" (on by default) and "place from text" (off by default); gazetteer places from titles appear as rule proposals, off by default; institution coordinates without an authority link stay, marked as such; event places as a later step.
   - Images (principle 5): by the rights of the image, table in plan.md › Material.
   - Network (principle 6): persons joined through the GND URIs institutions deliver; Graz concepts classified by GND entity type instead of the label rule; the decade link only on the cube's time axis.
-  - Site (principles 3, 4): one mark per place in the map view with the years in the band; default window Central Europe; a list of "place only" labels; the compressed time scale before 1800 stays; canvas aggregates stay, WebGL only for single points at S3 scale; records sharing one image count singly and are marked; categorial and relational cubes after the demo; transfer to another team's dataset left out.
-  - Sources: PeriodO, street geocoders and ZOBODAT after the demo; a GeoNames account only if the human operator creates one.
+  - Site (principles 3, 4): one mark per place in the map view with the years in the band; default window Central Europe; a list of "place only" labels; the compressed time scale before 1800 stays; canvas aggregates stay, WebGL only for single points at S3 scale; records sharing one image count singly and are marked; categorial and relational cubes as later steps; transfer to another team's dataset left out.
+  - Sources: PeriodO, street geocoders and ZOBODAT as later steps; a GeoNames account only if the human operator creates one.
 - Evidence: the operators' decision lists in `mission-control/lanes.md` (DATA-03, DATA-04, SPACETIME, NETWORK, CUBE) and `site/DESIGN.md` › Open questions.
 
 ### 2026-11-30 Widened material, API load rule, second curate review

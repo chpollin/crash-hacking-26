@@ -30,7 +30,7 @@ Every Kulturpool record is material. Kulturpool publishes the metadata of every 
 
 Every data point carries its source and licence: the Kulturpool identifier, the holding institution, the link to the object at the institution (`isShownAt`), the metadata licence (CC0), the rights of the image with their URI, and for CC licences the attribution line. A record without a source link or without a rights statement fails stage 7. This reading of "everything that is allowed" is the orchestrator's (2026-11-30); the human operator can narrow it.
 
-The sample stages below are built from OPEN alone so far; `scripts/sample.py --licensed` builds them over the CC licences without ND, `scripts/sample.py --all` over every record (`data/samples_all/`). The demo runs on S2 OPEN (principle G6); the move of the pipeline to all records follows after the demo.
+The sample stages below are built from OPEN alone so far; `scripts/sample.py --licensed` builds them over the CC licences without ND, `scripts/sample.py --all` over every record (`data/samples_all/`). The pipeline grows to all records stage by stage (principle 6).
 
 ## Sample stages
 
@@ -71,9 +71,9 @@ The register of decisions of the human operator. Each entry is dated; the journa
 
 Questions that stay with the human operator after the principles; the details the orchestrator derived from them are in the journal entry of 2026-11-30 "Details derived from the principles".
 
-- Demo on S2 OPEN and a public demo link through GitHub Pages after the push.
+- A public demo link through GitHub Pages after the push.
 - The human operator's judgement of 20 rule placements for Trust check 3, and afterwards whether `rule:gnd-exact-unique-label` is adopted as validated.
 - Reproductions: the print date places the object (default under principle 3), unless the human operator decides for the depicted state.
 - Place role table per provider: publication place for Wienbibliothek and Franziskanerkloster Graz, neutral `kp:place` elsewhere (default under principle 3).
-- Relation set (default under principle 6: the Recommendation in [relations.md](relations.md)) and persons as graph entities after the demo.
+- Relation set (default under principle 6: the Recommendation in [relations.md](relations.md)) and whether persons become graph entities.
 - Content acceptance of `data.md` and `api.md`; personas and user stories in [specification.md](specification.md); cluster access; push.
