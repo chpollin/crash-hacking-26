@@ -3,3 +3,7 @@
 __pycache__/
 .venv/
 .obsidian/workspace*.json
+
+# Secrets: the cluster key lives only here, never in the repository
+.env
+.env.*
