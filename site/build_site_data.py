@@ -125,16 +125,19 @@ def load_context(files: list[Path]) -> tuple[dict, dict, bool]:
             if gran not in GRANULARITY:
                 raise Refused(f"place {node.get('@id')}: unknown granularity {gran!r}")
             same = node.get("schema:sameAs") or []
-            same_uri = next(
-                (s["@id"] for s in same if s.get("kp:origin") == "authority"),
-                same[0]["@id"] if same else None,
+            same_link = next(
+                (s for s in same if s.get("kp:origin") == "authority"),
+                same[0] if same else None,
             )
+            same_uri = same_link["@id"] if same_link else None
             places[node["@id"]] = {
                 "name": node.get("schema:name"),
                 "granularity": gran,
                 "lat": geo["schema:latitude"] if geo else None,
                 "lon": geo["schema:longitude"] if geo else None,
                 "sameAs": same_uri,
+                # A link made by a rule (e.g. exact label) stays a proposal; the panel says so.
+                "sameAsStatus": same_link.get("kp:status") if same_link else None,
                 "geoFrom": geo.get("prov:wasDerivedFrom") if geo else None,
             }
         elif "schema:Collection" in t:
@@ -284,6 +287,20 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
                     "run": stmt.get("kp:run"),
                     "humanVerified": bool(stmt.get("kp:humanVerified")),
                 },
+                # The record's other place statements, so a finer LLM proposal never hides
+                # the institution's own place (independent check of CUBE-01, 2026-11-30).
+                "also": [
+                    {
+                        "place": key_of(o["kp:object"]),
+                        "name": (places.get(o["kp:object"]) or {}).get("name"),
+                        "origin": o["kp:origin"],
+                        "status": o.get("kp:status"),
+                        "sourceField": o.get("kp:sourceField"),
+                        "verbatim": o.get("kp:verbatim"),
+                    }
+                    for o in place_statements(node)
+                    if o is not stmt
+                ],
             }
             buffer[bid].append(
                 json.dumps(
@@ -355,7 +372,7 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
         "places": {
             key_of(pid): {
                 k: places[pid][k]
-                for k in ("name", "granularity", "lat", "lon", "sameAs", "geoFrom")
+                for k in ("name", "granularity", "lat", "lon", "sameAs", "sameAsStatus", "geoFrom")
             }
             for pid in sorted(used)
         },

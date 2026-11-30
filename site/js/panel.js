@@ -17,6 +17,13 @@ function originWord(pl) {
   return k >= 0 ? ORIGINS[k].label : "Herkunft unbekannt";
 }
 
+/** The place the institution itself names, when the drawn placement is someone else's. */
+function sourcePlace(also) {
+  const own = (also ?? []).filter((a) => a.origin === "institution" && a.name);
+  if (!own.length) return null;
+  return h("span", { class: "rec-also", text: `Institution nennt: ${[...new Set(own.map((a) => a.name))].join(", ")}` });
+}
+
 function entry(rec, target, onRec, showProvider) {
   const pl = rec.placement ?? {};
   const k = originIndex(pl.origin);
@@ -27,7 +34,10 @@ function entry(rec, target, onRec, showProvider) {
     h("span", {}, k >= 0 ? h("span", { class: `swatch ${ORIGINS[k].cls}` }) : null, " ", originWord(pl)),
     field ? h("span", { text: field }) : null,
     pl.verbatim ? h("span", { text: `„${pl.verbatim}“` }) : null,
-    k === 2 && Array.isArray(pl.span) ? h("span", { class: "num", text: `Zeichen ${pl.span[0]}–${pl.span[1]}` }) : null,
+    k === 2 && Array.isArray(pl.span) ? h("span", { class: "num", title: "Zeichenposition im Quellfeld", text: `Zeichen ${pl.span[0]}–${pl.span[1]}` }) : null,
+    // A finer LLM proposal must not hide the place the source itself names (independent check,
+    // 2026-11-30): the institution's own place follows in the same line.
+    k === 2 ? sourcePlace(rec.also) : null,
   );
   const kp = safeUrl(rec.kp);
   const url = safeUrl(rec.url);
@@ -71,7 +81,9 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace }) {
   function head(b, year, count, provider = null) {
     const p = model.places[b.place] ?? { name: b.place };
     const authority = safeUrl(p.sameAs);
-    const name = authority ? h("a", { href: authority, title: p.sameAs, text: p.name }) : p.name;
+    // A link to the authority made by a rule (exact label) is a proposal and says so.
+    const linkNote = p.sameAsStatus === "proposal" ? "Normdatei-Zuordnung über gleichen Namen, ungeprüft" : "Normdatei-Eintrag";
+    const name = authority ? h("a", { href: authority, title: linkNote, text: p.name }) : p.name;
     const parts = [GRANULARITY[p.granularity] ?? p.granularity, year !== null ? String(year) : years(b.y0, b.y1), count === null ? null : `${num(count)} ${count === 1 ? "Datensatz" : "Datensätze"}`, provider].filter(Boolean);
     return h(
       "header",

@@ -118,6 +118,22 @@ Built by `site/build_site_data.py` from graph JSONL (the stub `tests/site/fixtur
 
 Placement rule: of a record's place statements whose place has authority coordinates, the finest granularity wins; ties go institution, authority, agent. The placement origin is that statement's `kp:origin` (`llm-agent` is counted as `agent`).
 
+## Findings from the checks of the first slice, 2026-11-30
+
+Independent walk-through (fresh-context subagent, read-only): all 315 records match the harvest in link, title, rights, preview and retrieval date; all 68 agent verbatims stand at their spans; coordinates equal the frozen Wikidata answer. Defects and their state:
+
+- A finer LLM proposal displaced the institution's own place without showing it. Fixed: the bin record carries `also` (the record's other place statements) and the entry adds "Institution nennt: …" to agent placements.
+- The Graz link to Wikidata is an exact-label proposal, shown like an authority link. Fixed: places carry `sameAsStatus`; the place name's title says "Normdatei-Zuordnung über gleichen Namen, ungeprüft".
+- The stub's simulated LLM step reads boundary mentions ("zwischen … Herrengasse und …") as depicted places. Stated in the stub tag; real extraction belongs to `spacetime`.
+- Open: no attribution line for CC BY / CC BY-SA previews (not triggered by the CC0 stub; needs an attribution field in the data model); a stale `rec=` stays in the URL; panel years follow `created`, which can contradict a year in the title.
+
+Fresh reader (screenshots only) understood place, time, the origin colours and the way to the source. Open from its list: mark size and the vertical span lines have no reading instruction; "Normdatei" does not say which authority; the floor labels of coinciding places overlap; at phone width the origin key lies below the figure. These go into the design round CUBE-02.
+
+## Open questions for the human operator
+
+1. Where does a mark sit when a record has several places: at the finest place (now, so an LLM refinement such as a street moves the record off the institution's "Graz") or at the most trusted place (institution first, so in the Graz Museum stub no record is placed by an LLM at all, and LLM proposals only refine in the panel)? Recommendation: most trusted place for the position, finest place as a second mark only in the LLM view, because a Trust interface should not let an unchecked proposal move a record.
+2. Time axis on the begin year of the span (now) or its middle.
+
 ## Operator feedback
 
 None yet.
