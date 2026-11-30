@@ -75,11 +75,13 @@ A relation between two records, or between a record and a group of records that 
 {
   "@id": "kp:rel/<type>/<hash>",
   "@type": "kp:Relation",
-  "kp:relationType": "kp:samePlace | kp:sameCreator | kp:sameSubject | kp:samePeriod | kp:partOf | kp:references | kp:correspondence",
-  "kp:source": "kp:record/<uuid>",
-  "kp:target": "kp:record/<uuid> | kp:group/<id>",
+  "kp:relationType": "kp:samePlace | kp:sameCreator | kp:sameSubject | kp:samePeriod | kp:partOf | kp:references | kp:correspondence | kp:sameCollectingEvent | kp:sameDigitalObject",
+  "kp:source": "kp:record/<uuid> | kp:person/<id>",
+  "kp:target": "kp:record/<uuid> | kp:group/<id> | kp:person/<id>",
   "kp:basis": "kp:place/<id> | kp:person/<id> | kp:theme/<id> | <field value>",
-  "kp:origin": "institution | authority | llm-agent",
+  "kp:placeRole": "<place predicate, on kp:samePlace only>",
+  "kp:sourceField": "<field, on relations built from a field value such as isPartOf or isShownBy>",
+  "kp:origin": "institution | authority | rule | llm-agent",
   "kp:rule": "<rule id from the network rule register>",
   "kp:evidence": ["kp:stmt/<uuid>/<n>", "..."],
   "kp:status": "stated-by-source | proposal | confirmed",
@@ -87,7 +89,13 @@ A relation between two records, or between a record and a group of records that 
 }
 ```
 
-A relation inherits the weakest origin of the statements it rests on: two records linked through an LLM-proposed place give a relation with origin `llm-agent`. The relation types are candidates until the human operator fixes the set from `knowledge/relations.md`.
+A relation inherits the weakest origin of the statements it rests on: two records linked through an LLM-proposed place give a relation with origin `llm-agent`. The relation types are candidates until the human operator fixes the set from `knowledge/relations.md`. `kp:correspondence` links a writer to an addressee (`kp:person` to `kp:person`) and carries `kp:letters`, the number of letters, with the letter records as evidence.
+
+A key shared by more records than a pair list can carry becomes a group node, and the records point to it with `kp:target`:
+
+```json
+{"@id": "kp:group/<id>", "@type": "kp:RecordGroup", "kp:relationType": "<type>", "kp:basis": "<shared key>", "kp:size": 42, "kp:rule": "<rule id>"}
+```
 
 ## Run
 
