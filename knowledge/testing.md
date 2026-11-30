@@ -91,3 +91,7 @@ python analysis/figures.py                                             # regener
 The full run order, including the two merges around the network step, is in [pipeline.md](pipeline.md#running); `--source` takes S0 to S3. `pytest.ini` limits collection to `tests/`, because the templates carry test suites of their own repositories.
 
 Run `node tests/site/selection-browser.cjs` with a generated S2 export in `site/data`, a locally installed Playwright package and Chromium. Set `NODE_PATH` if Playwright lives outside the project and `CHROMIUM_EXECUTABLE_PATH` to use an existing Chromium executable. The test reads site assets from the checkout and blocks external requests. It verifies the Melk decade and the five Burghausen records by ID, the layout before and after opening records, keyboard focus, rapid date edits, autocomplete and the source filters. Desktop and phone screenshots go to `data/site/qa/`.
+
+The same browser check removes a Burghausen detail file for one request. It verifies that the surviving record stays visible and Retry restores the other four records, keyboard focus and the original URL. Run `node tests/site/model-pilot-browser.cjs` after exporting the [S2 pilot](../pipeline/frozen/deepseek-s2-pilot/README.md) to check all five model records, their evidence and the authority links shared by the geographic and list views. Both browser checks run at desktop and phone widths.
+
+Run `node --test tests/site/*.test.mjs` for the complete JavaScript unit suite. Some of these cases also run through pytest wrappers.

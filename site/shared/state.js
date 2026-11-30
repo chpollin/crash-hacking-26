@@ -17,7 +17,7 @@ const LEGACY_PARAM = {
   place: "ort", open: "offen", year: "jahr", record: "rec", window: "fenster",
 };
 const VIEW_SLUGS = { karte: "map", wuerfel: "cube", liste: "list", "ohne-ort": "without-place" };
-const PART_SLUGS = { karte: "map", datum: "date-only", ort: "place-only", weder: "neither" };
+const PART_SLUGS = { karte: "map", datum: "date-only", ort: "place-only", weder: "neither", undatiert: "undated" };
 
 const toSlug = (slugs, id) => (Object.hasOwn(slugs, id) ? slugs[id] : id);
 const fromSlug = (slugs, slug) => Object.keys(slugs).find((id) => slugs[id] === slug) ?? slug;
@@ -80,12 +80,13 @@ export function rolesOf(meta) {
   return order.map((key, i) => ({ key, ...(ROLE_INFO[key] ?? { code: `r${i}`, label: key, pred: key }) }));
 }
 
-/** Parts of the composition bar: four disjoint parts of all records (meta.composition). */
+/** The four composition parts and the combined undated scope. */
 export const PARTS = [
   { code: "karte", key: "placeDate", label: "On the map" },
   { code: "datum", key: "dateOnly", label: "Date only" },
   { code: "ort", key: "placeOnly", label: "Place only" },
   { code: "weder", key: "neither", label: "Neither place nor date" },
+  { code: "undatiert", label: "Undated" },
 ];
 /** Natural history specimens (decision DECISIONS-02): hidden by default, shown with a chip. */
 export const NATURKUNDE_SLUG = "ooe-landes-kultur-gmbh";
@@ -164,10 +165,13 @@ export function readState(data, ctx) {
   const bin = get("bin");
   const openPlace = Object.hasOwn(data.places, (open ?? "").replace(/^in:/, "")) ? open : null;
   const decade = get("decade");
+  const origins = flags(get("origin"), ORIGINS, originDefault());
+  const modelList = !!(data.meta.modelRecords && view === "liste" && get("list") === "model" && origins[OI.agent]);
   return {
     view: ctx.views.includes(view) ? view : ctx.views[0],
+    modelList,
     teil: PARTS.some((p) => p.code === teil) ? teil : null,
-    origins: flags(get("origin"), ORIGINS, originDefault()),
+    origins,
     roles: flags(get("role"), ctx.roles, defaultRoles(ctx.roles)),
     roleDefault: defaultRoles(ctx.roles),
     roleList: ctx.roles,
@@ -177,9 +181,9 @@ export function readState(data, ctx) {
     naturkunde: get("specimens") === "1",
     place: Object.hasOwn(data.places, place ?? "") ? place : null,
     // The opened unit of a view: a place key, or `in:<place>` for "somewhere in" (geographic view).
-    openPlace,
-    openDecade: openPlace && /^-?\d+$/.test(decade) && data.bins.some((b) => b.y0 === Number(decade)) ? Number(decade) : null,
-    bin: binIds.has(bin ?? "") && !open ? bin : null,
+    openPlace: modelList ? null : openPlace,
+    openDecade: !modelList && openPlace && /^-?\d+$/.test(decade) && data.bins.some((b) => b.y0 === Number(decade)) ? Number(decade) : null,
+    bin: !modelList && binIds.has(bin ?? "") && !open ? bin : null,
     year: openedYear !== null && Number.isInteger(Number(openedYear)) ? Number(openedYear) : null,
     rec: get("record") || null,
     window: readWindow(get("window")),
@@ -197,6 +201,7 @@ export function writeState(state) {
   pendingWrite = setTimeout(() => {
     const p = {
       view: toSlug(VIEW_SLUGS, state.view),
+      list: state.modelList ? "model" : null,
       part: toSlug(PART_SLUGS, state.teil),
       origin: codes(state.origins, ORIGINS, originDefault()),
       role: codes(state.roles, state.roleList, state.roleDefault),
@@ -209,7 +214,7 @@ export function writeState(state) {
       decade: state.openPlace ? state.openDecade : null,
       bin: state.bin,
       year: state.bin ? state.year : null,
-      record: state.bin || state.openPlace ? state.rec : null,
+      record: state.bin || state.openPlace || state.modelList ? state.rec : null,
       window: state.window.every((v, i) => v === HOME_WINDOW[i]) ? null : state.window.map(round3).join(","),
     };
     // Commas stay literal, so lists and the window read as written (window=5,45,20,55.5).

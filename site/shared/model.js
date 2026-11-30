@@ -463,7 +463,8 @@ export function createModel(data, roles) {
 
   /**
    * Provider × column counts of the chosen part, under every filter but provider and time
-   * (the matrix sets those two). Default: the records without place, dated and undated.
+   * (the matrix marks those two). The combined undated scope applies all filters.
+   * Default: the records without place, dated and undated.
    */
   function matrixFor(f, C, exactC) {
     const rows = new Map();
@@ -493,6 +494,12 @@ export function createModel(data, roles) {
           const tot = sum(entries.map(([, x]) => massOf(x))) || 1;
           for (const [s, x] of entries) add(s, colOfBucket(bucketOf(b.y0)), (massOf(x) / tot) * v.n);
         }
+      }
+    } else if (teil === "undatiert") {
+      for (const c of placeOnlyCells) if (placeOnlyOk(c, f)) add(c.slug, UNDATED_COL, c.n);
+      if (!f.timeSet && !f.placedOnly) {
+        const providerOk = provTest(f);
+        for (const u of unplaced) if (providerOk(u.slug)) add(u.slug, UNDATED_COL, u.undated);
       }
     } else if (teil === "ort") {
       // Placed but undated: only the undated column, by provider, and the list of their places,

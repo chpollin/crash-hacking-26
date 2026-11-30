@@ -13,7 +13,7 @@
  * Every change goes through `set(patch)` (the store), never by writing into the state.
  */
 import { fold, glyph, h, icon, num, replaceKeepingFocus } from "./dom.js";
-import { NATURKUNDE_SLUG, ORIGINS, PARTS, filterDefaults, originDefault } from "./state.js";
+import { NATURKUNDE_SLUG, OI, ORIGINS, PARTS, filterDefaults, originDefault } from "./state.js";
 
 const SEARCH_HITS = 8;
 const COLLECTION_HITS = 6;
@@ -143,7 +143,7 @@ const saveOpen = (open) => {
  * @param {{model: any, state: any, domain: [number, number], phone: MediaQueryList, bandElement: HTMLElement, bandNavigation: HTMLElement, filterSummary: HTMLElement, set: (patch: any) => Promise<void>,
  *   onPickPlace: (id: string) => Promise<void>, onRemoved: (done: Promise<void>) => void}} options
  */
-export function createFilterBar({ model, state, domain, phone, bandElement, bandNavigation, filterSummary, set, onPickPlace, onRemoved }) {
+export function createFilterBar({ model, state, domain, phone, bandElement, bandNavigation, filterSummary, set, onPickPlace, onRemoved, onModelRecords }) {
   const { places, meta, roles } = model;
   const [lo, hi] = domain;
   const placeTotals = model.placeTotals();
@@ -186,8 +186,10 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
     if (source.title) row.box.setAttribute("aria-description", source.title);
     return row;
   });
+  const browseModels = h("button", { type: "button", class: "text-btn", hidden: true, text: "View model records", onclick: onModelRecords });
   const originOptions = h("div", { class: "opt-list", role: "group", "aria-label": "Place source" },
     originOpts.map((row) => row.label),
+    browseModels,
     h("p", { class: "mark-reading", text: "Larger marks show more records." }),
   );
 
@@ -500,6 +502,7 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
     /** Fill counts, checks and chips from a computed view. */
     update(v) {
       originIdx.forEach((i, k) => originOpts[k].set(state.origins[i], v.originCounts[i], v.originApprox[i]));
+      browseModels.hidden = !meta.modelRecords || !state.origins[OI.agent] || state.modelList;
       roleIdx.forEach((i, k) => roleOpts[k].set(state.roles[i], v.roleCounts[i], v.roleApprox[i]));
       counts = v.providerCounts;
       estimates = v.providerApprox;

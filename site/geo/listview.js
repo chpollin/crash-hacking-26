@@ -6,10 +6,42 @@
  * The first column is headed "Place", or "Record" at the record level. The table scrolls in a
  * focusable region, so a narrow screen reaches its right columns by keyboard.
  */
-import { h, num, replaceKeepingFocus, years } from "../shared/dom.js";
-import { OI, ORIGINS } from "../shared/state.js";
+import { h, nRecords, num, replaceKeepingFocus, years } from "../shared/dom.js";
+import { OI, ORIGINS, roleIndexIn } from "../shared/state.js";
 
 const SHOWN = 200;
+
+/** Model evidence may concern people or places without coordinates. Keep those in this table. */
+export function createModelList({ open, retry, back }) {
+  const table = h("table", { class: "marks" });
+  const status = h("p", { role: "status" });
+  const retryButton = h("button", { type: "button", class: "text-btn", text: "Retry loading model records", onclick: retry });
+  const element = h("section", { tabindex: "0", "aria-label": "Records with model suggestions" },
+    h("button", { type: "button", class: "text-btn", text: "Back to map markers", onclick: back }), status, retryButton, table);
+  const body = h("tbody");
+  table.append(h("thead", {}, h("tr", {}, ["Record", "Catalogue date", "Suggested places"].map((text) => h("th", { scope: "col", text })))), body);
+  return {
+    element,
+    update(rows, state, error) {
+      table.hidden = !rows?.length;
+      retryButton.hidden = !error;
+      const message = error ? "Could not load model records." : rows ? `${nRecords(rows.length)} with model suggestions` : "Loading model records…";
+      if (status.textContent !== message) status.textContent = message;
+      if (!rows) return;
+      replaceKeepingFocus(body, rows.map((record) => {
+        const places = record.modelEvidence.filter((item) => item.kind === "place").map((item) => {
+          const role = item.concerns === "person" ? "Person mentioned" : state.roleList[roleIndexIn(state.roleList, item.role)]?.label;
+          const qualifiers = [role, item.disposition === "withheld" ? "Withheld" : null].filter(Boolean).join(", ");
+          return `${item.name ?? item.verbatim}${qualifiers ? ` (${qualifiers})` : ""}`;
+        });
+        return h("tr", {},
+          h("td", {}, h("button", { type: "button", class: "list-btn", "data-key": `model-${record.id}`, "aria-current": state.rec === record.id ? "true" : null, onclick: (event) => open({ rec: record.id, opener: event.currentTarget }) }, record.title || "Untitled")),
+          h("td", { text: years(record.begin, record.end) }),
+          h("td", {}, places.length ? [...new Set(places)].map((place) => h("div", { text: place })) : "No place suggested"));
+      }));
+    },
+  };
+}
 
 /** @param {{model: any, onOpen: (g: any, opener: Element) => void}} options */
 export function createList({ model, onOpen }) {

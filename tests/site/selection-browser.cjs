@@ -64,6 +64,31 @@ async function shot(page, name) {
   await page.screenshot({ path: path.join(screenshots, `${page.viewportSize().width}-${name}.png`) });
 }
 
+async function checkPartialRecovery(page, expected) {
+  const shard = "**/gnd-4009130-2-1880.json";
+  let missing = true;
+  await page.route(shard, route => missing ? route.fulfill({ status: 404, body: "" }) : localAsset(route));
+  try {
+    await page.goto(origin + "/?view=map&window=12.77,48.13,12.89,48.21&open=in%3Agnd-4009130-2");
+    const drawer = page.locator("#drawer");
+    const retry = drawer.getByRole("button", { name: "Retry" });
+    await retry.waitFor();
+    assert.match(await drawer.getByRole("status").innerText(), /Some record files could not be loaded/);
+    const surviving = drawer.locator(".rec-card");
+    assert.equal(await surviving.count(), 1);
+    assert.ok(expected.includes((await surviving.first().getAttribute("id")).slice(4)));
+    const selection = page.url();
+    missing = false;
+    await retry.press("Enter");
+    await retry.waitFor({ state: "detached" });
+    await checkDrawer(page, expected);
+    await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Close records");
+    assert.equal(page.url(), selection);
+  } finally {
+    await page.unroute(shard);
+  }
+}
+
 async function checkTime(page) {
   await page.goto(origin + "/?view=map");
   const filters = page.locator("#auswahl");
@@ -222,6 +247,15 @@ async function checkViewport(browser, viewport, melk, burghausen) {
   try {
     await page.route("**/*", localAsset);
     await openMark(page, "view=cube", /Melk.*1900/i);
+    if (viewport.width < 500) {
+      const tabs = await page.locator("#views button").evaluateAll((buttons) => buttons.map((button) => {
+        const { top, left, right } = button.getBoundingClientRect();
+        return { top, left, right };
+      }));
+      assert.equal(tabs.length, 4);
+      assert.ok(tabs.every((tab) => Math.abs(tab.top - tabs[0].top) <= 1 && tab.left >= 0 && tab.right <= viewport.width + 1),
+        "All four views must fit in one navigation row at this phone width");
+    }
     await checkDrawer(page, melk);
     await page.waitForURL((url) => url.searchParams.get("open") === "wikidata-Q261942" && url.searchParams.get("decade") === "1900");
     await page.reload();
@@ -270,6 +304,7 @@ async function checkViewport(browser, viewport, melk, burghausen) {
     assert.ok(Math.abs((await scene.boundingBox()).height - closed.height) <= 1, "Closing results did not restore map height");
     console.log(`Map ${closed.width}x${closed.height} closed, ${open.width}x${open.height} open, results at y=${drawer.y}`);
     await checkSearch(page);
+    await checkPartialRecovery(page, burghausen);
     await checkTime(page);
     console.log(`${viewport.width}×${viewport.height}: Melk ${melk.length} IDs before/after reload, Burghausen ${burghausen.length} IDs, Escape focus restored`);
   } finally {

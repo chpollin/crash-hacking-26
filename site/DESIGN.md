@@ -15,7 +15,7 @@ Source: [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions), and the 
 | Decision | Consequence in the site |
 |---|---|
 | The map opens on Central Europe | The initial window covers 5–20° E, 45–55.5° N. The flat map counts records outside the window by direction. The cube keeps a compressed rim. Zooming updates the shared `window` parameter. |
-| Records without place get their own view | The Time filter links dated and undated records to their collection-by-decade matrix. Undated records with a known place have a separate entry. |
+| Records without place get their own view | Without place groups records by collection and decade. The Undated button in Time opens one column for all undated records. Its scope selector can narrow the column to records with or without a known place. |
 | Design B with C's elements | map with time band and matrix (C's composition bar removed by FEEDBACK-03); filled mark = stated or confirmed, hollow ring = unchecked (see Colour semantics) |
 | Origin by hue (Colours) | the scheme under Colour semantics, read from `site/shared/tokens.css` |
 | Finest place positions a record, also an LLM's | the pipeline names the positioning statement in `kp:placedBy` (stage 7); the exporter only reads it and never chooses; `kp:currentPlace` never places (refused); LLM placements drawn as hollow dashed rings; the drawer shows origin, field, verbatim, span, run and producer, and "Institution names" when the institution names a coarser place |
@@ -42,11 +42,12 @@ Source: [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions), and the 
 - Map and Space-time cube fill the figure column beside the filters. Active filters appear above the figure when needed. Selecting a mark opens results underneath on desktop and phone. Closing the results restores the figure’s full height.
 - The header links to the start page and offers Map, Space-time cube, List and Without place. The search button opens a place combobox over the view. Arrow keys move through matching places, Enter chooses a place and Escape returns focus to the search button. The info button opens the credits.
 - The Filters sidebar contains the result count, Place source, Time, Collection, Place role and Natural history. Open the count to inspect hidden records and offscreen directions. The sidebar collapses to an icon rail on desktop and opens from the header on a phone. Collection opens a searchable multiselect. Chips above the figure remove individual changes to the defaults.
-- The Time facet shows dated records with a place above the histogram baseline and dated records without a place below it. Its lower label opens the date-only view. Undated records with and without a place have separate counts and links below the year fields.
+- The Time facet shows one histogram of dated records. Each record contributes once, whether or not it has a place. An Undated button beneath the year fields opens the combined undated count by collection. The matrix can narrow it to records with or without a place.
+- In List, enabling Model suggestion makes the model evidence list available when the export includes it. Each record opens its quoted catalogue passages, the model and the review status. Person references and dates withheld from the timeline remain accessible here. A shared address can reopen the same evidence.
 - Map: one floor surface, Central Europe inset when zoomed in; +, − and home as icon buttons in the top right corner (home only on a phone); the zoom level as a breadcrumb ("Country › City …"). An empty map with hits shows the count of records without place and offers to show them by collection and time and switches to Without place.
 - The flat Map clips basemap geometry to the current window. It omits geographic marks whose display unit lies outside that window and reports their filtered record counts by compass direction. Each excluded placement contributes to one direction, including diagonal sectors. Proposal rings contribute no records to those counts. The Space-time cube uses a compressed rim to show places outside its floor window.
 - The flat Map groups records by display unit. A selected place has a dark label with its name and record count. The label moves to a caption when it cannot fit beside the mark. Keyboard focus remains visible while stepping between marks. The results panel can zoom to the selected place.
-- Both range handles and the From and To fields edit the same inclusive year range. The histogram shares the collection matrix’s time scale. Each half has its own count scale.
+- Both range handles and the From and To fields edit the same inclusive year range. The histogram shares the collection matrix’s horizontal time scale. Its full distribution stays visible while the handles select a range.
 - The results panel lists the year and title of each matching record. Opening a title reveals the place evidence, source links and rights. The record’s link and the authority supplying the coordinates are identified separately. A shared URL can open the same record. Page Down and Page Up step between marks, Enter opens the selection and Escape returns to the figure. Cube selections retain the unit and decade. A failed detail request preserves available records and offers Retry. A fully loaded selection with zero matches has its own empty state.
 - Without place view: the provider × decade matrix of the chosen part (single-hue log scale, undated column apart; read-only, filtering is the sidebar's) and, for "Place only", the places of the placed but undated records, largest first.
 
@@ -65,7 +66,7 @@ Decided by the human operator ([plan.md › Decisions, Colours](../knowledge/pla
 | without place | `--noplace-fill` with `--noplace-line` outline | `--dark-noplace-line` | fill with outline | outlined block |
 
 The legend groups the encodings for institution, authority, rule, LLM and records without place. The knowledge figures label those categories Institution, Authority, Rule, LLM and No place.
-- A mark holding several origins is a disc of sectors clockwise from the top (institution, authority, confirmed LLM), with the authority ring and the unchecked rings around it; the band stacks institution below authority.
+- A mark holding several origins is a disc of sectors clockwise from the top (institution, authority, confirmed LLM), with the authority ring and the unchecked rings around it.
 - Licence classes are steps of one green: `--lic-open` #1e6b3c (OPEN), `--lic-by` #3e9a5f (CC BY with BY-SA), `--lic-nc` #8fca9f (CC BY-NC with BY-NC-SA, below 3:1, so always outlined).
 - Quantities and ordered classes (counts, granularity, date precision) use the ink ramp `--heat-min` to `--heat-max`: darker means more, finer or more precise. Time and collections carry no hue.
 - The teal accent identifies interactive controls and keyboard focus. A dark nameplate identifies the selected geographic mark.
@@ -162,7 +163,7 @@ The plans for phases 1 to 3 are snapshots in [mission-control/handover/](../miss
 - Objektart has no field yet: contract 3cf5562 adds `kp:edmType` and `kp:dcType`; the facet stays hidden until backend's rebuilt S2 carries them.
 - Records without place are exported as counts only and cannot be listed one by one; the phase 1 plan adds a record index and detail files for every record.
 - A country unit is drawn as a disc at its centroid (UI-REVIEW-01).
-- The histogram scales its two halves independently. The cube's vertical time scale remains linear and the histogram compresses earlier dates.
+- The cube’s vertical time scale remains linear and the histogram compresses earlier dates.
 - The list view exceeds the text-element and control limits of the density check; the view Collection of phase 1 replaces it. The start page exceeds the text-element limit of the page profile at 360 px and passes the work profile.
 - No-derivatives and shared images are covered by unit tests only; S2 has neither.
 - The Natural Earth base map covers Europe. The size of the full export on a static host remains open for phase 2.

@@ -79,6 +79,32 @@ test("Without place separates providers and their dated and undated cells", () =
   ]);
 });
 
+test("Undated combines disjoint records and applies filters without adding dated cells", () => {
+  const source = structuredClone(data);
+  source.meta.unplacedBy.museum = { n: 9, years: { 1852: 2 }, placeOnly: 4 };
+  source.meta.placeOnlyPlaces = [{ place: "graz", cells: [["museum", 1, 0, 4]] }];
+  const model = createModel(source, roles);
+  const matrix = (query = "") => model.compute(stateOf(`?view=without-place${query}`, model)).matrix;
+  const cells = (result) => result.rows.map(({ slug, cells }) => [
+    slug, cells.flatMap((count, column) => count ? [[colYears(column), count]] : []),
+  ]);
+
+  assert.equal(stateOf("?view=without-place&part=undated", model).teil, "undatiert");
+  assert.deepEqual(cells(matrix("&part=undated")), [["museum", [[null, 7]]]]);
+  assert.deepEqual(cells(matrix("&part=undated&place=graz")), [["museum", [[null, 4]]]]);
+  assert.deepEqual(cells(matrix("&part=undated&provider=archive")), []);
+  assert.deepEqual(cells(matrix("&part=undated&from=1852")), []);
+  assert.deepEqual(cells(matrix("&part=undated&origin=t")), []);
+  assert.deepEqual(cells(matrix("&part=place-only")), [["museum", [[null, 4]]]]);
+  assert.deepEqual(cells(matrix("&part=neither")), [["museum", [[null, 3]]]]);
+  assert.deepEqual(cells(matrix("&part=date-only")), [
+    ["museum", [[[1850, 1859], 2]]], ["archive", [[[1860, 1869], 1]]],
+  ]);
+  assert.deepEqual(cells(matrix()), [
+    ["museum", [[[1850, 1859], 2], [null, 3]]], ["archive", [[[1860, 1869], 1]]],
+  ]);
+});
+
 test("record detail distinguishes missing shards from empty results and retries only failures", async ({ mock }) => {
   const model = createModel(data, roles);
   const state = stateOf("?view=map", model);

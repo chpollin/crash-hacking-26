@@ -2,12 +2,24 @@
 import { glyph, h, icon, nRecords, safeUrl, years } from "./dom.js";
 import { OI, ORIGINS, originIndex, placementIndex } from "./state.js";
 
-const FIELD = { spatial: "Place field", coverage: "Coverage field", subject: "Subject", description: "Description", title: "Title", creator: "Creator", currentLocation: "Location field" };
-const fieldWord = (f) => FIELD[String(f ?? "").replace(/^.*[:/]/, "")] ?? f;
+const FIELD = { spatial: "Place field", coverage: "Coverage field", subject: "Subject", description: "Description", title: "Title", creator: "Creator", currentLocation: "Location field", created: "Creation date field", date: "Date field", "dateMin/dateMax": "Date range fields" };
+const fieldWord = (f) => FIELD[f] ?? FIELD[String(f ?? "").replace(/^.*[:/]/, "")] ?? f;
 // Rights names as the graph gives them, spelled out where they are abbreviations.
 const RIGHTS = { PDM: "Public Domain", CC0: "CC0" };
 const rightsWord = (r) => RIGHTS[r] ?? r;
 const local = (s) => String(s ?? "").replace(/^kp:/, "").replace(/^.*\//, "");
+const MODEL = { "deepseek-v4.1-flash": "DeepSeek V4.1 Flash" };
+const modelWord = (model) => Object.hasOwn(MODEL, model) ? MODEL[model] : model;
+const reviewStatus = (evidence) => evidence.humanVerified ? "Human-verified" : "Unverified";
+const sourceLocation = (evidence) => [
+  fieldWord(evidence.sourceField),
+  Array.isArray(evidence.span) ? `Characters ${evidence.span[0]}–${evidence.span[1]}` : null,
+].filter(Boolean).join(", ") || "Source";
+const modelCredit = (evidence) => {
+  if (evidence.model) return `, found by ${modelWord(evidence.model)}`;
+  const run = evidence.run ?? (evidence.producer?.includes("run/") ? evidence.producer : null);
+  return run ? `, found in model run ${local(run)}` : "";
+};
 /** The authority file of a sameAs URL, by its host. */
 const AUTHORITY = [
   [/geonames\.org/, "GeoNames"],
@@ -15,6 +27,13 @@ const AUTHORITY = [
   [/wikidata\.org/, "Wikidata"],
 ];
 const authorityOf = (url) => AUTHORITY.find(([re]) => re.test(url))?.[1] ?? "Authority record";
+function coordinates(place) {
+  if (!(Number.isFinite(place.lat) && Number.isFinite(place.lon))) return [];
+  const geo = safeUrl(place.geoFrom);
+  const lat = `${Math.abs(place.lat).toFixed(3)}° ${place.lat >= 0 ? "N" : "S"}`;
+  const lon = `${Math.abs(place.lon).toFixed(3)}° ${place.lon >= 0 ? "E" : "W"}`;
+  return [`Coordinates ${lat}, ${lon}`, ...(geo ? [" from ", h("a", { href: geo, text: authorityOf(geo) })] : [])];
+}
 /** Who made a placement link, by the producer id's suffix (ids may carry a prefix such as rule:). */
 const PRODUCER = {
   edm: "Institution link",
@@ -59,27 +78,26 @@ function chain(rec, places) {
   const steps = [];
   // 1. Where the place stands in the source, and who read it there.
   const producer = String(pl.producer ?? "");
-  const by = pl.statementOrigin !== "institution" && producer.startsWith("rule:") ? `, found by rule ${producer.slice(5)}` : originIndex(pl.origin) === OI.agent && (pl.run || producer.includes("run/")) ? `, found in LLM run ${local(pl.run || producer)}` : "";
-  const where = [fieldWord(pl.sourceField), Array.isArray(pl.span) ? `Characters ${pl.span[0]}–${pl.span[1]}` : null].filter(Boolean).join(", ");
-  steps.push(h("li", { title: [producer ? `Produced by ${producer}` : null, pl.run ? `Run ${pl.run}` : null].filter(Boolean).join(", ") || null }, `${where || "Source"}: ${pl.verbatim ? `“${pl.verbatim}”` : "No source excerpt"}${by}`));
+  const by = pl.statementOrigin !== "institution" && producer.startsWith("rule:") ? `, found by rule ${producer.slice(5)}` : originIndex(pl.origin) === OI.agent ? modelCredit(pl) : "";
+  steps.push(h("li", { title: [producer ? `Produced by ${producer}` : null, pl.run ? `Run ${pl.run}` : null].filter(Boolean).join(", ") || null }, `${sourceLocation(pl)}: ${pl.verbatim ? `“${pl.verbatim}”` : "No source excerpt"}${by}`));
   // 2. The link to the place and its authority entry, with origin and status.
   const p = places[pl.place];
   if (p) {
     // The sameAs statement whose URI is the record's kp:placementLink, with its producer.
     const link = linkOf(pl, p);
     const url = safeUrl(link?.uri);
-    const how = link ? [producerWord(link.producer) ?? (link.origin === "institution" ? "Institution link" : null), link.status === "proposal" ? "unverified" : null].filter(Boolean).join(", ") : "";
-    steps.push(h("li", {}, "linked to ", url ? h("a", { href: url, text: `${authorityOf(url)}: ${p.name}` }) : p.name, how ? ` (${how})` : null));
+    const sharedLink = link && k === OI.agent && pl.linkScope !== "record";
+    const linkProducer = link && !sharedLink ? producerWord(link.producer) ?? (link.origin === "institution" ? "Institution link" : null) : null;
+    const how = [linkProducer, link?.status === "proposal" ? "unverified" : null].filter(Boolean).join(", ");
+    steps.push(h("li", {}, sharedLink ? "Place authority entry " : "linked to ", url ? h("a", { href: url, text: `${authorityOf(url)}: ${p.name}` }) : p.name, how ? ` (${how})` : null));
     // 3. The coordinate, and where it comes from.
-    if (Number.isFinite(p.lat) && Number.isFinite(p.lon)) {
-      const geo = safeUrl(p.geoFrom);
-      const coord = `${Math.abs(p.lat).toFixed(3)}° ${p.lat >= 0 ? "N" : "S"}, ${Math.abs(p.lon).toFixed(3)}° ${p.lon >= 0 ? "E" : "W"}`;
+    const coord = coordinates(p);
+    if (coord.length) {
       const bridged = pl.coordinateBridge === "rule:municipal-unit-settlement";
       steps.push(h(
         "li",
         { title: bridged ? pl.coordinateBridge : null },
-        `Coordinates ${coord}`,
-        geo ? [" from ", h("a", { href: geo, text: authorityOf(geo) })] : null,
+        coord,
         bridged ? ". A rule matched the municipality to the city of the same name." : null,
       ));
     }
@@ -94,19 +112,84 @@ function chain(rec, places) {
         "p",
         {},
         glyph(pr.humanVerified ? "llmOk" : "llm", 12),
-        ` LLM suggestion, ${pr.humanVerified ? "verified" : "unverified"}: “${pr.verbatim}” ${fieldWord(pr.sourceField) ?? ""}${Array.isArray(pr.span) ? `, Characters ${pr.span[0]}–${pr.span[1]}` : ""}${places[pr.place] ? ` → ${places[pr.place].name}` : ""}`,
+        ` Model suggestion, ${reviewStatus(pr).toLowerCase()}: “${pr.verbatim}” (${sourceLocation(pr)}${modelCredit(pr)})${places[pr.place] ? ` → ${places[pr.place].name}` : ""}`,
       ),
     );
   return h("div", { class: "rec-chain" }, h("ol", { "aria-label": "How the place was determined" }, steps), extra);
 }
 
 function placementStatus(pl) {
+  if (placementIndex(pl) === OI.agent && OI.agent >= 0) return reviewStatus(pl);
   if (pl.humanVerified) return "Human-verified";
   if (pl.status === "proposal") return "Proposed place";
   if (pl.link?.status === "proposal") return "Proposed link";
   return pl.status === "stated-by-source" ? "Source-stated" : null;
 }
 
+function dateEvidence(rec, original, modelPlacement) {
+  const proposals = (rec.timeEvidence ?? []).filter((item) => item.verbatim);
+  const primary = proposals.some((item) => item.primary);
+  return [
+    !primary && original ? h("p", { text: "Source date: " + original }) : null,
+    !primary && modelPlacement && rec.timeField && !original ? h("p", { text: "Date source: " + fieldWord(rec.timeField) }) : null,
+    ...proposals.map((item) => h("p", {
+      title: item.run ? `Run ${item.run}` : null,
+      text: `${item.primary ? "Date used on the timeline" : "Date suggestion"}, ${reviewStatus(item).toLowerCase()}: “${item.verbatim}” (${sourceLocation(item)}${modelCredit(item)})`,
+    })),
+  ];
+}
+
+const PLACE_ROLE = {
+  depictedPlace: "Place depicted",
+  creationPlace: "Place of creation",
+  currentPlace: "Current location",
+  publicationPlace: "Place of publication",
+};
+const TIME_ROLE = {
+  creation: "Creation date",
+  publication: "Publication date",
+  depicted: "Date of depicted event",
+  collecting: "Collecting date",
+  lifetime: "Lifetime",
+  acquisition: "Acquisition date",
+  birth: "Birth date",
+  death: "Death date",
+};
+const CONCERNS = {
+  depicted_object: "Depicted object",
+  person: "Person mentioned",
+  provenance: "Object provenance",
+};
+const PLACE_USE = { primary: "Selected place", withheld: "Withheld from placement" };
+const TIME_USE = { primary: "Used on the timeline", withheld: "Withheld from the timeline" };
+
+function modelEvidence(items, places) {
+  if (!items.length) return h("p", { text: "No model suggestions for this record." });
+  const model = items[0].model;
+  const sharedModel = model && items.every((item) => item.model === model);
+  const rows = items.map((item) => {
+    const isPlace = item.kind === "place";
+    const role = isPlace ? PLACE_ROLE[String(item.role).replace(/^kp:/, "")] ?? "Place" : TIME_ROLE[item.role] ?? "Date";
+    const target = isPlace ? item.name ?? places[item.place]?.name : null;
+    const link = safeUrl(item.authorityUrl);
+    const coord = isPlace ? coordinates(item) : [];
+    const use = item.disposition === "contextual" ? "Context only" : (isPlace ? PLACE_USE : TIME_USE)[item.disposition];
+    return h(
+      "li",
+      { title: item.run ? `Run ${item.run}` : null },
+      h("p", { class: "rec-place" },
+        glyph(item.humanVerified ? "llmOk" : "llm", 12),
+        [role, target, CONCERNS[item.concerns], use].filter(Boolean).join(", "),
+        h("span", { class: "tag", text: reviewStatus(item) }),
+      ),
+      h("p", {}, `${sourceLocation(item)}: ${item.verbatim ? `“${item.verbatim}”` : "No source excerpt"}${sharedModel ? "" : modelCredit(item)}`),
+      item.reviewReason ? h("p", { text: item.reviewReason }) : null,
+      link ? h("p", {}, h("a", { href: link, text: authorityOf(link) })) : null,
+      coord.length ? h("p", {}, coord) : null,
+    );
+  });
+  return h("div", { class: "rec-chain" }, sharedModel ? h("p", { text: modelWord(model) }) : null, h("ol", { "aria-label": "Model suggestions" }, rows));
+}
 
 function row(rec, places, selected, onSelect, observePreview, showProvider) {
   const pl = rec.placement ?? {};
@@ -159,6 +242,7 @@ function row(rec, places, selected, onSelect, observePreview, showProvider) {
 function evidence(rec, places, title, date, showProvider) {
   const pl = rec.placement ?? {};
   const k = placementIndex(pl);
+  const modelRecord = Array.isArray(rec.modelEvidence);
   const g = glyphOf(pl);
   const ownPlace = places[pl.place]?.name;
   const status = placementStatus(pl);
@@ -167,10 +251,8 @@ function evidence(rec, places, title, date, showProvider) {
   const url = safeUrl(rec.url);
   const rightsUri = safeUrl(rec.rightsUri);
   const rights = rec.rights ? h(rightsUri ? "a" : "span", { href: rightsUri, text: rightsWord(rec.rights) }) : null;
-  return h(
-    "div",
-    { class: "rec-body" },
-    date ? h("p", { text: "Source date: " + date }) : null,
+  const dates = modelRecord ? (date ? h("p", { text: "Source date: " + date }) : null) : dateEvidence(rec, date, OI.agent >= 0 && k === OI.agent);
+  const location = modelRecord ? modelEvidence(rec.modelEvidence, places) : [
     h(
       "p",
       { class: "rec-place" },
@@ -179,6 +261,12 @@ function evidence(rec, places, title, date, showProvider) {
       status ? h("span", { class: "tag", text: status }) : null,
     ),
     chain(rec, places),
+  ];
+  return h(
+    "div",
+    { class: "rec-body" },
+    dates,
+    location,
     showProvider && provider ? h("p", { text: provider }) : null,
     h(
       "p",
@@ -214,7 +302,7 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
   }
 
   function head(placeId, count, when, somewhere, incomplete, provider = null) {
-    const p = model.places[placeId] ?? { name: placeId };
+    const p = model.places[placeId] ?? { name: placeId ?? "Model evidence" };
     const link = linkOf(null, p);
     const authority = safeUrl(link?.uri);
     const caveat = somewhere ? "This is the place given for these records. A more precise location is unavailable." : null;
@@ -235,7 +323,7 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
       h(
         "div",
         { class: "rec-tools" },
-        canZoom() ? h("button", { type: "button", class: "icon-btn", "aria-label": "Zoom to this place", "data-rec-focus": "zoom", "data-tip": "Zoom to this place", "data-tip-align": "end", onclick: () => onZoomPlace(placeId) }, icon("target")) : null,
+        placeId && canZoom() ? h("button", { type: "button", class: "icon-btn", "aria-label": "Zoom to this place", "data-rec-focus": "zoom", "data-tip": "Zoom to this place", "data-tip-align": "end", onclick: () => onZoomPlace(placeId) }, icon("target")) : null,
         h("button", { type: "button", class: "icon-btn close", "aria-label": "Close records", "data-rec-focus": "close", "data-tip": "Close (Esc)", "data-tip-align": "end", onclick: onClose }, icon("close")),
       ),
     );
@@ -317,6 +405,19 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
         null,
         somewhere,
       );
+    },
+    showModelRecord(record) {
+      ++token;
+      observer.disconnect();
+      container.hidden = false;
+      render([
+        head(null, null, null, false, false),
+        h("ul", { class: "rec-list", role: "list", "aria-labelledby": "records-title" }, row(record, model.places, true, onRec, observePreview, true)),
+      ]);
+      container.scrollTop = 0;
+      lastPlace = null;
+      lastRecord = record.id;
+      return Promise.resolve();
     },
     hide() {
       token++;

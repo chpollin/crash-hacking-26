@@ -559,6 +559,10 @@
     font-size: var(--step-0);
     font-weight: 600;
   }
+  .matrix-scope {
+    max-inline-size: 100%;
+    font-size: var(--step--1);
+  }
   .place-list {
     display: grid;
     gap: 2px;
@@ -710,9 +714,19 @@
       display: inline-grid;
     }
     .views {
-      flex-wrap: wrap;
       gap: 0 var(--space-2);
       justify-content: space-between;
+      min-inline-size: 0;
+      overflow-x: auto;
+    }
+    .views button {
+      flex: none;
+    }
+    .views button .icon {
+      display: none;
+    }
+    .views button:focus-visible {
+      outline-offset: -2px;
     }
     /* The sidebar is a drawer over the page; collapsed it is gone, not a rail. */
     .auswahl {

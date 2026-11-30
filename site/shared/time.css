@@ -2,7 +2,6 @@
   .time-chart {
     display: grid;
   }
-  .time-label,
   .time-part {
     color: var(--muted);
     font-size: var(--step--1);
@@ -10,7 +9,7 @@
   .time-plot {
     position: relative;
     min-inline-size: 0;
-    block-size: 5.5rem;
+    block-size: 5rem;
   }
   .time-plot canvas {
     position: absolute;

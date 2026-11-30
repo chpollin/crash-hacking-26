@@ -10,9 +10,10 @@ import { createBand } from "./band.js";
 import { h, icon, installTips, nRecords, num } from "./dom.js";
 import { createFilterBar } from "./filterbar.js";
 import { createModel } from "./model.js";
+import { filterModelRecords } from "./model-records.js";
 import { createPanel } from "./panel.js";
 import { renderStart } from "./start.js";
-import { configureOrigins, readState, rolesOf, writeState } from "./state.js";
+import { OI, configureOrigins, readState, rolesOf, writeState } from "./state.js";
 import { listViews, viewById } from "./views.js";
 
 const app = document.getElementById("main");
@@ -79,6 +80,21 @@ export async function start() {
 
   const domain = model.yearDomain();
   const state = readState(data, { roles, years: domain, views: views.map((v) => v.id) });
+  let modelRecords = null;
+  let modelLoad = null;
+  let modelError = false;
+  function loadModelRecords() {
+    modelError = false;
+    modelLoad = fetch(`data/${data.meta.modelRecords}`).then(async (response) => {
+      if (!response.ok) throw new Error(String(response.status));
+      const body = await response.json();
+      if (!Array.isArray(body.records)) throw new Error("Missing records");
+      modelRecords = body.records;
+    }).catch(() => { modelError = true; }).finally(() => {
+      modelLoad = null;
+      schedule();
+    });
+  }
   let opener = null;
   let current = null;
 
@@ -105,6 +121,7 @@ export async function start() {
     state,
     set(patch) {
       Object.assign(state, patch);
+      if (state.modelList && !state.origins[OI.agent]) Object.assign(state, { modelList: false, rec: null });
       return schedule();
     },
   };
@@ -112,6 +129,7 @@ export async function start() {
     model,
     store,
     open: (o) => open(o),
+    retryModelRecords: loadModelRecords,
     refresh: schedule,
     show: (id) => setView(id),
     setOutsideSummary(summary) {
@@ -153,6 +171,10 @@ export async function start() {
     bandNavigation: band.navigation,
     filterSummary,
     phone,
+    onModelRecords: () => {
+      bar.closeOnPhone();
+      setView("liste", { modelList: true, openPlace: null, openDecade: null, bin: null, year: null, rec: null }, true);
+    },
     set: (patch) => store.set(patch),
     onPickPlace: (id) => {
       zoomToPlace(id);
@@ -197,6 +219,7 @@ export async function start() {
     skip.textContent = `Skip to ${next.label}`;
     // The part belongs to the band and the Without place view; another view clears it.
     const p = { view: next.id, ...(next.id === PART_VIEW ? {} : { teil: null }), ...patch };
+    if (state.modelList && (next.id !== "liste" || focus && !patch.modelList)) Object.assign(p, { modelList: false, rec: null });
     if (current !== next) {
       // A view without marks to open (Without place) closes the drawer.
       if (!next.resolveOpen) Object.assign(p, { openPlace: null, openDecade: null, bin: null, year: null, rec: null });
@@ -214,6 +237,12 @@ export async function start() {
   /** Recompute and redraw everything from the state; returns when the drawer is filled. */
   function refresh() {
     const v = model.compute(state);
+    if (state.modelList) {
+      if (!modelRecords && !modelLoad && !modelError) loadModelRecords();
+      v.modelRows = modelRecords ? filterModelRecords(modelRecords, v.filter) : null;
+      v.modelError = modelError;
+      if (v.modelRows && state.rec && !v.modelRows.some((row) => row.id === state.rec)) state.rec = null;
+    }
     model.ensure(v.need)?.then(schedule);
     showCount(v);
     bar.update(v);
@@ -221,7 +250,8 @@ export async function start() {
     current?.update(state, v);
     writeState(state);
     const set = state.openPlace ? current?.resolveOpen?.(state.openPlace, state, v) : null;
-    const target = set ? ["set", set.placeId, set.binIds, set.somewhere, set.decade] : state.bin ? ["bin", state.bin, state.year] : null;
+    const modelRecord = v.modelRows?.find((row) => row.id === state.rec);
+    const target = modelRecord ? ["model", modelRecord.id] : set ? ["set", set.placeId, set.binIds, set.somewhere, set.decade] : state.bin ? ["bin", state.bin, state.year] : null;
     if (!target) {
       shownSig = null;
       panel.hide();
@@ -231,6 +261,7 @@ export async function start() {
     const sig = JSON.stringify([target, state.rec, f.origins, f.roles, f.from, f.to, f.providers && [...f.providers], f.naturkunde, f.place]);
     if (sig === shownSig) return Promise.resolve();
     shownSig = sig;
+    if (modelRecord) return panel.showModelRecord(modelRecord, state);
     return set ? panel.showSet(set, state) : panel.show(state.bin, state.year, state);
   }
 
@@ -251,7 +282,7 @@ export async function start() {
     });
   }
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && (state.bin || state.openPlace) && !info.open) {
+    if (e.key === "Escape" && (state.bin || state.openPlace || state.modelList && state.rec) && !info.open) {
       e.preventDefault();
       close();
     }

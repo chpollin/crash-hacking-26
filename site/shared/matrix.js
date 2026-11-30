@@ -21,10 +21,25 @@ const TITLES = {
   datum: "Date only by collection and time",
   ort: "Place only by collection and place",
   weder: "Records with neither place nor date by collection",
+  undatiert: "Undated records by collection",
 };
 
-export function createMatrix() {
+const SCOPES = [
+  ["", "All records without a place"],
+  ["datum", "Dated without a place"],
+  ["ort", "Undated with a place"],
+  ["weder", "Undated without a place"],
+  ["undatiert", "All undated records"],
+  ["karte", "On the map"],
+];
+
+export function createMatrix(onScope) {
   const title = h("h2", { id: "matrix-title" });
+  const scope = h("select", {
+    class: "matrix-scope",
+    "aria-label": "Record scope",
+    onchange: (event) => onScope(event.currentTarget.value || null),
+  }, SCOPES.map(([value, text]) => h("option", { value, text })));
   const keyLo = h("span", { class: "num", text: "1" });
   const keyHi = h("span", { class: "num" });
   const ramp = h("span", { class: "ramp", "aria-hidden": "true" }, [0, 0.25, 0.5, 0.75, 1].map((t) => h("i", { style: `--t:${t}` })));
@@ -41,7 +56,7 @@ export function createMatrix() {
   const body = h("div", { class: "matrix-body" }, rowsEl, plot);
   // "Place only": the places of the placed but undated records, largest first (PRINCIPLES-01).
   const placeList = h("ol", { class: "place-list", "aria-label": "Places of undated records", hidden: true });
-  const element = h("section", { class: "matrix", "aria-labelledby": "matrix-title" }, h("div", { class: "matrix-head" }, title, key), body, placeList, empty, live, keys);
+  const element = h("section", { class: "matrix", "aria-labelledby": "matrix-title" }, h("div", { class: "matrix-head" }, title, scope, key), body, placeList, empty, live, keys);
 
   let data = { rows: [], max: 0 };
   let state = null;
@@ -50,6 +65,7 @@ export function createMatrix() {
   let undX = 0;
   let undW = 0;
   let cursor = null;
+  const undatedOnly = () => state?.teil === "undatiert";
 
   /** Rows that fit the height: the largest providers, then one row for the rest. */
   function fitRows() {
@@ -65,8 +81,8 @@ export function createMatrix() {
   }
 
   function colAt(x) {
-    if (!L) return null;
     if (x >= undX && x <= undX + undW) return UNDATED_COL;
+    if (!L) return null;
     for (let c = 0; c < UNDATED_COL; c++) if (x >= L.cx(c) && x < L.cx(c) + L.cw(c)) return c;
     return null;
   }
@@ -84,8 +100,8 @@ export function createMatrix() {
     const { ctx } = fitCanvas(canvas, { w, ht: hh });
     const gap = 6;
     const unit = (w - gap - 4) / (36 + 1.5);
-    L = layout(0, 36 * unit + 4, 3);
-    undX = L.x1 + gap;
+    L = undatedOnly() ? null : layout(0, 36 * unit + 4, 3);
+    undX = L ? L.x1 + gap : 0;
     undW = w - undX;
     const lo = rgb(token("--heat-min"));
     const hi = rgb(token("--heat-max"));
@@ -107,7 +123,7 @@ export function createMatrix() {
     });
     const gridH = lines.length * ROW_H;
     // The chosen time range: veil the columns outside it; the undated column once a range is set.
-    if (state && (state.from !== null || state.to !== null)) {
+    if (L && state && (state.from !== null || state.to !== null)) {
       ctx.fillStyle = token("--veil");
       for (let c = 0; c < NCOL; c++) {
         const yy = colYears(c);
@@ -140,7 +156,8 @@ export function createMatrix() {
     const labels = axisLabels(ctx, w, 2);
     const put = (text, x) => labels.put(text, x, ly);
     const undated = "Undated";
-    put(undated, w - ctx.measureText(undated).width / 2 - 2);
+    put(undated, L ? w - ctx.measureText(undated).width / 2 - 2 : w / 2);
+    if (!L) return;
     put("1800", L.cx(5));
     put("1900", L.cx(15));
     put("2000", L.cx(25));
@@ -198,7 +215,8 @@ export function createMatrix() {
     if (!cursor) return;
     const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
     if (d) {
-      cursor = [Math.min(lines.length - 1, Math.max(0, cursor[0] + d[0])), Math.min(NCOL - 1, Math.max(0, cursor[1] + d[1]))];
+      const column = undatedOnly() ? UNDATED_COL : Math.min(NCOL - 1, Math.max(0, cursor[1] + d[1]));
+      cursor = [Math.min(lines.length - 1, Math.max(0, cursor[0] + d[0])), column];
       live.textContent = cellText(cursor[0], cursor[1]);
       draw();
       e.preventDefault();
@@ -209,8 +227,13 @@ export function createMatrix() {
   return {
     element,
     update(next, st) {
+      if (state?.teil !== st.teil) {
+        cursor = null;
+        tip.hidden = true;
+      }
       data = next;
       state = st;
+      scope.value = st.teil ?? "";
       title.textContent = TITLES[st.teil] ?? TITLES.null;
       const shown = (next.places ?? []).slice(0, PLACES_SHOWN);
       const rest = (next.places ?? []).length - shown.length;

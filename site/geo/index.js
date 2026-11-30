@@ -9,7 +9,7 @@ import { h, icon, num } from "../shared/dom.js";
 import { HOME_WINDOW, filterDefaults } from "../shared/state.js";
 import { registerView } from "../shared/views.js";
 import { createCube } from "./cube.js";
-import { createList } from "./listview.js";
+import { createList, createModelList } from "./listview.js";
 import { windowAround } from "./projection.js";
 import { binsOfUnit, geoMarks } from "./units.js";
 import { levelOf, unitMapper, unitPlace } from "./zoom.js";
@@ -49,7 +49,8 @@ function createGeoFigure(ctx) {
   const note = h("div", { class: "stage-note", hidden: true }, h("div", { class: "note-line" }, noteText, toList, reset));
   const stage = h("div", { class: "stage" }, cube.element, note);
   const list = createList({ model, onOpen: (g, el) => openMark(g, el) });
-  const listWrap = h("div", { class: "list-wrap", hidden: true }, list.element);
+  const modelList = createModelList({ open: ctx.open, retry: ctx.retryModelRecords, back: () => store.set({ modelList: false, rec: null }).then(() => list.element.focus()) });
+  const listWrap = h("div", { class: "list-wrap", hidden: true }, list.element, modelList.element);
   const level = h("p", { class: "level-path", "aria-live": "polite" });
   let levelText = "";
   const tool = (name, label, onclick, cls = null) => h("button", { type: "button", class: `icon-btn ${cls ?? ""}`, "aria-label": label, "data-tip": label, onclick }, icon(name));
@@ -119,6 +120,12 @@ function createGeoFigure(ctx) {
     },
     update(st, v) {
       lastV = v;
+      modelList.element.hidden = !st.modelList;
+      list.element.hidden = st.modelList;
+      if (mode === "liste" && st.modelList) {
+        modelList.update(v.modelRows, st, v.modelError);
+        return;
+      }
       marks = geoMarks(model, st, v);
       model.ensure(marks.need)?.then(ctx.refresh);
       const path = CRUMBS.slice(0, marks.level + 1).concat(mode === "wuerfel" && marks.recordLevel ? ["Records"] : []);
@@ -176,7 +183,7 @@ function createGeoFigure(ctx) {
       const next = [p.lon - hw, p.lat - hh, p.lon + hw, p.lat + hh];
       if (next[0] >= -180 && next[2] <= 180 && next[1] >= -85 && next[3] <= 85) setWindow(next);
     },
-    focusTarget: () => (mode === "liste" ? list.element : cube.host),
+    focusTarget: () => (mode === "liste" ? (state.modelList ? modelList.element : list.element) : cube.host),
   };
 }
 
