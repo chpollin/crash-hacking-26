@@ -33,7 +33,7 @@ The Kulturpool API reference states that metadata are published as open data und
 
 A record can carry several rights statements, and `edmRightsReusePolicy:=OPEN` matches a record where at least one allows free reuse ([api.md](api.md), facet counts). The image named in `isShownBy` carries the aggregation's rights for Albertina, Wien Museum, Volkskundemuseum Wien, WIFAR, Graz Museum and the ARCHE-hosted collections. For OÖ Landes-Kultur the aggregation is CC0 while every `isShownBy` image is CC BY-NC, and a handful of Mahler records have InC images. Most smaller providers state no rights on `isShownBy` (`analysis/profile_edm.py`, overview in `data/analysis/edm_profile_S3.md`). The legacy search document lists only the first rights name, so a CC0 OÖ record looks unconditionally open there.
 
-A preview image is therefore shown when the rights of the image itself (`isShownBy.edmRights`, or the aggregation's `edmRights` where `isShownBy` states none) are Public Domain or CC0, or CC BY or CC BY-SA with the attribution from the record. Rights URIs must be compared after normalisation, because the Akademie sends `…/zero/1.0/deed.de` and concatenations of it. Records with other image rights appear without an image and link to the institution. Whether a preview image is reachable is not yet checked.
+The image rule is open with the human operator ([plan.md](plan.md), Open). This profile recommends showing a preview image when the rights of the image itself (`isShownBy.edmRights`, or the aggregation's `edmRights` where `isShownBy` states none) are Public Domain or CC0, or CC BY or CC BY-SA with the attribution from the record, and showing records with other image rights without an image and with a link to the institution. Rights URIs must be compared after normalisation, because the Akademie sends `…/zero/1.0/deed.de` and concatenations of it. Whether a preview image is reachable is not yet checked.
 
 ## Holding overview
 
@@ -58,7 +58,7 @@ Completeness differs more between providers than between fields (`analysis/eda.p
 | only a place | 5,740 | 1 % |
 | neither | 123,632 | 16 % |
 
-These counts (`place_date_quadrants` in `eda_S3.json`) treat placeholders and MAK's `coverage` periods as no place and read all values of each field. The overview plots of `scripts/overview.py` in `data/overview/` read only the first place and date value and count placeholders as places, which gives 222,958 records with both. The most frequent field combinations are place, date, creator and subject together (149,355 records), date and creator only (124,922) and date, creator and description (115,810), plot `field_combinations.png`.
+These counts (`place_date_quadrants` in `eda_S3.json`) treat placeholders and MAK's `coverage` periods as no place and read all values of each field. The most frequent field combinations are place, date, creator and subject together (149,355 records), date and creator only (124,922) and date, creator and description (115,810), plot `field_combinations.png`.
 
 Shares of records with an entity URI per vocabulary are in the same table and plot. GND covers nearly all records of Wienbibliothek, the Österreichische Nationalbibliothek, the Volkskundemuseum, Belvedere and the Graz Museum (through the `exactMatch` of its subject concepts) and most of Albertina and the Akademie. Iconclass covers nearly all of Wien Museum and the Jüdisches Museum. Getty AAT covers Salzburg Museum and Keltenmuseum fully, MAK mostly and Albertina partly, ULAN the Museum der Moderne Salzburg. GeoNames appears for MAK (its building), Mahler, the Freud Museum and part of Belvedere. Wikidata and VIAF appear only in the ARCHE-hosted collections and the Jüdisches Museum. OÖ Landes-Kultur, READ-COOP, WIFAR and most local museums carry no URI at all.
 
@@ -249,7 +249,7 @@ What a label means differs per provider, and only the Akademie states it (1,577 
 
 | Provider | `spatial` content | Role |
 |---|---|---|
-| Wienbibliothek im Rathaus | city of writing or printing, "o.O." in 33,448 records | creation place. 119,690 of the 120,045 letters have a `spatial` value |
+| Wienbibliothek im Rathaus | city of writing (letters) or printing (books), "o.O." in 33,448 records | not stated. Decided role `kp:publicationPlace` with its own layer ([plan.md](plan.md), Decisions). 119,690 of the 120,045 letters have a `spatial` value |
 | Wien Museum | district strings in 40 % of the records | not stated |
 | Volkskundemuseum Wien | places and regions, "unbekannt" in 5,064 records | not stated |
 | Kunstsammlungen der Akademie | prefixed labels | stated in the label |
