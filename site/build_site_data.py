@@ -123,7 +123,9 @@ def load_context(files: list[Path]) -> tuple[dict, dict, bool]:
                 ):
                     geo = None
             gran = node.get("kp:granularity")
-            if gran not in GRANULARITY:
+            # A place without coordinates is never drawn, so an unknown granularity is harmless
+            # there (the S1 graph has such labels); a drawable place must state it.
+            if gran not in GRANULARITY and not (gran is None and geo is None):
                 raise Refused(f"place {node.get('@id')}: unknown granularity {gran!r}")
             same = node.get("schema:sameAs") or []
             same_link = next(
