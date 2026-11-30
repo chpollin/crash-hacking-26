@@ -12,7 +12,7 @@ The vault combines `templates/research-vault` and `templates/grounded-vault`. Re
 
 ## 2026-11-30 Generated notes are not edited
 
-Entity notes are rebuilt from `data/network/` on every run. Human decisions live in separate decision notes, as `knowledge/data-model.md` requires for `kp:humanVerified`, so a rebuild never erases a decision.
+Entity notes are rebuilt on every run, from the source [[CLAUDE#What the vault is]] names. Human decisions live in separate decision notes, as `knowledge/data-model.md` requires for `kp:humanVerified`, so a rebuild never erases a decision.
 
 ## 2026-11-30 Size cap on record pairs
 
