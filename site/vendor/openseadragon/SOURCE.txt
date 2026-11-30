@@ -1,0 +1,4 @@
+OpenSeadragon 6.1.1 (BSD-3-Clause, see LICENSE.txt)
+Source: https://github.com/openseadragon/openseadragon/releases/download/v6.1.1/openseadragon-bin-6.1.1.zip
+Vendored files: openseadragon.min.js (sha256 14d587cd3ee7c4861f1a41077ce642029364a21029956ba635bd8fb1202cf9ad), images/, LICENSE.txt
+Downloaded with the human operator's consent on 2026-11-30 for IIIF deep zoom in the record drawer (IIIF-01); no runtime CDN.
