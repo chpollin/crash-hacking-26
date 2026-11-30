@@ -384,7 +384,7 @@ python analysis/eda.py --stage S3                  # data/analysis/eda_S3.{json,
 python analysis/profile_edm.py --export data/samples/S3/<file>.jsonl.gz ... --name S3
 python analysis/profile_edm.py --slice data/graz-museum
 python analysis/time_place_detail.py --stage S3      # data/analysis/detail_S3.{json,md}
-python analysis/figures.py --collections data/figures/collections   # knowledge/figures/*.svg, per-collection figures
+python analysis/figures.py                         # knowledge/figures/*.svg, collections/<slug>/*.svg, index.json
 python analysis/probe_api.py                       # data/analysis/api_probe.json
 python -m pytest tests/data
 ```

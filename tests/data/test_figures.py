@@ -9,7 +9,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "analysis"))
-sys.path.insert(0, str(ROOT / "network"))
 
 import figures  # noqa: E402
 
@@ -26,15 +25,20 @@ def test_tokens_and_ramp_ends() -> None:
     assert figures.ramp(t, 1) == t["heat-max"].lower()
 
 
-def test_slug_matches_network() -> None:
-    import build  # network/build.py
+def test_slug_matches_the_graph_collection_key() -> None:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import harvest_open
 
     for name in (
         "OÖ Landes-Kultur GmbH",
-        "MAK - Museum für angewandte Kunst, Wien",
+        "Jüdisches Museum der Stadt Wien GmbH",
         "Graz Museum",
     ):
-        assert figures.slug(name) == build.slugify(name)
+        assert figures.slug(name) == harvest_open.slug(name)
+    assert (
+        figures.slug("Österreichische Nationalbibliothek")
+        == "sterreichische-nationalbibliothek"
+    )
 
 
 def test_histogram_is_wellformed_and_titled() -> None:

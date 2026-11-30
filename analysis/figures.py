@@ -8,8 +8,10 @@ Reads the analysis outputs of a sample stage (data/analysis/eda_<stage>.json fro
 data/analysis/detail_<stage>.json from analysis/time_place_detail.py) and the colour tokens of the site
 (site/shared/tokens.css). Writes:
 - the curated holding figures into --out (default knowledge/figures/), versioned and linked from knowledge/data.md;
-- with --collections DIR, three figures per collection (time, completeness, places) into DIR/<slug>/ plus
-  DIR/manifest.json, which network/ reads to embed them in vault/collections/*.md.
+- three figures per collection (time, completeness, places) into --out/collections/<slug>/;
+- --out/index.json, the interface network/build_vault.py reads (agreed with network, FIGURES-01):
+  {"overview": [{"file", "title", "caption", "source"}],
+   "collections": {"kp:collection/<slug>": [{"file", "title", "caption"}]}}, paths relative to --out.
 
 Design decisions:
 - Hand-written SVG instead of a plotting library: the figures use the site's tokens exactly, the text stays text
@@ -23,7 +25,7 @@ Design decisions:
 - Every figure carries its question as title and a source line naming script, sample, date and Kulturpool.
 
 Script pipeline regime (standard library only). Usage:
-    python analysis/figures.py [--stage S3] [--out knowledge/figures] [--collections data/figures/collections]
+    python analysis/figures.py [--stage S3] [--out knowledge/figures]
 """
 
 import argparse
@@ -31,7 +33,6 @@ import json
 import math
 import re
 import sys
-import unicodedata
 from datetime import UTC, datetime
 from html import escape
 from pathlib import Path
@@ -103,11 +104,8 @@ def text_on(tokens: dict[str, str], t: float) -> str:
 
 
 def slug(name: str) -> str:
-    """Same folding as network/build.py slugify, so collection figures and vault notes share one key."""
-    folded = (
-        unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
-    )
-    return re.sub(r"[^a-z0-9]+", "-", folded.lower()).strip("-") or "x"
+    """The provider slug of scripts/harvest_open.py, which the graph uses in kp:collection/<slug>."""
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
 def short(name: str, n: int = 34) -> str:
@@ -702,16 +700,25 @@ def collection_figures(
     return figs
 
 
+def _title(svg: str) -> str:
+    return (
+        re.search(r'aria-label="([^"]*)"', svg)
+        .group(1)
+        .replace("&#x27;", "'")
+        .replace("&amp;", "&")
+    )
+
+
+def _script(svg: str) -> str:
+    m = re.search(r"Source: ([^,]*)", svg)
+    return m.group(1) if m else "analysis/figures.py"
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--stage", default="S3")
     parser.add_argument("--analysis", type=Path, default=Path("data/analysis"))
     parser.add_argument("--out", type=Path, default=Path("knowledge/figures"))
-    parser.add_argument(
-        "--collections",
-        type=Path,
-        help="also write per-collection figures and manifest.json here",
-    )
     args = parser.parse_args(argv)
     found = [p for p in TOKEN_FILES if p.exists()]
     if not found:
@@ -730,34 +737,45 @@ def main(argv: list[str]) -> int:
     eda = json.loads(paths["eda"].read_text(encoding="utf-8"))
     detail = json.loads(paths["detail"].read_text(encoding="utf-8"))
     args.out.mkdir(parents=True, exist_ok=True)
+    caption_all = f"OPEN records of all {len(eda['providers'])} collections in Kulturpool, export of 26 November 2026, metadata CC0."
+    index: dict = {
+        "generated": datetime.now(UTC).isoformat(timespec="seconds"),
+        "stage": args.stage,
+        "overview": [],
+        "collections": {},
+    }
     for name, svg in holding_figures(tokens, eda, detail, args.stage).items():
         (args.out / name).write_text(svg, encoding="utf-8")
-    print(f"{len(list(args.out.glob('*.svg')))} holding figures in {args.out}")
-    if args.collections:
-        manifest = {
-            "generated": datetime.now(UTC).isoformat(timespec="seconds"),
-            "stage": args.stage,
-            "collections": {},
-        }
-        for provider in eda["providers"]:
-            key = slug(provider)
-            folder = args.collections / key
-            folder.mkdir(parents=True, exist_ok=True)
-            files = {}
-            for name, svg in collection_figures(
-                tokens, eda, provider, args.stage
-            ).items():
-                (folder / name).write_text(svg, encoding="utf-8")
-                files[name.removesuffix(".svg")] = f"{key}/{name}"
-            manifest["collections"][provider] = {
-                "slug": key,
-                "records": eda["records_per_provider"][provider],
-                "figures": files,
+        index["overview"].append(
+            {
+                "file": name,
+                "title": _title(svg),
+                "caption": caption_all,
+                "source": _script(svg),
             }
-        (args.collections / "manifest.json").write_text(
-            json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8"
         )
-        print(f"{len(manifest['collections'])} collections in {args.collections}")
+    for provider in eda["providers"]:
+        key = slug(provider)
+        folder = args.out / "collections" / key
+        folder.mkdir(parents=True, exist_ok=True)
+        caption = f"{fmt(eda['records_per_provider'][provider])} OPEN records of {provider} in Kulturpool, export of 26 November 2026, metadata CC0."
+        entries = []
+        for name, svg in collection_figures(tokens, eda, provider, args.stage).items():
+            (folder / name).write_text(svg, encoding="utf-8")
+            entries.append(
+                {
+                    "file": f"collections/{key}/{name}",
+                    "title": _title(svg),
+                    "caption": caption,
+                }
+            )
+        index["collections"][f"kp:collection/{key}"] = entries
+    (args.out / "index.json").write_text(
+        json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
+    print(
+        f"{len(index['overview'])} holding figures, {len(index['collections'])} collections in {args.out}"
+    )
     return 0
 
 
