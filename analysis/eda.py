@@ -470,9 +470,7 @@ TEXT_YEAR = re.compile(r"(?<![\d,])(1\d{3}|20[0-2]\d)(?!\d)")
 LICENCES = ("OPEN", "CC BY", "CC BY-NC", "other")
 
 
-def licence_class(aggregation: dict) -> str:
-    """Licence class of a record from the aggregation's edmRights (plan.md admits CC BY, BY-SA, BY-NC, BY-NC-SA)."""
-    rights = plain(aggregation.get("edmRights")).lower()
+def _licence_part(rights: str) -> str:
     if "publicdomain" in rights:
         return "OPEN"
     if "/licenses/by-nc" in rights and "-nd" not in rights:
@@ -480,6 +478,17 @@ def licence_class(aggregation: dict) -> str:
     if "/licenses/by" in rights and "-nd" not in rights:
         return "CC BY"
     return "other"
+
+
+def licence_class(aggregation: dict) -> str:
+    """Licence class of a record from the aggregation's edmRights (plan.md admits CC BY, BY-SA, BY-NC, BY-NC-SA).
+
+    The Akademie sends concatenated statements such as ".../zero/1.0/deed.dehttps%3A//.../licenses/by/4.0/deed.de";
+    the most restrictive part decides, as in scripts/sample.py, which counts such a record OPEN only when every part
+    is open. Reading only the first part counted 21 Akademie records as OPEN that are CC BY."""
+    rights = plain(aggregation.get("edmRights")).lower()
+    parts = [p for p in re.split(r"https?(?:%3a|:)//", rights) if p] or [rights]
+    return max((_licence_part(p) for p in parts), key=LICENCES.index)
 
 
 def text_years(cho: dict) -> tuple[int, int] | None:

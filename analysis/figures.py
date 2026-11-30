@@ -67,6 +67,9 @@ UNPLACEABLE = frozenset({"OÖ Landes-Kultur GmbH"})
 OPEN_FOR_LLM = "url(#llmopen)"
 # a rule placement: aqua hatching, the hatched form the cube uses for rule origin (plan.md, Decisions, Colours)
 RULE_HATCH = "url(#rulehatch)"
+OTHER_RIGHTS = "url(#otherrights)"
+YEAR_RANGE = re.compile(r"^\d{3,4}\s*-\s*\d{3,4}$")
+LICENCE_KEYS = ("OPEN", "CC BY", "CC BY-NC", "other")
 GRANULARITY = (
     "address",
     "street",
@@ -92,6 +95,11 @@ DE = {
     "No place": "ohne Ort",
     "not placeable": "nicht verortbar",
     "OPEN": "OPEN",
+    "bce": "v. Chr.",
+    "year-open-range": "offene Spanne",
+    "year-range-abbreviated": "Kurzspanne",
+    "decade": "Jahrzehnt",
+    "other rights": "andere Rechte",
     "CC BY": "CC BY",
     "CC BY-NC": "CC BY-NC",
     "place": "Ort",
@@ -135,7 +143,7 @@ DE = {
     "creator authority id": "Urheber mit Normdaten",
     "dated siblings": "datierte Serie",
     "inventory no. year": "Jahr in Inventarnr.",
-    "any route but inv. no.": "ein Weg ohne Inventarnr.",
+    "any route but inv. no.": "ohne Inv.",
     "date not derived": "nicht abgeleitet",
     "no date": "ohne Datum",
     "contributor": "Mitwirkende",
@@ -217,14 +225,29 @@ def load_tokens(path: Path) -> dict[str, str]:
     return tokens
 
 
+# plan.md, Colours, fixes the violet for figures; the site keeps its own matrix ramp (heat-min/heat-max), so the
+# figures read qty-min/qty-max from the tokens if cube adds them and fall back to the plan's values
+QTY_MIN, QTY_MAX = "#e6e2fb", "#3b2fa0"
+
+
 def ramp(tokens: dict[str, str], t: float) -> str:
-    """Point t in [0, 1] on the single-hue ramp from heat-min to heat-max (sRGB interpolation)."""
-    a, b = tokens["heat-min"], tokens["heat-max"]
+    """Point t in [0, 1] on the violet quantity ramp, light to dark (sRGB interpolation)."""
+    a, b = tokens.get("qty-min", QTY_MIN), tokens.get("qty-max", QTY_MAX)
     ca = [int(a[i : i + 2], 16) for i in (1, 3, 5)]
     cb = [int(b[i : i + 2], 16) for i in (1, 3, 5)]
     return "#" + "".join(
         f"{round(x + (y - x) * t):02x}" for x, y in zip(ca, cb, strict=True)
     )
+
+
+def violet(tokens: dict[str, str]) -> str:
+    """The base violet for single-series bars, about #6250d6 on the ramp."""
+    return ramp(tokens, 0.62)
+
+
+def ordered_step(tokens: dict[str, str], i: int, n: int) -> str:
+    """Step i of n ordered classes, finest darkest; the first step keeps a wider gap so day and year stay apart."""
+    return ramp(tokens, 1.0 if i == 0 else 0.8 - (i - 1) / max(n - 2, 1) * 0.68)
 
 
 def text_on(tokens: dict[str, str], t: float) -> str:
@@ -239,7 +262,23 @@ def slug(name: str) -> str:
     return slugify(name)
 
 
+SHORT_NAMES = {
+    "Kunstsammlungen der Akademie der bildenden Künste Wien": "Akademie der bildenden Künste",
+    "MAK - Museum für angewandte Kunst, Wien": "MAK Wien",
+    "MAK - Museum für angewandte Kunst": "MAK Wien",
+    "Sigmund Freud Museum, Dokumentarchiv": "Sigmund Freud Museum",
+    "Museum der Moderne Salzburg": "Museum der Moderne Salzburg",
+    "Österreichische Nationalbibliothek": "Nationalbibliothek",
+    "Österreichische Galerie Belvedere": "Belvedere",
+    "Wienbibliothek im Rathaus": "Wienbibliothek",
+    "Jüdisches Museum der Stadt Wien GmbH": "Jüdisches Museum Wien",
+    "WIFAR - Wiener Filmarchiv der Arbeiterbewegung": "WIFAR Filmarchiv",
+    "Künstlerhaus-Archiv, Wien": "Künstlerhaus-Archiv",
+}
+
+
 def short(name: str, n: int = 34) -> str:
+    name = SHORT_NAMES.get(name, name)
     return name if len(name) <= n else name[: n - 1] + "…"
 
 
@@ -296,6 +335,8 @@ class Svg:
         st = f' stroke="{stroke}" stroke-width="1"' if stroke else ""
         if fill == OPEN_FOR_LLM:
             st = f' stroke="{self.t["llm"]}" stroke-width="1.2" stroke-dasharray="3 2"'
+        elif fill == OTHER_RIGHTS:
+            st = f' stroke="{self.t["muted"]}" stroke-width="1"'
         elif fill == RULE_HATCH:
             st = f' stroke="{self.t["rule"]}" stroke-width="1"'
         elif fill == self.t["lic-nc"]:
@@ -334,6 +375,7 @@ class Svg:
             f'<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
             f'<rect width="6" height="6" fill="{t["ground"]}"/><line x1="0" y1="0" x2="0" y2="6" stroke="{t["noplace-line"]}" stroke-width="2"/></pattern>'
             f'<pattern id="llmopen" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="{t["ground"]}"/></pattern>'
+            f'<pattern id="otherrights" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="{t["ground"]}"/></pattern>'
             f'<pattern id="rulehatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
             f'<rect width="6" height="6" fill="{t["ground"]}"/><line x1="0" y1="0" x2="0" y2="6" stroke="{t["rule"]}" stroke-width="2.5"/></pattern></defs>'
             f'<rect width="100%" height="100%" fill="{t["ground"]}"/><title>{escape(self.title)}</title>'
@@ -362,6 +404,20 @@ def heatmap(
     """Rows by columns of shares (0-100) or counts (log scale), every cell labelled and titled.
 
     Column labels that do not fit their cell are set at an angle; `groups` names runs of columns above them."""
+    keep = [j for j in range(len(cols)) if any(row[j] for row in values)] or list(
+        range(len(cols))
+    )
+    if groups:
+        owner = [label for label, span in groups for _ in range(span)]
+        runs: list[tuple[str, int]] = []
+        for j in keep:
+            if runs and runs[-1][0] == owner[j]:
+                runs[-1] = (owner[j], runs[-1][1] + 1)
+            else:
+                runs.append((owner[j], 1))
+        groups = runs
+    cols = [cols[j] for j in keep]
+    values = [[row[j] for j in keep] for row in values]
     cell_w = (WIDTH - LABEL_W - 24) / len(cols)
     longest = max((len(c) for c in cols), default=0)
     rotate = longest * 5.6 > cell_w
@@ -375,7 +431,7 @@ def heatmap(
         if rotate:
             svg.parts.append(
                 f'<text x="{x:.1f}" y="{top - 6:.1f}" font-size="10" fill="{tokens["muted"]}" '
-                f'transform="rotate(-40 {x:.1f} {top - 6:.1f})">{escape(c)}</text>'
+                f'transform="rotate(-40 {x:.1f} {top - 6:.1f})">{escape(L(c))}</text>'
             )
         else:
             svg.text(x, top - 8, c, 10, tokens["muted"], "middle")
@@ -405,11 +461,11 @@ def heatmap(
                 f"{r}, {cols[j]}: {fmt(v)}{unit}",
                 stroke=tokens["hairline"] if not v else "",
             )
-            if not log and cell_w >= 30:
+            if not log and cell_w >= 30 and v:
                 svg.text(
                     LABEL_W + j * cell_w + cell_w / 2,
                     y + 13,
-                    f"{v:.0f}",
+                    "<1" if v < 0.5 else f"{v:.0f}",
                     10,
                     text_on(tokens, frac),
                     "middle",
@@ -551,7 +607,7 @@ def histogram(
                 tokens["muted"],
                 "end" if i > n - 4 else "middle",
             )
-        fill = special.get(k, tokens["ink"])
+        fill = special.get(k, violet(tokens))
         stroke = (
             tokens["noplace-line"]
             if fill in (tokens["noplace-fill"], "url(#hatch)")
@@ -604,8 +660,8 @@ def holding_figures(
     providers = eda["providers"][:TOP_PROVIDERS]
     recs = eda["records_per_provider"]
     src = _source("analysis/eda.py", stage, n)
-    lic_fills = [t["lic-open"], t["lic-by"], t["lic-nc"]]
-    quad_fills = [t["ink"], ramp(t, 0.55), "url(#hatch)", t["noplace-fill"]]
+    lic_fills = [t["lic-open"], t["lic-by"], t["lic-nc"], OTHER_RIGHTS]
+    quad_fills = [ramp(t, 1), ramp(t, 0.6), ramp(t, 0.25), t["noplace-fill"]]
     origin = {
         "Institution": t["ink"],
         "Authority": t["auth"],
@@ -621,21 +677,18 @@ def holding_figures(
             "How many records does each collection hold, by licence class?",
             src,
             providers,
-            ["OPEN", "CC BY", "CC BY-NC"],
+            ["OPEN", "CC BY", "CC BY-NC", "other rights"],
             lic_fills,
-            [
-                [eda["licence"][p].get(k, 0) for k in ("OPEN", "CC BY", "CC BY-NC")]
-                for p in providers
-            ],
+            [[eda["licence"][p].get(k, 0) for k in LICENCE_KEYS] for p in providers],
             absolute=True,
-            note=f"{TOP_PROVIDERS} largest of {len(eda['providers'])} collections. OPEN: Public Domain and CC0. CC BY includes CC BY-SA, CC BY-NC includes CC BY-NC-SA.",
+            note=f"{TOP_PROVIDERS} largest of {len(eda['providers'])} collections. OPEN: Public Domain and CC0. CC BY includes CC BY-SA, CC BY-NC includes CC BY-NC-SA. Other rights: ND licences, In Copyright and No Copyright statements.",
         )
         lq = eda["licence_quadrants"]
         out["01b-place-and-date-by-licence.svg"] = stacked(
             t,
             "Do licensed records carry places and dates as often as OPEN ones?",
             src,
-            [k for k in ("OPEN", "CC BY", "CC BY-NC") if k in lq],
+            ["other rights" if k == "other" else k for k in LICENCE_KEYS if k in lq],
             ["place and date", "only a date", "only a place", "neither"],
             quad_fills,
             [
@@ -643,7 +696,7 @@ def holding_figures(
                     lq[k].get(q, 0)
                     for q in ("place and date", "only date", "only place", "neither")
                 ]
-                for k in ("OPEN", "CC BY", "CC BY-NC")
+                for k in LICENCE_KEYS
                 if k in lq
             ],
             absolute=False,
@@ -707,7 +760,7 @@ def holding_figures(
         src,
         keys,
         [totals.get(k, 0) for k in keys],
-        {"<1400": t["muted"], "undated": t["noplace-fill"]},
+        {"<1400": ramp(t, 0.35), "undated": t["noplace-fill"]},
         note="Start of Kulturpool's dateMin, else the earliest year in the date fields. Undated: no year in any date field.",
     )
     heat_keys = [str(d) for d in range(1500, 2030, 10)]
@@ -724,7 +777,7 @@ def holding_figures(
     )
     width_keys = (*WIDTHS, "undated")
     width_fills = [
-        *[ramp(t, 1 - i / (len(WIDTHS) - 1) * 0.85) for i in range(len(WIDTHS))],
+        *[ordered_step(t, i, len(WIDTHS)) for i in range(len(WIDTHS))],
         t["noplace-fill"],
     ]
     rows, vals = _sorted_by_share(
@@ -743,11 +796,8 @@ def holding_figures(
     )
     gran_keys = (*GRANULARITY, "placeholder")
     gran_fills = [
-        *[
-            ramp(t, 1 - i / (len(GRANULARITY) - 1) * 0.85)
-            for i in range(len(GRANULARITY))
-        ],
-        "url(#hatch)",
+        *[ordered_step(t, i, len(GRANULARITY)) for i in range(len(GRANULARITY))],
+        t["noplace-fill"],
     ]
     gran_rows = []
     for p in providers:
@@ -809,16 +859,23 @@ def holding_figures(
         [k for k, _ in ordered],
         [v for _, v in ordered],
         [
-            t["noplace-fill"] if k in ("placeholder", "empty", "other") else t["ink"]
+            t["noplace-fill"] if k in ("placeholder", "empty", "other") else violet(t)
             for k, _ in ordered
         ],
         [
             f"{k}: {fmt(v)} values in created, date, issued, temporal and coverage"
             for k, _ in ordered
         ],
-        legend=[(t["ink"], "date pattern"), (t["noplace-fill"], "no date or unparsed")],
+        legend=[
+            (violet(t), "date pattern"),
+            (t["noplace-fill"], "no date or unparsed"),
+        ],
     )
-    top = [(lab, n_) for lab, n_ in eda["place_top_labels"] if lab][:25]
+    top = [
+        (lab, n_)
+        for lab, n_ in eda["place_top_labels"]
+        if lab and not YEAR_RANGE.match(lab)
+    ][:25]
     out["10-top-places.svg"] = bars(
         t,
         "Which place labels do the collections use most often?",
@@ -826,12 +883,12 @@ def holding_figures(
         [lab for lab, _ in top],
         [v for _, v in top],
         [
-            t["noplace-fill"] if lab in ("o.O.", "unbekannt", "[S.l.]") else t["ink"]
+            t["noplace-fill"] if lab in ("o.O.", "unbekannt", "[S.l.]") else violet(t)
             for lab, _ in top
         ],
         [f"{lab}: {fmt(v)} values" for lab, v in top],
         legend=[
-            (t["ink"], "place label"),
+            (violet(t), "place label"),
             (t["noplace-fill"], "placeholder, no place"),
         ],
     )
@@ -846,7 +903,7 @@ def holding_figures(
         src,
         link_props,
         ["across collections", "in 2+ records", "in one record"],
-        [t["ink"], ramp(t, 0.55), t["noplace-fill"]],
+        [ramp(t, 1), ramp(t, 0.6), ramp(t, 0.25)],
         [
             [
                 eda["links"][p]["ids_across_providers"],
@@ -944,7 +1001,7 @@ def collection_figures(
             src,
             keys,
             [dec.get(k, 0) for k in keys],
-            {"<1400": t["muted"], "undated": t["noplace-fill"]},
+            {"<1400": ramp(t, 0.35), "undated": t["noplace-fill"]},
             tick_every=max(1, len(keys) // 8),
             width=640,
             height=240,
@@ -957,7 +1014,7 @@ def collection_figures(
         src,
         [label for _, label in FIELDS],
         [100 * pr.get(k, 0) / n for k, _ in FIELDS],
-        [t["ink"]] * len(FIELDS),
+        [violet(t)] * len(FIELDS),
         [
             f"{label}: {100 * pr.get(k, 0) / n:.0f} % of {fmt(n)} records"
             for k, label in FIELDS
@@ -981,12 +1038,12 @@ def collection_figures(
             [
                 t["noplace-fill"]
                 if g in ("placeholder", "date in place field")
-                else t["ink"]
+                else violet(t)
                 for g in gran
             ],
             [f"{g}: {fmt(c[g])} values" for g in gran],
             legend=[
-                (t["ink"], "place values"),
+                (violet(t), "place values"),
                 (t["noplace-fill"], "placeholder or date, no place"),
             ],
             label_w=150,
@@ -1042,8 +1099,11 @@ def _render_slides(svgs: dict[str, str], folder: Path, scratch: Path) -> list[Pa
     """Render German, untitled SVGs to 1920x1080 PNGs with white ground and wide margins through headless Edge."""
     import subprocess
 
+    # deliberate exception to the standard library: JPG output needs Pillow, only for --slides
+    from PIL import Image
+
     if not EDGE.exists():
-        sys.exit(f"{EDGE} not found; slide PNGs need headless Edge")
+        sys.exit(f"{EDGE} not found; slide JPGs need headless Edge")
     folder.mkdir(parents=True, exist_ok=True)
     scratch.mkdir(parents=True, exist_ok=True)
     written = []
@@ -1057,7 +1117,9 @@ def _render_slides(svgs: dict[str, str], folder: Path, scratch: Path) -> list[Pa
             f"img{{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}}</style></head><body><div><img src='{stem}.svg'></div></body></html>",
             encoding="utf-8",
         )
-        out = folder / f"{stem}.png"
+        png = (
+            scratch / f"{stem}.png"
+        ).resolve()  # Edge resolves a relative path against its own cwd
         subprocess.run(
             [
                 str(EDGE),
@@ -1066,13 +1128,16 @@ def _render_slides(svgs: dict[str, str], folder: Path, scratch: Path) -> list[Pa
                 "--hide-scrollbars",
                 "--force-device-scale-factor=1",
                 "--window-size=1920,1080",
-                f"--screenshot={out}",
+                f"--screenshot={png}",
                 html.resolve().as_uri(),
             ],
             check=True,
             capture_output=True,
             timeout=120,
         )
+        out = folder / f"{stem}.jpg"
+        with Image.open(png) as im:
+            im.convert("RGB").save(out, "JPEG", quality=92, optimize=True)
         written.append(out)
     return written
 
@@ -1089,7 +1154,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--slides",
         type=Path,
-        help="also write German slide PNGs (1920x1080) into this folder",
+        help="also write German slide JPGs (1920x1080) into this folder",
     )
     args = parser.parse_args(argv)
     found = [p for p in TOKEN_FILES if p.exists()]
@@ -1111,8 +1176,13 @@ def main(argv: list[str]) -> int:
     licensed = any(
         c.get("CC BY") or c.get("CC BY-NC") for c in eda.get("licence", {}).values()
     )
+    every = any(c.get("other") for c in eda.get("licence", {}).values())
     MATERIAL["label"] = (
-        "OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records" if licensed else "OPEN records"
+        "records under every rights statement"
+        if every
+        else "OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records"
+        if licensed
+        else "OPEN records"
     )
     # the undated profile needs Kulturpool's dateMin, which exists for the harvested OPEN records only
     undated_path = args.analysis / "undated_S3.json"
@@ -1171,7 +1241,7 @@ def main(argv: list[str]) -> int:
         finally:
             LANG["code"] = "en"
         written = _render_slides(slides, args.slides, Path("data/figures/slides-svg"))
-        print(f"{len(written)} slide PNGs in {args.slides}")
+        print(f"{len(written)} slide JPGs in {args.slides}")
     return 0
 
 

@@ -21,8 +21,9 @@ def tokens() -> dict[str, str]:
 
 def test_tokens_and_ramp_ends() -> None:
     t = tokens()
-    assert figures.ramp(t, 0) == t["heat-min"].lower()
-    assert figures.ramp(t, 1) == t["heat-max"].lower()
+    # quantities use the violet of plan.md, Colours, unless the site tokens define qty-min/qty-max
+    assert figures.ramp(t, 0) == t.get("qty-min", figures.QTY_MIN).lower()
+    assert figures.ramp(t, 1) == t.get("qty-max", figures.QTY_MAX).lower()
 
 
 def test_origin_and_licence_tokens_come_from_declarations() -> None:

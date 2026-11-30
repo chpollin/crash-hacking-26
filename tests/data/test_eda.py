@@ -103,3 +103,21 @@ def test_vocabularies_from_nested_links() -> None:
         "sameAs": ["https://sws.geonames.org/2761369/"],
     }
     assert eda.vocabularies(list(eda.uris_in(entity))) == {"ARCHE", "GeoNames"}
+
+
+def test_licence_class_takes_the_most_restrictive_part() -> None:
+    # 21 Akademie records chain CC0 and CC BY in one statement (data/samples_all/stats.json)
+    chained = "https://creativecommons.org/publicdomain/zero/1.0/deed.dehttps%3A//creativecommons.org/licenses/by/4.0/deed.de"
+    assert eda.licence_class({"edmRights": chained}) == "CC BY"
+    assert (
+        eda.licence_class(
+            {"edmRights": "http://creativecommons.org/publicdomain/mark/1.0/"}
+        )
+        == "OPEN"
+    )
+    assert (
+        eda.licence_class(
+            {"edmRights": "http://creativecommons.org/licenses/by-nc-nd/4.0/"}
+        )
+        == "other"
+    )
