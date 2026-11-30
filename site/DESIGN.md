@@ -163,13 +163,17 @@ Open questions for the human operator:
 
 The human operator chose "B mit C-Elementen": variant B (map with time band and provider × decade matrix) leads, with C's composition bar on top and C's proposal encoding (filled = stated or confirmed, hollow dashed ring = proposal, colour only for the LLM). Records without place stay in B's separate band.
 
-Provisional defaults, switchable, until the human operator decides:
+Decisions of the human operator in the question round DECISIONS-02 (knowledge/plan.md, relayed by the coordinator, paraphrase), replacing the provisional defaults of the same day:
 
-- Placement rule `trusted` (default): origin first (institution, authority, agent), then the finest granularity; a finer LLM statement becomes a hollow ring at its place (`proposals` in bins.json, `proposal` per record), so an LLM never moves a record silently. `--placement finest` builds the former rule into `site/data-finest/`; the site switches with `regel=feinst`.
+- Placement: the finest place with authority coordinates positions a record, also when an LLM proposed it (builder default `finest`; `--placement trusted` stays for comparison and yields `proposals` rings). LLM-made placements are marked visibly by the hollow dashed ring, and the drawer shows how the place was made: origin, producer, run, verbatim and span.
 - Time: the point at the begin year, the span as a vertical line.
+- OÖ Landes-Kultur natural history specimens stay in the data and are filtered out of the cube by default, switchable.
+- Wienbibliothek publication places get the role `kp:publicationPlace` (appended as the fifth entry of `r`, see `meta.roleOrder`) and appear as their own switchable layer.
+- Relation types and the full set of place roles are deferred; relations stay generic in the interface.
 
 Test input until `spacetime` delivers `data/graph/<sample>/`: `data/site/stub-graph/` = the Graz stub plus all other OPEN search documents as records with time span and without place statements (`tests/site/fixtures/make_open_stub.py`), so the composition bar, band and matrix show the real holding: 315 records on the map, 534,745 with date only, 235,115 with neither (by `dateMin`; place labels without authority coordinates count as no place).
 
 ## Operator feedback
 
 - 2026-11-30, paraphrase via coordinator: "B mit C-Elementen" (see Decision CUBE-02). Rule: 39, 42. Status: open, being built.
+- 2026-11-30, paraphrase via coordinator: finest place positions a record, LLM placements marked; specimens hidden by default; publication places as a layer (DECISIONS-02). Rule: 7, 38. Status: open, being built.

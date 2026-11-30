@@ -48,6 +48,7 @@ ROLES = [
     "kp:creationPlace",
     "kp:currentPlace",
     "kp:place",
+    "kp:publicationPlace",  # appended (DECISIONS-02), so earlier positions keep their meaning
 ]  # order of `r`
 SPOOL_BATCH = 50_000
 
@@ -169,12 +170,12 @@ def place_statements(record: dict) -> Iterator[dict]:
 PLACEMENT_RULES = ("trusted", "finest")
 
 
-def placement(record: dict, places: dict, rule: str = "trusted") -> dict | None:
+def placement(record: dict, places: dict, rule: str = "finest") -> dict | None:
     """Pick the statement that positions a record, among those whose place has authority
-    coordinates. Rule "trusted" (default, provisional until the human operator decides): origin
-    first (institution, authority, agent), then the finest granularity, so an LLM proposal never
-    moves a record away from a place the source names. Rule "finest": finest granularity first,
-    origin only on ties. Statement order breaks the remaining ties."""
+    coordinates. Rule "finest" (default, the human operator's decision DECISIONS-02 of 2026-11-30):
+    finest granularity first, origin only on ties, so an LLM-proposed street positions a record
+    and the site marks it as a proposal. Rule "trusted": origin first (institution, authority,
+    agent), then granularity; kept for comparison. Statement order breaks the remaining ties."""
     best, best_rank = None, None
     for i, s in enumerate(place_statements(record)):
         p = places.get(s.get("kp:object"))
@@ -206,7 +207,7 @@ def finer_proposal(record: dict, places: dict, stmt: dict) -> dict | None:
     return best
 
 
-def build(graph: Path, out: Path, bin_years: int, rule: str = "trusted") -> dict:
+def build(graph: Path, out: Path, bin_years: int, rule: str = "finest") -> dict:
     files = input_files(graph)
     places, collections, stub = load_context(files)
 
@@ -214,7 +215,7 @@ def build(graph: Path, out: Path, bin_years: int, rule: str = "trusted") -> dict
     providers: dict[str, dict] = {}
     unplaced_by: dict[str, dict] = {}
     origins = [0, 0, 0]
-    roles = [0, 0, 0, 0]
+    roles = [0] * len(ROLES)
     total = placed = undated = 0
     # Four disjoint parts of all records (yardstick rule 38): drawn place and date, date only,
     # place only, neither; they sum to `records`.
@@ -285,7 +286,7 @@ def build(graph: Path, out: Path, bin_years: int, rule: str = "trusted") -> dict
                     "y1": y0 + bin_years - 1,
                     "n": 0,
                     "o": [0, 0, 0],
-                    "r": [0, 0, 0, 0],
+                    "r": [0] * len(ROLES),
                     "prov": {},
                     "_pid": stmt["kp:object"],
                 },
@@ -329,6 +330,7 @@ def build(graph: Path, out: Path, bin_years: int, rule: str = "trusted") -> dict
                     "verbatim": stmt.get("kp:verbatim"),
                     "span": stmt.get("kp:span"),
                     "run": stmt.get("kp:run"),
+                    "producer": stmt.get("kp:producer"),
                     "humanVerified": bool(stmt.get("kp:humanVerified")),
                 },
                 "proposal": None
@@ -419,7 +421,13 @@ def build(graph: Path, out: Path, bin_years: int, rule: str = "trusted") -> dict
                 "agent": origins[2],
             },
             "roles": roles,
-            "roleOrder": ["depicted", "creation", "current", "unassigned"],
+            "roleOrder": [
+                "depicted",
+                "creation",
+                "current",
+                "unassigned",
+                "publication",
+            ],
             "providers": providers,
             "unplacedBy": unplaced_by,
             "acknowledgement": ACKNOWLEDGEMENT,
@@ -463,7 +471,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--graph", dest="graph_opt", type=Path, default=None)
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--bin-years", type=int, default=10)
-    ap.add_argument("--placement", choices=PLACEMENT_RULES, default="trusted")
+    ap.add_argument("--placement", choices=PLACEMENT_RULES, default="finest")
     args = ap.parse_args(argv)
     if args.bin_years < 1:
         ap.error("--bin-years must be at least 1")

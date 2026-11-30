@@ -71,7 +71,7 @@ def test_counts_are_consistent() -> None:
         m["origins"]["authority"],
         m["origins"]["agent"],
     ]
-    assert [sum(b["r"][i] for b in bins) for i in range(4)] == m["roles"]
+    assert [sum(b["r"][i] for b in bins) for i in range(len(bsd.ROLES))] == m["roles"]
     assert sum(m["roles"]) == m["placed"]
     assert m["acknowledgement"] == bsd.ACKNOWLEDGEMENT
     assert len(_bin_records(out)) == m["placed"]
@@ -213,7 +213,8 @@ def test_output_is_deterministic() -> None:
 def test_trusted_rule_never_lets_an_agent_move_a_record() -> None:
     """Default rule: a record whose source names a place with coordinates is drawn there; a
     finer LLM statement becomes a proposal ring, and every ring points at an agent statement."""
-    res, out = _build(STUB)
+    out = Path(tempfile.mkdtemp())
+    res = bsd.build(STUB, out, 10, "trusted")
     assert res["meta"]["placementRule"] == "trusted"
     stub = {
         n["schema:identifier"]: n
@@ -244,8 +245,14 @@ def test_trusted_rule_never_lets_an_agent_move_a_record() -> None:
 
 def test_finest_rule_and_composition() -> None:
     out = Path(tempfile.mkdtemp())
-    res = bsd.build(STUB, out, 10, "finest")
+    res = bsd.build(STUB, out, 10)
     m = res["meta"]
+    assert m["placementRule"] == "finest"  # default since DECISIONS-02
+    assert len(m["roleOrder"]) == len(res["bins"][0]["r"]) == 5
+    agent = [r for r in _bin_records(out) if r["placement"]["origin"] == "llm-agent"]
+    assert agent and all(
+        r["placement"]["producer"] == r["placement"]["run"] for r in agent
+    )
     assert m["origins"]["agent"] > 0 and not res["proposals"]
     assert sum(m["composition"].values()) == m["records"]
     assert m["composition"]["placeDate"] == m["placed"]
