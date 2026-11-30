@@ -16,7 +16,7 @@ The project runs as a Research Mission Control on the agentic level. One researc
 | `frontend` | Frontend, design and UI | build the export the site reads, the start page and the views (map, cube, list), the design and the colour system | `site/`, `tests/site/` |
 | `orchestrator` | Research Coordination | contracts, board, integration, journal | `knowledge/` except the files above, `knowledge/cube-reference.md`, `reference/cube/`, `schema/context.jsonld`, `mission-control/`, `README.md`, `CLAUDE.md`, `scripts/`, `pitch/` |
 
-`data/` is shared and not versioned. The orchestrator writes `data/raw/` (the nightly export), `data/samples/` (S0 to S3, OPEN) and `data/samples_licensed/` (the same stages over the widened material), which all operators read. Each operator writes only below its own subfolders: `data/analysis/`, `data/spacetime/`, `data/graph/` and `data/network/` (backend), `data/site/` (frontend). The orchestrator also writes `data/samples_all/` (every record). `data/open/` and `data/graz-museum/` are earlier API harvests kept for checks.
+`data/` is shared and not versioned. The orchestrator writes `data/raw/` (the nightly export), `data/samples/` (S0 to S3, OPEN) and `data/samples_licensed/` (the same stages over the widened material), which all operators read. Each operator writes only below its own subfolders: `data/analysis/`, `data/spacetime/`, `data/graph/`, `data/network/` and `data/benchmark/` (backend), `data/site/` (frontend). The orchestrator also writes `data/samples_all/` (every record). `data/open/` and `data/graz-museum/` are earlier API harvests kept for checks.
 
 ## Interfaces
 

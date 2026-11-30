@@ -25,7 +25,7 @@ Agent instructions for crash-hacking-26. Read the section Open at the beginning 
 
 - Write only inside your package's paths (`knowledge/operators.md`). A change to `knowledge/data-model.md`, `schema/context.jsonld` or this file goes through the orchestrator.
 - The templates under `templates/` stay untouched.
-- Work on `main` and commit each verified unit with an English imperative message, always with a pathspec (`git commit <paths> -m …`), because several operators share one index and a plain `git commit` takes their staged files too. Pushing stays with the human operator.
+- Work on `main` and gather finished, verified work into few meaningful commits (one per coherent result, not per edit), each with an English imperative message, always with a pathspec (`git commit <paths> -m …`), because several operators share one index and a plain `git commit` takes their staged files too. Pushing stays with the human operator; nothing is pushed until the human operator says so.
 - Use the Kulturpool API sparingly, so that the project puts no noticeable load on its servers. Work from the nightly export and local data first; call the API only for checks that the export cannot answer, one request at a time with a pause of at least one second, with `per_page` sized to need, never in parallel, and cache every answer so that a rerun sends nothing. A new harvest over the API needs the orchestrator's go.
 - Harvest and build output goes to the top-level `data/` and is not versioned; fixtures for tests live in `tests/fixtures/` and are small and real.
 - Run `python -m pytest -q` before committing code; the checks and what they guarantee stand in `knowledge/testing.md`. Stage 7 of the pipeline validates the whole graph and must pass.
