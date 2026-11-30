@@ -24,7 +24,7 @@
  * shared/tokens.css (dom.js token).
  */
 import { h, nRecords, num, safeUrl, token, years } from "../shared/dom.js";
-import { HOME_WINDOW, OI, countOf } from "../shared/state.js";
+import { HOME_WINDOW, OI, ORIGINS, countOf } from "../shared/state.js";
 import { createProjection, outsideDirection, zoomWindow } from "./projection.js";
 
 const DEG = Math.PI / 180;
@@ -56,17 +56,40 @@ const FONT = '500 12px "Inter", system-ui, sans-serif';
 const FONT_STRONG = '600 12px "Inter", system-ui, sans-serif';
 const FONT_SMALL = '500 11px "Inter", system-ui, sans-serif';
 
+// Inclusive lower and exclusive upper tile edges at zoom 10, north to south.
+const LOCAL_ATLASES = {
+  burghausen: [546, 354, 551, 357],
+  melk: [554, 354, 557, 357],
+  wien: [558, 354, 560, 356],
+  berlin: [549, 335, 551, 337],
+  hamburg: [539, 330, 541, 332],
+};
+
+function tilePoint(x, y, tilesAcross) {
+  return [x / tilesAcross * 360 - 180,
+    Math.atan(Math.sinh(Math.PI * (1 - 2 * y / tilesAcross))) / DEG];
+}
+
+function atlasBounds(x0, y0, x1, y1, tilesAcross = 1024) {
+  const [west, north] = tilePoint(x0, y0, tilesAcross);
+  const [east, south] = tilePoint(x1, y1, tilesAcross);
+  return [west, south, east, north];
+}
+
+function atlasLabels({ zoom, extent, labels }) {
+  const n = 2 ** zoom;
+  return labels.map(([x, y, u, v, name, rank]) => ({
+    xy: tilePoint(x + u / extent, y + v / extent, n), name, rank,
+  }));
+}
+
 // Store paths in geographic coordinates. The cube's linear core is an affine
 // transform of longitude and latitude, so the same paths serve both cameras.
-function prepareAtlas({ zoom, extent, tiles, labels }) {
+function prepareAtlas(data) {
+  const { zoom, extent, tiles } = data;
   const n = 2 ** zoom;
-  function geographic(x, y, u, v) {
-    return [((x + u / extent) / n) * 360 - 180,
-      Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + v / extent) / n))) / DEG];
-  }
+  const geographic = (x, y, u, v) => tilePoint(x + u / extent, y + v / extent, n);
   const sheets = tiles.map(({ x, y, ...layers }) => {
-    const [west, north] = geographic(x, y, 0, 0);
-    const [east, south] = geographic(x, y, extent, extent);
     const paths = {};
     for (const [name, shapes] of Object.entries(layers)) {
       const area = !["stream", "road"].includes(name);
@@ -83,10 +106,9 @@ function prepareAtlas({ zoom, extent, tiles, labels }) {
       }
       paths[name] = path;
     }
-    return { bounds: [west, south, east, north], paths };
+    return { bounds: atlasBounds(x, y, x + 1, y + 1, n), paths };
   });
-  const names = labels.map(([x, y, u, v, name, rank]) => ({ xy: geographic(x, y, u, v), name, rank }));
-  return { sheets, names };
+  return { sheets, names: atlasLabels(data) };
 }
 
 /**
@@ -145,8 +167,10 @@ export function createCube(options) {
   let screen = [];
   let pointed = null;
   let basemap = null;
-  let atlas = null;
-  let atlasLoad = "idle";
+  const atlases = Object.entries(LOCAL_ATLASES).map(([area, edges]) => ({
+    area, bounds: atlasBounds(...edges), data: null, load: "idle",
+  }));
+  let regionalPlaces = null;
   let relaxed = null;
   let want = [...HOME_WINDOW];
 
@@ -190,7 +214,7 @@ export function createCube(options) {
     host.setAttribute(
       "aria-label",
       snap === "wuerfel" || snap === null
-        ? "Space-time cube. Use Page Down and Page Up to move between markers and Enter to open a marker. Use the arrow keys to rotate, plus and minus to zoom, and Home to reset the view. The List view shows the same markers as text."
+        ? "Space-time cube. Use Page Down and Page Up to move between markers and Enter to open records. Use the arrow keys to rotate, plus and minus to zoom, and Home to reset the view. Use List to browse records as text."
         : "Map. Use Page Down and Page Up to move between places and Enter to open their records. Use the arrow keys to pan, plus and minus to zoom, and Home to return to Central Europe.",
     );
   }
@@ -429,24 +453,49 @@ export function createCube(options) {
 
     const [west, south, east, north] = proj.win;
     const overlaps = ([w, s, e, n]) => w < east && e > west && s < north && n > south;
-    const local = proj.width < 2.4 && overlaps([11.953125, 47.75409798, 13.7109375, 48.45835188]);
-    if (!local && atlasLoad === "failed") atlasLoad = "idle";
-    if (local && atlasLoad === "idle") {
-      atlasLoad = "loading";
-      fetch("assets/burghausen.json")
+    const readyAtlases = [];
+    for (const atlas of atlases) {
+      if (proj.width >= 2.4 || !overlaps(atlas.bounds)) {
+        if (atlas.load === "failed") atlas.load = "idle";
+        continue;
+      }
+      if (atlas.load === "ready") readyAtlases.push(atlas.data);
+      if (atlas.load !== "idle") continue;
+      atlas.load = "loading";
+      fetch(`assets/${atlas.area}.json`)
         .then(response => {
           if (!response.ok) throw new Error("Local map data unavailable");
           return response.json();
         })
         .then(data => {
-          atlas = prepareAtlas(data);
-          atlasLoad = "ready";
+          atlas.data = prepareAtlas(data);
+          atlas.data.names.forEach(place => {
+            if (place.rank >= 0 && place.name.toLowerCase() === atlas.area) place.primary = true;
+          });
+          atlas.load = "ready";
           draw();
         })
-        .catch(() => { atlasLoad = "failed"; });
+        .catch(() => { atlas.load = "failed"; });
     }
-    const sheets = local && atlas ? atlas.sheets.filter(sheet => overlaps(sheet.bounds)) : [];
-    credit.hidden = !sheets.length;
+    const sheets = readyAtlases.flatMap(atlas => atlas.sheets.filter(sheet => overlaps(sheet.bounds)));
+    // Regional search can show settlements before entering the detailed sheets.
+    const regionalView = t > 0.9 && !sheets.length && want[2] - want[0] < 6
+      && atlases.some(atlas => overlaps(atlas.bounds));
+    if (regionalView && regionalPlaces === null) {
+      regionalPlaces = [];
+      fetch("assets/regional-places.json")
+        .then(response => {
+          if (!response.ok) throw new Error("Regional map labels unavailable");
+          return response.json();
+        })
+        .then(data => {
+          regionalPlaces = atlasLabels(data);
+          draw();
+        })
+        .catch(() => {});
+    }
+    const regionalNames = regionalView ? (regionalPlaces ?? []).filter(p => proj.inside(...p.xy)) : [];
+    credit.hidden = !sheets.length && !regionalNames.length;
     const geoPoint = (lon, lat) => {
       const [x, z] = proj.linearXZ(lon, lat);
       return P(x, yF, z);
@@ -562,10 +611,10 @@ export function createCube(options) {
     // At the record level a remaining aggregate (outside the window) is sized against the
     // largest packed unit too, so one record far away does not get the largest disc.
     const perUnit = new Map();
-    for (const g of records) perUnit.set(g.unitKey, (perUnit.get(g.unitKey) ?? 0) + 1);
+    for (const g of records) perUnit.set(g.unitKey, (perUnit.get(g.unitKey) ?? 0) + g.n);
     const maxN = Math.max(1, ...aggregates.map((g) => g.n), ...perUnit.values());
     const off = t > 0 ? declutter(aggregates, rMax, maxN) : null;
-    const pack = packRecords(records);
+    const pack = packRecords(records.filter(g => g.kind === "record"));
     screen = items
       .filter((g) => places[g.place])
       .map((g) => {
@@ -673,6 +722,7 @@ export function createCube(options) {
       e.top = Math.min(e.top, s.y - s.r);
       e.bottom = Math.max(e.bottom, s.y + s.r);
       e.ys.push(s.y);
+      if (s.g.kind === "year" && (!e.sharedYear || s.g.n > e.sharedYear.g.n)) e.sharedYear = s;
       byPlace.set(s.g.place, e);
     }
     // Marks a name must not cover: the larger ones. A name on its light backing may cover the
@@ -681,13 +731,22 @@ export function createCube(options) {
     const pointedPlace = pointed !== null && screen[pointed] ? screen[pointed].g.place : null;
     const selection = screen.filter(s => isOpen(s.g));
     const selected = selection[0];
+    if (!topMarks) {
+      ctx.strokeStyle = c.ink;
+      ctx.lineWidth = 1.5;
+      for (const s of selection) {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r + 3, 0, 2 * Math.PI);
+        ctx.stroke();
+      }
+    }
     let caption = "";
-    if (selected) {
+    if (selected && (selected.g.kind !== "year" || data.openYear === null)) {
       const g = selected.g;
-      const period = !topMarks && data.openDecade != null ? `, ${data.openDecade}–${data.openDecade + 9}` : "";
+      const period = data.openDecade != null ? years(data.openDecade, data.openDecade + model.binYears - 1) : data.openYear;
       const count = selection.reduce((sum, s) => sum + s.g.n, 0);
       const openedPlace = data.openUnit?.replace(/^in:/, "");
-      const name = `${places[openedPlace]?.name ?? places[g.place].name}${period} (${nRecords(count, selection.some(s => s.g.approx))})`;
+      const name = `${places[openedPlace]?.name ?? places[g.place].name}${!topMarks && period != null ? `, ${period}` : ""} (${nRecords(count, selection.some(s => s.g.approx))})`;
       // Anchor the nameplate to the selected mark(s) in screen space, including
       // their time height. A floor label would point to the wrong cube cell.
       const bounds = { x0: Infinity, x1: -Infinity, top: Infinity, bottom: -Infinity, ys: [] };
@@ -704,9 +763,18 @@ export function createCube(options) {
     }
     if (selectedCaption.textContent !== caption) selectedCaption.textContent = caption;
     selectedCaption.hidden = !caption;
-    const ranked = [...byPlace.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, NAMED_PLACES);
+    const ranked = [...byPlace.entries()]
+      .filter(([id]) => topMarks || proj.inside(places[id].lon, places[id].lat))
+      .sort((a, b) => b[1].n - a[1].n)
+      .slice(0, NAMED_PLACES);
     for (const [id, e] of ranked) {
       if (id === pointedPlace || id === selected?.g.place) continue;
+      if (e.sharedYear) {
+        const { x, y, r, g } = e.sharedYear;
+        const bounds = { x0: x - r, x1: x + r, top: y - r, bottom: y + r, ys: [y] };
+        const name = `${places[id].name}, ${g.dateLabel} (${nRecords(g.n)})`;
+        if (placeName(id, bounds, P, yF, 1, c, text, true, name)) continue;
+      }
       placeName(id, e, P, yF, t, c, text, false, topMarks ? `${places[id].name} (${nRecords(e.n)})` : places[id].name);
     }
 
@@ -745,20 +813,34 @@ export function createCube(options) {
       ctx.fillText(km >= 1 ? `${km} km` : `${Math.round(km * 1000)} m`, x0, y - 5);
       boxes.push({ x0: x0 - 4, x1: width, y0: y - 18, y1: heightPx });
     }
-    if (sheets.length && t > 0.9) {
+    if (t > 0.9 && (sheets.length || regionalNames.length)) {
       const used = new Set([...byPlace.keys()].map(id => places[id]?.name));
-      const candidates = atlas.names.filter(p => proj.inside(...p.xy));
+      const candidates = sheets.length
+        ? readyAtlases.flatMap(atlas => atlas.names.filter(p => proj.inside(...p.xy)))
+        : regionalNames;
       const distance = p => ((p.xy[0] - (west + east) / 2) / (east - west)) ** 2
         + ((p.xy[1] - (south + north) / 2) / (north - south)) ** 2;
-      candidates.sort((a, b) => a.rank - b.rank || Number(b.name === "Salzach") - Number(a.name === "Salzach") || distance(a) - distance(b));
+      const primary = p => Number(p.primary === true);
+      candidates.sort(regionalView
+        ? (a, b) => distance(a) - distance(b) + 0.02 * (a.rank - b.rank)
+        : (a, b) => primary(b) - primary(a) || a.rank - b.rank
+          || Number(b.name === "Salzach") - Number(a.name === "Salzach") || distance(a) - distance(b));
       const anchors = [];
       for (const p of candidates) {
         if (used.has(p.name)) continue;
         const at = geoPoint(...p.xy);
         if (anchors.some(q => Math.abs(at.x - q.x) < 95 && Math.abs(at.y - q.y) < 38)) continue;
-        if (text(p.name, at.x + 3, at.y - 2, FONT_SMALL, p.rank < 0 ? c.waterLabel : c.muted)) {
+        const fill = sheets.length && p.rank < 0 ? c.waterLabel : c.muted;
+        if (text(p.name, at.x + 3, at.y - 2, FONT_SMALL, fill)) {
+          if (regionalView) {
+            ctx.beginPath();
+            ctx.arc(at.x, at.y, 1.75, 0, 2 * Math.PI);
+            ctx.fillStyle = c.muted;
+            ctx.fill();
+          }
           anchors.push(at);
           used.add(p.name);
+          if (regionalView && anchors.length === 7) break;
         }
       }
     }
@@ -787,7 +869,9 @@ export function createCube(options) {
       for (const [x, yy] of spots) if (text(name, x, yy, font, fill)) return true;
       return false;
     }
-    const [x, z] = proj.toXZ(p.lon, p.lat);
+    // The rim keeps distant records in view but their compressed positions are not map anchors.
+    if (!proj.inside(p.lon, p.lat)) return false;
+    const [x, z] = proj.linearXZ(p.lon, p.lat);
     const q = P(x, yF, z);
     ctx.beginPath();
     ctx.arc(q.x, q.y, strong ? 3 : 2.5, 0, 2 * Math.PI);
@@ -797,19 +881,19 @@ export function createCube(options) {
   }
 
   /**
-   * Positions of single records around their unit in the top view: a sunflower whose radius
-   * stays within PACK_MAX px, so a unit's records never spread over other places. Records get a
+   * Positions of single records around their place in the top view: a sunflower whose radius
+   * stays within PACK_MAX px, so the records never spread far from their place. Records get a
    * preview thumbnail once there is room for one.
    */
   function packRecords(records) {
     const out = new Map();
-    const byUnit = new Map();
+    const byPlace = new Map();
     for (const g of records) {
-      const list = byUnit.get(g.unitKey);
+      const list = byPlace.get(g.place);
       if (list) list.push(g);
-      else byUnit.set(g.unitKey, [g]);
+      else byPlace.set(g.place, [g]);
     }
-    for (const list of byUnit.values()) {
+    for (const list of byPlace.values()) {
       list.sort((a, b) => a.y - b.y);
       const step = Math.min(THUMB_STEP + 2, PACK_MAX / (0.6 * Math.sqrt(list.length) + 0.4));
       const withThumb = step >= THUMB_STEP;
@@ -1077,7 +1161,9 @@ export function createCube(options) {
     if (g.ring) return false;
     if (data.openDecade != null && g.kind === "cell" && g.y0 !== data.openDecade) return false;
     if (data.openUnit) {
-      if (g.kind === "record") return data.openBins?.has(g.bin) && (!data.openRec || g.key === `rec:${data.openRec}`);
+      if (g.kind === "record" || g.kind === "year") {
+        return data.openBins?.has(g.bin) && (!data.openRec || g.rec?.id === data.openRec || g.recordIds?.has(data.openRec));
+      }
       return g.unitKey === data.openUnit || (g.bins?.length && g.bins.every(id => data.openBins?.has(id)));
     }
     if (data.openBin === null) return false;
@@ -1104,14 +1190,14 @@ export function createCube(options) {
 
   function tipText(g) {
     const p = places[g.place];
-    const when = g.year !== null ? String(g.year) : years(g.y0, g.y1);
+    const when = g.kind === "year" ? g.dateLabel : g.year !== null ? String(g.year) : years(g.y0, g.y1);
     if (g.kind === "record") {
       const own = places[g.own]?.name ?? g.own;
       const r = g.rec ?? {};
       const precision = g.somewhere ? ". A more precise location is unavailable." : "";
       return [r.title || "Untitled", `${own}, ${years(r.begin ?? g.year, r.end)}${precision}`];
     }
-    if (g.somewhere) {
+    if (g.somewhere && g.kind !== "year") {
       return [`somewhere in ${p?.name ?? g.place}, ${when}`, `${nRecords(g.n, g.approx)} without a more specific place`];
     }
     if (g.ring) {
@@ -1119,18 +1205,17 @@ export function createCube(options) {
       return [`${p?.name ?? g.place}, ${when}`, `${num(g.n)} ${g.n === 1 ? "LLM suggestion" : "LLM suggestions"}, ${verified ? "verified" : "unverified"}. ${g.n === 1 ? "The record is shown" : "The records are shown"} at the institution’s location.`];
     }
     const prop = Math.max(0, by(g, "agent") - (g.ok ?? 0));
+    const originLabel = (k) => ORIGINS[OI[k]]?.label;
     const parts = [
-      [by(g, "institution"), "Institution"],
-      [by(g, "authority"), "Authority record"],
-      [by(g, "ruleLink"), "Rule-based link, unverified"],
-      [by(g, "ruleText"), "Place from text, unverified"],
-      [g.ok ?? 0, "LLM, verified"],
-      [prop, "LLM suggestion, unverified"],
-    ]
-      .filter(([v]) => v > 0)
-      .map(([v, w]) => `${w} ${num(v)}`)
-      .join(", ");
-    return [`${p?.name ?? g.place}, ${when}`, `${nRecords(g.n, g.approx)}: ${parts}`];
+      [by(g, "institution"), originLabel("institution")],
+      [by(g, "authority"), originLabel("authority")],
+      [by(g, "ruleLink"), `${originLabel("ruleLink")}, unverified`],
+      [by(g, "ruleText"), `${originLabel("ruleText")}, unverified`],
+      [g.ok ?? 0, `${originLabel("agent")}, verified`],
+      [prop, `${originLabel("agent")}, unverified`],
+    ].filter(([v]) => v > 0);
+    const sources = parts.length === 1 ? parts[0][1] : parts.map(([v, w]) => `${w} ${num(v)}`).join("; ");
+    return [`${p?.name ?? g.place}, ${when}`, `${nRecords(g.n, g.approx)}${sources ? `: ${sources}` : ""}`];
   }
 
   function showTip(i) {
@@ -1282,6 +1367,10 @@ export function createCube(options) {
     }
     const step = 10 * DEG;
     const move = 40;
+    const openFocused = () => {
+      const s = screen.find((x) => x.g.key === focusKey);
+      if (s && inView(s)) options.onOpen(s.g, host);
+    };
     const act = {
       ArrowLeft: () => (inKarte() ? pan(move, 0) : rotate(step, 0)),
       ArrowRight: () => (inKarte() ? pan(-move, 0) : rotate(-step, 0)),
@@ -1293,11 +1382,8 @@ export function createCube(options) {
       Home: () => options.onHome(),
       PageDown: () => stepMark(1),
       PageUp: () => stepMark(-1),
-      Enter: () => {
-        // Only a mark still inside the window; one panned out of view is not opened blind.
-        const s = screen.find((x) => x.g.key === focusKey);
-        if (s && inView(s)) options.onOpen(s.g, host);
-      },
+      Enter: openFocused,
+      " ": openFocused,
     }[event.key];
     if (act) {
       event.preventDefault();

@@ -113,6 +113,14 @@ export function years(a, b) {
   return b === null || b === undefined || b === a ? String(a) : `${a}–${b}`;
 }
 
+/** Summarize the dates of records whose intervals start in the same year. */
+export function startYearLabel(start, records) {
+  const end = records[0]?.end ?? start;
+  return records.length && records.every(record => (record.end ?? start) === end)
+    ? years(start, end)
+    : `start year ${start}`;
+}
+
 const SVG = "http://www.w3.org/2000/svg";
 function svg(tag, attrs) {
   const el = document.createElementNS(SVG, tag);

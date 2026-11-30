@@ -11,7 +11,7 @@ import { registerView } from "../shared/views.js";
 import { createCube } from "./cube.js";
 import { createList, createModelList } from "./listview.js";
 import { windowAround } from "./projection.js";
-import { binsOfUnit, geoMarks } from "./units.js";
+import { binsOfUnit, cubeRecords, geoMarks } from "./units.js";
 import { levelOf, unitMapper, unitPlace } from "./zoom.js";
 
 let fig = null;
@@ -29,6 +29,7 @@ function createGeoFigure(ctx) {
   const state = store.state;
   let mode = "karte";
   let marks = null;
+  let recordMarks = [];
   let lastV = null;
   let outsideSummary = "";
 
@@ -75,6 +76,10 @@ function createGeoFigure(ctx) {
   }
 
   function openMark(g, el) {
+    if (g.kind === "year") {
+      ctx.open({ bin: g.bin, year: g.year, opener: el });
+      return;
+    }
     if (g.ring) {
       // A proposal ring opens its records' own unit and selects the first record, so the line shows.
       if (!g.recs?.length) return;
@@ -98,7 +103,8 @@ function createGeoFigure(ctx) {
     const unitOf = unitMapper(model.places, marks.level);
     const u = unitOf(hit.place).key;
     const own = `rec:${hit.rec.id}`;
-    const fromKey = mode === "karte" ? u : marks.records.some((r) => r.key === own) ? own : `${u}@${hit.y0}`;
+    const record = recordMarks.find(r => r.key === own || r.recordIds?.has(hit.rec.id));
+    const fromKey = mode === "karte" ? u : record?.key ?? `${u}@${hit.y0}`;
     return { fromKey, toKey: `ring:${unitOf(pr.place).key}` };
   }
 
@@ -127,8 +133,10 @@ function createGeoFigure(ctx) {
         return;
       }
       marks = geoMarks(model, st, v);
+      recordMarks = mode === "wuerfel" ? cubeRecords(marks.records) : [];
       model.ensure(marks.need)?.then(ctx.refresh);
-      const path = CRUMBS.slice(0, marks.level + 1).concat(mode === "wuerfel" && marks.recordLevel ? ["Records"] : []);
+      const detail = recordMarks.some(g => g.kind === "year") ? "Place and year" : "Records";
+      const path = CRUMBS.slice(0, marks.level + 1).concat(mode === "wuerfel" && marks.recordLevel ? [detail] : []);
       // The live region speaks only when the level changes, not on every pan frame.
       if (path.join("|") !== levelText) {
         levelText = path.join("|");
@@ -151,7 +159,7 @@ function createGeoFigure(ctx) {
           units: marks.units,
           mapUnits: marks.mapUnits,
           cells: marks.cells,
-          records: marks.records,
+          records: recordMarks,
           rings: marks.rings,
           level: marks.level,
           recordLevel: marks.recordLevel,

@@ -95,3 +95,7 @@ Run `node tests/site/selection-browser.cjs` with a generated S2 export in `site/
 The same browser check removes a Burghausen detail file for one request. It verifies that the surviving record stays visible and Retry restores the other four records, keyboard focus and the original URL. Run `node tests/site/model-pilot-browser.cjs` after exporting the [S2 pilot](../pipeline/frozen/deepseek-s2-pilot/README.md) to check all five model records, their evidence and the authority links shared by the geographic and list views. Both browser checks run at desktop and phone widths.
 
 Run `node --test tests/site/*.test.mjs` for the complete JavaScript unit suite. Some of these cases also run through pytest wrappers.
+
+Run `node tests/site/geography-browser.cjs` against the same S2 export to search for Bezirk Melk, Wien, Berlin, Hamburg and Burghausen. The test checks named rivers at local zoom, map attribution, an uncovered area and the fallback when a local map file fails. It also checks that cities beyond the Melk window do not acquire a label on the cube floor.
+
+The selection browser test opens the shared Klein-Pöchlarn mark by keyboard and by click or tap. It compares the 292 record IDs before and after reloading the link. Their catalogue dates span 1901–2000. The selection URL preserves 1901 as the start year. A unit test also covers a group with differing end years.

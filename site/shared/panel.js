@@ -1,5 +1,5 @@
 /** Results for the selected mark. The URL record selection opens its evidence. */
-import { glyph, h, icon, nRecords, safeUrl, years } from "./dom.js";
+import { glyph, h, icon, nRecords, safeUrl, startYearLabel, years } from "./dom.js";
 import { OI, ORIGINS, originIndex, placementIndex } from "./state.js";
 
 const FIELD = { spatial: "Place field", coverage: "Coverage field", subject: "Subject", description: "Description", title: "Title", creator: "Creator", currentLocation: "Location field", created: "Creation date field", date: "Date field", "dateMin/dateMax": "Date range fields" };
@@ -390,7 +390,7 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
     show(binId, year, state) {
       const b = model.binSpan(binId);
       if (!b) return Promise.resolve();
-      return fill(b.place, [binId], state, () => year !== null ? String(year) : years(b.y0, b.y1), year);
+      return fill(b.place, [binId], state, recs => year !== null ? startYearLabel(year, recs) : years(b.y0, b.y1), year);
     },
     showSet({ placeId, binIds, somewhere = false, decade = null }, state) {
       return fill(

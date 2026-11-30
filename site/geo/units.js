@@ -4,10 +4,39 @@
  * units and decades (Cube), or, once the window holds at most RECORD_MAX records, into single
  * records. Counts and origin vectors come from the bins on the fly; there are no extra files.
  */
+import { startYearLabel } from "../shared/dom.js";
 import { OI, ORIGINS, placementIndex } from "../shared/state.js";
 import { RECORD_MAX, levelOf, unitMapper, unitPlace } from "./zoom.js";
 
 const zeros = () => ORIGINS.map(() => 0);
+
+/** Coincident records share one cube mark at their exact placement and start year. */
+export function cubeRecords(records) {
+  const byBinYear = new Map();
+  for (const record of records) {
+    const key = `${record.bin}@${record.year}`;
+    const group = byBinYear.get(key);
+    if (group) group.push(record);
+    else byBinYear.set(key, [record]);
+  }
+  return [...byBinYear.entries()].map(([key, group]) => {
+    const [first] = group;
+    if (group.length === 1) return { ...first, place: first.own };
+    const o = zeros();
+    const spans = new Map();
+    let ok = 0;
+    for (const g of group) {
+      g.o.forEach((count, index) => (o[index] += count));
+      ok += g.ok;
+      for (const span of g.spans) spans.set(span.join(","), span);
+    }
+    return {
+      ...first, key: `year:${key}`, kind: "year", place: first.own,
+      rec: null, recordIds: new Set(group.map(g => g.rec.id)),
+      n: group.length, o, ok, spans: [...spans.values()], dateLabel: startYearLabel(first.year, group.map(g => g.rec)),
+    };
+  });
+}
 
 /**
  * @param {any} model  the shared model

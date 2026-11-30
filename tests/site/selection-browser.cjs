@@ -140,6 +140,65 @@ async function checkDrawer(page, expected) {
   assert.deepEqual(actual, expected);
 }
 
+async function checkCoincidentCubeRecords(page, expected) {
+  const query = "view=cube&from=1900&to=1909&window=15.15,48.17,15.28,48.26";
+  const label = /Klein-Pöchlarn, 1901–2000.*292 records.*Matched by name, unverified/;
+  // Locate the actual painted mark so the test can exercise mouse and touch picking.
+  await page.addInitScript(() => {
+    const prototype = CanvasRenderingContext2D.prototype;
+    const { arc, clearRect } = prototype;
+    prototype.clearRect = function (...args) {
+      if (this.canvas.parentElement?.matches(".scene")) window.cubeMarkCenters = [];
+      return clearRect.apply(this, args);
+    };
+    prototype.arc = function (x, y, radius, ...args) {
+      const centers = window.cubeMarkCenters;
+      if (radius === 18 && this.canvas.parentElement?.matches(".scene") && centers && !centers.some(p => p.x === x && p.y === y)) centers.push({ x, y });
+      return arc.call(this, x, y, radius, ...args);
+    };
+  });
+  await openMark(page, query, label, async () => {
+    assert.match(await page.locator(".scene-wrap [aria-live]").textContent(), /^Marker 1 of /);
+    await shot(page, "cube-melk-focus");
+  });
+  const selected = (url) => url.searchParams.get("bin") === "gnd-4800774-2-1900" && url.searchParams.get("year") === "1901";
+  await page.waitForURL(selected);
+  await checkDrawer(page, expected);
+  const heading = page.locator("#records-title");
+  assert.match(await heading.innerText(), /Klein-Pöchlarn/);
+  assert.match(await page.locator("#drawer .rec-meta").innerText(), /292 records, 1901–2000/);
+  await shot(page, "cube-melk-results");
+  await page.reload();
+  await checkDrawer(page, expected);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.activeElement === document.querySelector(".scene"));
+  await page.waitForURL(url => !url.searchParams.has("bin"));
+  // The local basemap credit takes space from the canvas when its data arrives.
+  await page.getByRole("link", { name: /OpenStreetMap contributors/ }).waitFor({ state: "visible" });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(() => {
+    const scene = document.querySelector(".scene");
+    return Math.floor(scene.getBoundingClientRect().height) === parseFloat(scene.querySelector("canvas").style.height);
+  });
+  await shot(page, "cube-melk");
+  const centers = await page.evaluate(() => {
+    const { left, top } = document.querySelector(".scene canvas").getBoundingClientRect();
+    return window.cubeMarkCenters.map(({ x, y }) => ({ x: left + x, y: top + y }));
+  });
+  assert.equal(centers.length, 1, "The largest circle should be the shared place and year for the 292 records");
+  const [{ x, y }] = centers;
+  if (page.viewportSize().width < 500) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  await page.waitForURL(selected);
+  await checkDrawer(page, expected);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Horizontal page scroll in the cube");
+  const narrowed = new URL(page.url());
+  narrowed.searchParams.set("from", "1902");
+  await page.goto(narrowed.href);
+  await page.locator("#drawer").getByText("No records match this selection.").waitFor({ state: "visible" });
+  await shot(page, "cube-melk-empty");
+}
+
 async function checkSearch(page) {
   await page.goto(origin + "/?view=map");
   const trigger = page.getByRole("button", { name: "Search places", exact: true });
@@ -260,6 +319,7 @@ async function checkViewport(browser, viewport, melk, burghausen) {
     await page.waitForURL((url) => url.searchParams.get("open") === "wikidata-Q261942" && url.searchParams.get("decade") === "1900");
     await page.reload();
     await checkDrawer(page, melk);
+    await checkCoincidentCubeRecords(page, melk);
 
     const scene = page.locator(".scene");
     let closed;
@@ -322,7 +382,7 @@ async function main() {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
   try {
     await fs.mkdir(screenshots, { recursive: true });
-    for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 360, height: 740 }]) {
       await checkViewport(browser, viewport, melk, burghausen);
     }
   } finally {
