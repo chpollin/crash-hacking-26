@@ -258,6 +258,26 @@ def test_finest_rule_and_composition() -> None:
     assert m["composition"]["placeDate"] == m["placed"]
 
 
+def test_unplaced_parts_do_not_overlap() -> None:
+    """A placed but undated record counts as placeOnly, never also as neither."""
+    nodes = _stub_nodes()
+    recs = [n for n in nodes if n.get("@type") == "schema:CreativeWork"]
+    del recs[0]["kp:timeSpan"]  # placed, undated
+    recs[1]["kp:statements"] = []
+    del recs[1]["kp:timeSpan"]  # neither
+    recs[2]["kp:statements"] = []  # dated, no place
+    res, _ = _build(_write(nodes))
+    m = res["meta"]
+    c = m["composition"]
+    assert (c["placeOnly"], c["neither"], c["dateOnly"]) == (1, 1, 1)
+    ub = m["unplacedBy"]["graz-museum"]
+    assert (
+        ub["placeOnly"] == 1
+        and ub["n"] - sum(ub["years"].values()) - ub["placeOnly"] == 1
+    )
+    assert sum(c.values()) == m["records"]
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):

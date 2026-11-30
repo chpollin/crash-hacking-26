@@ -267,10 +267,14 @@ def build(graph: Path, out: Path, bin_years: int, rule: str = "finest") -> dict:
             else:
                 composition["neither"] += 1
             if stmt is None or y is None:
-                ub = unplaced_by.setdefault(slug, {"n": 0, "years": {}})
+                # n = dated without place (years) + placed but undated (placeOnly) + neither;
+                # placeOnly is kept apart so no record counts in two composition parts.
+                ub = unplaced_by.setdefault(slug, {"n": 0, "years": {}, "placeOnly": 0})
                 ub["n"] += 1
                 if y is not None:
                     ub["years"][str(y)] = ub["years"].get(str(y), 0) + 1
+                elif stmt is not None:
+                    ub["placeOnly"] += 1
                 continue
 
             placed += 1

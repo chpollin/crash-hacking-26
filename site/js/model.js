@@ -130,7 +130,9 @@ export function createModel(data, roles) {
     const years = Object.entries(v.years ?? {})
       .map(([y, c]) => [Number(y), c])
       .filter(([y, c]) => Number.isFinite(y) && c > 0);
-    return { slug, years, undated: Math.max(0, (v.n ?? 0) - sum(years.map(([, c]) => c))) };
+    // placeOnly (placed but undated) is its own composition part; it is not "neither".
+    const placeOnly = v.placeOnly ?? 0;
+    return { slug, years, placeOnly, undated: Math.max(0, (v.n ?? 0) - sum(years.map(([, c]) => c)) - placeOnly) };
   });
   const providerName = (s) => meta.providers?.[s]?.name ?? s;
 
@@ -274,6 +276,7 @@ export function createModel(data, roles) {
     let unplacedUndated = 0;
     let dateOnly = 0;
     let neither = 0;
+    let placeOnlyAll = 0;
     const timeSet = f.from !== null || f.to !== null;
     for (const u of unplaced) {
       if (!provOn(u.slug)) continue;
@@ -282,13 +285,12 @@ export function createModel(data, roles) {
         if (timeOk(y, f)) dateOnly += c;
       }
       unplacedUndated += u.undated;
+      placeOnlyAll += u.placeOnly;
       // Undated records fall out as soon as a time range is set.
       if (!timeSet) neither += u.undated;
     }
-    // Placed records without a year are not in the bins; meta gives their total only. A
-    // deliberate shortcut: it is 0 in every export so far; per-provider counts would need a
-    // new export key.
-    const placeOnlyAll = meta.composition?.placeOnly ?? 0;
+    // Placed records without a year are not in the bins; meta.unplacedBy counts them per
+    // provider, so they follow the provider filter.
     const placeOnly = timeSet ? 0 : placeOnlyAll;
 
     const composition = { placeDate: shown, dateOnly, placeOnly, neither, approx };
