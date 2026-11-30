@@ -49,6 +49,9 @@ import eda
 DATE_FIELDS = ("created", "date", "issued", "temporal", "coverage")
 NO_DATE = frozenset({"placeholder", "empty", "other"})
 YEAR = re.compile(r"(?<![\d/.-])(1[0-9]{3}|20[0-2][0-9])(?![\d])")
+# in titles and descriptions a year may close a German day date ("25.02.1934", "29.X.1961"); inventory numbers
+# keep the stricter YEAR, because there a dot or slash joins a year to a running number
+TEXT_YEAR = re.compile(r"(?<![\d/-])(1[0-9]{3}|20[0-2][0-9])(?![\d])")
 CENTURY = re.compile(r"\b\d{1,2}\.?\s*(Jh|Jahrh)", re.I)
 LIFE_IN_LABEL = re.compile(
     r"\((?:[^()]*?)(1[0-9]{3})\s*[-\u2013]\s*(1[0-9]{3}|20[0-2][0-9])[^()]*\)"
@@ -110,7 +113,7 @@ def has_year_or_century(text: str, specimen: bool = False) -> bool:
     # the year of a taxon's first description ("Phalium glaucum (Linnaeus, 1758)") dates no object
     if specimen:
         text = TAXON_AUTHOR.sub("", text)
-    return bool(YEAR.search(text) or CENTURY.search(text))
+    return bool(TEXT_YEAR.search(text) or CENTURY.search(text))
 
 
 def creator_life(cho: dict) -> tuple[bool, bool]:

@@ -176,11 +176,11 @@ State of everything the `data` operator did after DATA-03, so that a compacted s
 
 ```
 Lane ID: data operator, DATA-04, FIGURES-01/02, CURATE-01, REVIEW-01/02
-State: RUN (DATA-04 independent check pending), everything else DONE
+State: DONE
 Result:
 - DATA-04 undated records: analysis/undated.py; data.md › Time › Records without a date; figure 12-undated.svg.
   235,115 OPEN records without dateMin = 103,288 with a date Kulturpool did not derive + 19,279 placeholder only
-  + 2,180 period name only + 110,368 no date field; 131,827 truly undated, 42,875 (33 %) with a route to a date
+  + 2,180 period name only + 110,368 no date field; 131,827 truly undated, 42,962 (33 %) with a route to a date
   other than the inventory number, mostly via the creator.
 - FIGURES-02: analysis/figures.py renders 14 overview SVGs plus 108 collection folders into knowledge/figures/
   with index.json (network reads it; keys kp:collection/<slug> from pipeline/_common.py slugify, plus "provider").
@@ -195,14 +195,14 @@ Result:
 Evidence: commits 414e0fb (DATA-04), d5e021a (REVIEW-02), 910714a/20e8f86/eebd5cf/4b33058 (FIGURES-01),
   0112a24 (FIGURES-02), 87e9606 (REVIEW-01), 2df1245 (CURATE-01); tests/data (69 tests green, ruff clean with
   analysis/ruff.toml).
-Verification: DATA-01 and DATA-03 independently checked (see their reports). DATA-04: a fresh-context subagent was
-  started to re-run analysis/undated.py on S2, recount groups and routes on S3 and judge 40 route hits; its result
-  is not yet integrated. FIGURES-02: rendered and inspected by eye (slides 00, 01, 08); not independently checked.
+Verification: DATA-01 and DATA-03 independently checked (see their reports). DATA-04: agentic review by a fresh-context subagent
+  reproduced S2 exactly and every S3 group within 0.1 % with its own classifier; it found a regex bug that missed
+  years closing a day date in titles and descriptions (fixed, a test added; routes 42,875 -> 42,962) and group
+  boundary errors of a few hundred records (now stated in data.md); 40 route hits judged. FIGURES-02: rendered and inspected by eye (slides 00, 01, 08); not independently checked.
 Deviation: figures cover the licensed material, data.md text counts the OPEN records (stated in data.md header);
   12-undated.svg stays OPEN because the licensed records have no dateMin. In L3, licence_class counts 770,196 OPEN
   against 770,175 in data/samples (21 records, not yet explained).
-Next action: integrate the DATA-04 check (or re-run it: same brief, analysis/undated.py, data.md › Records without a
-  date), correct data.md where it finds discrepancies, commit with pathspec, set this report to DONE.
+Next action: none in this lane; the human operator's decisions below. Open: the 21-record OPEN difference in L3.
 Attention: Richtung, decisions below.
 Blocker: none
 Proposal: none new

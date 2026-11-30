@@ -56,3 +56,10 @@ def test_inventory_year_ignores_urls() -> None:
         {"identifier": ["https://phaidra.univie.ac.at/o:2335865"]}
     )
     assert not undated.inventory_year({"identifier": ["RSM614"]})
+
+
+def test_year_closing_a_day_date_counts_in_text() -> None:
+    # agentic review of DATA-04: "Brief vom 01.12.1970" was missed because a dot preceded the year
+    assert undated.has_year_or_century("Brief vom 01.12.1970")
+    assert undated.has_year_or_century("Sammelreise 29.X.1961")
+    assert not undated.has_year_or_century("Inv. 12/34")

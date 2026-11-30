@@ -223,7 +223,9 @@ Recommendation: refine a time span from the description only where a provider's 
 | only a period name | 2,180 | Salzburg Museum 2,137 | "Hallstattzeit" |
 | no date field | 110,368 | OÖ Landes-Kultur 71,170, Albertina 19,939, Nationalbibliothek 4,005, Museum der Moderne Salzburg 3,397, Wienbibliothek 2,705, Richard Simoncic-Museum 2,601, museumOrth 2,381, Universität Wien 1,355 | |
 
-The first group needs no new source, only a parser that reads the fields Kulturpool's derivation skips. The other three groups, 131,827 records (17 %), carry no date in any field. The completeness count above gives 129,372, because it counts period names and notes such as "(Aufnahmedatum, unbekannt)" as dates.
+The first group needs no new source, only a parser that reads the fields Kulturpool's derivation skips. The other three groups, 131,827 records (17 %), carry no date in any field. The date presence count in `data/analysis/eda_S3.json` gives 129,372, because it counts period names and notes such as "(Aufnahmedatum, unbekannt)" as dates.
+
+The group boundaries are a pattern heuristic with known errors of a few hundred records. 120 Künstlerhaus-Archiv `date` values such as "22003" are spreadsheet serial day numbers (22003 is 28 March 1960), which the script counts as dates only because a four-digit year matches inside them, and a parser needs a rule to decode them. About 75 dates fall into the placeholder or period group, among them misspelled centuries ("16. Jahrundert"), centuries without a dot ("18 Jh."), abbreviated years ("[19]12", "16.12.37") and Roman numerals ("MDCCLXV"). An agentic review by a fresh-context subagent, with its own classifier, reproduced every group within 0.1 %.
 
 What these 131,827 records carry: every one a title and an identifier, nearly every one an object type, 89 % a creator, 78 % a collection name (`isPartOf`), 67 % a description, 20 % subjects and 14 % a `spatial` value, placeholders included. The routes to a date differ by provider, and one record can have several.
 
@@ -231,12 +233,12 @@ What these 131,827 records carry: every one a title and an identifier, nearly ev
 |---|---|---|---|
 | creator with an authority id, whose life dates a lookup could add | 36,995 | Albertina 17,097, Wienbibliothek 15,445, Museum der Moderne Salzburg 3,353 (ULAN), Nationalbibliothek 903 | a lifetime spans decades and is a coarse proposal at best |
 | creator life dates delivered in the record | 18,535 | Albertina (`biographicalInformation` such as "Laibach 1745 - 1800 Wien") | same, without a lookup |
-| year or century in the title | 2,916 | Wienbibliothek 2,560 | the year may name the depicted event |
-| year or century in the description | 1,630 | Universität Wien 644 (medals), Richard Simoncic-Museum 284, museumOrth 246, Musealverein 133, Jüdisches Museum 108 | in the DATA-03 sample most description dates named another event |
+| year or century in the title | 2,922 | Wienbibliothek 2,563 | the year may name the depicted event |
+| year or century in the description | 1,716 | Universität Wien 649 (medals), Richard Simoncic-Museum 335, museumOrth 271, Musealverein 135, Jüdisches Museum 110 | in the DATA-03 sample most description dates named another event |
 | dated siblings in a narrow series | 65 | Museum Kaumberg, museumOrth | `isPartOf` names broad collections ("Graphische Sammlung"), so series inheritance hardly applies |
-| year in the inventory number | 5,096 | Albertina 2,695, Richard Simoncic-Museum 800, Keltenmuseum 715, Salzburg Museum 649 | dates the acquisition or registration ("HI 2024 0935", "Foto2013/171/96"), not the creation |
+| year in the inventory number | 5,096 | Albertina 2,695, Richard Simoncic-Museum 800, Keltenmuseum 715, Salzburg Museum 649 | dates the acquisition or registration ("HI 2024 0935", "Foto2013/171/96") or is a running number ("CHA1416"), never the creation |
 
-Without inventory numbers, 42,875 of the 131,827 records (33 %) have at least one route, most of them through the creator. OÖ Landes-Kultur's 71,170 undated specimens have none: their titles name only the taxon, and the year in "Phalium glaucum (Linnaeus, 1758)" dates the first description of the species, which the script leaves out for specimens.
+Without inventory numbers, 42,962 of the 131,827 records (33 %) have at least one route, most of them through the creator. In the agentic review's sample of 40 records with a route, every creator route gave only a coarse span (47 of 47 hits), every inventory year named something other than the creation (5 of 5), and the four title and description years dated the record. 128 Wienbibliothek creator ids lie under the GND namespace but are local ids ("M09H-10083") that a lookup cannot resolve. OÖ Landes-Kultur's 71,170 undated specimens have none: their titles name only the taxon, and the year in "Phalium glaucum (Linnaeus, 1758)" dates the first description of the species, which the script leaves out for specimens.
 
 ![What do undated records carry, and which routes to a date exist?](figures/12-undated.svg)
 
