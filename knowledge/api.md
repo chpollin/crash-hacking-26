@@ -63,7 +63,7 @@ Interactive references: Swagger UI `https://api.kulturpool.at/docs`, ReDoc `http
 
 Default facets for `chos` (*docs*): dataProvider, creator, edmType, dcType, subject, medium, isPartOf, edmRightsName, edmRightsReusePolicy, dateMin, intermediateProvider, pipelineId, mediaTypes, imageOrientation, hasIiifManifest, hasInstitutionalIiifManifest. Because these are computed on every request unless `facet_by=` is sent empty, a harvest should send `facet_by=` (*inferred*; an empty deep page with default facets was 36,280 bytes, `search_v2.paging.deep_page_10000`).
 
-Excluded by default (*docs*): `sourceRecord` (the EDM record as a JSON string, about 4.8 KB) and the two embedding vectors. `include_fields=uuid,sourceRecord` returns the full EDM record with the hit, which saves the per-record object request (*observed*, see the facts list).
+Excluded by default (*docs*): `sourceRecord` (the EDM record as a JSON string) and the two embedding vectors, together about 8.6 KB per hit. `include_fields=uuid,sourceRecord` returns the full EDM record with the hit, which saves the per-record object request (*observed*, see the facts list).
 
 ### Response fields
 
@@ -227,7 +227,7 @@ The full list of terms and mappings is in `object.context.summary` of the probe 
 
 ## OAI-PMH (`/oai`)
 
-*Docs* (`/reference/api/oai-pmh/`): base URL `https://api.kulturpool.at/oai`, served by a separate server behind the reverse proxy; six standard verbs; metadata prefix `edm`; a request with `resumptionToken` may carry only `verb`, otherwise `badArgument`. The docs describe it as providing "a large part" of the objects.
+*Docs* (`/reference/api/oai-pmh/`): base URL `https://api.kulturpool.at/oai`, served by a separate server behind the reverse proxy; six standard verbs; metadata prefix `edm`; a request with `resumptionToken` may carry only `verb`, otherwise `badArgument`. The docs describe it as providing most of the digitised objects ("einen Großteil der Digitalisate").
 
 *Observed* (`oai_pmh`):
 

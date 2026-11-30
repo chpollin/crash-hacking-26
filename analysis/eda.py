@@ -466,6 +466,44 @@ def width_class(lo: int, hi: int) -> str:
     return ">500 y"
 
 
+TEXT_YEAR = re.compile(r"(?<![\d,])(1\d{3}|20[0-2]\d)(?!\d)")
+LICENCES = ("OPEN", "CC BY", "CC BY-NC", "other")
+
+
+def licence_class(aggregation: dict) -> str:
+    """Licence class of a record from the aggregation's edmRights (plan.md admits CC BY, BY-SA, BY-NC, BY-NC-SA)."""
+    rights = plain(aggregation.get("edmRights")).lower()
+    if "publicdomain" in rights:
+        return "OPEN"
+    if "/licenses/by-nc" in rights and "-nd" not in rights:
+        return "CC BY-NC"
+    if "/licenses/by" in rights and "-nd" not in rights:
+        return "CC BY"
+    return "other"
+
+
+def text_years(cho: dict) -> tuple[int, int] | None:
+    """Earliest and latest four-digit year in the date fields, for records Kulturpool gives no dateMin.
+
+    The licensed records were never harvested from the search API, so they have no dateMin; MAK states its
+    periods only in coverage. Where both exist the earliest text year equals the year of dateMin in 99.4 % of the
+    OPEN records (data.md, Time)."""
+    years = []
+    for prop in DATE_PROPS:
+        for label, entity in values_of(cho.get(prop) or []):
+            cls = classify_date(label)
+            if cls in ("placeholder", "empty"):
+                continue
+            if (
+                prop == "coverage"
+                and cls not in COVERAGE_DATES
+                and not (entity and entity.get("type") == "TimeSpan")
+            ):
+                continue
+            years += [int(y) for y in TEXT_YEAR.findall(split_date_role(label)[1])]
+    return (min(years), max(years)) if years else None
+
+
 def _load_spans(open_dir: Path) -> dict[str, tuple[int, int]]:
     spans: dict[str, tuple[int, int]] = {}
     files = sorted(open_dir.glob("*.jsonl.gz"))
@@ -536,6 +574,9 @@ class Tally:
         self.wb_spatial: Counter = Counter()
         self.date_roles: Counter = Counter()
         self.letters: Counter = Counter()
+        self.licence: dict[str, Counter] = defaultdict(Counter)
+        self.licence_quadrants: dict[str, Counter] = defaultdict(Counter)
+        self.time_source: dict[str, Counter] = defaultdict(Counter)
 
     def add(self, line: dict, span: tuple[int, int] | None) -> None:
         agg = line["content"]
@@ -544,7 +585,16 @@ class Tally:
             plain(agg.get("dataProvider")) or line.get("institution_id") or "unknown"
         )
         self.records[provider] += 1
+        lic = licence_class(agg)
+        self.licence[provider][lic] += 1
         has = self._presence(cho, span)
+        quadrant = {
+            (True, True): "place and date",
+            (False, True): "only date",
+            (True, False): "only place",
+            (False, False): "neither",
+        }[(has["place"], has["date"])]
+        self.licence_quadrants[lic][quadrant] += 1
         for field, ok in has.items():
             self.present[provider][field] += ok
         self.combos[provider][tuple(f for f in COMBO_FIELDS if has[f])] += 1
@@ -552,7 +602,7 @@ class Tally:
             self.vocab[provider][name] += 1
         self._places(provider, cho)
         self._dates(provider, cho)
-        self._time(provider, span)
+        self._time(provider, span, cho)
         self._links(provider, cho)
         if provider == "Wienbibliothek im Rathaus":
             self._letter(cho)
@@ -675,14 +725,38 @@ class Tally:
                 if label in ex or len(ex) < 200:
                     ex[label] += 1
 
-    def _time(self, provider: str, span: tuple[int, int] | None) -> None:
-        if not span:
+    def _time(self, provider: str, span: tuple[int, int] | None, cho: dict) -> None:
+        if span:
+            lo, hi = span
+            self.widths[provider][width_class(lo, hi)] += 1
+            year = civil_year(lo)
+            self.time_source[provider]["dateMin"] += 1
+        elif years := text_years(cho):
+            # without dateMin the span comes from the years in the date fields, at year precision
+            gap = years[1] - years[0] + 1
+            self.widths[provider][
+                next(
+                    (
+                        n
+                        for lim, n in (
+                            (1, "≤1 y"),
+                            (10, "2-10 y"),
+                            (50, "11-50 y"),
+                            (100, "51-100 y"),
+                            (500, "101-500 y"),
+                        )
+                        if gap <= lim
+                    ),
+                    ">500 y",
+                )
+            ] += 1
+            year = years[0]
+            self.time_source[provider]["date text"] += 1
+        else:
             self.widths[provider]["undated"] += 1
             self.decades[provider]["undated"] += 1
+            self.time_source[provider]["undated"] += 1
             return
-        lo, hi = span
-        self.widths[provider][width_class(lo, hi)] += 1
-        year = civil_year(lo)
         self.decades[provider]["<1400" if year < 1400 else str(year // 10 * 10)] += 1
 
     def _links(self, provider: str, cho: dict) -> None:
@@ -747,6 +821,9 @@ def summarise(t: Tally) -> dict:
             )
             for p in providers
         },
+        "licence": {p: dict(t.licence[p]) for p in providers},
+        "licence_quadrants": {k: dict(v) for k, v in t.licence_quadrants.items()},
+        "time_source": {p: dict(t.time_source[p]) for p in providers},
         "place_date_quadrants": {
             p: {
                 q: sum(
@@ -984,6 +1061,9 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--open-dir", type=Path, default=Path("data/open"))
     parser.add_argument("--out-dir", type=Path, default=Path("data/analysis"))
     parser.add_argument(
+        "--name", help="output name, default the stage (eda_<name>.json)"
+    )
+    parser.add_argument(
         "--no-plots",
         action="store_true",
         help="ignored; figures come from analysis/figures.py",
@@ -1008,10 +1088,11 @@ def main(argv: list[str]) -> int:
         "error_count": len(errors),
     }
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    (args.out_dir / f"eda_{args.stage}.json").write_text(
+    name = args.name or args.stage
+    (args.out_dir / f"eda_{name}.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=1, default=str), encoding="utf-8"
     )
-    (args.out_dir / f"eda_{args.stage}.md").write_text(
+    (args.out_dir / f"eda_{name}.md").write_text(
         render_markdown(summary, args.stage, generated), encoding="utf-8"
     )
     print(

@@ -1,92 +1,131 @@
 {
- "generated": "2026-11-30T11:57:46+00:00",
- "stage": "S3",
+ "generated": "2026-11-30T12:15:07+00:00",
+ "stage": "L3",
+ "material": "OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records",
  "overview": [
+  {
+   "file": "00-holding-by-licence.svg",
+   "title": "How many records does each collection hold, by licence class?",
+   "caption": "25 largest of 108 collections. OPEN: Public Domain and CC0. CC BY includes CC BY-SA, CC BY-NC includes CC BY-NC-SA.",
+   "source": "analysis/eda.py"
+  },
+  {
+   "file": "01b-place-and-date-by-licence.svg",
+   "title": "Do licensed records carry places and dates as often as OPEN ones?",
+   "caption": "analysis/eda.py, L3 (1,538,719 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records), Kulturpool export of 26 Nov 2026, metadata CC0. Figure: analysis/figures.py, 2026-11-30.",
+   "source": "analysis/eda.py"
+  },
   {
    "file": "01-place-and-date.svg",
    "title": "How many records of each collection carry a place, a date, both or neither?",
-   "caption": "OPEN records of all 35 collections in Kulturpool, export of 26 November 2026, metadata CC0.",
+   "caption": "25 largest of 108 collections, sorted by the share with both. Placeholders such as o.O. and dates in coverage count as no place; a date is dateMin or a year in a date field.",
    "source": "analysis/eda.py"
   },
   {
    "file": "02-completeness.svg",
    "title": "How full are the records of each collection?",
-   "caption": "OPEN records of all 35 collections in Kulturpool, export of 26 November 2026, metadata CC0.",
+   "caption": "Share of records with each field. Derived span: Kulturpool's dateMin, present for harvested OPEN records only.",
    "source": "analysis/eda.py"
   },
   {
    "file": "03-vocabularies.svg",
    "title": "Which authority vocabularies does each collection link to?",
-   "caption": "OPEN records of all 35 collections in Kulturpool, export of 26 November 2026, metadata CC0.",
+   "caption": "Share of records with at least one URI of the vocabulary anywhere in the object description.",
    "source": "analysis/eda.py"
   },
   {
    "file": "04-decades.svg",
-   "title": "In which decade does the derived time span of each record begin?",
-   "caption": "OPEN records of all 35 collections in Kulturpool, export of 26 November 2026, metadata CC0.",
+   "title": "In which decade does each record's time span begin?",
+   "caption": "Start of Kulturpool's dateMin, else the earliest year in the date fields. Undated: no year in any date field.",
    "source": "analysis/eda.py"
   },
   {
    "file": "05-provider-decade.svg",
-   "title": "Which periods does each collection cover? (records per start decade, log scale)",
-   "caption": "OPEN records of all 35 collections in Kulturpool, export of 26 November 2026, metadata CC0.",
+   "title": "Which periods does each collection cover?",
+   "caption": "Records per start decade, log scale.",
    "source": "analysis/eda.py"
   },
   {
    "file": "06-interval-width.svg",
-   "title": "How precise are the dates? (width of the derived time span)",
-   "caption": "OPEN records of all 35 collections in Kulturpool, export of 26 November 2026, metadata CC0.",
+   "title": "How precise are the dates?",
+   "caption": "Width of the time span. Darker is more precise.",
    "source": "analysis/eda.py"
   },
   {
    "file": "07-place-granularity.svg",
    "title": "At which granularity do the collections name places?",
-   "caption": "OPEN records of all 35 collections in Kulturpool, export of 26 November 2026, metadata CC0.",
+   "caption": "Values of spatial and coverage, dates in coverage left out. Darker is finer. Classes are a pattern heuristic (data.md, Place).",
    "source": "analysis/eda.py"
   },
   {
    "file": "08-place-sources.svg",
    "title": "Where could each record's place come from?",
-   "caption": "OPEN records of all 35 collections in Kulturpool, export of 26 November 2026, metadata CC0.",
+   "caption": "Institution: a place label of the institution, to be reconciled. Normdatei (authority): the institution's place carries an authority URI. Regel (rule): a place name of the holding found in title or subject, a proposal with 69 % precision. LLM: no place found, left to the LLM step. Ohne Ort: not placeable from Kulturpool data (OÖ specimens).",
    "source": "analysis/eda.py and analysis/time_place_detail.py"
   },
   {
    "file": "09-date-formats.svg",
    "title": "In which formats do the institutions write their dates?",
-   "caption": "OPEN records of all 35 collections in Kulturpool, export of 26 November 2026, metadata CC0.",
+   "caption": "analysis/eda.py, L3 (1,538,719 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records), Kulturpool export of 26 Nov 2026, metadata CC0. Figure: analysis/figures.py, 2026-11-30.",
    "source": "analysis/eda.py"
   },
   {
    "file": "10-top-places.svg",
    "title": "Which place labels do the collections use most often?",
-   "caption": "OPEN records of all 35 collections in Kulturpool, export of 26 November 2026, metadata CC0.",
+   "caption": "analysis/eda.py, L3 (1,538,719 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records), Kulturpool export of 26 Nov 2026, metadata CC0. Figure: analysis/figures.py, 2026-11-30.",
    "source": "analysis/eda.py"
   },
   {
    "file": "11-linking-identifiers.svg",
    "title": "How many entity identifiers recur, and how many link collections?",
-   "caption": "OPEN records of all 35 collections in Kulturpool, export of 26 November 2026, metadata CC0.",
+   "caption": "Distinct entity ids per property, GND ids normalised for http and https.",
    "source": "analysis/eda.py"
   },
   {
    "file": "12-undated.svg",
    "title": "What do undated records carry, and which routes to a date exist?",
-   "caption": "OPEN records without any date, of all 35 collections in Kulturpool, export of 26 November 2026, metadata CC0.",
+   "caption": "Collections with at least 50 records without any date; the number of such records in brackets. Inventory years mostly date the acquisition.",
    "source": "analysis/undated.py"
   }
  ],
  "collections": {
+  "kp:collection/naturhistorisches-museum-wien": [
+   {
+    "file": "collections/naturhistorisches-museum-wien/time.svg",
+    "title": "When does the derived time span of the Naturhistorisches Museum Wien records begin?",
+    "caption": "216,160 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Naturhistorisches Museum Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Naturhistorisches Museum Wien"
+   },
+   {
+    "file": "collections/naturhistorisches-museum-wien/completeness.svg",
+    "title": "How full are the Naturhistorisches Museum Wien records?",
+    "caption": "216,160 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Naturhistorisches Museum Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Naturhistorisches Museum Wien"
+   },
+   {
+    "file": "collections/naturhistorisches-museum-wien/places.svg",
+    "title": "At which granularity does Naturhistorisches Museum Wien name places?",
+    "caption": "216,160 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Naturhistorisches Museum Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Naturhistorisches Museum Wien"
+   }
+  ],
   "kp:collection/ooe-landes-kultur-gmbh": [
    {
     "file": "collections/ooe-landes-kultur-gmbh/time.svg",
     "title": "When does the derived time span of the OÖ Landes-Kultur GmbH records begin?",
-    "caption": "184,713 OPEN records of OÖ Landes-Kultur GmbH in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "209,163 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of OÖ Landes-Kultur GmbH in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "OÖ Landes-Kultur GmbH"
    },
    {
     "file": "collections/ooe-landes-kultur-gmbh/completeness.svg",
     "title": "How full are the OÖ Landes-Kultur GmbH records?",
-    "caption": "184,713 OPEN records of OÖ Landes-Kultur GmbH in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "209,163 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of OÖ Landes-Kultur GmbH in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "OÖ Landes-Kultur GmbH"
+   },
+   {
+    "file": "collections/ooe-landes-kultur-gmbh/places.svg",
+    "title": "At which granularity does OÖ Landes-Kultur GmbH name places?",
+    "caption": "209,163 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of OÖ Landes-Kultur GmbH in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "OÖ Landes-Kultur GmbH"
    }
   ],
@@ -94,19 +133,19 @@
    {
     "file": "collections/wienbibliothek-im-rathaus/time.svg",
     "title": "When does the derived time span of the Wienbibliothek im Rathaus records begin?",
-    "caption": "166,012 OPEN records of Wienbibliothek im Rathaus in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "166,012 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Wienbibliothek im Rathaus in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Wienbibliothek im Rathaus"
    },
    {
     "file": "collections/wienbibliothek-im-rathaus/completeness.svg",
     "title": "How full are the Wienbibliothek im Rathaus records?",
-    "caption": "166,012 OPEN records of Wienbibliothek im Rathaus in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "166,012 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Wienbibliothek im Rathaus in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Wienbibliothek im Rathaus"
    },
    {
     "file": "collections/wienbibliothek-im-rathaus/places.svg",
     "title": "At which granularity does Wienbibliothek im Rathaus name places?",
-    "caption": "166,012 OPEN records of Wienbibliothek im Rathaus in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "166,012 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Wienbibliothek im Rathaus in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Wienbibliothek im Rathaus"
    }
   ],
@@ -114,13 +153,13 @@
    {
     "file": "collections/albertina/time.svg",
     "title": "When does the derived time span of the Albertina records begin?",
-    "caption": "137,747 OPEN records of Albertina in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "137,747 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Albertina in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Albertina"
    },
    {
     "file": "collections/albertina/completeness.svg",
     "title": "How full are the Albertina records?",
-    "caption": "137,747 OPEN records of Albertina in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "137,747 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Albertina in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Albertina"
    }
   ],
@@ -128,59 +167,179 @@
    {
     "file": "collections/wien-museum/time.svg",
     "title": "When does the derived time span of the Wien Museum records begin?",
-    "caption": "105,923 OPEN records of Wien Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "120,734 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Wien Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Wien Museum"
    },
    {
     "file": "collections/wien-museum/completeness.svg",
     "title": "How full are the Wien Museum records?",
-    "caption": "105,923 OPEN records of Wien Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "120,734 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Wien Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Wien Museum"
    },
    {
     "file": "collections/wien-museum/places.svg",
     "title": "At which granularity does Wien Museum name places?",
-    "caption": "105,923 OPEN records of Wien Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "120,734 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Wien Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Wien Museum"
+   }
+  ],
+  "kp:collection/icarus": [
+   {
+    "file": "collections/icarus/time.svg",
+    "title": "When does the derived time span of the ICARUS records begin?",
+    "caption": "99,125 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of ICARUS in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "ICARUS"
+   },
+   {
+    "file": "collections/icarus/completeness.svg",
+    "title": "How full are the ICARUS records?",
+    "caption": "99,125 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of ICARUS in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "ICARUS"
+   },
+   {
+    "file": "collections/icarus/places.svg",
+    "title": "At which granularity does ICARUS name places?",
+    "caption": "99,125 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of ICARUS in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "ICARUS"
    }
   ],
   "kp:collection/mak-museum-fuer-angewandte-kunst-wien": [
    {
     "file": "collections/mak-museum-fuer-angewandte-kunst-wien/time.svg",
     "title": "When does the derived time span of the MAK - Museum für angewandte Kunst, Wien records begin?",
-    "caption": "82,077 OPEN records of MAK - Museum für angewandte Kunst, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "82,077 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of MAK - Museum für angewandte Kunst, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "MAK - Museum für angewandte Kunst, Wien"
    },
    {
     "file": "collections/mak-museum-fuer-angewandte-kunst-wien/completeness.svg",
     "title": "How full are the MAK - Museum für angewandte Kunst, Wien records?",
-    "caption": "82,077 OPEN records of MAK - Museum für angewandte Kunst, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "82,077 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of MAK - Museum für angewandte Kunst, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "MAK - Museum für angewandte Kunst, Wien"
    },
    {
     "file": "collections/mak-museum-fuer-angewandte-kunst-wien/places.svg",
     "title": "At which granularity does MAK - Museum für angewandte Kunst, Wien name places?",
-    "caption": "82,077 OPEN records of MAK - Museum für angewandte Kunst, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "82,077 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of MAK - Museum für angewandte Kunst, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "MAK - Museum für angewandte Kunst, Wien"
+   }
+  ],
+  "kp:collection/vorarlberger-landesbibliothek": [
+   {
+    "file": "collections/vorarlberger-landesbibliothek/time.svg",
+    "title": "When does the derived time span of the Vorarlberger Landesbibliothek records begin?",
+    "caption": "81,899 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Vorarlberger Landesbibliothek in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Vorarlberger Landesbibliothek"
+   },
+   {
+    "file": "collections/vorarlberger-landesbibliothek/completeness.svg",
+    "title": "How full are the Vorarlberger Landesbibliothek records?",
+    "caption": "81,899 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Vorarlberger Landesbibliothek in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Vorarlberger Landesbibliothek"
+   },
+   {
+    "file": "collections/vorarlberger-landesbibliothek/places.svg",
+    "title": "At which granularity does Vorarlberger Landesbibliothek name places?",
+    "caption": "81,899 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Vorarlberger Landesbibliothek in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Vorarlberger Landesbibliothek"
+   }
+  ],
+  "kp:collection/esel-at": [
+   {
+    "file": "collections/esel-at/time.svg",
+    "title": "When does the derived time span of the eSel.at records begin?",
+    "caption": "76,145 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of eSel.at in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "eSel.at"
+   },
+   {
+    "file": "collections/esel-at/completeness.svg",
+    "title": "How full are the eSel.at records?",
+    "caption": "76,145 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of eSel.at in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "eSel.at"
+   },
+   {
+    "file": "collections/esel-at/places.svg",
+    "title": "At which granularity does eSel.at name places?",
+    "caption": "76,145 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of eSel.at in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "eSel.at"
+   }
+  ],
+  "kp:collection/landessammlungen-niederoesterreich": [
+   {
+    "file": "collections/landessammlungen-niederoesterreich/time.svg",
+    "title": "When does the derived time span of the Landessammlungen Niederösterreich records begin?",
+    "caption": "51,826 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Landessammlungen Niederösterreich in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Landessammlungen Niederösterreich"
+   },
+   {
+    "file": "collections/landessammlungen-niederoesterreich/completeness.svg",
+    "title": "How full are the Landessammlungen Niederösterreich records?",
+    "caption": "51,826 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Landessammlungen Niederösterreich in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Landessammlungen Niederösterreich"
+   },
+   {
+    "file": "collections/landessammlungen-niederoesterreich/places.svg",
+    "title": "At which granularity does Landessammlungen Niederösterreich name places?",
+    "caption": "51,826 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Landessammlungen Niederösterreich in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Landessammlungen Niederösterreich"
+   }
+  ],
+  "kp:collection/universitaet-graz": [
+   {
+    "file": "collections/universitaet-graz/time.svg",
+    "title": "When does the derived time span of the Universität Graz records begin?",
+    "caption": "36,041 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Universität Graz in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Universität Graz"
+   },
+   {
+    "file": "collections/universitaet-graz/completeness.svg",
+    "title": "How full are the Universität Graz records?",
+    "caption": "36,041 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Universität Graz in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Universität Graz"
+   },
+   {
+    "file": "collections/universitaet-graz/places.svg",
+    "title": "At which granularity does Universität Graz name places?",
+    "caption": "36,041 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Universität Graz in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Universität Graz"
+   }
+  ],
+  "kp:collection/architekturzentrum-wien": [
+   {
+    "file": "collections/architekturzentrum-wien/time.svg",
+    "title": "When does the derived time span of the Architekturzentrum Wien records begin?",
+    "caption": "26,247 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Architekturzentrum Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Architekturzentrum Wien"
+   },
+   {
+    "file": "collections/architekturzentrum-wien/completeness.svg",
+    "title": "How full are the Architekturzentrum Wien records?",
+    "caption": "26,247 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Architekturzentrum Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Architekturzentrum Wien"
+   },
+   {
+    "file": "collections/architekturzentrum-wien/places.svg",
+    "title": "At which granularity does Architekturzentrum Wien name places?",
+    "caption": "26,247 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Architekturzentrum Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Architekturzentrum Wien"
    }
   ],
   "kp:collection/oesterreichische-nationalbibliothek": [
    {
     "file": "collections/oesterreichische-nationalbibliothek/time.svg",
     "title": "When does the derived time span of the Österreichische Nationalbibliothek records begin?",
-    "caption": "22,385 OPEN records of Österreichische Nationalbibliothek in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "22,385 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Österreichische Nationalbibliothek in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Österreichische Nationalbibliothek"
    },
    {
     "file": "collections/oesterreichische-nationalbibliothek/completeness.svg",
     "title": "How full are the Österreichische Nationalbibliothek records?",
-    "caption": "22,385 OPEN records of Österreichische Nationalbibliothek in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "22,385 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Österreichische Nationalbibliothek in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Österreichische Nationalbibliothek"
    },
    {
     "file": "collections/oesterreichische-nationalbibliothek/places.svg",
     "title": "At which granularity does Österreichische Nationalbibliothek name places?",
-    "caption": "22,385 OPEN records of Österreichische Nationalbibliothek in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "22,385 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Österreichische Nationalbibliothek in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Österreichische Nationalbibliothek"
    }
   ],
@@ -188,39 +347,153 @@
    {
     "file": "collections/volkskundemuseum-wien/time.svg",
     "title": "When does the derived time span of the Volkskundemuseum Wien records begin?",
-    "caption": "19,126 OPEN records of Volkskundemuseum Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "21,737 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Volkskundemuseum Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Volkskundemuseum Wien"
    },
    {
     "file": "collections/volkskundemuseum-wien/completeness.svg",
     "title": "How full are the Volkskundemuseum Wien records?",
-    "caption": "19,126 OPEN records of Volkskundemuseum Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "21,737 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Volkskundemuseum Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Volkskundemuseum Wien"
    },
    {
     "file": "collections/volkskundemuseum-wien/places.svg",
     "title": "At which granularity does Volkskundemuseum Wien name places?",
-    "caption": "19,126 OPEN records of Volkskundemuseum Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "21,737 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Volkskundemuseum Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Volkskundemuseum Wien"
+   }
+  ],
+  "kp:collection/read-coop-sce": [
+   {
+    "file": "collections/read-coop-sce/time.svg",
+    "title": "When does the derived time span of the READ-COOP SCE records begin?",
+    "caption": "20,313 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of READ-COOP SCE in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "READ-COOP SCE"
+   },
+   {
+    "file": "collections/read-coop-sce/completeness.svg",
+    "title": "How full are the READ-COOP SCE records?",
+    "caption": "20,313 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of READ-COOP SCE in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "READ-COOP SCE"
+   },
+   {
+    "file": "collections/read-coop-sce/places.svg",
+    "title": "At which granularity does READ-COOP SCE name places?",
+    "caption": "20,313 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of READ-COOP SCE in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "READ-COOP SCE"
+   }
+  ],
+  "kp:collection/josephinum": [
+   {
+    "file": "collections/josephinum/time.svg",
+    "title": "When does the derived time span of the Josephinum records begin?",
+    "caption": "17,741 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Josephinum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Josephinum"
+   },
+   {
+    "file": "collections/josephinum/completeness.svg",
+    "title": "How full are the Josephinum records?",
+    "caption": "17,741 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Josephinum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Josephinum"
+   }
+  ],
+  "kp:collection/dioezesanarchiv-graz-seckau": [
+   {
+    "file": "collections/dioezesanarchiv-graz-seckau/time.svg",
+    "title": "When does the derived time span of the Diözesanarchiv Graz-Seckau records begin?",
+    "caption": "12,087 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Diözesanarchiv Graz-Seckau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Diözesanarchiv Graz-Seckau"
+   },
+   {
+    "file": "collections/dioezesanarchiv-graz-seckau/completeness.svg",
+    "title": "How full are the Diözesanarchiv Graz-Seckau records?",
+    "caption": "12,087 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Diözesanarchiv Graz-Seckau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Diözesanarchiv Graz-Seckau"
+   },
+   {
+    "file": "collections/dioezesanarchiv-graz-seckau/places.svg",
+    "title": "At which granularity does Diözesanarchiv Graz-Seckau name places?",
+    "caption": "12,087 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Diözesanarchiv Graz-Seckau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Diözesanarchiv Graz-Seckau"
+   }
+  ],
+  "kp:collection/universitaet-wien": [
+   {
+    "file": "collections/universitaet-wien/time.svg",
+    "title": "When does the derived time span of the Universität Wien records begin?",
+    "caption": "11,164 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Universität Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Universität Wien"
+   },
+   {
+    "file": "collections/universitaet-wien/completeness.svg",
+    "title": "How full are the Universität Wien records?",
+    "caption": "11,164 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Universität Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Universität Wien"
+   },
+   {
+    "file": "collections/universitaet-wien/places.svg",
+    "title": "At which granularity does Universität Wien name places?",
+    "caption": "11,164 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Universität Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Universität Wien"
+   }
+  ],
+  "kp:collection/ars-electronica": [
+   {
+    "file": "collections/ars-electronica/time.svg",
+    "title": "When does the derived time span of the Ars Electronica records begin?",
+    "caption": "10,643 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Ars Electronica in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Ars Electronica"
+   },
+   {
+    "file": "collections/ars-electronica/completeness.svg",
+    "title": "How full are the Ars Electronica records?",
+    "caption": "10,643 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Ars Electronica in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Ars Electronica"
+   },
+   {
+    "file": "collections/ars-electronica/places.svg",
+    "title": "At which granularity does Ars Electronica name places?",
+    "caption": "10,643 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Ars Electronica in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Ars Electronica"
+   }
+  ],
+  "kp:collection/museum-arbeitswelt": [
+   {
+    "file": "collections/museum-arbeitswelt/time.svg",
+    "title": "When does the derived time span of the Museum Arbeitswelt records begin?",
+    "caption": "9,809 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Arbeitswelt in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum Arbeitswelt"
+   },
+   {
+    "file": "collections/museum-arbeitswelt/completeness.svg",
+    "title": "How full are the Museum Arbeitswelt records?",
+    "caption": "9,809 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Arbeitswelt in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum Arbeitswelt"
+   },
+   {
+    "file": "collections/museum-arbeitswelt/places.svg",
+    "title": "At which granularity does Museum Arbeitswelt name places?",
+    "caption": "9,809 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Arbeitswelt in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum Arbeitswelt"
    }
   ],
   "kp:collection/kunstsammlungen-der-akademie-der-bildenden-kuenste-wien": [
    {
     "file": "collections/kunstsammlungen-der-akademie-der-bildenden-kuenste-wien/time.svg",
     "title": "When does the derived time span of the Kunstsammlungen der Akademie der bilden… records begin?",
-    "caption": "7,617 OPEN records of Kunstsammlungen der Akademie der bildenden Künste Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "9,043 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kunstsammlungen der Akademie der bildenden Künste Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Kunstsammlungen der Akademie der bildenden Künste Wien"
    },
    {
     "file": "collections/kunstsammlungen-der-akademie-der-bildenden-kuenste-wien/completeness.svg",
     "title": "How full are the Kunstsammlungen der Akademie der bilden… records?",
-    "caption": "7,617 OPEN records of Kunstsammlungen der Akademie der bildenden Künste Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "9,043 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kunstsammlungen der Akademie der bildenden Künste Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Kunstsammlungen der Akademie der bildenden Künste Wien"
    },
    {
     "file": "collections/kunstsammlungen-der-akademie-der-bildenden-kuenste-wien/places.svg",
     "title": "At which granularity does Kunstsammlungen der Akademie der bilden… name places?",
-    "caption": "7,617 OPEN records of Kunstsammlungen der Akademie der bildenden Künste Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "9,043 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kunstsammlungen der Akademie der bildenden Künste Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Kunstsammlungen der Akademie der bildenden Künste Wien"
    }
   ],
@@ -228,87 +501,209 @@
    {
     "file": "collections/salzburg-museum/time.svg",
     "title": "When does the derived time span of the Salzburg Museum records begin?",
-    "caption": "6,724 OPEN records of Salzburg Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "6,724 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Salzburg Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Salzburg Museum"
    },
    {
     "file": "collections/salzburg-museum/completeness.svg",
     "title": "How full are the Salzburg Museum records?",
-    "caption": "6,724 OPEN records of Salzburg Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "6,724 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Salzburg Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Salzburg Museum"
    }
   ],
-  "kp:collection/read-coop-sce": [
+  "kp:collection/oesterreichische-galerie-belvedere": [
    {
-    "file": "collections/read-coop-sce/time.svg",
-    "title": "When does the derived time span of the READ-COOP SCE records begin?",
-    "caption": "6,157 OPEN records of READ-COOP SCE in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "READ-COOP SCE"
+    "file": "collections/oesterreichische-galerie-belvedere/time.svg",
+    "title": "When does the derived time span of the Österreichische Galerie Belvedere records begin?",
+    "caption": "6,711 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Österreichische Galerie Belvedere in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Österreichische Galerie Belvedere"
    },
    {
-    "file": "collections/read-coop-sce/completeness.svg",
-    "title": "How full are the READ-COOP SCE records?",
-    "caption": "6,157 OPEN records of READ-COOP SCE in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "READ-COOP SCE"
+    "file": "collections/oesterreichische-galerie-belvedere/completeness.svg",
+    "title": "How full are the Österreichische Galerie Belvedere records?",
+    "caption": "6,711 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Österreichische Galerie Belvedere in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Österreichische Galerie Belvedere"
    },
    {
-    "file": "collections/read-coop-sce/places.svg",
-    "title": "At which granularity does READ-COOP SCE name places?",
-    "caption": "6,157 OPEN records of READ-COOP SCE in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "READ-COOP SCE"
+    "file": "collections/oesterreichische-galerie-belvedere/places.svg",
+    "title": "At which granularity does Österreichische Galerie Belvedere name places?",
+    "caption": "6,711 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Österreichische Galerie Belvedere in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Österreichische Galerie Belvedere"
    }
   ],
   "kp:collection/sigmund-freud-museum-dokumentarchiv": [
    {
     "file": "collections/sigmund-freud-museum-dokumentarchiv/time.svg",
     "title": "When does the derived time span of the Sigmund Freud Museum, Dokumentarchiv records begin?",
-    "caption": "5,697 OPEN records of Sigmund Freud Museum, Dokumentarchiv in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "5,697 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Sigmund Freud Museum, Dokumentarchiv in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Sigmund Freud Museum, Dokumentarchiv"
    },
    {
     "file": "collections/sigmund-freud-museum-dokumentarchiv/completeness.svg",
     "title": "How full are the Sigmund Freud Museum, Dokumentarchiv records?",
-    "caption": "5,697 OPEN records of Sigmund Freud Museum, Dokumentarchiv in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "5,697 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Sigmund Freud Museum, Dokumentarchiv in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Sigmund Freud Museum, Dokumentarchiv"
    },
    {
     "file": "collections/sigmund-freud-museum-dokumentarchiv/places.svg",
     "title": "At which granularity does Sigmund Freud Museum, Dokumentarchiv name places?",
-    "caption": "5,697 OPEN records of Sigmund Freud Museum, Dokumentarchiv in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "5,697 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Sigmund Freud Museum, Dokumentarchiv in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Sigmund Freud Museum, Dokumentarchiv"
+   }
+  ],
+  "kp:collection/haus-der-natur": [
+   {
+    "file": "collections/haus-der-natur/time.svg",
+    "title": "When does the derived time span of the Haus der Natur records begin?",
+    "caption": "4,771 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Haus der Natur in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Haus der Natur"
+   },
+   {
+    "file": "collections/haus-der-natur/completeness.svg",
+    "title": "How full are the Haus der Natur records?",
+    "caption": "4,771 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Haus der Natur in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Haus der Natur"
+   }
+  ],
+  "kp:collection/kuenstlerhaus-archiv-wien": [
+   {
+    "file": "collections/kuenstlerhaus-archiv-wien/time.svg",
+    "title": "When does the derived time span of the Künstlerhaus-Archiv, Wien records begin?",
+    "caption": "4,610 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Künstlerhaus-Archiv, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Künstlerhaus-Archiv, Wien"
+   },
+   {
+    "file": "collections/kuenstlerhaus-archiv-wien/completeness.svg",
+    "title": "How full are the Künstlerhaus-Archiv, Wien records?",
+    "caption": "4,610 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Künstlerhaus-Archiv, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Künstlerhaus-Archiv, Wien"
+   },
+   {
+    "file": "collections/kuenstlerhaus-archiv-wien/places.svg",
+    "title": "At which granularity does Künstlerhaus-Archiv, Wien name places?",
+    "caption": "4,610 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Künstlerhaus-Archiv, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Künstlerhaus-Archiv, Wien"
+   }
+  ],
+  "kp:collection/dioezesanarchiv-innsbruck": [
+   {
+    "file": "collections/dioezesanarchiv-innsbruck/time.svg",
+    "title": "When does the derived time span of the Diözesanarchiv Innsbruck records begin?",
+    "caption": "4,331 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Diözesanarchiv Innsbruck in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Diözesanarchiv Innsbruck"
+   },
+   {
+    "file": "collections/dioezesanarchiv-innsbruck/completeness.svg",
+    "title": "How full are the Diözesanarchiv Innsbruck records?",
+    "caption": "4,331 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Diözesanarchiv Innsbruck in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Diözesanarchiv Innsbruck"
+   }
+  ],
+  "kp:collection/juedisches-museum-der-stadt-wien-gmbh": [
+   {
+    "file": "collections/juedisches-museum-der-stadt-wien-gmbh/time.svg",
+    "title": "When does the derived time span of the Jüdisches Museum der Stadt Wien GmbH records begin?",
+    "caption": "4,075 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Jüdisches Museum der Stadt Wien GmbH in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Jüdisches Museum der Stadt Wien GmbH"
+   },
+   {
+    "file": "collections/juedisches-museum-der-stadt-wien-gmbh/completeness.svg",
+    "title": "How full are the Jüdisches Museum der Stadt Wien GmbH records?",
+    "caption": "4,075 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Jüdisches Museum der Stadt Wien GmbH in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Jüdisches Museum der Stadt Wien GmbH"
+   },
+   {
+    "file": "collections/juedisches-museum-der-stadt-wien-gmbh/places.svg",
+    "title": "At which granularity does Jüdisches Museum der Stadt Wien GmbH name places?",
+    "caption": "4,075 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Jüdisches Museum der Stadt Wien GmbH in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Jüdisches Museum der Stadt Wien GmbH"
+   }
+  ],
+  "kp:collection/oesterreichisches-archaeologisches-institut-oesterreichische-akademie-der-wissenschaften": [
+   {
+    "file": "collections/oesterreichisches-archaeologisches-institut-oesterreichische-akademie-der-wissenschaften/time.svg",
+    "title": "When does the derived time span of the Österreichisches Archäologisches Instit… records begin?",
+    "caption": "3,865 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Österreichisches Archäologisches Institut, Österreichische Akademie der Wissenschaften in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Österreichisches Archäologisches Institut, Österreichische Akademie der Wissenschaften"
+   },
+   {
+    "file": "collections/oesterreichisches-archaeologisches-institut-oesterreichische-akademie-der-wissenschaften/completeness.svg",
+    "title": "How full are the Österreichisches Archäologisches Instit… records?",
+    "caption": "3,865 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Österreichisches Archäologisches Institut, Österreichische Akademie der Wissenschaften in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Österreichisches Archäologisches Institut, Österreichische Akademie der Wissenschaften"
+   },
+   {
+    "file": "collections/oesterreichisches-archaeologisches-institut-oesterreichische-akademie-der-wissenschaften/places.svg",
+    "title": "At which granularity does Österreichisches Archäologisches Instit… name places?",
+    "caption": "3,865 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Österreichisches Archäologisches Institut, Österreichische Akademie der Wissenschaften in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Österreichisches Archäologisches Institut, Österreichische Akademie der Wissenschaften"
+   }
+  ],
+  "kp:collection/ubi-erat-lupa": [
+   {
+    "file": "collections/ubi-erat-lupa/time.svg",
+    "title": "When does the derived time span of the Ubi Erat Lupa records begin?",
+    "caption": "3,853 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Ubi Erat Lupa in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Ubi Erat Lupa"
+   },
+   {
+    "file": "collections/ubi-erat-lupa/completeness.svg",
+    "title": "How full are the Ubi Erat Lupa records?",
+    "caption": "3,853 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Ubi Erat Lupa in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Ubi Erat Lupa"
    }
   ],
   "kp:collection/wifar-wiener-filmarchiv-der-arbeiterbewegung": [
    {
     "file": "collections/wifar-wiener-filmarchiv-der-arbeiterbewegung/time.svg",
     "title": "When does the derived time span of the WIFAR - Wiener Filmarchiv der Arbeiterb… records begin?",
-    "caption": "3,770 OPEN records of WIFAR - Wiener Filmarchiv der Arbeiterbewegung in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "3,770 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of WIFAR - Wiener Filmarchiv der Arbeiterbewegung in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "WIFAR - Wiener Filmarchiv der Arbeiterbewegung"
    },
    {
     "file": "collections/wifar-wiener-filmarchiv-der-arbeiterbewegung/completeness.svg",
     "title": "How full are the WIFAR - Wiener Filmarchiv der Arbeiterb… records?",
-    "caption": "3,770 OPEN records of WIFAR - Wiener Filmarchiv der Arbeiterbewegung in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "3,770 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of WIFAR - Wiener Filmarchiv der Arbeiterbewegung in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "WIFAR - Wiener Filmarchiv der Arbeiterbewegung"
    },
    {
     "file": "collections/wifar-wiener-filmarchiv-der-arbeiterbewegung/places.svg",
     "title": "At which granularity does WIFAR - Wiener Filmarchiv der Arbeiterb… name places?",
-    "caption": "3,770 OPEN records of WIFAR - Wiener Filmarchiv der Arbeiterbewegung in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "3,770 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of WIFAR - Wiener Filmarchiv der Arbeiterbewegung in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "WIFAR - Wiener Filmarchiv der Arbeiterbewegung"
+   }
+  ],
+  "kp:collection/oesterreichische-gesellschaft-fuer-mittelalter-und-neuzeitarchaeologie": [
+   {
+    "file": "collections/oesterreichische-gesellschaft-fuer-mittelalter-und-neuzeitarchaeologie/time.svg",
+    "title": "When does the derived time span of the Österreichische Gesellschaft für Mittel… records begin?",
+    "caption": "3,509 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie"
+   },
+   {
+    "file": "collections/oesterreichische-gesellschaft-fuer-mittelalter-und-neuzeitarchaeologie/completeness.svg",
+    "title": "How full are the Österreichische Gesellschaft für Mittel… records?",
+    "caption": "3,509 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie"
+   },
+   {
+    "file": "collections/oesterreichische-gesellschaft-fuer-mittelalter-und-neuzeitarchaeologie/places.svg",
+    "title": "At which granularity does Österreichische Gesellschaft für Mittel… name places?",
+    "caption": "3,509 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie"
    }
   ],
   "kp:collection/museum-der-moderne-salzburg": [
    {
     "file": "collections/museum-der-moderne-salzburg/time.svg",
     "title": "When does the derived time span of the Museum der Moderne Salzburg records begin?",
-    "caption": "3,397 OPEN records of Museum der Moderne Salzburg in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "3,397 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum der Moderne Salzburg in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Museum der Moderne Salzburg"
    },
    {
     "file": "collections/museum-der-moderne-salzburg/completeness.svg",
     "title": "How full are the Museum der Moderne Salzburg records?",
-    "caption": "3,397 OPEN records of Museum der Moderne Salzburg in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "3,397 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum der Moderne Salzburg in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Museum der Moderne Salzburg"
    }
   ],
@@ -316,404 +711,1386 @@
    {
     "file": "collections/richard-simoncic-museum/time.svg",
     "title": "When does the derived time span of the Richard Simoncic-Museum records begin?",
-    "caption": "3,260 OPEN records of Richard Simoncic-Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "3,260 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Richard Simoncic-Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Richard Simoncic-Museum"
    },
    {
     "file": "collections/richard-simoncic-museum/completeness.svg",
     "title": "How full are the Richard Simoncic-Museum records?",
-    "caption": "3,260 OPEN records of Richard Simoncic-Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "3,260 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Richard Simoncic-Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Richard Simoncic-Museum"
    },
    {
     "file": "collections/richard-simoncic-museum/places.svg",
     "title": "At which granularity does Richard Simoncic-Museum name places?",
-    "caption": "3,260 OPEN records of Richard Simoncic-Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "3,260 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Richard Simoncic-Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Richard Simoncic-Museum"
    }
   ],
-  "kp:collection/juedisches-museum-der-stadt-wien-gmbh": [
+  "kp:collection/villa-north": [
    {
-    "file": "collections/juedisches-museum-der-stadt-wien-gmbh/time.svg",
-    "title": "When does the derived time span of the Jüdisches Museum der Stadt Wien GmbH records begin?",
-    "caption": "2,882 OPEN records of Jüdisches Museum der Stadt Wien GmbH in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Jüdisches Museum der Stadt Wien GmbH"
+    "file": "collections/villa-north/time.svg",
+    "title": "When does the derived time span of the Villa North records begin?",
+    "caption": "2,895 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Villa North in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Villa North"
    },
    {
-    "file": "collections/juedisches-museum-der-stadt-wien-gmbh/completeness.svg",
-    "title": "How full are the Jüdisches Museum der Stadt Wien GmbH records?",
-    "caption": "2,882 OPEN records of Jüdisches Museum der Stadt Wien GmbH in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Jüdisches Museum der Stadt Wien GmbH"
+    "file": "collections/villa-north/completeness.svg",
+    "title": "How full are the Villa North records?",
+    "caption": "2,895 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Villa North in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Villa North"
    },
    {
-    "file": "collections/juedisches-museum-der-stadt-wien-gmbh/places.svg",
-    "title": "At which granularity does Jüdisches Museum der Stadt Wien GmbH name places?",
-    "caption": "2,882 OPEN records of Jüdisches Museum der Stadt Wien GmbH in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Jüdisches Museum der Stadt Wien GmbH"
+    "file": "collections/villa-north/places.svg",
+    "title": "At which granularity does Villa North name places?",
+    "caption": "2,895 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Villa North in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Villa North"
    }
   ],
   "kp:collection/museumorth": [
    {
     "file": "collections/museumorth/time.svg",
     "title": "When does the derived time span of the museumOrth records begin?",
-    "caption": "2,861 OPEN records of museumOrth in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "2,861 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of museumOrth in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "museumOrth"
    },
    {
     "file": "collections/museumorth/completeness.svg",
     "title": "How full are the museumOrth records?",
-    "caption": "2,861 OPEN records of museumOrth in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "2,861 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of museumOrth in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "museumOrth"
    },
    {
     "file": "collections/museumorth/places.svg",
     "title": "At which granularity does museumOrth name places?",
-    "caption": "2,861 OPEN records of museumOrth in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "2,861 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of museumOrth in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "museumOrth"
+   }
+  ],
+  "kp:collection/stift-zwettl-schatzkammer": [
+   {
+    "file": "collections/stift-zwettl-schatzkammer/time.svg",
+    "title": "When does the derived time span of the Stift Zwettl - Schatzkammer records begin?",
+    "caption": "2,804 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Stift Zwettl - Schatzkammer in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Stift Zwettl - Schatzkammer"
+   },
+   {
+    "file": "collections/stift-zwettl-schatzkammer/completeness.svg",
+    "title": "How full are the Stift Zwettl - Schatzkammer records?",
+    "caption": "2,804 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Stift Zwettl - Schatzkammer in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Stift Zwettl - Schatzkammer"
+   },
+   {
+    "file": "collections/stift-zwettl-schatzkammer/places.svg",
+    "title": "At which granularity does Stift Zwettl - Schatzkammer name places?",
+    "caption": "2,804 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Stift Zwettl - Schatzkammer in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Stift Zwettl - Schatzkammer"
    }
   ],
   "kp:collection/keltenmuseum-hallein": [
    {
     "file": "collections/keltenmuseum-hallein/time.svg",
     "title": "When does the derived time span of the Keltenmuseum Hallein records begin?",
-    "caption": "2,158 OPEN records of Keltenmuseum Hallein in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "2,158 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Keltenmuseum Hallein in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Keltenmuseum Hallein"
    },
    {
     "file": "collections/keltenmuseum-hallein/completeness.svg",
     "title": "How full are the Keltenmuseum Hallein records?",
-    "caption": "2,158 OPEN records of Keltenmuseum Hallein in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "2,158 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Keltenmuseum Hallein in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Keltenmuseum Hallein"
    }
   ],
-  "kp:collection/kuenstlerhaus-archiv-wien": [
+  "kp:collection/geschichtliches-museum-der-stadt-st-valentin": [
    {
-    "file": "collections/kuenstlerhaus-archiv-wien/time.svg",
-    "title": "When does the derived time span of the Künstlerhaus-Archiv, Wien records begin?",
-    "caption": "2,064 OPEN records of Künstlerhaus-Archiv, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Künstlerhaus-Archiv, Wien"
+    "file": "collections/geschichtliches-museum-der-stadt-st-valentin/time.svg",
+    "title": "When does the derived time span of the Geschichtliches Museum der Stadt St. Va… records begin?",
+    "caption": "2,099 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Geschichtliches Museum der Stadt St. Valentin in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Geschichtliches Museum der Stadt St. Valentin"
    },
    {
-    "file": "collections/kuenstlerhaus-archiv-wien/completeness.svg",
-    "title": "How full are the Künstlerhaus-Archiv, Wien records?",
-    "caption": "2,064 OPEN records of Künstlerhaus-Archiv, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Künstlerhaus-Archiv, Wien"
+    "file": "collections/geschichtliches-museum-der-stadt-st-valentin/completeness.svg",
+    "title": "How full are the Geschichtliches Museum der Stadt St. Va… records?",
+    "caption": "2,099 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Geschichtliches Museum der Stadt St. Valentin in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Geschichtliches Museum der Stadt St. Valentin"
    },
    {
-    "file": "collections/kuenstlerhaus-archiv-wien/places.svg",
-    "title": "At which granularity does Künstlerhaus-Archiv, Wien name places?",
-    "caption": "2,064 OPEN records of Künstlerhaus-Archiv, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Künstlerhaus-Archiv, Wien"
+    "file": "collections/geschichtliches-museum-der-stadt-st-valentin/places.svg",
+    "title": "At which granularity does Geschichtliches Museum der Stadt St. Va… name places?",
+    "caption": "2,099 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Geschichtliches Museum der Stadt St. Valentin in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Geschichtliches Museum der Stadt St. Valentin"
+   }
+  ],
+  "kp:collection/inatura-erlebnis-naturschau-dornbirn": [
+   {
+    "file": "collections/inatura-erlebnis-naturschau-dornbirn/time.svg",
+    "title": "When does the derived time span of the inatura - Erlebnis Naturschau Dornbirn records begin?",
+    "caption": "2,062 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of inatura - Erlebnis Naturschau Dornbirn in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "inatura - Erlebnis Naturschau Dornbirn"
+   },
+   {
+    "file": "collections/inatura-erlebnis-naturschau-dornbirn/completeness.svg",
+    "title": "How full are the inatura - Erlebnis Naturschau Dornbirn records?",
+    "caption": "2,062 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of inatura - Erlebnis Naturschau Dornbirn in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "inatura - Erlebnis Naturschau Dornbirn"
    }
   ],
   "kp:collection/internationale-gustav-mahler-gesellschaft": [
    {
     "file": "collections/internationale-gustav-mahler-gesellschaft/time.svg",
     "title": "When does the derived time span of the Internationale Gustav Mahler Gesellscha… records begin?",
-    "caption": "1,752 OPEN records of Internationale Gustav Mahler Gesellschaft in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "1,773 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Internationale Gustav Mahler Gesellschaft in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Internationale Gustav Mahler Gesellschaft"
    },
    {
     "file": "collections/internationale-gustav-mahler-gesellschaft/completeness.svg",
     "title": "How full are the Internationale Gustav Mahler Gesellscha… records?",
-    "caption": "1,752 OPEN records of Internationale Gustav Mahler Gesellschaft in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "1,773 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Internationale Gustav Mahler Gesellschaft in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Internationale Gustav Mahler Gesellschaft"
    },
    {
     "file": "collections/internationale-gustav-mahler-gesellschaft/places.svg",
     "title": "At which granularity does Internationale Gustav Mahler Gesellscha… name places?",
-    "caption": "1,752 OPEN records of Internationale Gustav Mahler Gesellschaft in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "1,773 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Internationale Gustav Mahler Gesellschaft in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Internationale Gustav Mahler Gesellschaft"
    }
   ],
-  "kp:collection/universitaet-wien": [
+  "kp:collection/equalizent-st-gmbh": [
    {
-    "file": "collections/universitaet-wien/time.svg",
-    "title": "When does the derived time span of the Universität Wien records begin?",
-    "caption": "1,355 OPEN records of Universität Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Universität Wien"
+    "file": "collections/equalizent-st-gmbh/time.svg",
+    "title": "When does the derived time span of the equalizent ST GmbH records begin?",
+    "caption": "1,642 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of equalizent ST GmbH in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "equalizent ST GmbH"
    },
    {
-    "file": "collections/universitaet-wien/completeness.svg",
-    "title": "How full are the Universität Wien records?",
-    "caption": "1,355 OPEN records of Universität Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Universität Wien"
+    "file": "collections/equalizent-st-gmbh/completeness.svg",
+    "title": "How full are the equalizent ST GmbH records?",
+    "caption": "1,642 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of equalizent ST GmbH in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "equalizent ST GmbH"
    }
   ],
-  "kp:collection/oesterreichische-galerie-belvedere": [
+  "kp:collection/krahuletz-museum-eggenburg": [
    {
-    "file": "collections/oesterreichische-galerie-belvedere/time.svg",
-    "title": "When does the derived time span of the Österreichische Galerie Belvedere records begin?",
-    "caption": "545 OPEN records of Österreichische Galerie Belvedere in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Österreichische Galerie Belvedere"
+    "file": "collections/krahuletz-museum-eggenburg/time.svg",
+    "title": "When does the derived time span of the Krahuletz-Museum Eggenburg records begin?",
+    "caption": "1,624 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Krahuletz-Museum Eggenburg in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Krahuletz-Museum Eggenburg"
    },
    {
-    "file": "collections/oesterreichische-galerie-belvedere/completeness.svg",
-    "title": "How full are the Österreichische Galerie Belvedere records?",
-    "caption": "545 OPEN records of Österreichische Galerie Belvedere in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Österreichische Galerie Belvedere"
+    "file": "collections/krahuletz-museum-eggenburg/completeness.svg",
+    "title": "How full are the Krahuletz-Museum Eggenburg records?",
+    "caption": "1,624 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Krahuletz-Museum Eggenburg in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Krahuletz-Museum Eggenburg"
    },
    {
-    "file": "collections/oesterreichische-galerie-belvedere/places.svg",
-    "title": "At which granularity does Österreichische Galerie Belvedere name places?",
-    "caption": "545 OPEN records of Österreichische Galerie Belvedere in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Österreichische Galerie Belvedere"
+    "file": "collections/krahuletz-museum-eggenburg/places.svg",
+    "title": "At which granularity does Krahuletz-Museum Eggenburg name places?",
+    "caption": "1,624 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Krahuletz-Museum Eggenburg in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Krahuletz-Museum Eggenburg"
    }
   ],
-  "kp:collection/museum-kaumberg": [
+  "kp:collection/faerbermuseum-gutau": [
    {
-    "file": "collections/museum-kaumberg/time.svg",
-    "title": "When does the derived time span of the Museum Kaumberg records begin?",
-    "caption": "469 OPEN records of Museum Kaumberg in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Museum Kaumberg"
+    "file": "collections/faerbermuseum-gutau/time.svg",
+    "title": "When does the derived time span of the Färbermuseum Gutau records begin?",
+    "caption": "1,400 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Färbermuseum Gutau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Färbermuseum Gutau"
    },
    {
-    "file": "collections/museum-kaumberg/completeness.svg",
-    "title": "How full are the Museum Kaumberg records?",
-    "caption": "469 OPEN records of Museum Kaumberg in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Museum Kaumberg"
+    "file": "collections/faerbermuseum-gutau/completeness.svg",
+    "title": "How full are the Färbermuseum Gutau records?",
+    "caption": "1,400 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Färbermuseum Gutau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Färbermuseum Gutau"
    },
    {
-    "file": "collections/museum-kaumberg/places.svg",
-    "title": "At which granularity does Museum Kaumberg name places?",
-    "caption": "469 OPEN records of Museum Kaumberg in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Museum Kaumberg"
+    "file": "collections/faerbermuseum-gutau/places.svg",
+    "title": "At which granularity does Färbermuseum Gutau name places?",
+    "caption": "1,400 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Färbermuseum Gutau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Färbermuseum Gutau"
    }
   ],
-  "kp:collection/musealverein-waidhofen-ybbs": [
+  "kp:collection/literaturarchiv-salzburg": [
    {
-    "file": "collections/musealverein-waidhofen-ybbs/time.svg",
-    "title": "When does the derived time span of the Musealverein Waidhofen/Ybbs records begin?",
-    "caption": "467 OPEN records of Musealverein Waidhofen/Ybbs in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Musealverein Waidhofen/Ybbs"
+    "file": "collections/literaturarchiv-salzburg/time.svg",
+    "title": "When does the derived time span of the Literaturarchiv Salzburg records begin?",
+    "caption": "1,390 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Literaturarchiv Salzburg in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Literaturarchiv Salzburg"
    },
    {
-    "file": "collections/musealverein-waidhofen-ybbs/completeness.svg",
-    "title": "How full are the Musealverein Waidhofen/Ybbs records?",
-    "caption": "467 OPEN records of Musealverein Waidhofen/Ybbs in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Musealverein Waidhofen/Ybbs"
-   },
-   {
-    "file": "collections/musealverein-waidhofen-ybbs/places.svg",
-    "title": "At which granularity does Musealverein Waidhofen/Ybbs name places?",
-    "caption": "467 OPEN records of Musealverein Waidhofen/Ybbs in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Musealverein Waidhofen/Ybbs"
-   }
-  ],
-  "kp:collection/graz-museum": [
-   {
-    "file": "collections/graz-museum/time.svg",
-    "title": "When does the derived time span of the Graz Museum records begin?",
-    "caption": "315 OPEN records of Graz Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Graz Museum"
-   },
-   {
-    "file": "collections/graz-museum/completeness.svg",
-    "title": "How full are the Graz Museum records?",
-    "caption": "315 OPEN records of Graz Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Graz Museum"
-   },
-   {
-    "file": "collections/graz-museum/places.svg",
-    "title": "At which granularity does Graz Museum name places?",
-    "caption": "315 OPEN records of Graz Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Graz Museum"
-   }
-  ],
-  "kp:collection/schaubetrieb-ofenkachelmanufaktur-erndt": [
-   {
-    "file": "collections/schaubetrieb-ofenkachelmanufaktur-erndt/time.svg",
-    "title": "When does the derived time span of the Schaubetrieb Ofenkachelmanufaktur Erndt records begin?",
-    "caption": "310 OPEN records of Schaubetrieb Ofenkachelmanufaktur Erndt in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Schaubetrieb Ofenkachelmanufaktur Erndt"
-   },
-   {
-    "file": "collections/schaubetrieb-ofenkachelmanufaktur-erndt/completeness.svg",
-    "title": "How full are the Schaubetrieb Ofenkachelmanufaktur Erndt records?",
-    "caption": "310 OPEN records of Schaubetrieb Ofenkachelmanufaktur Erndt in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Schaubetrieb Ofenkachelmanufaktur Erndt"
-   },
-   {
-    "file": "collections/schaubetrieb-ofenkachelmanufaktur-erndt/places.svg",
-    "title": "At which granularity does Schaubetrieb Ofenkachelmanufaktur Erndt name places?",
-    "caption": "310 OPEN records of Schaubetrieb Ofenkachelmanufaktur Erndt in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Schaubetrieb Ofenkachelmanufaktur Erndt"
-   }
-  ],
-  "kp:collection/museum-fuer-dorfkultur-grossengersdorf": [
-   {
-    "file": "collections/museum-fuer-dorfkultur-grossengersdorf/time.svg",
-    "title": "When does the derived time span of the Museum für Dorfkultur Großengersdorf records begin?",
-    "caption": "101 OPEN records of Museum für Dorfkultur Großengersdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Museum für Dorfkultur Großengersdorf"
-   },
-   {
-    "file": "collections/museum-fuer-dorfkultur-grossengersdorf/completeness.svg",
-    "title": "How full are the Museum für Dorfkultur Großengersdorf records?",
-    "caption": "101 OPEN records of Museum für Dorfkultur Großengersdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Museum für Dorfkultur Großengersdorf"
-   }
-  ],
-  "kp:collection/otto-berger-heimatmuseum": [
-   {
-    "file": "collections/otto-berger-heimatmuseum/time.svg",
-    "title": "When does the derived time span of the Otto Berger Heimatmuseum records begin?",
-    "caption": "78 OPEN records of Otto Berger Heimatmuseum in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Otto Berger Heimatmuseum"
-   },
-   {
-    "file": "collections/otto-berger-heimatmuseum/completeness.svg",
-    "title": "How full are the Otto Berger Heimatmuseum records?",
-    "caption": "78 OPEN records of Otto Berger Heimatmuseum in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Otto Berger Heimatmuseum"
-   },
-   {
-    "file": "collections/otto-berger-heimatmuseum/places.svg",
-    "title": "At which granularity does Otto Berger Heimatmuseum name places?",
-    "caption": "78 OPEN records of Otto Berger Heimatmuseum in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Otto Berger Heimatmuseum"
-   }
-  ],
-  "kp:collection/fahrradmuseum-ybbs": [
-   {
-    "file": "collections/fahrradmuseum-ybbs/time.svg",
-    "title": "When does the derived time span of the Fahrradmuseum Ybbs records begin?",
-    "caption": "74 OPEN records of Fahrradmuseum Ybbs in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Fahrradmuseum Ybbs"
-   },
-   {
-    "file": "collections/fahrradmuseum-ybbs/completeness.svg",
-    "title": "How full are the Fahrradmuseum Ybbs records?",
-    "caption": "74 OPEN records of Fahrradmuseum Ybbs in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Fahrradmuseum Ybbs"
-   },
-   {
-    "file": "collections/fahrradmuseum-ybbs/places.svg",
-    "title": "At which granularity does Fahrradmuseum Ybbs name places?",
-    "caption": "74 OPEN records of Fahrradmuseum Ybbs in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Fahrradmuseum Ybbs"
-   }
-  ],
-  "kp:collection/stadtmuseum-hollabrunn-alte-hofmuehle": [
-   {
-    "file": "collections/stadtmuseum-hollabrunn-alte-hofmuehle/time.svg",
-    "title": "When does the derived time span of the Stadtmuseum Hollabrunn Alte Hofmühle records begin?",
-    "caption": "59 OPEN records of Stadtmuseum Hollabrunn Alte Hofmühle in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Stadtmuseum Hollabrunn Alte Hofmühle"
-   },
-   {
-    "file": "collections/stadtmuseum-hollabrunn-alte-hofmuehle/completeness.svg",
-    "title": "How full are the Stadtmuseum Hollabrunn Alte Hofmühle records?",
-    "caption": "59 OPEN records of Stadtmuseum Hollabrunn Alte Hofmühle in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Stadtmuseum Hollabrunn Alte Hofmühle"
-   }
-  ],
-  "kp:collection/franziskanerkloster-graz": [
-   {
-    "file": "collections/franziskanerkloster-graz/time.svg",
-    "title": "When does the derived time span of the Franziskanerkloster Graz records begin?",
-    "caption": "56 OPEN records of Franziskanerkloster Graz in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Franziskanerkloster Graz"
-   },
-   {
-    "file": "collections/franziskanerkloster-graz/completeness.svg",
-    "title": "How full are the Franziskanerkloster Graz records?",
-    "caption": "56 OPEN records of Franziskanerkloster Graz in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Franziskanerkloster Graz"
-   },
-   {
-    "file": "collections/franziskanerkloster-graz/places.svg",
-    "title": "At which granularity does Franziskanerkloster Graz name places?",
-    "caption": "56 OPEN records of Franziskanerkloster Graz in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Franziskanerkloster Graz"
+    "file": "collections/literaturarchiv-salzburg/completeness.svg",
+    "title": "How full are the Literaturarchiv Salzburg records?",
+    "caption": "1,390 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Literaturarchiv Salzburg in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Literaturarchiv Salzburg"
    }
   ],
   "kp:collection/museum-horn": [
    {
     "file": "collections/museum-horn/time.svg",
     "title": "When does the derived time span of the Museum Horn records begin?",
-    "caption": "7 OPEN records of Museum Horn in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "1,295 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Horn in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Museum Horn"
    },
    {
     "file": "collections/museum-horn/completeness.svg",
     "title": "How full are the Museum Horn records?",
-    "caption": "7 OPEN records of Museum Horn in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "1,295 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Horn in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum Horn"
+   },
+   {
+    "file": "collections/museum-horn/places.svg",
+    "title": "At which granularity does Museum Horn name places?",
+    "caption": "1,295 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Horn in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Museum Horn"
    }
   ],
-  "kp:collection/austrian-centre-for-digital-humanities": [
+  "kp:collection/stadtmuseum-hollabrunn-alte-hofmuehle": [
    {
-    "file": "collections/austrian-centre-for-digital-humanities/time.svg",
-    "title": "When does the derived time span of the Austrian Centre for Digital Humanities records begin?",
-    "caption": "5 OPEN records of Austrian Centre for Digital Humanities in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Austrian Centre for Digital Humanities"
+    "file": "collections/stadtmuseum-hollabrunn-alte-hofmuehle/time.svg",
+    "title": "When does the derived time span of the Stadtmuseum Hollabrunn Alte Hofmühle records begin?",
+    "caption": "1,269 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Stadtmuseum Hollabrunn Alte Hofmühle in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Stadtmuseum Hollabrunn Alte Hofmühle"
    },
    {
-    "file": "collections/austrian-centre-for-digital-humanities/completeness.svg",
-    "title": "How full are the Austrian Centre for Digital Humanities records?",
-    "caption": "5 OPEN records of Austrian Centre for Digital Humanities in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Austrian Centre for Digital Humanities"
+    "file": "collections/stadtmuseum-hollabrunn-alte-hofmuehle/completeness.svg",
+    "title": "How full are the Stadtmuseum Hollabrunn Alte Hofmühle records?",
+    "caption": "1,269 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Stadtmuseum Hollabrunn Alte Hofmühle in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Stadtmuseum Hollabrunn Alte Hofmühle"
    },
    {
-    "file": "collections/austrian-centre-for-digital-humanities/places.svg",
-    "title": "At which granularity does Austrian Centre for Digital Humanities name places?",
-    "caption": "5 OPEN records of Austrian Centre for Digital Humanities in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Austrian Centre for Digital Humanities"
+    "file": "collections/stadtmuseum-hollabrunn-alte-hofmuehle/places.svg",
+    "title": "At which granularity does Stadtmuseum Hollabrunn Alte Hofmühle name places?",
+    "caption": "1,269 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Stadtmuseum Hollabrunn Alte Hofmühle in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Stadtmuseum Hollabrunn Alte Hofmühle"
    }
   ],
-  "kp:collection/oesterreichische-gesellschaft-fuer-mittelalter-und-neuzeitarchaeologie": [
+  "kp:collection/frauenmuseum-hittisau": [
    {
-    "file": "collections/oesterreichische-gesellschaft-fuer-mittelalter-und-neuzeitarchaeologie/time.svg",
-    "title": "When does the derived time span of the Österreichische Gesellschaft für Mittel… records begin?",
-    "caption": "5 OPEN records of Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie"
+    "file": "collections/frauenmuseum-hittisau/time.svg",
+    "title": "When does the derived time span of the Frauenmuseum Hittisau records begin?",
+    "caption": "972 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Frauenmuseum Hittisau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Frauenmuseum Hittisau"
    },
    {
-    "file": "collections/oesterreichische-gesellschaft-fuer-mittelalter-und-neuzeitarchaeologie/completeness.svg",
-    "title": "How full are the Österreichische Gesellschaft für Mittel… records?",
-    "caption": "5 OPEN records of Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie"
+    "file": "collections/frauenmuseum-hittisau/completeness.svg",
+    "title": "How full are the Frauenmuseum Hittisau records?",
+    "caption": "972 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Frauenmuseum Hittisau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Frauenmuseum Hittisau"
+   }
+  ],
+  "kp:collection/suedmaehrisches-heimatmuseum-thayaland": [
+   {
+    "file": "collections/suedmaehrisches-heimatmuseum-thayaland/time.svg",
+    "title": "When does the derived time span of the Südmährisches Heimatmuseum Thayaland records begin?",
+    "caption": "878 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Südmährisches Heimatmuseum Thayaland in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Südmährisches Heimatmuseum Thayaland"
    },
    {
-    "file": "collections/oesterreichische-gesellschaft-fuer-mittelalter-und-neuzeitarchaeologie/places.svg",
-    "title": "At which granularity does Österreichische Gesellschaft für Mittel… name places?",
-    "caption": "5 OPEN records of Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie in Kulturpool, export of 26 November 2026, metadata CC0.",
-    "provider": "Österreichische Gesellschaft für Mittelalter- und Neuzeitarchäologie"
+    "file": "collections/suedmaehrisches-heimatmuseum-thayaland/completeness.svg",
+    "title": "How full are the Südmährisches Heimatmuseum Thayaland records?",
+    "caption": "878 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Südmährisches Heimatmuseum Thayaland in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Südmährisches Heimatmuseum Thayaland"
+   },
+   {
+    "file": "collections/suedmaehrisches-heimatmuseum-thayaland/places.svg",
+    "title": "At which granularity does Südmährisches Heimatmuseum Thayaland name places?",
+    "caption": "878 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Südmährisches Heimatmuseum Thayaland in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Südmährisches Heimatmuseum Thayaland"
+   }
+  ],
+  "kp:collection/heimatmuseum-persenbeug-gottsdorf": [
+   {
+    "file": "collections/heimatmuseum-persenbeug-gottsdorf/time.svg",
+    "title": "When does the derived time span of the Heimatmuseum Persenbeug-Gottsdorf records begin?",
+    "caption": "810 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Persenbeug-Gottsdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Persenbeug-Gottsdorf"
+   },
+   {
+    "file": "collections/heimatmuseum-persenbeug-gottsdorf/completeness.svg",
+    "title": "How full are the Heimatmuseum Persenbeug-Gottsdorf records?",
+    "caption": "810 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Persenbeug-Gottsdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Persenbeug-Gottsdorf"
+   },
+   {
+    "file": "collections/heimatmuseum-persenbeug-gottsdorf/places.svg",
+    "title": "At which granularity does Heimatmuseum Persenbeug-Gottsdorf name places?",
+    "caption": "810 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Persenbeug-Gottsdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Persenbeug-Gottsdorf"
+   }
+  ],
+  "kp:collection/kartause-mauerbach-bundesdenkmalamt": [
+   {
+    "file": "collections/kartause-mauerbach-bundesdenkmalamt/time.svg",
+    "title": "When does the derived time span of the Kartause Mauerbach, Bundesdenkmalamt records begin?",
+    "caption": "764 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kartause Mauerbach, Bundesdenkmalamt in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Kartause Mauerbach, Bundesdenkmalamt"
+   },
+   {
+    "file": "collections/kartause-mauerbach-bundesdenkmalamt/completeness.svg",
+    "title": "How full are the Kartause Mauerbach, Bundesdenkmalamt records?",
+    "caption": "764 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kartause Mauerbach, Bundesdenkmalamt in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Kartause Mauerbach, Bundesdenkmalamt"
+   },
+   {
+    "file": "collections/kartause-mauerbach-bundesdenkmalamt/places.svg",
+    "title": "At which granularity does Kartause Mauerbach, Bundesdenkmalamt name places?",
+    "caption": "764 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kartause Mauerbach, Bundesdenkmalamt in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Kartause Mauerbach, Bundesdenkmalamt"
+   }
+  ],
+  "kp:collection/musealverein-waidhofen-ybbs": [
+   {
+    "file": "collections/musealverein-waidhofen-ybbs/time.svg",
+    "title": "When does the derived time span of the Musealverein Waidhofen/Ybbs records begin?",
+    "caption": "755 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Musealverein Waidhofen/Ybbs in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Musealverein Waidhofen/Ybbs"
+   },
+   {
+    "file": "collections/musealverein-waidhofen-ybbs/completeness.svg",
+    "title": "How full are the Musealverein Waidhofen/Ybbs records?",
+    "caption": "755 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Musealverein Waidhofen/Ybbs in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Musealverein Waidhofen/Ybbs"
+   },
+   {
+    "file": "collections/musealverein-waidhofen-ybbs/places.svg",
+    "title": "At which granularity does Musealverein Waidhofen/Ybbs name places?",
+    "caption": "755 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Musealverein Waidhofen/Ybbs in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Musealverein Waidhofen/Ybbs"
+   }
+  ],
+  "kp:collection/franz-und-franziska-jaegerstaetter-institut": [
+   {
+    "file": "collections/franz-und-franziska-jaegerstaetter-institut/time.svg",
+    "title": "When does the derived time span of the Franz und Franziska Jägerstätter Instit… records begin?",
+    "caption": "707 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Franz und Franziska Jägerstätter Institut in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Franz und Franziska Jägerstätter Institut"
+   },
+   {
+    "file": "collections/franz-und-franziska-jaegerstaetter-institut/completeness.svg",
+    "title": "How full are the Franz und Franziska Jägerstätter Instit… records?",
+    "caption": "707 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Franz und Franziska Jägerstätter Institut in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Franz und Franziska Jägerstätter Institut"
+   },
+   {
+    "file": "collections/franz-und-franziska-jaegerstaetter-institut/places.svg",
+    "title": "At which granularity does Franz und Franziska Jägerstätter Instit… name places?",
+    "caption": "707 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Franz und Franziska Jägerstätter Institut in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Franz und Franziska Jägerstätter Institut"
+   }
+  ],
+  "kp:collection/kz-gedenkstaette-mauthausen-mauthausen-memorial": [
+   {
+    "file": "collections/kz-gedenkstaette-mauthausen-mauthausen-memorial/time.svg",
+    "title": "When does the derived time span of the KZ-Gedenkstätte Mauthausen / Mauthausen… records begin?",
+    "caption": "690 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of KZ-Gedenkstätte Mauthausen / Mauthausen Memorial in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "KZ-Gedenkstätte Mauthausen / Mauthausen Memorial"
+   },
+   {
+    "file": "collections/kz-gedenkstaette-mauthausen-mauthausen-memorial/completeness.svg",
+    "title": "How full are the KZ-Gedenkstätte Mauthausen / Mauthausen… records?",
+    "caption": "690 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of KZ-Gedenkstätte Mauthausen / Mauthausen Memorial in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "KZ-Gedenkstätte Mauthausen / Mauthausen Memorial"
+   }
+  ],
+  "kp:collection/graz-museum": [
+   {
+    "file": "collections/graz-museum/time.svg",
+    "title": "When does the derived time span of the Graz Museum records begin?",
+    "caption": "664 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Graz Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Graz Museum"
+   },
+   {
+    "file": "collections/graz-museum/completeness.svg",
+    "title": "How full are the Graz Museum records?",
+    "caption": "664 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Graz Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Graz Museum"
+   },
+   {
+    "file": "collections/graz-museum/places.svg",
+    "title": "At which granularity does Graz Museum name places?",
+    "caption": "664 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Graz Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Graz Museum"
+   }
+  ],
+  "kp:collection/1-oester-museum-fuer-alltagsgeschichte": [
+   {
+    "file": "collections/1-oester-museum-fuer-alltagsgeschichte/time.svg",
+    "title": "When does the derived time span of the 1. Öster.Museum für Alltagsgeschichte records begin?",
+    "caption": "655 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of 1. Öster.Museum für Alltagsgeschichte in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "1. Öster.Museum für Alltagsgeschichte"
+   },
+   {
+    "file": "collections/1-oester-museum-fuer-alltagsgeschichte/completeness.svg",
+    "title": "How full are the 1. Öster.Museum für Alltagsgeschichte records?",
+    "caption": "655 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of 1. Öster.Museum für Alltagsgeschichte in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "1. Öster.Museum für Alltagsgeschichte"
+   },
+   {
+    "file": "collections/1-oester-museum-fuer-alltagsgeschichte/places.svg",
+    "title": "At which granularity does 1. Öster.Museum für Alltagsgeschichte name places?",
+    "caption": "655 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of 1. Öster.Museum für Alltagsgeschichte in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "1. Öster.Museum für Alltagsgeschichte"
+   }
+  ],
+  "kp:collection/stift-heiligenkreuz": [
+   {
+    "file": "collections/stift-heiligenkreuz/time.svg",
+    "title": "When does the derived time span of the Stift Heiligenkreuz records begin?",
+    "caption": "587 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Stift Heiligenkreuz in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Stift Heiligenkreuz"
+   },
+   {
+    "file": "collections/stift-heiligenkreuz/completeness.svg",
+    "title": "How full are the Stift Heiligenkreuz records?",
+    "caption": "587 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Stift Heiligenkreuz in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Stift Heiligenkreuz"
+   },
+   {
+    "file": "collections/stift-heiligenkreuz/places.svg",
+    "title": "At which granularity does Stift Heiligenkreuz name places?",
+    "caption": "587 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Stift Heiligenkreuz in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Stift Heiligenkreuz"
+   }
+  ],
+  "kp:collection/heimatmuseum-guntramsdorf-ernst-wurth": [
+   {
+    "file": "collections/heimatmuseum-guntramsdorf-ernst-wurth/time.svg",
+    "title": "When does the derived time span of the Heimatmuseum Guntramsdorf Ernst Wurth records begin?",
+    "caption": "542 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Guntramsdorf Ernst Wurth in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Guntramsdorf Ernst Wurth"
+   },
+   {
+    "file": "collections/heimatmuseum-guntramsdorf-ernst-wurth/completeness.svg",
+    "title": "How full are the Heimatmuseum Guntramsdorf Ernst Wurth records?",
+    "caption": "542 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Guntramsdorf Ernst Wurth in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Guntramsdorf Ernst Wurth"
+   },
+   {
+    "file": "collections/heimatmuseum-guntramsdorf-ernst-wurth/places.svg",
+    "title": "At which granularity does Heimatmuseum Guntramsdorf Ernst Wurth name places?",
+    "caption": "542 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Guntramsdorf Ernst Wurth in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Guntramsdorf Ernst Wurth"
+   }
+  ],
+  "kp:collection/heimatmuseum-pulkau": [
+   {
+    "file": "collections/heimatmuseum-pulkau/time.svg",
+    "title": "When does the derived time span of the Heimatmuseum Pulkau records begin?",
+    "caption": "538 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Pulkau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Pulkau"
+   },
+   {
+    "file": "collections/heimatmuseum-pulkau/completeness.svg",
+    "title": "How full are the Heimatmuseum Pulkau records?",
+    "caption": "538 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Pulkau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Pulkau"
+   },
+   {
+    "file": "collections/heimatmuseum-pulkau/places.svg",
+    "title": "At which granularity does Heimatmuseum Pulkau name places?",
+    "caption": "538 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Pulkau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Pulkau"
+   }
+  ],
+  "kp:collection/walzengravieranstalt-guntramsdorf": [
+   {
+    "file": "collections/walzengravieranstalt-guntramsdorf/time.svg",
+    "title": "When does the derived time span of the Walzengravieranstalt Guntramsdorf records begin?",
+    "caption": "527 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Walzengravieranstalt Guntramsdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Walzengravieranstalt Guntramsdorf"
+   },
+   {
+    "file": "collections/walzengravieranstalt-guntramsdorf/completeness.svg",
+    "title": "How full are the Walzengravieranstalt Guntramsdorf records?",
+    "caption": "527 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Walzengravieranstalt Guntramsdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Walzengravieranstalt Guntramsdorf"
+   },
+   {
+    "file": "collections/walzengravieranstalt-guntramsdorf/places.svg",
+    "title": "At which granularity does Walzengravieranstalt Guntramsdorf name places?",
+    "caption": "527 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Walzengravieranstalt Guntramsdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Walzengravieranstalt Guntramsdorf"
+   }
+  ],
+  "kp:collection/kuratorium-pfahlbauten": [
+   {
+    "file": "collections/kuratorium-pfahlbauten/time.svg",
+    "title": "When does the derived time span of the Kuratorium Pfahlbauten records begin?",
+    "caption": "523 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kuratorium Pfahlbauten in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Kuratorium Pfahlbauten"
+   },
+   {
+    "file": "collections/kuratorium-pfahlbauten/completeness.svg",
+    "title": "How full are the Kuratorium Pfahlbauten records?",
+    "caption": "523 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kuratorium Pfahlbauten in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Kuratorium Pfahlbauten"
+   },
+   {
+    "file": "collections/kuratorium-pfahlbauten/places.svg",
+    "title": "At which granularity does Kuratorium Pfahlbauten name places?",
+    "caption": "523 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kuratorium Pfahlbauten in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Kuratorium Pfahlbauten"
+   }
+  ],
+  "kp:collection/museum-kaumberg": [
+   {
+    "file": "collections/museum-kaumberg/time.svg",
+    "title": "When does the derived time span of the Museum Kaumberg records begin?",
+    "caption": "516 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Kaumberg in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum Kaumberg"
+   },
+   {
+    "file": "collections/museum-kaumberg/completeness.svg",
+    "title": "How full are the Museum Kaumberg records?",
+    "caption": "516 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Kaumberg in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum Kaumberg"
+   },
+   {
+    "file": "collections/museum-kaumberg/places.svg",
+    "title": "At which granularity does Museum Kaumberg name places?",
+    "caption": "516 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Kaumberg in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum Kaumberg"
+   }
+  ],
+  "kp:collection/heimatmuseum-teesdorf": [
+   {
+    "file": "collections/heimatmuseum-teesdorf/time.svg",
+    "title": "When does the derived time span of the Heimatmuseum Teesdorf records begin?",
+    "caption": "505 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Teesdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Teesdorf"
+   },
+   {
+    "file": "collections/heimatmuseum-teesdorf/completeness.svg",
+    "title": "How full are the Heimatmuseum Teesdorf records?",
+    "caption": "505 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Teesdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Teesdorf"
+   },
+   {
+    "file": "collections/heimatmuseum-teesdorf/places.svg",
+    "title": "At which granularity does Heimatmuseum Teesdorf name places?",
+    "caption": "505 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Teesdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Teesdorf"
+   }
+  ],
+  "kp:collection/stadtmuseum-st-poelten": [
+   {
+    "file": "collections/stadtmuseum-st-poelten/time.svg",
+    "title": "When does the derived time span of the Stadtmuseum St. Pölten records begin?",
+    "caption": "497 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Stadtmuseum St. Pölten in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Stadtmuseum St. Pölten"
+   },
+   {
+    "file": "collections/stadtmuseum-st-poelten/completeness.svg",
+    "title": "How full are the Stadtmuseum St. Pölten records?",
+    "caption": "497 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Stadtmuseum St. Pölten in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Stadtmuseum St. Pölten"
+   },
+   {
+    "file": "collections/stadtmuseum-st-poelten/places.svg",
+    "title": "At which granularity does Stadtmuseum St. Pölten name places?",
+    "caption": "497 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Stadtmuseum St. Pölten in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Stadtmuseum St. Pölten"
+   }
+  ],
+  "kp:collection/brenner-forum-unterstuetzungsverein-des-forschungsinstituts-brenner-archiv": [
+   {
+    "file": "collections/brenner-forum-unterstuetzungsverein-des-forschungsinstituts-brenner-archiv/time.svg",
+    "title": "When does the derived time span of the Brenner-Forum – Unterstützungsverein de… records begin?",
+    "caption": "401 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Brenner-Forum – Unterstützungsverein des Forschungsinstituts Brenner-Archiv in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Brenner-Forum – Unterstützungsverein des Forschungsinstituts Brenner-Archiv"
+   },
+   {
+    "file": "collections/brenner-forum-unterstuetzungsverein-des-forschungsinstituts-brenner-archiv/completeness.svg",
+    "title": "How full are the Brenner-Forum – Unterstützungsverein de… records?",
+    "caption": "401 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Brenner-Forum – Unterstützungsverein des Forschungsinstituts Brenner-Archiv in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Brenner-Forum – Unterstützungsverein des Forschungsinstituts Brenner-Archiv"
+   },
+   {
+    "file": "collections/brenner-forum-unterstuetzungsverein-des-forschungsinstituts-brenner-archiv/places.svg",
+    "title": "At which granularity does Brenner-Forum – Unterstützungsverein de… name places?",
+    "caption": "401 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Brenner-Forum – Unterstützungsverein des Forschungsinstituts Brenner-Archiv in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Brenner-Forum – Unterstützungsverein des Forschungsinstituts Brenner-Archiv"
+   }
+  ],
+  "kp:collection/museum-innviertler-volkskundehaus-ried-innkreis": [
+   {
+    "file": "collections/museum-innviertler-volkskundehaus-ried-innkreis/time.svg",
+    "title": "When does the derived time span of the Museum Innviertler Volkskundehaus, Ried… records begin?",
+    "caption": "400 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Innviertler Volkskundehaus, Ried/Innkreis in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum Innviertler Volkskundehaus, Ried/Innkreis"
+   },
+   {
+    "file": "collections/museum-innviertler-volkskundehaus-ried-innkreis/completeness.svg",
+    "title": "How full are the Museum Innviertler Volkskundehaus, Ried… records?",
+    "caption": "400 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Innviertler Volkskundehaus, Ried/Innkreis in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum Innviertler Volkskundehaus, Ried/Innkreis"
+   },
+   {
+    "file": "collections/museum-innviertler-volkskundehaus-ried-innkreis/places.svg",
+    "title": "At which granularity does Museum Innviertler Volkskundehaus, Ried… name places?",
+    "caption": "400 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Innviertler Volkskundehaus, Ried/Innkreis in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum Innviertler Volkskundehaus, Ried/Innkreis"
+   }
+  ],
+  "kp:collection/basis-wien-archiv-und-dokumentationszentrum-fuer-zeitgenoessische-kunst": [
+   {
+    "file": "collections/basis-wien-archiv-und-dokumentationszentrum-fuer-zeitgenoessische-kunst/time.svg",
+    "title": "When does the derived time span of the basis wien - Archiv und Dokumentationsz… records begin?",
+    "caption": "386 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of basis wien - Archiv und Dokumentationszentrum für zeitgenössische Kunst in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "basis wien - Archiv und Dokumentationszentrum für zeitgenössische Kunst"
+   },
+   {
+    "file": "collections/basis-wien-archiv-und-dokumentationszentrum-fuer-zeitgenoessische-kunst/completeness.svg",
+    "title": "How full are the basis wien - Archiv und Dokumentationsz… records?",
+    "caption": "386 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of basis wien - Archiv und Dokumentationszentrum für zeitgenössische Kunst in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "basis wien - Archiv und Dokumentationszentrum für zeitgenössische Kunst"
+   },
+   {
+    "file": "collections/basis-wien-archiv-und-dokumentationszentrum-fuer-zeitgenoessische-kunst/places.svg",
+    "title": "At which granularity does basis wien - Archiv und Dokumentationsz… name places?",
+    "caption": "386 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of basis wien - Archiv und Dokumentationszentrum für zeitgenössische Kunst in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "basis wien - Archiv und Dokumentationszentrum für zeitgenössische Kunst"
+   }
+  ],
+  "kp:collection/salzburger-marionettentheater": [
+   {
+    "file": "collections/salzburger-marionettentheater/time.svg",
+    "title": "When does the derived time span of the Salzburger Marionettentheater records begin?",
+    "caption": "312 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Salzburger Marionettentheater in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Salzburger Marionettentheater"
+   },
+   {
+    "file": "collections/salzburger-marionettentheater/completeness.svg",
+    "title": "How full are the Salzburger Marionettentheater records?",
+    "caption": "312 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Salzburger Marionettentheater in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Salzburger Marionettentheater"
+   }
+  ],
+  "kp:collection/krupp-stadt-museum-berndorf": [
+   {
+    "file": "collections/krupp-stadt-museum-berndorf/time.svg",
+    "title": "When does the derived time span of the krupp stadt museum BERNDORF records begin?",
+    "caption": "311 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of krupp stadt museum BERNDORF in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "krupp stadt museum BERNDORF"
+   },
+   {
+    "file": "collections/krupp-stadt-museum-berndorf/completeness.svg",
+    "title": "How full are the krupp stadt museum BERNDORF records?",
+    "caption": "311 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of krupp stadt museum BERNDORF in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "krupp stadt museum BERNDORF"
+   },
+   {
+    "file": "collections/krupp-stadt-museum-berndorf/places.svg",
+    "title": "At which granularity does krupp stadt museum BERNDORF name places?",
+    "caption": "311 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of krupp stadt museum BERNDORF in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "krupp stadt museum BERNDORF"
+   }
+  ],
+  "kp:collection/heimatmuseum-ebreichsdorf": [
+   {
+    "file": "collections/heimatmuseum-ebreichsdorf/time.svg",
+    "title": "When does the derived time span of the Heimatmuseum Ebreichsdorf records begin?",
+    "caption": "310 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Ebreichsdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Ebreichsdorf"
+   },
+   {
+    "file": "collections/heimatmuseum-ebreichsdorf/completeness.svg",
+    "title": "How full are the Heimatmuseum Ebreichsdorf records?",
+    "caption": "310 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Ebreichsdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Ebreichsdorf"
+   },
+   {
+    "file": "collections/heimatmuseum-ebreichsdorf/places.svg",
+    "title": "At which granularity does Heimatmuseum Ebreichsdorf name places?",
+    "caption": "310 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Ebreichsdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Ebreichsdorf"
+   }
+  ],
+  "kp:collection/schaubetrieb-ofenkachelmanufaktur-erndt": [
+   {
+    "file": "collections/schaubetrieb-ofenkachelmanufaktur-erndt/time.svg",
+    "title": "When does the derived time span of the Schaubetrieb Ofenkachelmanufaktur Erndt records begin?",
+    "caption": "310 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Schaubetrieb Ofenkachelmanufaktur Erndt in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Schaubetrieb Ofenkachelmanufaktur Erndt"
+   },
+   {
+    "file": "collections/schaubetrieb-ofenkachelmanufaktur-erndt/completeness.svg",
+    "title": "How full are the Schaubetrieb Ofenkachelmanufaktur Erndt records?",
+    "caption": "310 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Schaubetrieb Ofenkachelmanufaktur Erndt in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Schaubetrieb Ofenkachelmanufaktur Erndt"
+   },
+   {
+    "file": "collections/schaubetrieb-ofenkachelmanufaktur-erndt/places.svg",
+    "title": "At which granularity does Schaubetrieb Ofenkachelmanufaktur Erndt name places?",
+    "caption": "310 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Schaubetrieb Ofenkachelmanufaktur Erndt in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Schaubetrieb Ofenkachelmanufaktur Erndt"
+   }
+  ],
+  "kp:collection/domquartier-salzburg": [
+   {
+    "file": "collections/domquartier-salzburg/time.svg",
+    "title": "When does the derived time span of the DomQuartier Salzburg records begin?",
+    "caption": "307 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of DomQuartier Salzburg in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "DomQuartier Salzburg"
+   },
+   {
+    "file": "collections/domquartier-salzburg/completeness.svg",
+    "title": "How full are the DomQuartier Salzburg records?",
+    "caption": "307 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of DomQuartier Salzburg in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "DomQuartier Salzburg"
+   }
+  ],
+  "kp:collection/universitaets-und-landesbibliothek-tirol": [
+   {
+    "file": "collections/universitaets-und-landesbibliothek-tirol/time.svg",
+    "title": "When does the derived time span of the Universitäts- und Landesbibliothek Tirol records begin?",
+    "caption": "300 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Universitäts- und Landesbibliothek Tirol in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Universitäts- und Landesbibliothek Tirol"
+   },
+   {
+    "file": "collections/universitaets-und-landesbibliothek-tirol/completeness.svg",
+    "title": "How full are the Universitäts- und Landesbibliothek Tirol records?",
+    "caption": "300 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Universitäts- und Landesbibliothek Tirol in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Universitäts- und Landesbibliothek Tirol"
+   },
+   {
+    "file": "collections/universitaets-und-landesbibliothek-tirol/places.svg",
+    "title": "At which granularity does Universitäts- und Landesbibliothek Tirol name places?",
+    "caption": "300 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Universitäts- und Landesbibliothek Tirol in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Universitäts- und Landesbibliothek Tirol"
+   }
+  ],
+  "kp:collection/bezirksmuseum-stockerau": [
+   {
+    "file": "collections/bezirksmuseum-stockerau/time.svg",
+    "title": "When does the derived time span of the Bezirksmuseum Stockerau records begin?",
+    "caption": "287 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Bezirksmuseum Stockerau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Bezirksmuseum Stockerau"
+   },
+   {
+    "file": "collections/bezirksmuseum-stockerau/completeness.svg",
+    "title": "How full are the Bezirksmuseum Stockerau records?",
+    "caption": "287 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Bezirksmuseum Stockerau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Bezirksmuseum Stockerau"
+   },
+   {
+    "file": "collections/bezirksmuseum-stockerau/places.svg",
+    "title": "At which granularity does Bezirksmuseum Stockerau name places?",
+    "caption": "287 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Bezirksmuseum Stockerau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Bezirksmuseum Stockerau"
+   }
+  ],
+  "kp:collection/benediktinerstift-admont": [
+   {
+    "file": "collections/benediktinerstift-admont/time.svg",
+    "title": "When does the derived time span of the Benediktinerstift Admont records begin?",
+    "caption": "262 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Benediktinerstift Admont in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Benediktinerstift Admont"
+   },
+   {
+    "file": "collections/benediktinerstift-admont/completeness.svg",
+    "title": "How full are the Benediktinerstift Admont records?",
+    "caption": "262 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Benediktinerstift Admont in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Benediktinerstift Admont"
+   }
+  ],
+  "kp:collection/stadtmuseum-und-stadtarchiv-pressbaum": [
+   {
+    "file": "collections/stadtmuseum-und-stadtarchiv-pressbaum/time.svg",
+    "title": "When does the derived time span of the Stadtmuseum und Stadtarchiv Pressbaum records begin?",
+    "caption": "259 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Stadtmuseum und Stadtarchiv Pressbaum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Stadtmuseum und Stadtarchiv Pressbaum"
+   },
+   {
+    "file": "collections/stadtmuseum-und-stadtarchiv-pressbaum/completeness.svg",
+    "title": "How full are the Stadtmuseum und Stadtarchiv Pressbaum records?",
+    "caption": "259 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Stadtmuseum und Stadtarchiv Pressbaum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Stadtmuseum und Stadtarchiv Pressbaum"
+   }
+  ],
+  "kp:collection/augustiner-chorherrenstift-vorau": [
+   {
+    "file": "collections/augustiner-chorherrenstift-vorau/time.svg",
+    "title": "When does the derived time span of the Augustiner Chorherrenstift Vorau records begin?",
+    "caption": "236 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Augustiner Chorherrenstift Vorau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Augustiner Chorherrenstift Vorau"
+   },
+   {
+    "file": "collections/augustiner-chorherrenstift-vorau/completeness.svg",
+    "title": "How full are the Augustiner Chorherrenstift Vorau records?",
+    "caption": "236 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Augustiner Chorherrenstift Vorau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Augustiner Chorherrenstift Vorau"
+   },
+   {
+    "file": "collections/augustiner-chorherrenstift-vorau/places.svg",
+    "title": "At which granularity does Augustiner Chorherrenstift Vorau name places?",
+    "caption": "236 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Augustiner Chorherrenstift Vorau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Augustiner Chorherrenstift Vorau"
+   }
+  ],
+  "kp:collection/schatzkammer-der-wallfahrtskirche-maria-dreieichen": [
+   {
+    "file": "collections/schatzkammer-der-wallfahrtskirche-maria-dreieichen/time.svg",
+    "title": "When does the derived time span of the Schatzkammer der Wallfahrtskirche Maria… records begin?",
+    "caption": "195 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Schatzkammer der Wallfahrtskirche Maria Dreieichen in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Schatzkammer der Wallfahrtskirche Maria Dreieichen"
+   },
+   {
+    "file": "collections/schatzkammer-der-wallfahrtskirche-maria-dreieichen/completeness.svg",
+    "title": "How full are the Schatzkammer der Wallfahrtskirche Maria… records?",
+    "caption": "195 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Schatzkammer der Wallfahrtskirche Maria Dreieichen in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Schatzkammer der Wallfahrtskirche Maria Dreieichen"
+   }
+  ],
+  "kp:collection/oesterreichische-unesco-kommission": [
+   {
+    "file": "collections/oesterreichische-unesco-kommission/time.svg",
+    "title": "When does the derived time span of the Österreichische UNESCO-Kommission records begin?",
+    "caption": "188 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Österreichische UNESCO-Kommission in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Österreichische UNESCO-Kommission"
+   },
+   {
+    "file": "collections/oesterreichische-unesco-kommission/completeness.svg",
+    "title": "How full are the Österreichische UNESCO-Kommission records?",
+    "caption": "188 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Österreichische UNESCO-Kommission in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Österreichische UNESCO-Kommission"
+   },
+   {
+    "file": "collections/oesterreichische-unesco-kommission/places.svg",
+    "title": "At which granularity does Österreichische UNESCO-Kommission name places?",
+    "caption": "188 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Österreichische UNESCO-Kommission in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Österreichische UNESCO-Kommission"
+   }
+  ],
+  "kp:collection/heimatmuseum-langenlois": [
+   {
+    "file": "collections/heimatmuseum-langenlois/time.svg",
+    "title": "When does the derived time span of the Heimatmuseum Langenlois records begin?",
+    "caption": "148 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Langenlois in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Langenlois"
+   },
+   {
+    "file": "collections/heimatmuseum-langenlois/completeness.svg",
+    "title": "How full are the Heimatmuseum Langenlois records?",
+    "caption": "148 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Langenlois in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Langenlois"
+   },
+   {
+    "file": "collections/heimatmuseum-langenlois/places.svg",
+    "title": "At which granularity does Heimatmuseum Langenlois name places?",
+    "caption": "148 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Langenlois in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Langenlois"
    }
   ],
   "kp:collection/universitaet-fuer-angewandte-kunst-wien": [
    {
     "file": "collections/universitaet-fuer-angewandte-kunst-wien/time.svg",
     "title": "When does the derived time span of the Universität für angewandte Kunst Wien records begin?",
-    "caption": "4 OPEN records of Universität für angewandte Kunst Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "108 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Universität für angewandte Kunst Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Universität für angewandte Kunst Wien"
    },
    {
     "file": "collections/universitaet-fuer-angewandte-kunst-wien/completeness.svg",
     "title": "How full are the Universität für angewandte Kunst Wien records?",
-    "caption": "4 OPEN records of Universität für angewandte Kunst Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "108 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Universität für angewandte Kunst Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Universität für angewandte Kunst Wien"
+   },
+   {
+    "file": "collections/universitaet-fuer-angewandte-kunst-wien/places.svg",
+    "title": "At which granularity does Universität für angewandte Kunst Wien name places?",
+    "caption": "108 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Universität für angewandte Kunst Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Universität für angewandte Kunst Wien"
+   }
+  ],
+  "kp:collection/museum-fuer-dorfkultur-grossengersdorf": [
+   {
+    "file": "collections/museum-fuer-dorfkultur-grossengersdorf/time.svg",
+    "title": "When does the derived time span of the Museum für Dorfkultur Großengersdorf records begin?",
+    "caption": "101 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum für Dorfkultur Großengersdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum für Dorfkultur Großengersdorf"
+   },
+   {
+    "file": "collections/museum-fuer-dorfkultur-grossengersdorf/completeness.svg",
+    "title": "How full are the Museum für Dorfkultur Großengersdorf records?",
+    "caption": "101 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum für Dorfkultur Großengersdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum für Dorfkultur Großengersdorf"
+   }
+  ],
+  "kp:collection/carl-zeller-museum": [
+   {
+    "file": "collections/carl-zeller-museum/time.svg",
+    "title": "When does the derived time span of the Carl Zeller-Museum records begin?",
+    "caption": "99 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Carl Zeller-Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Carl Zeller-Museum"
+   },
+   {
+    "file": "collections/carl-zeller-museum/completeness.svg",
+    "title": "How full are the Carl Zeller-Museum records?",
+    "caption": "99 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Carl Zeller-Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Carl Zeller-Museum"
+   },
+   {
+    "file": "collections/carl-zeller-museum/places.svg",
+    "title": "At which granularity does Carl Zeller-Museum name places?",
+    "caption": "99 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Carl Zeller-Museum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Carl Zeller-Museum"
+   }
+  ],
+  "kp:collection/museum-retz": [
+   {
+    "file": "collections/museum-retz/time.svg",
+    "title": "When does the derived time span of the Museum Retz records begin?",
+    "caption": "92 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Retz in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum Retz"
+   },
+   {
+    "file": "collections/museum-retz/completeness.svg",
+    "title": "How full are the Museum Retz records?",
+    "caption": "92 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Retz in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum Retz"
+   },
+   {
+    "file": "collections/museum-retz/places.svg",
+    "title": "At which granularity does Museum Retz name places?",
+    "caption": "92 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Retz in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum Retz"
+   }
+  ],
+  "kp:collection/laxenburger-heimatarchiv": [
+   {
+    "file": "collections/laxenburger-heimatarchiv/time.svg",
+    "title": "When does the derived time span of the Laxenburger Heimatarchiv records begin?",
+    "caption": "85 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Laxenburger Heimatarchiv in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Laxenburger Heimatarchiv"
+   },
+   {
+    "file": "collections/laxenburger-heimatarchiv/completeness.svg",
+    "title": "How full are the Laxenburger Heimatarchiv records?",
+    "caption": "85 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Laxenburger Heimatarchiv in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Laxenburger Heimatarchiv"
+   },
+   {
+    "file": "collections/laxenburger-heimatarchiv/places.svg",
+    "title": "At which granularity does Laxenburger Heimatarchiv name places?",
+    "caption": "85 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Laxenburger Heimatarchiv in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Laxenburger Heimatarchiv"
+   }
+  ],
+  "kp:collection/otto-berger-heimatmuseum": [
+   {
+    "file": "collections/otto-berger-heimatmuseum/time.svg",
+    "title": "When does the derived time span of the Otto Berger Heimatmuseum records begin?",
+    "caption": "79 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Otto Berger Heimatmuseum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Otto Berger Heimatmuseum"
+   },
+   {
+    "file": "collections/otto-berger-heimatmuseum/completeness.svg",
+    "title": "How full are the Otto Berger Heimatmuseum records?",
+    "caption": "79 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Otto Berger Heimatmuseum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Otto Berger Heimatmuseum"
+   },
+   {
+    "file": "collections/otto-berger-heimatmuseum/places.svg",
+    "title": "At which granularity does Otto Berger Heimatmuseum name places?",
+    "caption": "79 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Otto Berger Heimatmuseum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Otto Berger Heimatmuseum"
+   }
+  ],
+  "kp:collection/heimatmuseum-litschau": [
+   {
+    "file": "collections/heimatmuseum-litschau/time.svg",
+    "title": "When does the derived time span of the Heimatmuseum Litschau records begin?",
+    "caption": "78 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Litschau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Litschau"
+   },
+   {
+    "file": "collections/heimatmuseum-litschau/completeness.svg",
+    "title": "How full are the Heimatmuseum Litschau records?",
+    "caption": "78 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Litschau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Litschau"
+   },
+   {
+    "file": "collections/heimatmuseum-litschau/places.svg",
+    "title": "At which granularity does Heimatmuseum Litschau name places?",
+    "caption": "78 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Litschau in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Litschau"
+   }
+  ],
+  "kp:collection/fahrradmuseum-ybbs": [
+   {
+    "file": "collections/fahrradmuseum-ybbs/time.svg",
+    "title": "When does the derived time span of the Fahrradmuseum Ybbs records begin?",
+    "caption": "74 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Fahrradmuseum Ybbs in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Fahrradmuseum Ybbs"
+   },
+   {
+    "file": "collections/fahrradmuseum-ybbs/completeness.svg",
+    "title": "How full are the Fahrradmuseum Ybbs records?",
+    "caption": "74 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Fahrradmuseum Ybbs in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Fahrradmuseum Ybbs"
+   },
+   {
+    "file": "collections/fahrradmuseum-ybbs/places.svg",
+    "title": "At which granularity does Fahrradmuseum Ybbs name places?",
+    "caption": "74 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Fahrradmuseum Ybbs in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Fahrradmuseum Ybbs"
+   }
+  ],
+  "kp:collection/zisterzienserstift-stams": [
+   {
+    "file": "collections/zisterzienserstift-stams/time.svg",
+    "title": "When does the derived time span of the Zisterzienserstift Stams records begin?",
+    "caption": "71 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Zisterzienserstift Stams in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Zisterzienserstift Stams"
+   },
+   {
+    "file": "collections/zisterzienserstift-stams/completeness.svg",
+    "title": "How full are the Zisterzienserstift Stams records?",
+    "caption": "71 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Zisterzienserstift Stams in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Zisterzienserstift Stams"
+   },
+   {
+    "file": "collections/zisterzienserstift-stams/places.svg",
+    "title": "At which granularity does Zisterzienserstift Stams name places?",
+    "caption": "71 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Zisterzienserstift Stams in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Zisterzienserstift Stams"
+   }
+  ],
+  "kp:collection/franziskanerkloster-graz": [
+   {
+    "file": "collections/franziskanerkloster-graz/time.svg",
+    "title": "When does the derived time span of the Franziskanerkloster Graz records begin?",
+    "caption": "56 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Franziskanerkloster Graz in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Franziskanerkloster Graz"
+   },
+   {
+    "file": "collections/franziskanerkloster-graz/completeness.svg",
+    "title": "How full are the Franziskanerkloster Graz records?",
+    "caption": "56 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Franziskanerkloster Graz in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Franziskanerkloster Graz"
+   },
+   {
+    "file": "collections/franziskanerkloster-graz/places.svg",
+    "title": "At which granularity does Franziskanerkloster Graz name places?",
+    "caption": "56 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Franziskanerkloster Graz in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Franziskanerkloster Graz"
+   }
+  ],
+  "kp:collection/dominikanerkonvent-wien": [
+   {
+    "file": "collections/dominikanerkonvent-wien/time.svg",
+    "title": "When does the derived time span of the Dominikanerkonvent, Wien records begin?",
+    "caption": "45 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Dominikanerkonvent, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Dominikanerkonvent, Wien"
+   },
+   {
+    "file": "collections/dominikanerkonvent-wien/completeness.svg",
+    "title": "How full are the Dominikanerkonvent, Wien records?",
+    "caption": "45 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Dominikanerkonvent, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Dominikanerkonvent, Wien"
+   },
+   {
+    "file": "collections/dominikanerkonvent-wien/places.svg",
+    "title": "At which granularity does Dominikanerkonvent, Wien name places?",
+    "caption": "45 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Dominikanerkonvent, Wien in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Dominikanerkonvent, Wien"
+   }
+  ],
+  "kp:collection/intakt-internationale-aktionsgemeinschaft-bildender-kuenstlerinnen": [
+   {
+    "file": "collections/intakt-internationale-aktionsgemeinschaft-bildender-kuenstlerinnen/time.svg",
+    "title": "When does the derived time span of the IntAkt – Internationale Aktionsgemeinsc… records begin?",
+    "caption": "36 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of IntAkt – Internationale Aktionsgemeinschaft bildender Künstlerinnen in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "IntAkt – Internationale Aktionsgemeinschaft bildender Künstlerinnen"
+   },
+   {
+    "file": "collections/intakt-internationale-aktionsgemeinschaft-bildender-kuenstlerinnen/completeness.svg",
+    "title": "How full are the IntAkt – Internationale Aktionsgemeinsc… records?",
+    "caption": "36 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of IntAkt – Internationale Aktionsgemeinschaft bildender Künstlerinnen in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "IntAkt – Internationale Aktionsgemeinschaft bildender Künstlerinnen"
+   },
+   {
+    "file": "collections/intakt-internationale-aktionsgemeinschaft-bildender-kuenstlerinnen/places.svg",
+    "title": "At which granularity does IntAkt – Internationale Aktionsgemeinsc… name places?",
+    "caption": "36 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of IntAkt – Internationale Aktionsgemeinschaft bildender Künstlerinnen in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "IntAkt – Internationale Aktionsgemeinschaft bildender Künstlerinnen"
+   }
+  ],
+  "kp:collection/bauernhofmuseum-gfoehleramt": [
+   {
+    "file": "collections/bauernhofmuseum-gfoehleramt/time.svg",
+    "title": "When does the derived time span of the Bauernhofmuseum Gföhleramt records begin?",
+    "caption": "25 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Bauernhofmuseum Gföhleramt in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Bauernhofmuseum Gföhleramt"
+   },
+   {
+    "file": "collections/bauernhofmuseum-gfoehleramt/completeness.svg",
+    "title": "How full are the Bauernhofmuseum Gföhleramt records?",
+    "caption": "25 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Bauernhofmuseum Gföhleramt in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Bauernhofmuseum Gföhleramt"
+   }
+  ],
+  "kp:collection/kaiser-franz-josef-museum-baden": [
+   {
+    "file": "collections/kaiser-franz-josef-museum-baden/time.svg",
+    "title": "When does the derived time span of the Kaiser Franz Josef Museum Baden records begin?",
+    "caption": "18 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kaiser Franz Josef Museum Baden in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Kaiser Franz Josef Museum Baden"
+   },
+   {
+    "file": "collections/kaiser-franz-josef-museum-baden/completeness.svg",
+    "title": "How full are the Kaiser Franz Josef Museum Baden records?",
+    "caption": "18 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kaiser Franz Josef Museum Baden in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Kaiser Franz Josef Museum Baden"
+   }
+  ],
+  "kp:collection/museum-alte-textilfabrik": [
+   {
+    "file": "collections/museum-alte-textilfabrik/time.svg",
+    "title": "When does the derived time span of the Museum Alte Textilfabrik records begin?",
+    "caption": "16 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Alte Textilfabrik in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum Alte Textilfabrik"
+   },
+   {
+    "file": "collections/museum-alte-textilfabrik/completeness.svg",
+    "title": "How full are the Museum Alte Textilfabrik records?",
+    "caption": "16 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Alte Textilfabrik in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum Alte Textilfabrik"
+   }
+  ],
+  "kp:collection/kunst-galerie-waldviertel": [
+   {
+    "file": "collections/kunst-galerie-waldviertel/time.svg",
+    "title": "When does the derived time span of the Kunst.Galerie.Waldviertel records begin?",
+    "caption": "7 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kunst.Galerie.Waldviertel in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Kunst.Galerie.Waldviertel"
+   },
+   {
+    "file": "collections/kunst-galerie-waldviertel/completeness.svg",
+    "title": "How full are the Kunst.Galerie.Waldviertel records?",
+    "caption": "7 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kunst.Galerie.Waldviertel in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Kunst.Galerie.Waldviertel"
+   }
+  ],
+  "kp:collection/triestingtaler-heimatmuseum": [
+   {
+    "file": "collections/triestingtaler-heimatmuseum/time.svg",
+    "title": "When does the derived time span of the Triestingtaler Heimatmuseum records begin?",
+    "caption": "6 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Triestingtaler Heimatmuseum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Triestingtaler Heimatmuseum"
+   },
+   {
+    "file": "collections/triestingtaler-heimatmuseum/completeness.svg",
+    "title": "How full are the Triestingtaler Heimatmuseum records?",
+    "caption": "6 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Triestingtaler Heimatmuseum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Triestingtaler Heimatmuseum"
+   },
+   {
+    "file": "collections/triestingtaler-heimatmuseum/places.svg",
+    "title": "At which granularity does Triestingtaler Heimatmuseum name places?",
+    "caption": "6 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Triestingtaler Heimatmuseum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Triestingtaler Heimatmuseum"
+   }
+  ],
+  "kp:collection/zeitbruecke-museum-gars": [
+   {
+    "file": "collections/zeitbruecke-museum-gars/time.svg",
+    "title": "When does the derived time span of the Zeitbrücke-Museum Gars records begin?",
+    "caption": "5 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Zeitbrücke-Museum Gars in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Zeitbrücke-Museum Gars"
+   },
+   {
+    "file": "collections/zeitbruecke-museum-gars/completeness.svg",
+    "title": "How full are the Zeitbrücke-Museum Gars records?",
+    "caption": "5 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Zeitbrücke-Museum Gars in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Zeitbrücke-Museum Gars"
+   }
+  ],
+  "kp:collection/palais-wild": [
+   {
+    "file": "collections/palais-wild/time.svg",
+    "title": "When does the derived time span of the Palais Wild records begin?",
+    "caption": "5 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Palais Wild in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Palais Wild"
+   },
+   {
+    "file": "collections/palais-wild/completeness.svg",
+    "title": "How full are the Palais Wild records?",
+    "caption": "5 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Palais Wild in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Palais Wild"
+   },
+   {
+    "file": "collections/palais-wild/places.svg",
+    "title": "At which granularity does Palais Wild name places?",
+    "caption": "5 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Palais Wild in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Palais Wild"
+   }
+  ],
+  "kp:collection/austrian-centre-for-digital-humanities": [
+   {
+    "file": "collections/austrian-centre-for-digital-humanities/time.svg",
+    "title": "When does the derived time span of the Austrian Centre for Digital Humanities records begin?",
+    "caption": "5 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Austrian Centre for Digital Humanities in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Austrian Centre for Digital Humanities"
+   },
+   {
+    "file": "collections/austrian-centre-for-digital-humanities/completeness.svg",
+    "title": "How full are the Austrian Centre for Digital Humanities records?",
+    "caption": "5 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Austrian Centre for Digital Humanities in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Austrian Centre for Digital Humanities"
+   },
+   {
+    "file": "collections/austrian-centre-for-digital-humanities/places.svg",
+    "title": "At which granularity does Austrian Centre for Digital Humanities name places?",
+    "caption": "5 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Austrian Centre for Digital Humanities in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Austrian Centre for Digital Humanities"
+   }
+  ],
+  "kp:collection/schifffahrtsmuseum-spitz": [
+   {
+    "file": "collections/schifffahrtsmuseum-spitz/time.svg",
+    "title": "When does the derived time span of the Schifffahrtsmuseum Spitz records begin?",
+    "caption": "4 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Schifffahrtsmuseum Spitz in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Schifffahrtsmuseum Spitz"
+   },
+   {
+    "file": "collections/schifffahrtsmuseum-spitz/completeness.svg",
+    "title": "How full are the Schifffahrtsmuseum Spitz records?",
+    "caption": "4 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Schifffahrtsmuseum Spitz in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Schifffahrtsmuseum Spitz"
+   },
+   {
+    "file": "collections/schifffahrtsmuseum-spitz/places.svg",
+    "title": "At which granularity does Schifffahrtsmuseum Spitz name places?",
+    "caption": "4 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Schifffahrtsmuseum Spitz in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Schifffahrtsmuseum Spitz"
+   }
+  ],
+  "kp:collection/stadtmuseum-tulln": [
+   {
+    "file": "collections/stadtmuseum-tulln/time.svg",
+    "title": "When does the derived time span of the Stadtmuseum Tulln records begin?",
+    "caption": "4 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Stadtmuseum Tulln in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Stadtmuseum Tulln"
+   },
+   {
+    "file": "collections/stadtmuseum-tulln/completeness.svg",
+    "title": "How full are the Stadtmuseum Tulln records?",
+    "caption": "4 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Stadtmuseum Tulln in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Stadtmuseum Tulln"
+   },
+   {
+    "file": "collections/stadtmuseum-tulln/places.svg",
+    "title": "At which granularity does Stadtmuseum Tulln name places?",
+    "caption": "4 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Stadtmuseum Tulln in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Stadtmuseum Tulln"
+   }
+  ],
+  "kp:collection/kulturgut-digital": [
+   {
+    "file": "collections/kulturgut-digital/time.svg",
+    "title": "When does the derived time span of the Kulturgut Digital records begin?",
+    "caption": "3 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kulturgut Digital in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Kulturgut Digital"
+   },
+   {
+    "file": "collections/kulturgut-digital/completeness.svg",
+    "title": "How full are the Kulturgut Digital records?",
+    "caption": "3 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kulturgut Digital in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Kulturgut Digital"
+   },
+   {
+    "file": "collections/kulturgut-digital/places.svg",
+    "title": "At which granularity does Kulturgut Digital name places?",
+    "caption": "3 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kulturgut Digital in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Kulturgut Digital"
+   }
+  ],
+  "kp:collection/heimatmuseum-wilfersdorf": [
+   {
+    "file": "collections/heimatmuseum-wilfersdorf/time.svg",
+    "title": "When does the derived time span of the Heimatmuseum Wilfersdorf records begin?",
+    "caption": "3 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Wilfersdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Wilfersdorf"
+   },
+   {
+    "file": "collections/heimatmuseum-wilfersdorf/completeness.svg",
+    "title": "How full are the Heimatmuseum Wilfersdorf records?",
+    "caption": "3 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Heimatmuseum Wilfersdorf in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Heimatmuseum Wilfersdorf"
+   }
+  ],
+  "kp:collection/museum-st-peter-an-der-sperr": [
+   {
+    "file": "collections/museum-st-peter-an-der-sperr/time.svg",
+    "title": "When does the derived time span of the Museum St. Peter an der Sperr records begin?",
+    "caption": "3 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum St. Peter an der Sperr in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum St. Peter an der Sperr"
+   },
+   {
+    "file": "collections/museum-st-peter-an-der-sperr/completeness.svg",
+    "title": "How full are the Museum St. Peter an der Sperr records?",
+    "caption": "3 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum St. Peter an der Sperr in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum St. Peter an der Sperr"
+   },
+   {
+    "file": "collections/museum-st-peter-an-der-sperr/places.svg",
+    "title": "At which granularity does Museum St. Peter an der Sperr name places?",
+    "caption": "3 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum St. Peter an der Sperr in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Museum St. Peter an der Sperr"
    }
   ],
   "kp:collection/museum-lilienfeld": [
    {
     "file": "collections/museum-lilienfeld/time.svg",
     "title": "When does the derived time span of the Museum Lilienfeld records begin?",
-    "caption": "3 OPEN records of Museum Lilienfeld in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "3 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Lilienfeld in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Museum Lilienfeld"
    },
    {
     "file": "collections/museum-lilienfeld/completeness.svg",
     "title": "How full are the Museum Lilienfeld records?",
-    "caption": "3 OPEN records of Museum Lilienfeld in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "3 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Lilienfeld in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Museum Lilienfeld"
    },
    {
     "file": "collections/museum-lilienfeld/places.svg",
     "title": "At which granularity does Museum Lilienfeld name places?",
-    "caption": "3 OPEN records of Museum Lilienfeld in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "caption": "3 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Museum Lilienfeld in Kulturpool, export of 26 November 2026, metadata CC0.",
     "provider": "Museum Lilienfeld"
+   }
+  ],
+  "kp:collection/kunstuniversitaet-linz": [
+   {
+    "file": "collections/kunstuniversitaet-linz/time.svg",
+    "title": "When does the derived time span of the Kunstuniversität Linz records begin?",
+    "caption": "2 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kunstuniversität Linz in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Kunstuniversität Linz"
+   },
+   {
+    "file": "collections/kunstuniversitaet-linz/completeness.svg",
+    "title": "How full are the Kunstuniversität Linz records?",
+    "caption": "2 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kunstuniversität Linz in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Kunstuniversität Linz"
+   },
+   {
+    "file": "collections/kunstuniversitaet-linz/places.svg",
+    "title": "At which granularity does Kunstuniversität Linz name places?",
+    "caption": "2 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Kunstuniversität Linz in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Kunstuniversität Linz"
+   }
+  ],
+  "kp:collection/erstes-oesterreichisches-kuechenmuseum": [
+   {
+    "file": "collections/erstes-oesterreichisches-kuechenmuseum/time.svg",
+    "title": "When does the derived time span of the Erstes Österreichisches Küchenmuseum records begin?",
+    "caption": "1 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Erstes Österreichisches Küchenmuseum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Erstes Österreichisches Küchenmuseum"
+   },
+   {
+    "file": "collections/erstes-oesterreichisches-kuechenmuseum/completeness.svg",
+    "title": "How full are the Erstes Österreichisches Küchenmuseum records?",
+    "caption": "1 OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records of Erstes Österreichisches Küchenmuseum in Kulturpool, export of 26 November 2026, metadata CC0.",
+    "provider": "Erstes Österreichisches Küchenmuseum"
    }
   ]
  }

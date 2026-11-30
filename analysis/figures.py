@@ -23,7 +23,12 @@ Design decisions:
   a hatched grey, the LLM in its one colour, no place in the light no-place fill. Ordered classes (granularity,
   interval width) use the single-hue heat ramp, light to ink, so no categorical palette is needed and the figures
   stay readable without colour vision and in greyscale print.
-- Every figure carries its question as title and a source line naming script, sample, date and Kulturpool.
+- FIGURES-02 scheme approved by the human operator: no explanation or source line inside the image (they stand in
+  <desc> and in index.json as caption and source), one compact legend in stack order with short terms, composition
+  figures as 100 % bars with the absolute n at the bar end, one semantic colour system shared with the cube
+  (institution ink, authority mid-grey, rule hatched grey, LLM orange as the only hue, no place light grey with an
+  outline; quantities and licence classes on the ink ramp).
+- --slides DIR also writes German, untitled 1920x1080 PNG versions for slides through headless Edge.
 
 Script pipeline regime (standard library only). Usage:
     python analysis/figures.py [--stage S3] [--out knowledge/figures]
@@ -68,6 +73,97 @@ GRANULARITY = (
     "region",
     "country",
 )
+
+
+LANG = {"code": "en"}
+DE = {
+    "place and date": "Ort und Datum",
+    "only a date": "nur Datum",
+    "only a place": "nur Ort",
+    "neither": "weder noch",
+    "Institution": "Institution",
+    "Authority": "Normdatei",
+    "Rule": "Regel",
+    "LLM": "LLM",
+    "No place": "ohne Ort",
+    "not placeable": "nicht verortbar",
+    "OPEN": "OPEN",
+    "CC BY": "CC BY",
+    "CC BY-NC": "CC BY-NC",
+    "place": "Ort",
+    "place with URI": "Ort mit URI",
+    "date": "Datum",
+    "derived span": "abgeleitete Spanne",
+    "creator": "Urheber",
+    "description": "Beschreibung",
+    "subject": "Schlagwort",
+    "day": "Tag",
+    "≤1 y": "≤1 J",
+    "2-10 y": "2-10 J",
+    "11-50 y": "11-50 J",
+    "51-100 y": "51-100 J",
+    "101-500 y": "101-500 J",
+    ">500 y": ">500 J",
+    "undated": "undatiert",
+    "address": "Adresse",
+    "street": "Straße",
+    "building": "Gebäude",
+    "district": "Bezirk",
+    "settlement": "Ort",
+    "region": "Region",
+    "country": "Land",
+    "placeholder": "Platzhalter",
+    "date pattern": "Datumsmuster",
+    "no date or unparsed": "kein Datum",
+    "place label": "Ortsangabe",
+    "placeholder, no place": "Platzhalter",
+    "in one record": "in einem Datensatz",
+    "in 2+ records": "in 2+ Datensätzen",
+    "across collections": "sammlungsübergreifend",
+    "fields carried": "vorhandene Felder",
+    "routes to a date (overlapping)": "Wege zu einem Datum (überlappend)",
+    "title": "Titel",
+    "isPartOf": "Teil von",
+    "identifier": "Inventarnr.",
+    "year in title": "Jahr im Titel",
+    "year in description": "Jahr in Beschreibung",
+    "creator life dates": "Lebensdaten Urheber",
+    "creator authority id": "Urheber mit Normdaten",
+    "dated siblings": "datierte Serie",
+    "inventory no. year": "Jahr in Inventarnr.",
+    "any route but inv. no.": "ein Weg ohne Inventarnr.",
+    "date not derived": "nicht abgeleitet",
+    "no date": "ohne Datum",
+    "contributor": "Mitwirkende",
+    "spatial": "Ort (spatial)",
+    "publisher": "Verlag",
+    "year": "Jahr",
+    "year-range": "Jahresspanne",
+    "iso-day": "ISO-Tag",
+    "approximate-year": "um Jahr",
+    "text-with-year": "Text mit Jahr",
+    "day-german": "Tag (TT.MM.JJJJ)",
+    "after-before": "vor / nach",
+    "bracketed-year-range": "[Spanne]",
+    "century-part": "Teil eines Jh.",
+    "approximate-range": "um Spanne",
+    "century": "Jahrhundert",
+    "iso-month": "ISO-Monat",
+    "bracketed-year": "[Jahr]",
+    "year-with-note": "Jahr mit Notiz",
+    "period-name": "Epochenname",
+    "empty": "leer",
+    "month-german": "Monat (MM.JJJJ)",
+    "month-name": "Monatsname",
+    "century-range": "Jh.-Spanne",
+    "uncertain-year": "Jahr?",
+    "other": "sonstige",
+}
+
+
+def L(text: str) -> str:
+    """Translate a label for the German slide versions; provider names and numbers pass unchanged."""
+    return DE.get(text, text) if LANG["code"] == "de" else text
 
 
 def load_tokens(path: Path) -> dict[str, str]:
@@ -139,6 +235,7 @@ class Svg:
         self.parts: list[str] = []
         self.title = title
         self.source = source
+        self.notes: list[str] = []
 
     def text(
         self,
@@ -151,7 +248,7 @@ class Svg:
         weight: int = 400,
     ) -> None:
         self.parts.append(
-            f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" font-weight="{weight}" fill="{fill or self.t["ink"]}" text-anchor="{anchor}">{escape(s)}</text>'
+            f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" font-weight="{weight}" fill="{fill or self.t["ink"]}" text-anchor="{anchor}">{escape(L(s))}</text>'
         )
 
     def rect(
@@ -190,11 +287,9 @@ class Svg:
                 else ""
             )
             self.rect(cx, y - 9, 10, 10, fill, stroke=stroke, rx=2)
-            self.text(cx + 14, y, label, 11, self.t["muted"])
-            cx += 14 + 6.4 * len(label) + 14
-            if cx > self.w - 120:
-                cx, y = x, y + 16
-        return y + 14
+            self.text(cx + 13, y, label, 11, self.t["muted"])
+            cx += 13 + 6.2 * len(L(label)) + 12
+        return y + 12
 
     def render(self) -> str:
         t = self.t
@@ -204,10 +299,14 @@ class Svg:
             f'<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
             f'<rect width="6" height="6" fill="{t["ground"]}"/><line x1="0" y1="0" x2="0" y2="6" stroke="{t["noplace-line"]}" stroke-width="2"/></pattern></defs>'
             f'<rect width="100%" height="100%" fill="{t["ground"]}"/><title>{escape(self.title)}</title>'
+            f"<desc>{escape(' '.join([*self.notes, self.source]))}</desc>"
         )
-        title = f'<text x="16" y="26" font-size="15" font-weight="600" fill="{t["ink"]}">{escape(self.title)}</text>'
-        source = f'<text x="16" y="{self.h - 10}" font-size="10" fill="{t["faint"]}">{escape(self.source)}</text>'
-        return head + title + "".join(self.parts) + source + "</svg>\n"
+        title = (
+            ""
+            if LANG["code"] == "de"
+            else f'<text x="16" y="26" font-size="15" font-weight="600" fill="{t["ink"]}">{escape(self.title)}</text>'
+        )
+        return head + title + "".join(self.parts) + "</svg>\n"
 
 
 def heatmap(
@@ -228,14 +327,10 @@ def heatmap(
     cell_w = (WIDTH - LABEL_W - 24) / len(cols)
     longest = max((len(c) for c in cols), default=0)
     rotate = longest * 5.6 > cell_w
-    top = (
-        (60 + longest * 4.2 if rotate else 74)
-        + (16 if groups else 0)
-        + (12 if note else 0)
-    )
+    top = (60 + longest * 4.2 if rotate else 74) + (16 if groups else 0)
     svg = Svg(tokens, title, source, int(top + ROW * len(rows) + 44))
     if note:
-        svg.text(16, 44, note, 10, tokens["faint"])
+        svg.notes.append(note)
     vmax = max((v for row in values for v in row), default=1) or 1
     for j, c in enumerate(cols):
         x = LABEL_W + j * cell_w + cell_w / 2
@@ -248,7 +343,7 @@ def heatmap(
             svg.text(x, top - 8, c, 10, tokens["muted"], "middle")
     if groups:
         start = 0
-        gy = 60 + (12 if note else 0)
+        gy = 60
         for label, span in groups:
             x0, x1 = LABEL_W + start * cell_w + 2, LABEL_W + (start + span) * cell_w - 2
             svg.line(x0, gy + 4, x1, gy + 4, tokens["noplace-line"])
@@ -301,8 +396,7 @@ def stacked(
     y = svg.legend(16, top - 14, list(zip(fills, parts, strict=True)))
     top = y + 6
     if note:
-        svg.text(16, top, note, 10, tokens["faint"])
-        top += 12
+        svg.notes.append(note)
     bar_w = WIDTH - LABEL_W - 80
     vmax = max((sum(row) for row in values), default=1) or 1
     for i, (r, row) in enumerate(zip(rows, values, strict=True)):
@@ -328,9 +422,13 @@ def stacked(
                 stroke=stroke,
             )
             x += w
-        label = fmt(sum(row)) if absolute else ""
-        if label:
-            svg.text(x + 6, yy + 13, label, 10, tokens["muted"])
+        svg.text(
+            (x if absolute else LABEL_W + bar_w) + 6,
+            yy + 13,
+            fmt(sum(row)),
+            10,
+            tokens["muted"],
+        )
     svg.h = int(top + ROW * len(rows) + 30)
     return svg.render()
 
@@ -388,9 +486,12 @@ def histogram(
     tick_every: int = 5,
     width: int = WIDTH,
     height: int = 260,
+    note: str = "",
 ) -> str:
     """Vertical bars over ordered bins; bins named in `special` get their own fill (e.g. undated)."""
     svg = Svg(tokens, title, source, height, width)
+    if note:
+        svg.notes.append(note)
     left, right, top, bottom = 56, 16, 44, height - 56
     n = len(keys)
     bw = (width - left - right) / n
@@ -435,8 +536,21 @@ def histogram(
     return svg.render()
 
 
+MATERIAL = {"label": "OPEN records"}
+
+
 def _source(script: str, stage: str, records: int) -> str:
-    return f"Source: {script}, sample {stage} ({fmt(records)} OPEN records), Kulturpool export of 26 Nov 2026, metadata CC0. Figure: analysis/figures.py, {datetime.now(UTC):%Y-%m-%d}."
+    return f"Source: {script}, {stage} ({fmt(records)} {MATERIAL['label']}), Kulturpool export of 26 Nov 2026, metadata CC0. Figure: analysis/figures.py, {datetime.now(UTC):%Y-%m-%d}."
+
+
+def _sorted_by_share(
+    rows: list[str], values: list[list[float]]
+) -> tuple[list[str], list[list[float]]]:
+    """Order 100 % bars by the share of their first part, largest first."""
+    pairs = sorted(
+        zip(rows, values, strict=True), key=lambda rv: -(rv[1][0] / (sum(rv[1]) or 1))
+    )
+    return [r for r, _ in pairs], [v for _, v in pairs]
 
 
 def holding_figures(
@@ -452,15 +566,52 @@ def holding_figures(
     providers = eda["providers"][:TOP_PROVIDERS]
     recs = eda["records_per_provider"]
     src = _source("analysis/eda.py", stage, n)
+    lic_fills = [t["ink"], ramp(t, 0.55), ramp(t, 0.25)]
+    quad_fills = [t["ink"], ramp(t, 0.55), "url(#hatch)", t["noplace-fill"]]
+    origin = {
+        "Institution": t["ink"],
+        "Authority": t["muted"],
+        "Rule": "url(#hatch)",
+        "LLM": t["llm"],
+        "No place": t["noplace-fill"],
+    }
     out = {}
 
-    out["01-place-and-date.svg"] = stacked(
-        t,
-        "How many records of each collection carry a place, a date, both or neither?",
-        src,
+    if eda.get("licence"):
+        out["00-holding-by-licence.svg"] = stacked(
+            t,
+            "How many records does each collection hold, by licence class?",
+            src,
+            providers,
+            ["OPEN", "CC BY", "CC BY-NC"],
+            lic_fills,
+            [
+                [eda["licence"][p].get(k, 0) for k in ("OPEN", "CC BY", "CC BY-NC")]
+                for p in providers
+            ],
+            absolute=True,
+            note=f"{TOP_PROVIDERS} largest of {len(eda['providers'])} collections. OPEN: Public Domain and CC0. CC BY includes CC BY-SA, CC BY-NC includes CC BY-NC-SA.",
+        )
+        lq = eda["licence_quadrants"]
+        out["01b-place-and-date-by-licence.svg"] = stacked(
+            t,
+            "Do licensed records carry places and dates as often as OPEN ones?",
+            src,
+            [k for k in ("OPEN", "CC BY", "CC BY-NC") if k in lq],
+            ["place and date", "only a date", "only a place", "neither"],
+            quad_fills,
+            [
+                [
+                    lq[k].get(q, 0)
+                    for q in ("place and date", "only date", "only place", "neither")
+                ]
+                for k in ("OPEN", "CC BY", "CC BY-NC")
+                if k in lq
+            ],
+            absolute=False,
+        )
+    rows, vals = _sorted_by_share(
         providers,
-        ["place and date", "only a date", "only a place", "neither"],
-        [t["ink"], t["muted"], "url(#hatch)", t["noplace-fill"]],
         [
             [
                 eda["place_date_quadrants"][p][k]
@@ -468,8 +619,17 @@ def holding_figures(
             ]
             for p in providers
         ],
-        absolute=True,
-        note=f"{TOP_PROVIDERS} largest of {len(eda['providers'])} collections. Placeholders such as o.O. and dates in coverage count as no place.",
+    )
+    out["01-place-and-date.svg"] = stacked(
+        t,
+        "How many records of each collection carry a place, a date, both or neither?",
+        src,
+        rows,
+        ["place and date", "only a date", "only a place", "neither"],
+        quad_fills,
+        vals,
+        absolute=False,
+        note=f"{TOP_PROVIDERS} largest of {len(eda['providers'])} collections, sorted by the share with both. Placeholders such as o.O. and dates in coverage count as no place; a date is dateMin or a year in a date field.",
     )
     out["02-completeness.svg"] = heatmap(
         t,
@@ -482,6 +642,7 @@ def holding_figures(
             for p in providers
         ],
         " %",
+        note="Share of records with each field. Derived span: Kulturpool's dateMin, present for harvested OPEN records only.",
     )
     out["03-vocabularies.svg"] = heatmap(
         t,
@@ -494,61 +655,61 @@ def holding_figures(
             for p in providers
         ],
         " % of records",
+        note="Share of records with at least one URI of the vocabulary anywhere in the object description.",
     )
-
     decades = [str(d) for d in range(1400, 2030, 10)]
     totals: dict[str, int] = {}
     for p in eda["providers"]:
         for k, v in eda["decades"][p].items():
             totals[k] = totals.get(k, 0) + v
     keys = ["<1400", *decades, "undated"]
-    values = [totals.get(k, 0) for k in keys]
-    special = {"<1400": t["muted"], "undated": t["noplace-fill"]}
-    if undated:
-        # the records without dateMin split into dates Kulturpool did not derive and records without any date
-        not_derived = undated["groups"].get("date not derived", 0)
-        keys = [*keys[:-1], "date not derived", "no date"]
-        values = [*values[:-1], not_derived, undated["truly_undated"]]
-        special = {
-            "<1400": t["muted"],
-            "date not derived": "url(#hatch)",
-            "no date": t["noplace-fill"],
-        }
     out["04-decades.svg"] = histogram(
         t,
-        "In which decade does the derived time span of each record begin?",
-        src + (" Records without dateMin: analysis/undated.py." if undated else ""),
+        "In which decade does each record's time span begin?",
+        src,
         keys,
-        values,
-        special,
+        [totals.get(k, 0) for k in keys],
+        {"<1400": t["muted"], "undated": t["noplace-fill"]},
+        note="Start of Kulturpool's dateMin, else the earliest year in the date fields. Undated: no year in any date field.",
     )
     heat_keys = [str(d) for d in range(1500, 2030, 10)]
     out["05-provider-decade.svg"] = heatmap(
         t,
-        "Which periods does each collection cover? (records per start decade, log scale)",
+        "Which periods does each collection cover?",
         src,
         providers,
         [k if int(k) % 50 == 0 else "" for k in heat_keys],
         [[eda["decades"][p].get(k, 0) for k in heat_keys] for p in providers],
         " records",
         log=True,
+        note="Records per start decade, log scale.",
     )
+    width_keys = (*WIDTHS, "undated")
     width_fills = [
-        ramp(t, 1 - i / (len(WIDTHS) - 1) * 0.85) for i in range(len(WIDTHS))
+        *[ramp(t, 1 - i / (len(WIDTHS) - 1) * 0.85) for i in range(len(WIDTHS))],
+        t["noplace-fill"],
     ]
+    rows, vals = _sorted_by_share(
+        providers, [[eda["widths"][p].get(k, 0) for k in width_keys] for p in providers]
+    )
     out["06-interval-width.svg"] = stacked(
         t,
-        "How precise are the dates? (width of the derived time span)",
+        "How precise are the dates?",
         src,
-        providers,
-        [*WIDTHS, "undated"],
-        [*width_fills, t["noplace-fill"]],
-        [[eda["widths"][p].get(k, 0) for k in (*WIDTHS, "undated")] for p in providers],
+        rows,
+        list(width_keys),
+        width_fills,
+        vals,
         absolute=False,
-        note="Darker is more precise.",
+        note="Width of the time span. Darker is more precise.",
     )
+    gran_keys = (*GRANULARITY, "placeholder")
     gran_fills = [
-        ramp(t, 1 - i / (len(GRANULARITY) - 1) * 0.85) for i in range(len(GRANULARITY))
+        *[
+            ramp(t, 1 - i / (len(GRANULARITY) - 1) * 0.85)
+            for i in range(len(GRANULARITY))
+        ],
+        "url(#hatch)",
     ]
     gran_rows = []
     for p in providers:
@@ -557,16 +718,19 @@ def holding_figures(
             prop, g = key.split("|", 1)
             if prop != "currentLocation":
                 c[g] = c.get(g, 0) + v
-        gran_rows.append([c.get(g, 0) for g in (*GRANULARITY, "placeholder")])
+        gran_rows.append([c.get(g, 0) for g in gran_keys])
     keep = [i for i, row in enumerate(gran_rows) if sum(row)]
+    rows, vals = _sorted_by_share(
+        [providers[i] for i in keep], [gran_rows[i] for i in keep]
+    )
     out["07-place-granularity.svg"] = stacked(
         t,
         "At which granularity do the collections name places?",
         src,
-        [providers[i] for i in keep],
-        [*GRANULARITY, "placeholder"],
-        [*gran_fills, "url(#hatch)"],
-        [gran_rows[i] for i in keep],
+        rows,
+        list(gran_keys),
+        gran_fills,
+        vals,
         absolute=False,
         note="Values of spatial and coverage, dates in coverage left out. Darker is finer. Classes are a pattern heuristic (data.md, Place).",
     )
@@ -583,23 +747,18 @@ def holding_figures(
         # specimens carry a taxon as title and no locality anywhere in Kulturpool data (data.md, Place)
         unplaceable = rest if p in UNPLACEABLE else 0
         rows.append(p)
-        values.append([uri, label, rule, rest - unplaceable, unplaceable])
+        values.append([label, uri, rule, rest - unplaceable, unplaceable])
+    rows, values = _sorted_by_share(rows, values)
     out["08-place-sources.svg"] = stacked(
         t,
         "Where could each record's place come from?",
         _source("analysis/eda.py and analysis/time_place_detail.py", stage, n),
         rows,
-        [
-            "institution, with authority URI",
-            "institution label, to reconcile",
-            "rule: name in title or subject",
-            "no place found: LLM candidates",
-            "not placeable from Kulturpool data",
-        ],
-        [t["ink"], t["muted"], "url(#hatch)", t["llm"], t["noplace-fill"]],
+        list(origin),
+        list(origin.values()),
         values,
-        absolute=True,
-        note="Rule matches are proposals with 69 % precision in an independent sample (data.md, Places named in title or subject).",
+        absolute=False,
+        note="Institution: a place label of the institution, to be reconciled. Normdatei (authority): the institution's place carries an authority URI. Regel (rule): a place name of the holding found in title or subject, a proposal with 69 % precision. LLM: no place found, left to the LLM step. Ohne Ort: not placeable from Kulturpool data (OÖ specimens).",
     )
     classes = {}
     for _prop, cls, v in eda["date_class_total"]:
@@ -648,19 +807,15 @@ def holding_figures(
         "How many entity identifiers recur, and how many link collections?",
         src,
         link_props,
-        [
-            "in one record only",
-            "in 2+ records of one collection",
-            "shared across collections",
-        ],
-        [t["noplace-fill"], t["muted"], t["ink"]],
+        ["across collections", "in 2+ records", "in one record"],
+        [t["ink"], ramp(t, 0.55), t["noplace-fill"]],
         [
             [
-                eda["links"][p]["distinct_ids"]
-                - eda["links"][p]["ids_in_2_or_more_records"],
+                eda["links"][p]["ids_across_providers"],
                 eda["links"][p]["ids_in_2_or_more_records"]
                 - eda["links"][p]["ids_across_providers"],
-                eda["links"][p]["ids_across_providers"],
+                eda["links"][p]["distinct_ids"]
+                - eda["links"][p]["ids_in_2_or_more_records"],
             ]
             for p in link_props
         ],
@@ -668,7 +823,7 @@ def holding_figures(
         note="Distinct entity ids per property, GND ids normalised for http and https.",
     )
     if undated:
-        out["12-undated.svg"] = undated_figure(t, undated, stage)
+        out["12-undated.svg"] = undated_figure(t, undated, "S3")
     return out
 
 
@@ -815,11 +970,89 @@ def _script(svg: str) -> str:
     return m.group(1) if m else "analysis/figures.py"
 
 
+SLIDE_NAMES = {
+    "00-holding-by-licence.svg": "00-bestand-je-institution-nach-lizenz",
+    "01-place-and-date.svg": "01-ort-und-datum-je-institution",
+    "01b-place-and-date-by-licence.svg": "01b-ort-und-datum-nach-lizenz",
+    "02-completeness.svg": "02-vollstaendigkeit-der-felder",
+    "03-vocabularies.svg": "03-normdaten-vokabulare",
+    "04-decades.svg": "04-beginn-nach-jahrzehnt",
+    "05-provider-decade.svg": "05-zeitraeume-je-institution",
+    "06-interval-width.svg": "06-genauigkeit-der-datierung",
+    "07-place-granularity.svg": "07-genauigkeit-der-ortsangaben",
+    "08-place-sources.svg": "08-herkunft-der-orte",
+    "09-date-formats.svg": "09-datumsformate",
+    "10-top-places.svg": "10-haeufigste-ortsangaben",
+    "11-linking-identifiers.svg": "11-verknuepfende-identifikatoren",
+    "12-undated.svg": "12-undatierte-datensaetze",
+}
+EDGE = Path("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe")
+
+
+def _caption(svg: str) -> str:
+    """The figure's explanation, which lives in <desc> before its source line."""
+    m = re.search(r"<desc>(.*?)</desc>", svg, re.S)
+    text = m.group(1).replace("&#x27;", "'").replace("&amp;", "&") if m else ""
+    return (
+        text.split(" Source: ")[0].removeprefix("Source: ").strip()
+        if "Source:" in text
+        else text
+    )
+
+
+def _render_slides(svgs: dict[str, str], folder: Path, scratch: Path) -> list[Path]:
+    """Render German, untitled SVGs to 1920x1080 PNGs with white ground and wide margins through headless Edge."""
+    import subprocess
+
+    if not EDGE.exists():
+        sys.exit(f"{EDGE} not found; slide PNGs need headless Edge")
+    folder.mkdir(parents=True, exist_ok=True)
+    scratch.mkdir(parents=True, exist_ok=True)
+    written = []
+    for name, svg in svgs.items():
+        stem = SLIDE_NAMES.get(name, name.removesuffix(".svg"))
+        (scratch / f"{stem}.svg").write_text(svg, encoding="utf-8")
+        html = scratch / f"{stem}.html"
+        html.write_text(
+            "<!doctype html><html><head><meta charset='utf-8'><style>html,body{margin:0;background:#fff}"
+            "div{box-sizing:border-box;width:1920px;height:1080px;padding:72px 120px;display:flex;align-items:center;justify-content:center}"
+            f"img{{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}}</style></head><body><div><img src='{stem}.svg'></div></body></html>",
+            encoding="utf-8",
+        )
+        out = folder / f"{stem}.png"
+        subprocess.run(
+            [
+                str(EDGE),
+                "--headless=new",
+                "--disable-gpu",
+                "--hide-scrollbars",
+                "--force-device-scale-factor=1",
+                "--window-size=1920,1080",
+                f"--screenshot={out}",
+                html.resolve().as_uri(),
+            ],
+            check=True,
+            capture_output=True,
+            timeout=120,
+        )
+        written.append(out)
+    return written
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--stage", default="S3")
+    parser.add_argument(
+        "--stage",
+        default="S3",
+        help="analysis name: eda_<stage>.json and detail_<stage>.json",
+    )
     parser.add_argument("--analysis", type=Path, default=Path("data/analysis"))
     parser.add_argument("--out", type=Path, default=Path("knowledge/figures"))
+    parser.add_argument(
+        "--slides",
+        type=Path,
+        help="also write German slide PNGs (1920x1080) into this folder",
+    )
     args = parser.parse_args(argv)
     found = [p for p in TOKEN_FILES if p.exists()]
     if not found:
@@ -833,31 +1066,39 @@ def main(argv: list[str]) -> int:
     for name, path in paths.items():
         if not path.exists():
             sys.exit(
-                f"{path} missing; run analysis/{'eda' if name == 'eda' else 'time_place_detail'}.py --stage {args.stage} first"
+                f"{path} missing; run analysis/{'eda' if name == 'eda' else 'time_place_detail'}.py --name {args.stage} first"
             )
     eda = json.loads(paths["eda"].read_text(encoding="utf-8"))
     detail = json.loads(paths["detail"].read_text(encoding="utf-8"))
-    args.out.mkdir(parents=True, exist_ok=True)
-    caption_all = f"OPEN records of all {len(eda['providers'])} collections in Kulturpool, export of 26 November 2026, metadata CC0."
-    index: dict = {
-        "generated": datetime.now(UTC).isoformat(timespec="seconds"),
-        "stage": args.stage,
-        "overview": [],
-        "collections": {},
-    }
-    undated_path = args.analysis / f"undated_{args.stage}.json"
+    licensed = any(
+        c.get("CC BY") or c.get("CC BY-NC") for c in eda.get("licence", {}).values()
+    )
+    MATERIAL["label"] = (
+        "OPEN and CC BY, BY-SA, BY-NC, BY-NC-SA records" if licensed else "OPEN records"
+    )
+    # the undated profile needs Kulturpool's dateMin, which exists for the harvested OPEN records only
+    undated_path = args.analysis / "undated_S3.json"
     undated = (
         json.loads(undated_path.read_text(encoding="utf-8"))
         if undated_path.exists()
         else None
     )
-    for name, svg in holding_figures(tokens, eda, detail, args.stage, undated).items():
+    args.out.mkdir(parents=True, exist_ok=True)
+    index: dict = {
+        "generated": datetime.now(UTC).isoformat(timespec="seconds"),
+        "stage": args.stage,
+        "material": MATERIAL["label"],
+        "overview": [],
+        "collections": {},
+    }
+    figures = holding_figures(tokens, eda, detail, args.stage, undated)
+    for name, svg in figures.items():
         (args.out / name).write_text(svg, encoding="utf-8")
         index["overview"].append(
             {
                 "file": name,
                 "title": _title(svg),
-                "caption": caption_all,
+                "caption": _caption(svg),
                 "source": _script(svg),
             }
         )
@@ -865,16 +1106,16 @@ def main(argv: list[str]) -> int:
         key = slug(provider)
         folder = args.out / "collections" / key
         folder.mkdir(parents=True, exist_ok=True)
-        caption = f"{fmt(eda['records_per_provider'][provider])} OPEN records of {provider} in Kulturpool, export of 26 November 2026, metadata CC0."
+        caption = f"{fmt(eda['records_per_provider'][provider])} {MATERIAL['label']} of {provider} in Kulturpool, export of 26 November 2026, metadata CC0."
         entries = []
         for name, svg in collection_figures(tokens, eda, provider, args.stage).items():
             (folder / name).write_text(svg, encoding="utf-8")
+            # network matches collections by name, because graph ids may transliterate umlauts
             entries.append(
                 {
                     "file": f"collections/{key}/{name}",
                     "title": _title(svg),
                     "caption": caption,
-                    # network matches collections by name, because graph ids may transliterate umlauts
                     "provider": provider,
                 }
             )
@@ -885,6 +1126,14 @@ def main(argv: list[str]) -> int:
     print(
         f"{len(index['overview'])} holding figures, {len(index['collections'])} collections in {args.out}"
     )
+    if args.slides:
+        LANG["code"] = "de"
+        try:
+            slides = holding_figures(tokens, eda, detail, args.stage, undated)
+        finally:
+            LANG["code"] = "en"
+        written = _render_slides(slides, args.slides, Path("data/figures/slides-svg"))
+        print(f"{len(written)} slide PNGs in {args.slides}")
     return 0
 
 

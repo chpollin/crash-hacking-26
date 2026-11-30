@@ -681,6 +681,9 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--samples", type=Path, default=Path("data/samples"))
     parser.add_argument("--open-dir", type=Path, default=Path("data/open"))
     parser.add_argument("--out-dir", type=Path, default=Path("data/analysis"))
+    parser.add_argument(
+        "--name", help="output name, default the stage (detail_<name>.json)"
+    )
     args = parser.parse_args(argv)
     errors: list[dict] = []
     detail = Detail(eda._load_spans(args.open_dir))
@@ -698,10 +701,10 @@ def main(argv: list[str]) -> int:
         "error_count": len(errors),
     }
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    (args.out_dir / f"detail_{args.stage}.json").write_text(
+    (args.out_dir / f"detail_{args.name or args.stage}.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=1, default=str), encoding="utf-8"
     )
-    (args.out_dir / f"detail_{args.stage}.md").write_text(
+    (args.out_dir / f"detail_{args.name or args.stage}.md").write_text(
         render_markdown(summary, args.stage, generated), encoding="utf-8"
     )
     print(f"{sum(summary['records'].values())} records, {len(errors)} errors")
