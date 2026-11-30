@@ -1,6 +1,6 @@
 # Data
 
-What the Kulturpool holding delivers, field by field, and what its place and date fields mean. Endpoints, field names, types and syntax are in [api.md](api.md), and this document links there instead of repeating them. Figures are a snapshot of the export of 26 November 2026 and the harvest of 30 November 2026, computed over all OPEN records. The script outputs listed under Reproducing the figures are the source of truth for every count. This document keeps the counts that a decision rests on and states the others qualitatively. Plots are written to `data/analysis/plots/S3/` and `data/overview/`, which are not versioned and are rebuilt by the scripts.
+What the Kulturpool holding delivers, field by field, and what its place and date fields mean. Endpoints, field names, types and syntax are in [api.md](api.md), and this document links there instead of repeating them. Figures are a snapshot of the export of 26 November 2026 and the harvest of 30 November 2026, computed over all OPEN records. The script outputs listed under Reproducing the figures are the source of truth for every count. This document keeps the counts that a decision rests on and states the others qualitatively. The figures in [figures/](figures/) are SVG, versioned, and rendered from those outputs by `analysis/figures.py` in the cube's design tokens. Each answers one question, which is its title, and names its source in its last line.
 
 ## Decision inputs
 
@@ -49,7 +49,9 @@ The image rule is open with the human operator ([plan.md](plan.md), Open). This 
 
 Thirty smaller providers follow, from the Österreichische Nationalbibliothek, the Volkskundemuseum Wien and the Kunstsammlungen der Akademie der bildenden Künste down to local museums with a handful of records.
 
-Completeness differs more between providers than between fields (`analysis/eda.py`, `data/analysis/eda_S3.md`, plot `completeness_vocabularies.png`). Over all records, 27 % have a usable place, 83 % a date in some field, 69 % a derived `dateMin`, 80 % a creator, 43 % a subject and 34 % a description.
+Completeness differs more between providers than between fields (`analysis/eda.py`, `data/analysis/eda_S3.md`). Over all records, 27 % have a usable place, 83 % a date in some field, 69 % a derived `dateMin`, 80 % a creator, 43 % a subject and 34 % a description.
+
+![How full are the records of each collection?](figures/02-completeness.svg)
 
 | Place and date | Records | Share |
 |---|---|---|
@@ -58,9 +60,13 @@ Completeness differs more between providers than between fields (`analysis/eda.p
 | only a place | 5,740 | 1 % |
 | neither | 123,632 | 16 % |
 
-These counts (`place_date_quadrants` in `eda_S3.json`) treat placeholders and MAK's `coverage` periods as no place and read all values of each field. The most frequent field combinations are place, date, creator and subject together (149,355 records), date and creator only (124,922) and date, creator and description (115,810), plot `field_combinations.png`.
+![How many records of each collection carry a place, a date, both or neither?](figures/01-place-and-date.svg)
+
+These counts (`place_date_quadrants` in `eda_S3.json`) treat placeholders and MAK's `coverage` periods as no place and read all values of each field. The most frequent field combinations are place, date, creator and subject together (149,355 records), date and creator only (124,922) and date, creator and description (115,810).
 
 Shares of records with an entity URI per vocabulary are in the same table and plot. GND covers nearly all records of Wienbibliothek, the Österreichische Nationalbibliothek, the Volkskundemuseum, Belvedere and the Graz Museum (through the `exactMatch` of its subject concepts) and most of Albertina and the Akademie. Iconclass covers nearly all of Wien Museum and the Jüdisches Museum. Getty AAT covers Salzburg Museum and Keltenmuseum fully, MAK mostly and Albertina partly, ULAN the Museum der Moderne Salzburg. GeoNames appears for MAK (its building), Mahler, the Freud Museum and part of Belvedere. Wikidata and VIAF appear only in the ARCHE-hosted collections and the Jüdisches Museum. OÖ Landes-Kultur, READ-COOP, WIFAR and most local museums carry no URI at all.
+
+![Which authority vocabularies does each collection link to?](figures/03-vocabularies.svg)
 
 ## Fields read against their EDM meaning
 
@@ -117,6 +123,8 @@ The meaning of the place and date fields is read against Kulturpool's definition
 | period name | 5,038 | Hallstattzeit, Samtene Revolution | period lookup |
 | empty string | 3,420 | (Salzburg Museum, Keltenmuseum) | none |
 
+![In which formats do the institutions write their dates?](figures/09-date-formats.svg)
+
 Smaller classes cover German months ("04.1937"), month names ("26. Juni 1898"), century ranges ("16. - 17. Jahrhundert"), uncertain years ("1553?"), abbreviated ranges ("1858-63"), decades ("1790er Jahre"), BCE ("ca 800 v. Chr.", "100 v. Chr. - 200 n. Chr."), day ranges ("16.-27.1.1928") and 156 values the patterns do not cover, mostly typos ("16. Jahrundert") and two-digit years ("16.12.37"). Role terms inside the date strings are counted in the next section.
 
 ### Roles inside date strings
@@ -151,7 +159,9 @@ Recommendation: `pipeline/timespan.py` splits the role term from the date before
 
 `dateMin` and `dateMax` are Unix epoch seconds derived by Kulturpool from the institution's date text. Their convention (1 January 00:00 of the first year, 31 December 00:00 of the last) and how to decode them are in [api.md](api.md), Date convention. Over the holding, most dated records follow the year convention, and the rest are day-precise (`dateMin` equal to `dateMax`, mostly OÖ collecting dates) or sub-year ranges (`data/analysis/field_profile.md`).
 
-Interval widths differ by provider (`data/analysis/eda_S3.md`, plot `interval_width.png`). Single years dominate Wienbibliothek, Wien Museum, READ-COOP and Mahler. Days dominate OÖ Landes-Kultur, the Freud Museum, Künstlerhaus-Archiv and Belvedere. Spans of decades to a century are frequent for the Nationalbibliothek, the Volkskundemuseum, WIFAR, the Franziskanerkloster and the Graz Museum, whose photographs carry ranges such as 1883–1930. A cube that draws a span as its start year misplaces these collections, so the z-axis needs an uncertainty display for spans above a decade.
+Interval widths differ by provider (`data/analysis/eda_S3.md`). Single years dominate Wienbibliothek, Wien Museum, READ-COOP and Mahler. Days dominate OÖ Landes-Kultur, the Freud Museum, Künstlerhaus-Archiv and Belvedere. Spans of decades to a century are frequent for the Nationalbibliothek, the Volkskundemuseum, WIFAR, the Franziskanerkloster and the Graz Museum, whose photographs carry ranges such as 1883–1930. A cube that draws a span as its start year misplaces these collections, so the z-axis needs an uncertainty display for spans above a decade.
+
+![How precise are the dates?](figures/06-interval-width.svg)
 
 ### How far the derived span can be trusted
 
@@ -162,7 +172,11 @@ In 523,233 of the 526,572 dated records that also have a year in `created`, `dat
 - BCE values are off by a day and a year against the CE convention ([api.md](api.md)).
 - With no creation date, Kulturpool falls back to `temporal`, which names a depicted period.
 
-Century expressions become their first year, which produces the Albertina peak in the 1400s decade (121 records against 5 in the 1410s). The Nationalbibliothek's "[1770-1801]" (12,061 values in its Lavater collection) produces the peak at 1770 (plots `decades.png`, `provider_decade.png`). A time statement built from these fields keeps the source string and the field, and treats `dateMin`/`dateMax` as a derived reading.
+Century expressions become their first year, which produces the Albertina peak in the 1400s decade (121 records against 5 in the 1410s). The Nationalbibliothek's "[1770-1801]" (12,061 values in its Lavater collection) produces the peak at 1770. A time statement built from these fields keeps the source string and the field, and treats `dateMin`/`dateMax` as a derived reading.
+
+![In which decade does the derived time span of each record begin?](figures/04-decades.svg)
+
+![Which periods does each collection cover?](figures/05-provider-decade.svg)
 
 ### Conflicts between date fields
 
@@ -198,13 +212,13 @@ Recommendation: refine a time span from the description only where a provider's 
 
 ### Records without a date
 
-235,115 records (31 %) have no `dateMin`, and 129,372 (17 %) no date in any field (`eda_S3.json`, undated bin in `decades.png`). The largest groups without `dateMin` are MAK (all 82,077, dated only in `coverage`), OÖ Landes-Kultur (39 %), the Nationalbibliothek (40 %) and Albertina (21 %). Museum der Moderne Salzburg, Universität Wien, Musealverein Waidhofen/Ybbs, Otto Berger Heimatmuseum, Museum für Dorfkultur Großengersdorf and Museum Horn deliver no date at all.
+235,115 records (31 %) have no `dateMin`, and 129,372 (17 %) no date in any field (`eda_S3.json`, undated bin in the decade figure above). The largest groups without `dateMin` are MAK (all 82,077, dated only in `coverage`), OÖ Landes-Kultur (39 %), the Nationalbibliothek (40 %) and Albertina (21 %). Museum der Moderne Salzburg, Universität Wien, Musealverein Waidhofen/Ybbs, Otto Berger Heimatmuseum, Museum für Dorfkultur Großengersdorf and Museum Horn deliver no date at all.
 
 ## Place
 
 ### Labels and granularity
 
-`analysis/eda.py` reads every value of `spatial` and `coverage`, not only the first, and classifies the 14,505 distinct labels by ordered patterns into granularity classes (`data/analysis/eda_S3.md`, plot `place_granularity.png`). The classes are a heuristic to size the cleaning and reconciliation work in `pipeline/places.py`. A comma-separated label takes its finest component, so "Wien, Künstlerhaus" counts as a building, and street names without a generic suffix ("Schottenring") fall into the settlement class.
+`analysis/eda.py` reads every value of `spatial` and `coverage`, not only the first, and classifies the 14,505 distinct labels by ordered patterns into granularity classes (`data/analysis/eda_S3.md`). The classes are a heuristic to size the cleaning and reconciliation work in `pipeline/places.py`. A comma-separated label takes its finest component, so "Wien, Künstlerhaus" counts as a building, and street names without a generic suffix ("Schottenring") fall into the settlement class.
 
 | Class | Distinct labels | Values | Labels with authority URI | Examples |
 |---|---|---|---|---|
@@ -219,6 +233,10 @@ Recommendation: refine a time span from the description only where a provider's 
 | street | 48 | 196 | 17 | Wien 1., Heldenplatz |
 
 Settlements carry most place values, and the Vienna districts of the Wien Museum are the only finer level with volume. The class is an upper bound. In an independent sample of 60 distinct labels, 10 were classed wrongly, almost all of them regions or buildings without a listed name or German suffix that fell into the settlement class ("Sudetenland", "Maria am Gestade"), and one French phrase from a letter ("Ce lundi"). The date classes were wrong for 2 of 60 sampled strings. Labels in square brackets were supplied by the cataloguer (4,396 at Wienbibliothek, 1,364 at the Volkskundemuseum). Of 266,022 `spatial` values, 13,267 carry an authority URI, and 4,306 Freud Museum `coverage` places carry GeoNames ids.
+
+![At which granularity do the collections name places?](figures/07-place-granularity.svg)
+
+![Which place labels do the collections use most often?](figures/10-top-places.svg)
 
 ### Cleaning place labels
 
@@ -282,6 +300,8 @@ The matches include homonyms. "Paris", "Hall" and "Frauenfeld" are botanical or 
 
 Recommendation: a gazetteer match of title and subject against the reconciled places of the holding gives proposals for 9 % of the unplaced records and correct ones for about 6 %, mostly Albertina, MAK, Wien Museum and Salzburg Museum. It stays a proposal, needs a homonym stop list per provider, excludes OÖ Landes-Kultur, and the LLM step should see only records the match leaves without a place.
 
+![Where could each record's place come from?](figures/08-place-sources.svg)
+
 ### Places in the EDM records
 
 The EDM record adds entities with identifiers for some providers (`data/analysis/edm_profile_S3.md`).
@@ -324,6 +344,8 @@ Linking potential, counted over entity ids after GND normalisation (`data/analys
 
 Creators shared across providers are mostly artists held by Albertina, Akademie, Nationalbibliothek and Belvedere. The largest subject hubs are Iconclass concepts shared by Wien Museum and the Jüdisches Museum and GND subjects shared by the Volkskundemuseum, Wienbibliothek and the Nationalbibliothek. Explicit record-to-record properties are nearly absent, so relations between records come from shared entities, places and dates.
 
+![How many entity identifiers recur, and how many link collections?](figures/11-linking-identifiers.svg)
+
 Of the 118,097 Wienbibliothek letters, 101,475 have a GND subject and 112,608 a GND creator. In 94,952 the recipient's surname from the title equals the surname of a GND subject, and in 90,815 of these the writer is a GND creator as well. The letters thus form a correspondence network with authority identifiers for at least 77 % of them. An independent matching with more spelling normalisation found 84.6 % recipient matches, so the true share is somewhat higher.
 
 ## Known artefacts and placeholders
@@ -358,10 +380,11 @@ Before the full harvest, the Graz Museum was harvested with its object records (
 python scripts/harvest_open.py                     # data/open/, search form
 python scripts/sample.py                           # data/samples/, export form
 python analysis/profile_fields.py                  # data/analysis/field_profile.{json,md}
-python analysis/eda.py --stage S3                  # data/analysis/eda_S3.{json,md}, plots/S3/
+python analysis/eda.py --stage S3                  # data/analysis/eda_S3.{json,md}
 python analysis/profile_edm.py --export data/samples/S3/<file>.jsonl.gz ... --name S3
 python analysis/profile_edm.py --slice data/graz-museum
 python analysis/time_place_detail.py --stage S3      # data/analysis/detail_S3.{json,md}
+python analysis/figures.py --collections data/figures/collections   # knowledge/figures/*.svg, per-collection figures
 python analysis/probe_api.py                       # data/analysis/api_probe.json
 python -m pytest tests/data
 ```

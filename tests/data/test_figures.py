@@ -1,0 +1,74 @@
+"""Checks for analysis/figures.py: tokens come from the site, slugs match network/, output is well-formed SVG.
+
+Run with: python -m pytest tests/data
+"""
+
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "analysis"))
+sys.path.insert(0, str(ROOT / "network"))
+
+import figures  # noqa: E402
+
+
+def tokens() -> dict[str, str]:
+    return figures.load_tokens(
+        next(ROOT / f for f in figures.TOKEN_FILES if (ROOT / f).exists())
+    )
+
+
+def test_tokens_and_ramp_ends() -> None:
+    t = tokens()
+    assert figures.ramp(t, 0) == t["heat-min"].lower()
+    assert figures.ramp(t, 1) == t["heat-max"].lower()
+
+
+def test_slug_matches_network() -> None:
+    import build  # network/build.py
+
+    for name in (
+        "OÖ Landes-Kultur GmbH",
+        "MAK - Museum für angewandte Kunst, Wien",
+        "Graz Museum",
+    ):
+        assert figures.slug(name) == build.slugify(name)
+
+
+def test_histogram_is_wellformed_and_titled() -> None:
+    svg = figures.histogram(
+        tokens(),
+        "When does it begin?",
+        "Source: test",
+        ["1880", "1890", "undated"],
+        [3, 5, 40],
+        {"undated": tokens()["noplace-fill"]},
+    )
+    root = ET.fromstring(svg)
+    titles = [el.text for el in root.iter("{http://www.w3.org/2000/svg}title")]
+    assert "When does it begin?" in titles
+    assert "undated: 40" in titles
+
+
+def test_collection_figures_from_minimal_profile() -> None:
+    eda = {
+        "records_per_provider": {"Graz Museum": 315},
+        "decades": {"Graz Museum": {"1880": 157, "1890": 80, "1900": 52, "undated": 0}},
+        "presence": {
+            "Graz Museum": {
+                "place": 315,
+                "date": 315,
+                "dateMin": 315,
+                "creator": 315,
+                "description": 315,
+                "subject": 315,
+            }
+        },
+        "place_values": {"Graz Museum": {"spatial|settlement": 315}},
+    }
+    figs = figures.collection_figures(tokens(), eda, "Graz Museum", "S0")
+    assert set(figs) == {"time.svg", "completeness.svg", "places.svg"}
+    for svg in figs.values():
+        ET.fromstring(svg)

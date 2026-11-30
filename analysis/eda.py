@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["matplotlib"]
+# dependencies = []
 # ///
 """Exploratory analysis of places, dates, authorities and linking fields over the OPEN records.
 
@@ -8,7 +8,7 @@ Reads the export form (data/samples/<stage> as written by scripts/sample.py, one
 joins Kulturpool's derived dateMin/dateMax from the harvested search documents (data/open/*.jsonl.gz) by
 Kulturpool id, because the export carries no derived time span. Writes data/analysis/eda_<stage>.json (all
 tables), data/analysis/eda_<stage>.md (the tables knowledge/data.md cites) and plots under
-data/analysis/plots/<stage>/.
+no plots; analysis/figures.py renders the figures from the JSON.
 
 What it measures, per provider:
 - completeness of place, date, creator, description and subject, and their combinations (UpSet-style plot);
@@ -977,208 +977,17 @@ def render_markdown(s: dict, stage: str, generated: str) -> str:
     return "\n".join(lines)
 
 
-def plot(s: dict, out: Path) -> list[str]:
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    from matplotlib.colors import LogNorm
-
-    out.mkdir(parents=True, exist_ok=True)
-    written = []
-    providers = s["providers"][
-        :25
-    ]  # largest providers first; the long tail of tiny museums would only add noise
-    short = [p if len(p) <= 34 else p[:32] + "…" for p in providers]
-
-    def save(fig: object, name: str) -> None:
-        fig.savefig(out / name, dpi=130, bbox_inches="tight")
-        plt.close(fig)
-        written.append(str(out / name))
-
-    fields = (
-        "place",
-        "place_authority",
-        "date",
-        "dateMin",
-        "creator",
-        "description",
-        "subject",
-    )
-    matrix = [
-        [
-            100 * s["presence"][p].get(f, 0) / s["records_per_provider"][p]
-            for f in fields
-        ]
-        for p in providers
-    ]
-    vocab = [
-        [
-            100 * s["vocabularies"][p].get(v, 0) / s["records_per_provider"][p]
-            for v in VOCABS
-        ]
-        for p in providers
-    ]
-    fig, axes = plt.subplots(
-        1,
-        2,
-        figsize=(14, 0.32 * len(providers) + 2),
-        gridspec_kw={"width_ratios": [len(fields), len(VOCABS)]},
-    )
-    for ax, data, cols, title in (
-        (axes[0], matrix, fields, "fields filled (%)"),
-        (axes[1], vocab, list(VOCABS), "records with vocabulary URI (%)"),
-    ):
-        im = ax.imshow(data, aspect="auto", cmap="Blues", vmin=0, vmax=100)
-        ax.set_xticks(range(len(cols)), cols, rotation=45, ha="right")
-        ax.set_yticks(
-            range(len(providers)), short if ax is axes[0] else [""] * len(providers)
-        )
-        ax.set_title(title)
-        for i, row in enumerate(data):
-            for j, v in enumerate(row):
-                ax.text(
-                    j,
-                    i,
-                    f"{v:.0f}",
-                    ha="center",
-                    va="center",
-                    fontsize=7,
-                    color="white" if v > 60 else "black",
-                )
-    fig.colorbar(im, ax=axes, shrink=0.5)
-    save(fig, "completeness_vocabularies.png")
-
-    combos = s["combinations_all"][:15]
-    fig, (ax_bar, ax_dot) = plt.subplots(
-        2, 1, figsize=(10, 6), sharex=True, gridspec_kw={"height_ratios": [3, 2]}
-    )
-    ax_bar.bar(range(len(combos)), [v for _, v in combos], color="#3b6ea5")
-    ax_bar.set_ylabel("records")
-    ax_bar.set_title("Combinations of filled fields, all OPEN records")
-    for i, (key, _) in enumerate(combos):
-        members = set(key.split("+"))
-        for j, f in enumerate(COMBO_FIELDS):
-            ax_dot.scatter(i, j, s=40, color="#222" if f in members else "#ddd")
-    ax_dot.set_yticks(range(len(COMBO_FIELDS)), COMBO_FIELDS)
-    ax_dot.set_xticks([])
-    save(fig, "field_combinations.png")
-
-    widths = ("undated", *WIDTH_CLASSES)
-    colors = [
-        "#cccccc",
-        "#08306b",
-        "#2171b5",
-        "#4292c6",
-        "#6baed6",
-        "#9ecae1",
-        "#c6dbef",
-        "#fdae6b",
-    ]
-    fig, ax = plt.subplots(figsize=(10, 0.32 * len(providers) + 1.5))
-    left = [0.0] * len(providers)
-    for w, c in zip(widths, colors, strict=True):
-        vals = [
-            100 * s["widths"][p].get(w, 0) / s["records_per_provider"][p]
-            for p in providers
-        ]
-        ax.barh(range(len(providers)), vals, left=left, color=c, label=w)
-        left = [a + b for a, b in zip(left, vals, strict=True)]
-    ax.set_yticks(range(len(providers)), short)
-    ax.invert_yaxis()
-    ax.set_xlabel("% of records")
-    ax.set_title("Width of the dateMin/dateMax interval")
-    ax.legend(ncol=4, fontsize=8, loc="lower center", bbox_to_anchor=(0.5, 1.04))
-    save(fig, "interval_width.png")
-
-    decades = [str(d) for d in range(1400, 2030, 10)]
-    totals = Counter()
-    for p in s["providers"]:
-        totals.update(s["decades"][p])
-    keys = ["<1400", *decades, "undated"]
-    fig, ax = plt.subplots(figsize=(14, 4))
-    ax.bar(
-        range(len(keys)),
-        [totals.get(k, 0) for k in keys],
-        color=["#999"] + ["#3b6ea5"] * len(decades) + ["#d95f02"],
-    )
-    ax.set_xticks(
-        range(0, len(keys), 5), [keys[i] for i in range(0, len(keys), 5)], rotation=45
-    )
-    ax.set_ylabel("records")
-    ax.set_title("Start decade of dateMin, with the undated records as their own bin")
-    save(fig, "decades.png")
-
-    heat_keys = [str(d) for d in range(1500, 2030, 10)]
-    heat = [
-        [s["decades"][p].get(k, 0) or float("nan") for k in heat_keys]
-        for p in providers
-    ]
-    fig, ax = plt.subplots(figsize=(14, 0.32 * len(providers) + 1.5))
-    im = ax.imshow(heat, aspect="auto", cmap="viridis", norm=LogNorm(vmin=1))
-    ax.set_xticks(
-        range(0, len(heat_keys), 5),
-        [heat_keys[i] for i in range(0, len(heat_keys), 5)],
-        rotation=45,
-    )
-    ax.set_yticks(range(len(providers)), short)
-    ax.set_title("Records per provider and start decade (log scale)")
-    fig.colorbar(im, ax=ax, shrink=0.6)
-    save(fig, "provider_decade.png")
-
-    classes = (
-        "placeholder",
-        "country",
-        "region",
-        "settlement",
-        "district",
-        "street",
-        "building",
-        "address",
-        "date in place field",
-    )
-    gran = []
-    for p in providers:
-        c = Counter()
-        for key, v in s["place_values"][p].items():
-            prop, g = key.split("|", 1)
-            if prop != "currentLocation":
-                c[g] += v
-        gran.append(c)
-    fig, ax = plt.subplots(figsize=(10, 0.32 * len(providers) + 1.5))
-    left = [0.0] * len(providers)
-    palette = [
-        "#bbbbbb",
-        "#08519c",
-        "#3182bd",
-        "#6baed6",
-        "#31a354",
-        "#74c476",
-        "#e6550d",
-        "#fd8d3c",
-        "#9e9ac8",
-    ]
-    for cls, col in zip(classes, palette, strict=True):
-        vals = [c.get(cls, 0) for c in gran]
-        ax.barh(range(len(providers)), vals, left=left, color=col, label=cls)
-        left = [a + b for a, b in zip(left, vals, strict=True)]
-    ax.set_xscale("symlog")
-    ax.set_yticks(range(len(providers)), short)
-    ax.invert_yaxis()
-    ax.set_xlabel("place values in spatial and coverage (symlog)")
-    ax.set_title("Granularity class of place values (heuristic)")
-    ax.legend(ncol=3, fontsize=8, loc="lower center", bbox_to_anchor=(0.5, 1.04))
-    save(fig, "place_granularity.png")
-    return written
-
-
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--stage", default="S3")
     parser.add_argument("--samples", type=Path, default=Path("data/samples"))
     parser.add_argument("--open-dir", type=Path, default=Path("data/open"))
     parser.add_argument("--out-dir", type=Path, default=Path("data/analysis"))
-    parser.add_argument("--no-plots", action="store_true")
+    parser.add_argument(
+        "--no-plots",
+        action="store_true",
+        help="ignored; figures come from analysis/figures.py",
+    )
     args = parser.parse_args(argv)
     spans = _load_spans(args.open_dir)
     tally, errors = Tally(), []
@@ -1199,8 +1008,6 @@ def main(argv: list[str]) -> int:
         "error_count": len(errors),
     }
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    if not args.no_plots:
-        summary["plots"] = plot(summary, args.out_dir / "plots" / args.stage)
     (args.out_dir / f"eda_{args.stage}.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=1, default=str), encoding="utf-8"
     )
