@@ -16,6 +16,7 @@ The project runs as a Research Mission Control on the agentic level. One researc
 | `spacetime` | Place and Time | normalise time spans, extract and reconcile places, give every record a place with coordinates and a time span where the sources allow it, each with its origin | `pipeline/`, `schema/producers.py`, `tests/pipeline/`, `tests/fixtures/pipeline/` |
 | `network` | Relations and Knowledge Layer | find which relations between records the data support, model them, and build the network and the knowledge layer from the place, time and entity statements | `knowledge/relations.md`, `network/`, `vault/`, `tests/network/` |
 | `cube` | Space-Time Cube | port the cube, build the aggregated export it reads, and show places, time, network and origin | `site/`, `tests/site/` |
+| `regesta` | Cube Reference Analysis | analyse technology and architecture of the regesta-assertive-edition cube and propose adaptation, optimisation and improvement | `knowledge/cube-reference.md`, `analysis/cube-reference/` |
 | `orchestrator` | Research Coordination | contracts, board, integration, journal | `knowledge/` except the files above, `schema/context.jsonld`, `mission-control/`, `README.md`, `CLAUDE.md`, `scripts/`, `pitch/` |
 
 `data/` is shared output: each operator writes only below its own subfolder (`data/analysis/`, `data/spacetime/`, `data/network/`, `data/site/`). The harvests in `data/open/` and `data/graz-museum/` are read by all.

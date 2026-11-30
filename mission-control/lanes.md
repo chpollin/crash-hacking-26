@@ -92,3 +92,35 @@ Not started.
 ### Report
 
 Not started.
+
+## CUBE-02
+
+- Operator: `cube`, Space-Time Cube
+- Zweck: Before features are built, you decide on a very good design: you see the structure, colours and type of the interface as images and choose.
+- Abnahme: inhaltlich
+- Direct assignment of the human operator, 2026-11-30: build a first prototype with test data and rethink design, UI and UX; a very good design comes first, without text, only structures, colours and fonts.
+- Inputs: `site/DESIGN.md`, the regesta design tokens and `knowledge/design.md` of `chpollin/regesta-assertive-edition`, the findings of REGESTA-01 as they arrive, `data/overview/` (what the data contain: about 29 % of records with place and date, 54 % date only, 15 % neither; Central Europe map), the stub graph.
+- Goal: two or three design variants of the whole screen as a text-free prototype: layout zones (map and cube, time axis, histogram with an undated bin, the view of records without place, detail panel, filters), colour system including the encoding of origin (institution, authority, LLM), type scale and fonts, line and mark styles. Text is replaced by neutral bars or blocks. Each variant renders the test data so that density and colour can be judged.
+- Outputs: the variants under `site/prototype/`, a screenshot of each variant at desktop and phone width in `data/site/design/`, the design decisions and open questions in `site/DESIGN.md`.
+- Verification: rendered in a browser; contrast of colour pairs checked; a fresh-context subagent compares the variants against the web-style rules.
+- Next action: pause feature work on CUBE-01, build the first variant on the stub, send screenshots.
+
+### Report
+
+Not started.
+
+## REGESTA-01
+
+- Operator: `regesta`, Cube Reference Analysis
+- Zweck: You know exactly how your existing space-time cube is built, and what to keep, change and improve before it carries 770,000 records.
+- Abnahme: inhaltlich
+- Inputs: `chpollin/regesta-assertive-edition` (clone read-only into the scratchpad with `gh repo clone`; code MIT), its `knowledge/` folder, `index.html`, `js/`, `css/`, the build scripts, `knowledge/design.md`, `knowledge/architecture.md`, `ui-feedback.md`; this repository's `knowledge/architecture.md`, `knowledge/data-model.md`, `knowledge/pipeline.md`, `site/DESIGN.md`.
+- Goal: a reference analysis of technology and architecture: stack, module structure, data contract, projection and camera, rendering, interaction, filters and selection, provenance display, design system, accessibility, build and deploy; measured limits (render a synthetic dataset of growing size and time frames and hit-testing); what to adopt as is, what to adapt, what to replace, with concrete options for scale (aggregation, canvas or WebGL instancing, spatial index, typed arrays, level of detail) and for improvements the operator's feedback in `ui-feedback.md` names.
+- Outputs: `knowledge/cube-reference.md` in this repository; measurement scripts and results under `analysis/cube-reference/`.
+- Constraints: read-only towards the regesta repository; write only `knowledge/cube-reference.md`, `analysis/cube-reference/`, your board row and your report block.
+- Verification: every claim about the regesta code cites file and function; measurements reproducible by the script; a fresh-context subagent checks a sample of claims against the code.
+- Next action: clone the repository and read its knowledge folder and `js/itinerary.js`.
+
+### Report
+
+Not started.
