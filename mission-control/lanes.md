@@ -48,24 +48,13 @@ Proposal: none
 
 ## BACKEND-01
 
-- Operator: `backend` (the spacetime session after MERGE-01), Data, modelling and pipeline
+- Operator: `backend` (the spacetime session after MERGE-01): data, modelling, pipeline, reconciliation, relations, knowledge layer, LLM benchmark
 - Zweck: One backend delivers the whole graph: records with place and time statements carrying their origin, relations merged, the knowledge layer built, and the data findings behind every rule.
 - Abnahme: Freigabe
-- Inputs:
-  - knowledge: `knowledge/data-model.md`, `pipeline.md`, `reconciliation.md`, `benchmark.md`, `data.md`, `case-catalogue.md`, `relations.md`, `plan.md` (Principles, Decisions);
-  - data: `data/samples/`, `data/samples_all/`;
-  - handovers of the closed lanes in lanes-history.md: [SPACETIME-02](lanes-history.md#spacetime-02), [NETWORK-02](lanes-history.md#network-02), [DATA-03](lanes-history.md#data-03).
-- Goal, in content order:
-  1. follow-up round and relations on the shared rule register;
-  2. case catalogue;
-  3. next pipeline round (place roles by collection type, rule:identifier-not-place, new date rules);
-  4. RECON-01;
-  5. STORE-01;
-  6. PROV-01 within REFACTOR-01;
-  7. LLM-01 and BENCH-01 with LLM judges.
-- Verification: pytest and ruff after every step; offline reruns byte-identical unless a change is named; a fresh-context agentic review per result before its commit.
+- Inputs: `knowledge/data-model.md`, `pipeline.md`, `reconciliation.md`, `benchmark.md`, `data.md`, `case-catalogue.md`, `relations.md`, `plan.md`; handovers of the closed lanes in lanes-history.md ([SPACETIME-02](lanes-history.md#spacetime-02), [NETWORK-02](lanes-history.md#network-02), [DATA-03](lanes-history.md#data-03)).
+- Final handover: [handover/backend.md](handover/backend.md), with what is open in full, the code findings and the commits.
 
-Relations and vault, from the NETWORK-02 handover, run from the repository root after any change of statement ids:
+Relations and vault, run from the repository root after any change of statement ids (the full run order stands in knowledge/pipeline.md › Running):
 
 ```
 for S in S0 S1 S2:
@@ -74,31 +63,34 @@ for S in S0 S1 S2:
   python network/check_relations.py --graph data/graph/<S> --network data/network/<S>   # exit 1 on any failure
   python -m pipeline.run --source <S> --stage build,report
 python network/build_vault.py --network data/network/S2          # vault/HOME.md is versioned, the notes are not
-python -m pytest -q tests/network
+python -m pytest -q
 ```
-
-For S3, once data/graph/S3 exists, use the same commands with S3, run the network build in the background, regenerate vault/HOME.md from it, and have a fresh-context agent check the vault.
 
 ### Report
 
 ```
 Lane ID: backend (BACKEND-01)
-State: RUN
-Result:
-  - fix round 2 committed in fa2205f (content-hash ids, rights gate, PRINCIPLES-01, provider-region rule, relation register, streaming stage 7, German names);
-  - curation committed in 0718471.
-  Uncommitted, under review:
-  - follow-up round: merged parallel hierarchies, rule:institution-link-doubt, region rule for publication places, rule:gnd-unqualified-name, kp:concerns, correspondence with persons;
-  - network on the shared register, relations in stage 7 (S2: 13,024 relations, check_relations 0 failures);
-  - IIIF-01: kp:iiifService only where verified, kp:iiifImageApi, rule:iiif-manifest-service;
-  - case catalogue and knowledge/case-catalogue.md;
-  - licence classes by image rights;
-  - DISTILL-01.
-Evidence: commits aedd622, fa2205f, 0718471; data/graph/S0-S2/summary.json; data/spacetime/recontest/, iiif/; data/analysis/case_catalogue_A3.*; knowledge/pipeline.md, reconciliation.md, benchmark.md.
-Verification: fa2205f geprüft by a fresh-context agentic review, no blocking finding. Gazetteer 45 of 50 correct (90 %, Wilson 95 % 78.6-95.7 %); provider-region rule 25 of 29. Case catalogue: a fresh-context recount matched within 0.01 %; one blocking misclassification is being fixed. The follow-up round and IIIF are in review.
-Deviation: none open against the contract.
-Next action: reviews → pipeline commit → analysis and DISTILL commit; then the next pipeline round, RECON-01, STORE-01, PROV-01 in REFACTOR-01, LLM-01/BENCH-01.
-Attention: läuft.
+State: CLOSED (CLOSE-01, 2026-11-30)
+Result, done and verified (geprüft):
+  - aedd622, fa2205f: fix rounds 1 and 2;
+  - 0718471, 7298e87: decided-state documents, restored lane section;
+  - 8a5f526: pipeline (parallel hierarchies merged, doubted institution links, verified IIIF services, relations on the shared rule register);
+  - c36a97c: case catalogue, licence classes by image rights, distilled knowledge documents;
+  - d9e38ca: REVIEW-C36 document fixes;
+  - the knowledge commit of CLOSE-01 (this section, handover/backend.md, the owner documents).
+  S2 graph at 8a5f526: 3,055 of 7,892 records placed, 0 relation-check failures, no confirmed value; every placed record carries kp:placementLink with resolvable provenance.
+Result, done but unverified (in the working tree, not committed):
+  - LLM-01 on S1: pipeline/dhinfra.py, pipeline/llm_bench.py, their tests, tests/fixtures/benchmark/sample.jsonl; stage-5 integration in pipeline/extract.py, build.py, measure.py, run.py, schema/producers.py and tests/pipeline/. The live S1 run was unfinished at handover; state, cache and requests in handover/backend.md › LLM-01 on S1.
+Evidence: the commits above; data/graph/S2/summary.json; data/network/S2/; data/analysis/case_catalogue_A3.*; data/spacetime/recontest/; data/benchmark/ (cache, partial run files).
+Verification: every committed result had a fresh-context agentic review (an agent, not a person) before its commit; pytest and ruff green at 8a5f526 and c36a97c; offline reruns byte-identical unless named. LLM-01 has had no review.
+Deviation: none against the contract in committed work. Open conflict: pipeline/dhinfra.py loads .env, CLAUDE.md › Keys says the pipeline loads none (orchestrator to decide).
+Next action, in this order:
+  1. finish LLM-01 on S1 (complete run within the ~600-request budget, --offline replay, fixture, S1 rebuild, review incl. REVIEW-C36 B1/B2/B4, separate code commit, site export, tell frontend);
+  2. curation round (named changes: gazetteer span offsets, chained and concatenated rights, kp:edmType/kp:dcType per contract 3cf5562, acknowledgement citation; behaviour-preserving deduplication; orchestrator decisions a, b, d);
+  3. next pipeline round (Wien Land level and GND/GeoNames double, institution depictedPlace preference, date rules, catalogue rules, place roles by collection type);
+  4. RECON-01; 5. STORE-01 and PROV-01 within REFACTOR-01; 6. BENCH-01 beyond S1 (P3, P4, P5), only with the orchestrator's go.
+  Details for each: handover/backend.md.
+Attention: closed.
 Blocker: none
 Proposal: none open. Open with the human operator: none (ADOPTED_RULES stays empty; LLM judges replace a human gold standard).
 ```

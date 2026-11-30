@@ -35,7 +35,7 @@ A record is OPEN by aggregation rights when the `edmRights` of its aggregation i
 
 ### Image class OPEN
 
-Image class OPEN is the first of the five licence classes of the figures. It is read from the rights of the image, as the pipeline reads `objectRightsUri`, from `isShownBy`, else from the `object` thumbnail, else from the aggregation's `edmRights`, the most restrictive part of a statement deciding (`eda.licence_class`). The two terms part where the image carries other rights than the aggregation. The OÖ Landes-Kultur specimens are OPEN by aggregation rights and fall into the image class CC BY-NC, because their `isShownBy` images are CC BY-NC (see Rights).
+Image class OPEN is the first of the five licence classes of the figures. It is read from the rights of the image, in the order in which the pipeline reads `objectRightsUri`, from `isShownBy`, else from the `object` thumbnail, else from the aggregation's `edmRights`. In the figures the most restrictive part of a concatenated statement decides (`eda.licence_class`). `pipeline/normalise.py` does not split concatenations yet, so it reads a CC0 statement chained with CC BY as CC0 (see Rights). The two terms part where the image carries other rights than the aggregation. The OÖ Landes-Kultur specimens are OPEN by aggregation rights and fall into the image class CC BY-NC, because their `isShownBy` images are CC BY-NC (see Rights).
 
 ### Provider and collection
 
@@ -58,9 +58,9 @@ The export holds one JSON Lines file per institution pipeline, with the compact 
 
 The Kulturpool API reference states that metadata are published under CC0 (read on 2026-11-30), so the metadata of every record may be processed and published. The rights statements apply to the digital object and its images, and the image rule is decided in [plan.md](plan.md#material). How a record carries several rights statements and how the search filter treats them is in [api.md](api.md#facet-counts-on-2026-11-30).
 
-Where the image rights sit differs by provider (`analysis/profile_edm.py`, `data/analysis/edm_profile_S3.md`). The image in `isShownBy` carries the aggregation's rights for Albertina, Wien Museum, Volkskundemuseum Wien, WIFAR, Graz Museum and the ARCHE-hosted providers. For OÖ Landes-Kultur the aggregation is CC0 while every `isShownBy` image is CC BY-NC, and a handful of Mahler records have InC images. Most smaller providers state no rights on `isShownBy`. Because the legacy search lists only the first rights name, a CC0 OÖ record looks unconditionally open there.
+Where the image rights sit differs by provider (`analysis/profile_edm.py`, `data/analysis/edm_profile_S3.md`). The image in `isShownBy` carries the aggregation's rights for Albertina, Wien Museum, Volkskundemuseum Wien, WIFAR, Graz Museum and the ARCHE-hosted providers. For OÖ Landes-Kultur the aggregation is CC0 while every `isShownBy` image is CC BY-NC, and a handful of Mahler Gesellschaft records have InC images. Most smaller providers state no rights on `isShownBy`. Because the legacy search lists only the first rights name, a CC0 OÖ record looks unconditionally open there.
 
-Rights URIs must be compared after normalisation, because the Akademie sends `…/zero/1.0/deed.de` and concatenations of it (734 records with a repeated CC0 URI). In 21 Akademie records the concatenation chains CC0 with CC BY. They count as CC BY, because the most restrictive part decides (`scripts/sample.py`, `eda.licence_class`, `data/samples/stats.json`). Whether a preview image is reachable is not yet checked.
+Rights URIs must be compared after normalisation, because the Akademie sends `…/zero/1.0/deed.de` and concatenations of it (734 records with a repeated CC0 URI). In 21 Akademie records the concatenation chains CC0 with CC BY. They count as CC BY, because the most restrictive part decides (`scripts/sample.py`, `eda.licence_class`, `data/samples/stats.json`). The pipeline does not apply this yet: `rights_name`, `preview_allowed` and the attribution line in `pipeline/normalise.py` read a concatenation as a whole, so these 21 records would get CC0 as image rights. S1 and S2 hold only CC0 chained with CC0, where the result is the same. Whether a preview image is reachable is not yet checked.
 
 The OPEN filter of the v2 search finds 17 records more than are OPEN by aggregation rights (770,192 from 36 providers on 2026-11-30, [api.md](api.md#facet-counts-on-2026-11-30)). They are 10 records of the Internationale Gustav Mahler Gesellschaft and all 7 of the Österreichische UNESCO-Kommission, checked by query on 2026-11-30. They carry several rights statements whose first is not open, for example CC BY, InC and CC0 in that order, and the v2 filter matches a record when any statement is open. The counts in this document follow the aggregation's statement and leave these 17 out. Under all-records material they belong to it by their other statements.
 
@@ -84,7 +84,7 @@ Completeness differs more between providers than between fields (`analysis/eda.p
 
 ![How many records of each collection carry a place, a date, both or neither?](figures/01-place-and-date.svg)
 
-Authority vocabularies differ by provider. GND covers nearly all records of Wienbibliothek, the Nationalbibliothek, the Volkskundemuseum, Belvedere and the Graz Museum (through the `exactMatch` of its subject concepts) and most of Albertina and the Akademie. Iconclass covers nearly all of Wien Museum and the Jüdisches Museum. Getty AAT covers Salzburg Museum and Keltenmuseum fully, MAK mostly and Albertina partly, ULAN the Museum der Moderne Salzburg. GeoNames appears for MAK (its building), Mahler, the Freud Museum and part of Belvedere, Wikidata and VIAF only in the ARCHE-hosted providers and the Jüdisches Museum. OÖ Landes-Kultur, READ-COOP, WIFAR and most local museums carry no URI at all.
+Authority vocabularies differ by provider. GND covers nearly all records of Wienbibliothek, the Nationalbibliothek, the Volkskundemuseum, Belvedere and the Graz Museum (through the `exactMatch` of its subject concepts) and most of Albertina and the Akademie. Iconclass covers nearly all of Wien Museum and the Jüdisches Museum. Getty AAT covers Salzburg Museum and Keltenmuseum fully, MAK mostly and Albertina partly, ULAN the Museum der Moderne Salzburg. GeoNames appears for MAK (its building), Mahler Gesellschaft, the Freud Museum and part of Belvedere, Wikidata and VIAF only in the ARCHE-hosted providers and the Jüdisches Museum. OÖ Landes-Kultur, READ-COOP, WIFAR and most local museums carry no URI at all.
 
 ![Which authority vocabularies does each collection link to?](figures/03-vocabularies.svg)
 
@@ -94,15 +94,15 @@ Kulturpool's guide to EDM (wissen.kulturpool.at, book "Europeana Data Model (EDM
 
 | Property | Kulturpool definition | Observed use |
 |---|---|---|
-| `dcterms:spatial` | the place or area the object depicts or thematises | depicted place for Graz Museum, READ-COOP and part of Wien Museum. Place of writing or printing for Wienbibliothek, exhibition venue for Belvedere and Künstlerhaus-Archiv, concert city for Mahler, depicted place or place of manufacture by explicit prefix for the Akademie, home village for local museums |
-| `dcterms:temporal` | the period the object depicts or thematises | depicted period for the Volkskundemuseum ("Grönlandreise … 1906") and Wienbibliothek ("Geschichte 1848"), survey years for READ-COOP, concert years for Mahler, periods and years for WIFAR. At the Salzburg Museum and the Keltenmuseum `temporal` repeats `date` value for value |
+| `dcterms:spatial` | the place or area the object depicts or thematises | depicted place for Graz Museum, READ-COOP and part of Wien Museum. Place of writing or printing for Wienbibliothek, exhibition venue for Belvedere and Künstlerhaus-Archiv, concert city for Mahler Gesellschaft, depicted place or place of manufacture by explicit prefix for the Akademie, home village for local museums |
+| `dcterms:temporal` | the period the object depicts or thematises | depicted period for the Volkskundemuseum ("Grönlandreise … 1906") and Wienbibliothek ("Geschichte 1848"), survey years for READ-COOP, concert years for Mahler Gesellschaft, periods and years for WIFAR. At the Salzburg Museum and the Keltenmuseum `temporal` repeats `date` value for value |
 | `edm:currentLocation` | current location, institution or storage | MAK (GeoNames of its building, every record), shelf and accession marks for Wienbibliothek and the Volkskundemuseum, holding locations for Salzburg Museum, Keltenmuseum and Belvedere |
 | `dc:coverage` | contextual, temporal or spatial description, discouraged in favour of the specific fields | period as year range for MAK, places and `TimeSpan` entities for the Freud Museum |
 | `dcterms:created` | date or period of creation | creation date for most providers, with role prefixes at the Akademie |
 | `dcterms:issued` | date of publication | publication year for Wienbibliothek and Belvedere, a further date for Wien Museum ("um 1900") and some Volkskundemuseum records |
 | `dc:date` | another date significant for the object | creation date for Wien Museum (where `created` is also filled, the depicted or original state, see Conflicts between date fields), Salzburg Museum, Keltenmuseum, Künstlerhaus-Archiv and the Freud Museum, collecting date of OÖ specimens |
 
-By this definition the Wienbibliothek, Belvedere, Künstlerhaus and Mahler use of `spatial` departs from Kulturpool's guide, so a place statement keeps its field and provider. Which roles the graph assigns is decided in [plan.md](plan.md#places-and-time) (Place roles). How Kulturpool derives its search field `date` and `dateMin`/`dateMax` from these fields is in [api.md](api.md#date-convention); since the derivation falls back to `temporal`, a derived span can mix creation time and depicted time.
+By this definition the Wienbibliothek, Belvedere, Künstlerhaus and Mahler Gesellschaft use of `spatial` departs from Kulturpool's guide, so a place statement keeps its field and provider. Which roles the graph assigns is decided in [plan.md](plan.md#places-and-time) (Place roles). How Kulturpool derives its search field `date` and `dateMin`/`dateMax` from these fields is in [api.md](api.md#date-convention); since the derivation falls back to `temporal`, a derived span can mix creation time and depicted time.
 
 ## Search document fields
 
@@ -138,7 +138,7 @@ The terms name creation, design, photograph or reproduction, the original a repr
 
 `dateMin` and `dateMax` are derived by Kulturpool from the institution's date text; their convention and decoding are in [api.md](api.md#date-convention). Most dated records follow the year convention, and the rest are day-precise (mostly OÖ collecting dates) or sub-year ranges (`data/analysis/field_profile.md`).
 
-Interval widths differ by provider (`data/analysis/eda_S3.md`). Single years dominate Wienbibliothek, Wien Museum, READ-COOP and Mahler. Days dominate OÖ Landes-Kultur, the Freud Museum, Künstlerhaus-Archiv and Belvedere. Spans of decades to a century are frequent for the Nationalbibliothek, the Volkskundemuseum, WIFAR, the Franziskanerkloster and the Graz Museum, whose photographs carry ranges such as 1883–1930. A cube that draws a span as its start year alone misplaces these providers. How the display draws a span is decided in [plan.md](plan.md#places-and-time) (Time axis).
+Interval widths differ by provider (`data/analysis/eda_S3.md`). Single years dominate Wienbibliothek, Wien Museum, READ-COOP and Mahler Gesellschaft. Days dominate OÖ Landes-Kultur, the Freud Museum, Künstlerhaus-Archiv and Belvedere. Spans of decades to a century are frequent for the Nationalbibliothek, the Volkskundemuseum, WIFAR, the Franziskanerkloster and the Graz Museum, whose photographs carry ranges such as 1883–1930. A cube that draws a span as its start year alone misplaces these providers. How the display draws a span is decided in [plan.md](plan.md#places-and-time) (Time axis).
 
 ![How precise are the dates?](figures/06-interval-width.svg)
 
@@ -159,7 +159,7 @@ Century expressions become their first year, which produces the Albertina peak i
 
 ### Conflicts between date fields
 
-19,005 records carry years in two or more of `created`, `date`, `temporal` and `issued`, and in 759 of them the years do not overlap (`data/analysis/detail_S3.md`, item 1). Salzburg Museum, Keltenmuseum, READ-COOP and Mahler never conflict, because their second field repeats the first.
+19,005 records carry years in two or more of `created`, `date`, `temporal` and `issued`, and in 759 of them the years do not overlap (`data/analysis/detail_S3.md`, item 1). Salzburg Museum, Keltenmuseum, READ-COOP and Mahler Gesellschaft never conflict, because their second field repeats the first.
 
 | Provider | Conflicting records | Example |
 |---|---|---|
@@ -174,7 +174,7 @@ The conflicts are two times of one object. At the Wien Museum, whose conflicts p
 
 `analysis/time_place_detail.py` looks for a day, a month or a season with a year in the description (item 3). Lying inside the span of the date fields does not make such a date a refinement of the creation date. In an agentic review (an agent, not a person) of 30 hits, 8 dated the creation and 22 another event, and none was misparsed.
 
-In this sample of 30 a description date mostly named a different event, and the share holds for the sample only. The provider patterns that follow come from the examples of item 3 and are not counted over all descriptions. Volkskundemuseum descriptions of memorial pictures give death dates, Mahler descriptions date the performed works, Belvedere descriptions the auction or opening, Jüdisches Museum descriptions the donation or purchase, WIFAR descriptions the depicted event. The Graz Museum uses one fixed sentence for the creation ("Die Aufnahme entstand im …"), and a dozen of its descriptions contradict the `created` range, for example "Oktober 1875" against 1888–1907. Dated documents of museumOrth and the Richard Simoncic-Museum state their date of issue in the description ("Datiert 1. November 1822"). Only such provider sentences that name the creation can refine a span, each with its own rule per provider, and this is a later step (journal, [Details derived from the principles](journal.md#2026-11-30-details-derived-from-the-principles)).
+In this sample of 30 a description date mostly named a different event, and the share holds for the sample only. The provider patterns that follow come from the examples of item 3 and are not counted over all descriptions. Volkskundemuseum descriptions of memorial pictures give death dates, Mahler Gesellschaft descriptions date the performed works, Belvedere descriptions the auction or opening, Jüdisches Museum descriptions the donation or purchase, WIFAR descriptions the depicted event. The Graz Museum uses one fixed sentence for the creation ("Die Aufnahme entstand im …"), and a dozen of its descriptions contradict the `created` range, for example "Oktober 1875" against 1888–1907. Dated documents of museumOrth and the Richard Simoncic-Museum state their date of issue in the description ("Datiert 1. November 1822"). Only such provider sentences that name the creation can refine a span, each with its own rule per provider, and this is a later step (journal, [Details derived from the principles](journal.md#2026-11-30-details-derived-from-the-principles)).
 
 ### Records without a date
 
@@ -220,7 +220,7 @@ How these findings enter the graph is set in the journal, [Details derived from 
 
 The cleaning starts from a smaller base than the granularity classes, the 10,448 distinct labels of `spatial` and `coverage` that remain once placeholders and date-like `coverage` values are left out. Stripping role prefixes, cataloguer brackets and question marks and folding case reduces them to 9,654, by under a tenth (`data/analysis/detail_S3.md`, item 4). The patterns are role prefixes ("Herstellungsort: Frankfurt am Main", "depicted site: Alexandria"), cataloguer brackets ("[Göttingen]", "Praha [u.a.]"), question marks ("[Halle?]") and comma hierarchies. The comma hierarchies take the shapes district, city ("1. Bezirk: Innere Stadt, Wien", Wien Museum, by far the largest), place, region, country ("Gemeinde Sulz, Vorarlberg, Österreich", READ-COOP), city then building or venue ("Wien, Künstlerhaus"), place then qualifier ("Rochester, NY") and a remainder ("Schloss Ambras, Innsbruck").
 
-Historical names occur for 44 of the 49 listed former German or Italian names of places now in other states, led by Brünn, Breslau, Karlsbad, Czernowitz, Görz and Lemberg; the list is short, so the counts are a lower bound. Language variants are rare as labels ("Wien" against a few hundred "Vienna" and "Vienne", "Prag" against "Praha" and "Prague"). Most language variance sits in the entities, whose `prefLabel` carries several languages for all Wien Museum and Mahler place entities, and in the Akademie's bilingual role prefixes.
+Historical names occur for 44 of the 49 listed former German or Italian names of places now in other states, led by Brünn, Breslau, Karlsbad, Czernowitz, Görz and Lemberg; the list is short, so the counts are a lower bound. Language variants are rare as labels ("Wien" against a few hundred "Vienna" and "Vienne", "Prag" against "Praha" and "Prague"). Most language variance sits in the entities, whose `prefLabel` carries several languages for all Wien Museum and Mahler Gesellschaft place entities, and in the Akademie's bilingual role prefixes.
 
 `pipeline/places.py` strips the role prefix into the place role and keeps brackets and question marks as flags; hierarchies, historical names and language variants go to the cascade of [reconciliation.md](reconciliation.md), and the hierarchies that need a choice among candidates are the P4 cases of [case-catalogue.md](case-catalogue.md#case-groups-per-prompt).
 
@@ -260,7 +260,7 @@ The EDM record adds entities with identifiers for some providers (`data/analysis
 
 - GND on `spatial` entities: Wienbibliothek (a small share of values), Volkskundemuseum (some GeoNames), Nationalbibliothek, Belvedere (mostly GeoNames).
 - GeoNames on the Freud Museum `coverage` places, beside a few local ids and TimeSpans.
-- ARCHE ids with `sameAs` to GeoNames, GND, Wikidata or Pleiades and coordinates on every entity: Mahler, Franziskanerkloster Graz, Austrian Centre for Digital Humanities.
+- ARCHE ids with `sameAs` to GeoNames, GND, Wikidata or Pleiades and coordinates on every entity: Mahler Gesellschaft, Franziskanerkloster Graz, Austrian Centre for Digital Humanities.
 - Ids without authority: Wien Museum (`placeholder#place-<n>`), Graz Museum (`urn:GrazMuseum5:place`).
 - MAK `currentLocation`: GeoNames and coordinates of the museum building.
 
@@ -271,7 +271,7 @@ Apart from MAK's building, coordinates delivered by an institution exist for the
 Agents and subjects carry identifiers for a minority of providers (`data/analysis/edm_profile_S3.md`, overview).
 
 - GND identifiers as entity ids: Wienbibliothek (creator, subject, contributor, publisher, spatial), Nationalbibliothek (creator, contributor, subject, spatial), Volkskundemuseum (subject, contributor), Belvedere (creator, contributor), MAK (contributor, in about a third of its records), Albertina (creator, with `sameAs` to Wikipedia and the Österreichisches Biographisches Lexikon).
-- Local identifiers with GND links: Graz Museum (`urn:GrazMuseum5:{agent,place,concept}`, `exactMatch` to GND on about half of its concepts), Salzburg Museum (person pages with some GND links), Mahler and Franziskanerkloster (ARCHE ids with GND, VIAF and Wikidata).
+- Local identifiers with GND links: Graz Museum (`urn:GrazMuseum5:{agent,place,concept}`, `exactMatch` to GND on about half of its concepts), Salzburg Museum (person pages with some GND links), Mahler Gesellschaft and Franziskanerkloster (ARCHE ids with GND, VIAF and Wikidata).
 - Vocabularies: Iconclass subjects (Wien Museum, Jüdisches Museum), Getty AAT types and subjects (Albertina, Salzburg Museum, Keltenmuseum, MAK), ULAN creators (Museum der Moderne Salzburg), VIAF creators (Jüdisches Museum).
 - Identifiers without authority: Wien Museum (`placeholder#p<n>` for persons), Keltenmuseum (person pages), bare labels as ids for Albertina's anonymous and school attributions ("Anonym", "Französisch").
 
