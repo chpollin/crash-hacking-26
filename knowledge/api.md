@@ -254,7 +254,7 @@ The full list of terms and mappings is in `object.context.summary` of the probe 
 3. What does `out_of` count beyond `found` (614,326 more documents)? Preview-only documents are a guess.
 4. The OÖ Landes-Kultur CC BY-NC statement belongs to the image (`isShownBy`), see the facts list. Where do the 874 InC statements within OPEN sit?
 5. Is the BCE and "18. - 19. Jh." date handling a known indexer bug? What calendar is used for BCE?
-6. Does the export's JSONL use the prefixed EDM keys of the docs example or the compact keys of `/v2/object`? Would need a ranged partial download of the archive, which was out of scope.
+6. Settled: the export's JSONL uses the compact keys of `/v2/object`. Each line is `{"kp_id", "src_id", "institution_id", "pipeline_id", "content"}` with the EDM aggregation in `content` (observed in the export downloaded on 2026-11-30, see [data.md](data.md)). Some providers write `dataProvider` as a language map instead of a string.
 7. Is the export regenerated every night? Last-Modified on 2026-11-30 was 2026-11-26.
 8. Do per-institution exports or checksums exist on `s3.kpool.at`? The directory listing is denied.
 9. Settled: `sourceRecord` equals the object record for the 30 Graz Museum records compared. Not compared for other providers.

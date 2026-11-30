@@ -6,6 +6,7 @@ Run with: python -m pytest tests/data
 """
 
 import gzip
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -106,14 +107,40 @@ def test_uri_scheme_and_link_target() -> None:
 
 
 def test_edm_profile_on_fixture() -> None:
-    profile, errors = profile_edm.build(FIXTURES / "slice")
+    profiles, errors = profile_edm.build_slice(FIXTURES / "slice")
     assert errors == []
+    (profile,) = profiles
+    assert profile["provider"] == "Graz Museum"
     assert profile["records"] == 2
-    spatial = profile["properties"]["spatial"]
-    assert spatial["uri_schemes"] == {"urn:GrazMuseum5:place": 2}
+    assert profile["properties"]["spatial"]["uri_schemes"] == {
+        "urn:GrazMuseum5:place": 2
+    }
     assert profile["edm_spatial_label_in_search_spatial"] == {"equal": 2}
+    assert profile["image_rights_vs_record_rights"] == {"same": 2}
     subject = profile["properties"]["subject"]
     assert any(k.startswith("exactMatch -> d-nb.info/gnd") for k in subject["links"])
+
+
+def test_edm_profile_on_export_lines(tmp_path: Path) -> None:
+    # the export wraps the aggregation as "content"; dataProvider may be a language map
+    aggregation = json.loads(
+        (FIXTURES / "slice" / "records" / "FOT-00083.json").read_text(encoding="utf-8")
+    )["object"]["metadata"]
+    aggregation = {
+        **aggregation,
+        "dataProvider": {"@value": "Graz Museum", "@language": "de"},
+    }
+    path = tmp_path / "S.jsonl"
+    lines = [json.dumps({"kp_id": "x", "content": aggregation}), "not json"]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    profiles, errors = profile_edm.build_export([path])
+    assert [p["provider"] for p in profiles] == ["Graz Museum"]
+    assert len(errors) == 1
+
+
+def test_bare_label_and_fragment_ids() -> None:
+    assert profile_edm.uri_scheme("Anonym") == "(bare label as id)"
+    assert profile_edm.uri_scheme("placeholder#place-515443") == "placeholder#"
 
 
 def test_fixture_files_are_valid_gzip() -> None:
