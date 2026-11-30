@@ -40,7 +40,7 @@ def read(path: Path) -> list[dict]:
 @pytest.fixture(scope="module")
 def harvest(tmp_path_factory: pytest.TempPathFactory) -> Path:
     out = tmp_path_factory.mktemp("harvest")
-    summary = build(out, graz_dir=GRAZ, open_dir=OPEN)
+    summary = build(out, graz_dir=GRAZ, open_dir=OPEN, candidates=True)
     assert summary["errors"] == []
     return out
 
@@ -48,7 +48,7 @@ def harvest(tmp_path_factory: pytest.TempPathFactory) -> Path:
 @pytest.fixture(scope="module")
 def export(tmp_path_factory: pytest.TempPathFactory) -> Path:
     out = tmp_path_factory.mktemp("export")
-    assert build(out, source=EXPORT)["errors"] == []
+    assert build(out, source=EXPORT, candidates=True)["errors"] == []
     return out
 
 
@@ -236,11 +236,7 @@ def test_authority_uri_joins_providers_strings_do_not(export: Path) -> None:
         if records[r["kp:source"]]["schema:provider"]
         != records[r["kp:target"]]["schema:provider"]
     ]
-    assert cross and all(
-        r["kp:relationType"] == "kp:sameCreator"
-        for r in cross
-        if r["kp:relationType"] != "kp:samePeriod"
-    )
+    assert cross and all(r["kp:relationType"] == "kp:sameCreator" for r in cross)
     entities = {e["@id"]: e for e in read(export / "entities.jsonl")}
     assert all(
         entities[r["kp:basis"]].get("schema:sameAs")
@@ -347,33 +343,22 @@ def test_merged_relations_resolve_in_the_graph(tmp_path: Path) -> None:
     summary = build(tmp_path, graph=[GRAPH_MINI], source=EXPORT_GRAPH)
     assert summary["mode"] == "merged" and summary["errors"] == []
     assert summary["source_graph"] == [GRAPH_MINI.as_posix()]
-    # recompute the recommendation count from the written relations and groups
-    provider = {
-        r["@id"]: r["schema:provider"] for r in read(tmp_path / "records.jsonl")
-    }
-    members = collections.defaultdict(set)
-    rels = list(read(tmp_path / "relations.jsonl"))
-    for rel in rels:
-        if rel["kp:target"].startswith("kp:group/"):
-            members[rel["kp:target"]].add(provider[rel["kp:source"]])
-    against = collections.Counter()
-    for rel in rels:
-        rtype, target = rel["kp:relationType"], rel["kp:target"]
-        providers = (
-            members[target]
-            if target in members
-            else {provider[rel["kp:source"]], provider[target]}
-        )
-        if (
-            rtype in ("kp:samePeriod", "kp:references", "kp:sameDigitalObject")
-            or (rtype == "kp:sameSubject" and len(providers) > 1)
-            or (rtype == "kp:samePlace" and rel["kp:placeRole"] != "kp:place")
-        ):
-            against[rtype] += 1
-    assert summary["relation_set"]["against_recommendation"] == dict(against)
-    assert sum(summary["relation_set"]["emitted"].values()) - summary["relation_set"][
-        "emitted"
-    ].get("kp:correspondence", 0) == len(rels)
+    # the default build writes only the recommended set; a candidates build writes the rest, counted alike
+    cand = build(
+        tmp_path / "cand", graph=[GRAPH_MINI], source=EXPORT_GRAPH, candidates=True
+    )
+    outside = cand["relation_set"]["outside_recommendation"]
+    assert outside == _outside(tmp_path / "cand") and outside
+    assert summary["relation_set"]["outside_recommendation"] == outside
+    assert _outside(tmp_path) == {}
+    written = len(list(read(tmp_path / "relations.jsonl")))
+    assert written == len(list(read(tmp_path / "cand" / "relations.jsonl"))) - sum(
+        outside.values()
+    )
+    assert not any(
+        r["kp:relationType"] == "kp:samePeriod"
+        for r in read(tmp_path / "cand" / "relations.jsonl")
+    )
     statements, entities = {}, set()
     for line in read(GRAPH_MINI / "records-0000.jsonld"):
         for s in line["kp:statements"]:
@@ -383,10 +368,11 @@ def test_merged_relations_resolve_in_the_graph(tmp_path: Path) -> None:
         "kp:record/" + line["kp_id"]: line["content"]["aggregatedCHO"]
         for line in read(EXPORT_GRAPH)
     }
-    relations = read(tmp_path / "relations.jsonl")
+    relations = read(
+        tmp_path / "cand" / "relations.jsonl"
+    )  # every candidate type resolves
     assert {r["kp:relationType"] for r in relations} >= {
         "kp:samePlace",
-        "kp:samePeriod",
         "kp:sameSubject",
     }
     for rel in relations:
@@ -415,3 +401,68 @@ def test_merged_relations_resolve_in_the_graph(tmp_path: Path) -> None:
                 assert sv["kp:verbatim"] in values
     written = {r["@id"]: r for r in read(tmp_path / "records.jsonl")}
     assert all("@id" in s for r in written.values() for s in r["kp:statements"])
+
+
+def _outside(out: Path) -> dict:
+    """Relations of a build outside the recommendation of knowledge/relations.md, recomputed from its files."""
+    provider = {r["@id"]: r["schema:provider"] for r in read(out / "records.jsonl")}
+    level = {e["@id"]: e.get("kp:granularity") for e in read(out / "entities.jsonl")}
+    rels = list(read(out / "relations.jsonl"))
+    members = collections.defaultdict(set)
+    for rel in rels:
+        if rel["kp:target"].startswith("kp:group/"):
+            members[rel["kp:target"]].add(provider[rel["kp:source"]])
+    found = collections.Counter()
+    for rel in rels:
+        rtype, target = rel["kp:relationType"], rel["kp:target"]
+        providers = members.get(target) or {
+            provider[rel["kp:source"]],
+            provider[target],
+        }
+        if (
+            rtype in ("kp:samePeriod", "kp:references", "kp:sameDigitalObject")
+            or (rtype == "kp:sameSubject" and len(providers) > 1)
+            or (
+                rtype == "kp:samePlace"
+                and (
+                    rel["kp:placeRole"] in ("kp:publicationPlace", "kp:currentPlace")
+                    or level.get(rel["kp:basis"]) in ("country", "region")
+                )
+            )
+        ):
+            found[rtype] += 1
+    return dict(found)
+
+
+def test_graz_concepts_take_their_kind_from_the_gnd_entity_type(tmp_path: Path) -> None:
+    """A GND person or place among the Graz Museum subjects is classified by its authority type, not its label."""
+    from build import gnd_kind
+
+    cache = tmp_path / "lobid"
+    cache.mkdir()
+    for gnd, types in (
+        ("11869510X", ["AuthorityResource", "DifferentiatedPerson", "Person"]),
+        (
+            "4210286-8",
+            ["AuthorityResource", "NaturalGeographicUnit", "PlaceOrGeographicName"],
+        ),
+        (
+            "4037363-0",
+            ["AuthorityResource", "SubjectHeading", "SubjectHeadingSensoStricto"],
+        ),
+    ):
+        (cache / f"{gnd}.json").write_text(
+            json.dumps({"body": {"type": types}}), encoding="utf-8"
+        )
+    kind = lambda uri: gnd_kind({"id": "urn:x", "exactMatch": uri}, cache)
+    assert (
+        kind("https://d-nb.info/gnd/11869510X") == "person"
+    )  # Girardi, Alexander; the label rule said theme
+    assert (
+        kind("https://d-nb.info/gnd/4210286-8") == "place"
+    )  # Mur; the label rule said theme
+    assert kind("https://d-nb.info/gnd/4037363-0") == "theme"  # Mann
+    assert (
+        kind("https://d-nb.info/gnd/0000000-0") is None
+    )  # not cached: the label rule decides
+    assert gnd_kind({"id": "urn:x"}, cache) is None

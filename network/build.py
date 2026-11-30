@@ -89,6 +89,9 @@ LETTER_PROVIDERS = frozenset({"wienbibliothek-im-rathaus"})
 # Providers whose spatial field names the place of publication or writing (knowledge/plan.md, decision of
 # 2026-11-30); the interim adapters give these places the role kp:publicationPlace.
 PUBLICATION_PLACE_PROVIDERS = frozenset({"wienbibliothek-im-rathaus"})
+# lobid GND records cached by the spacetime stage (data/spacetime/cache/lobid/<gnd id>.json, {"body": {"type"}}).
+# The network reads them and never calls lobid itself (CLAUDE.md, API load rule).
+LOBID_CACHE = Path("data/spacetime/cache/lobid")
 DATE_FIELDS = (
     "created",
     "date",
@@ -102,13 +105,13 @@ RULES = {
     "same-place": "two records carry a place statement on the same entity or authority URI",
     "same-creator": "two records carry a person statement from the creator field, or in merged mode the same creator value (kp:sourceValues), on the same entity or authority URI",
     "same-subject": "two records carry a theme statement, or a person statement from the subject field, or in merged mode the same subject value (kp:sourceValues), on the same entity or authority URI",
-    "same-period": "two records carry a period statement on the same decade, in merged mode derived from the graph's kp:timeSpan",
     "part-of": "two records of one provider give the same isPartOf value",
     "stated-reference": "a record names another record of the input in isRelatedTo, relation or isReferencedBy (its isShownAt or Kulturpool URI)",
     "same-digital-object": "two records give the same isShownBy URL",
     "same-collecting-event": "two Preserved Specimen records of one provider name the same collector and the same dateMin",
     "letter-edge": "a letter's creator is the sender and a name-like subject the addressee, kept only when the addressee's surname stands in the title (survey.letter_edges)",
-    "graz-place-subject": "a Graz Museum subject concept is a place when survey.place_like(label) holds, otherwise a theme",
+    "graz-gnd-entity-type": "a Graz Museum subject concept with a GND exactMatch is a person when its GND entity type is Person, a place when it is PlaceOrGeographicName, otherwise a theme (lobid record from the spacetime cache)",
+    "graz-place-subject": "a Graz Museum subject concept without a GND entity type is a place when survey.place_like(label) holds, otherwise a theme",
     "letter-subject-person": "in a letter of a provider in LETTER_PROVIDERS, a name-like subject (Surname, Forename) is a person; other subjects are themes",
     "edm-entity-type": "an EDM subject entity of type Agent is a person, of type Place a place, otherwise a theme",
     "publication-place-provider": "the spatial value of a provider in PUBLICATION_PLACE_PROVIDERS is a kp:publicationPlace, otherwise a kp:place",
@@ -125,7 +128,6 @@ STATEMENT_RELATION = {
     ("kp:person", "creator"): ("kp:sameCreator", "same-creator"),
     ("kp:person", None): ("kp:sameSubject", "same-subject"),
     ("kp:theme", None): ("kp:sameSubject", "same-subject"),
-    ("kp:period", None): ("kp:samePeriod", "same-period"),
 }
 LINK_RULE = {
     "kp:sameDigitalObject": "same-digital-object",
@@ -140,22 +142,25 @@ LINK_FIELD = {
 # Weakest first, the order of kp:origin in knowledge/data-model.md; a relation takes the weakest of its evidence
 # and, for every type outside STATED_TYPES, of the rule that matched the key.
 ORIGIN_RANK = {"llm-agent": 0, "rule": 1, "authority": 2, "institution": 3}
+COARSE_PLACE_LEVELS = frozenset({"country", "region"})
+LAYER_PLACE_ROLES = frozenset({"kp:publicationPlace", "kp:currentPlace"})
 # Only kp:references is stated by a record itself; every other type is a shared-key match that a rule makes, so
 # the rule is part of what the relation rests on (origin at most `rule`, status `proposal`;
 # knowledge/relations.md, Reliability).
 STATED_TYPES = frozenset({"kp:references"})
-# Recommendation of knowledge/relations.md; until the human operator fixes the set (knowledge/plan.md) every type
-# stays a candidate, and summary.json counts what the build emits against this recommendation. sameCreator joins
-# providers only on authority URIs by construction (string entities are provider-scoped); the samePlace condition
-# "below country or region level" is not checked here, the place role is.
+# Recommendation of knowledge/relations.md, the default set by principle 6 of knowledge/plan.md until the human
+# operator confirms it; summary.json counts what lies outside, and --candidates writes it too. sameCreator joins
+# providers only on authority URIs by construction (string entities are provider-scoped). samePlace keeps the place
+# roles below country and region level (kp:granularity of the graph's place entity), except publication places,
+# which the recommendation keeps a separate layer, and current places, the holding location, which say where an
+# object is kept rather than what it shows or where it was made.
 RECOMMENDED = {
     "kp:sameCreator": "all",
     "kp:correspondence": "all",
-    "kp:samePlace": "role kp:place",
+    "kp:samePlace": "place roles below region",
     "kp:partOf": "all",
     "kp:sameCollectingEvent": "all",
     "kp:sameSubject": "within-provider",
-    "kp:samePeriod": "none",
     "kp:references": "none",
     "kp:sameDigitalObject": "none",
 }
@@ -648,6 +653,26 @@ def _as_list(raw: object) -> list:
     return [] if raw is None else raw if isinstance(raw, list) else [raw]
 
 
+def gnd_kind(entity: dict | None, cache: Path | None = None) -> str | None:
+    """Kind of a concept by the entity type of its GND exactMatch, from the cached lobid record; None when the
+    concept has no GND link or the record is not cached. Principle 3 of knowledge/plan.md: a role or kind only
+    where the data show it, here the authority instead of the label."""
+    cache = cache or LOBID_CACHE
+    for uri in _as_list((entity or {}).get("exactMatch")):
+        if not isinstance(uri, str) or "d-nb.info/gnd/" not in uri:
+            continue
+        path = cache / f"{uri.rstrip('/').rsplit('/', 1)[-1]}.json"
+        if not path.exists():
+            return None
+        types = set(
+            json.loads(path.read_text(encoding="utf-8")).get("body", {}).get("type", [])
+        )
+        if types & {"Person", "DifferentiatedPerson"}:
+            return "person"
+        return "place" if "PlaceOrGeographicName" in types else "theme"
+    return None
+
+
 def _export_values(cho: dict, fld: str) -> list[tuple[str, dict | None]]:
     """(label, entity dict or None) per value of an EDM element, one per distinct label; literals and {"@value"} give None."""
     out, labels = [], set()
@@ -778,7 +803,10 @@ def _export_record(
         if not linkable(label):
             continue
         etype = entity.get("type") if entity else None
-        if provider == GRAZ_SLUG:
+        if provider == GRAZ_SLUG and (by_gnd := gnd_kind(entity)):
+            applied[rule("graz-gnd-entity-type")] += 1
+            kind = by_gnd
+        elif provider == GRAZ_SLUG:
             applied[rule("graz-place-subject")] += 1
             kind = "place" if place_like(label) else "theme"
         elif letter and NAME_LIKE.match(norm(label)):
@@ -1062,8 +1090,12 @@ def project(
     out: Path,
     specific: int = SPECIFIC,
     pair_max: int = PAIR_MAX,
+    candidates: bool = False,
 ) -> dict:
     """Write records, entities, relations, groups, correspondence, hubs; return the summary counts.
+
+    By default only relations inside the recommendation of knowledge/relations.md (RECOMMENDED) are written;
+    `candidates` writes every candidate type for measuring. Both count what lies outside the recommendation.
 
     A key shared by 2..pair_max records becomes record-record relations, by pair_max+1..specific records a group
     node with one record-group relation per member, by more than specific records a hub entry."""
@@ -1147,7 +1179,6 @@ def project(
     )
     hubs: list[dict] = []
     group_rows: list[dict] = []
-    group_scope: dict[str, str] = {}
     emitted: collections.Counter = collections.Counter()
     against: collections.Counter = collections.Counter()
 
@@ -1226,9 +1257,24 @@ def project(
             ids = sorted(members)
             providers = {provider_of_rec[r] for r in ids}
             scope = providers.pop() if len(providers) == 1 else "cross-provider"
+            role = key.split("|", 1)[0] if rtype == "kp:samePlace" else None
+            level = ents.nodes.get(basis, {}).get("kp:granularity")
+
+            def keep(
+                cross: bool, n: int, rtype: str = rtype, role=role, level=level
+            ) -> bool:
+                if recommended(rtype, cross, role, level):
+                    emitted[rtype] += n
+                    return True
+                against[rtype] += n
+                if candidates:
+                    emitted[rtype] += n
+                return candidates
+
             if len(ids) > pair_max:
+                if not keep(scope == "cross-provider", len(ids)):
+                    continue
                 gid = f"kp:group/{local(rtype)}/{short_hash(rtype, key)}"
-                group_scope[gid] = scope
                 group_rows.append(
                     {
                         "@id": gid,
@@ -1246,6 +1292,8 @@ def project(
                 continue
             for i, a in enumerate(ids):
                 for b in ids[i + 1 :]:
+                    if not keep(provider_of_rec[a] != provider_of_rec[b], 1):
+                        continue
                     by_type[
                         provider_of_rec[a]
                         if provider_of_rec[a] == provider_of_rec[b]
@@ -1258,24 +1306,15 @@ def project(
             if target is None or target == source:
                 unresolved += 1
                 continue
+            against["kp:references"] += 1
+            if not candidates:
+                continue
+            emitted["kp:references"] += 1
             by_type[provider_of_rec[source]]["kp:references pairs"] += 1
             yield relation("kp:references", source, target, uri, [])
         by_type["all"]["kp:references unresolved"] = unresolved
 
-    def tallied() -> Iterator[dict]:
-        for row in relations():
-            rtype, target = row["kp:relationType"], row["kp:target"]
-            cross = (
-                group_scope[target] == "cross-provider"
-                if target in group_scope
-                else provider_of_rec[row["kp:source"]] != provider_of_rec[target]
-            )
-            emitted[rtype] += 1
-            if not recommended(rtype, cross, row.get("kp:placeRole")):
-                against[rtype] += 1
-            yield row
-
-    n_rel = _write_jsonl(out / "relations.jsonl", tallied())
+    n_rel = _write_jsonl(out / "relations.jsonl", relations())
     _write_jsonl(out / "groups.jsonl", group_rows)
     corr_rows = []
     for (sender, addressee), rids in sorted(letters.items()):
@@ -1323,7 +1362,9 @@ def project(
         ),
         "entities": len(ents.nodes),
         "relation_set": {
-            "status": "candidates until the human operator fixes the set (knowledge/plan.md)",
+            "status": "the recommendation of knowledge/relations.md applies by default (principle 6 of "
+            "knowledge/plan.md) until the human operator confirms the set",
+            "written": "all candidates" if candidates else "recommended only",
             "recommendation": RECOMMENDED,
             "emitted": dict(
                 sorted(
@@ -1333,20 +1374,23 @@ def project(
                     ).items()
                 )
             ),
-            "against_recommendation": dict(sorted(against.items())),
+            "outside_recommendation": dict(sorted(against.items())),
         },
     }
 
 
-def recommended(rtype: str, cross: bool, place_role: str | None) -> bool:
-    """Whether a relation falls inside the recommendation of knowledge/relations.md (RECOMMENDED)."""
+def recommended(
+    rtype: str, cross: bool, place_role: str | None = None, level: str | None = None
+) -> bool:
+    """Whether a relation falls inside the recommendation of knowledge/relations.md (RECOMMENDED). `level` is the
+    kp:granularity of a place basis; a place without one (string entity, unresolved) is kept."""
     keep = RECOMMENDED.get(rtype, "none")
     if keep == "none":
         return False
     if keep == "within-provider":
         return not cross
-    if keep == "role kp:place":
-        return place_role == "kp:place"
+    if keep == "place roles below region":
+        return place_role not in LAYER_PLACE_ROLES and level not in COARSE_PLACE_LEVELS
     return True
 
 
@@ -1360,6 +1404,7 @@ def build(
     limit: int | None = None,
     specific: int = SPECIFIC,
     pair_max: int = PAIR_MAX,
+    candidates: bool = False,
 ) -> dict:
     ents, inputs, errors, applied = Entities(), {}, [], collections.Counter()
     if graph and source:
@@ -1381,7 +1426,7 @@ def build(
                 graz_dir, open_dir, limit, ents, inputs, errors, applied
             ),
         )
-    counts = project(stream, ents, out, specific, pair_max)
+    counts = project(stream, ents, out, specific, pair_max, candidates)
     summary = {
         "mode": mode,
         # UTC date only, so reruns on one day stay byte-identical; the vault's HOME names graph and date.
@@ -1421,6 +1466,11 @@ def main() -> int:
         help="read at most N records per input file (Graz slice: N files)",
     )
     ap.add_argument("--out", type=Path, default=None)
+    ap.add_argument(
+        "--candidates",
+        action="store_true",
+        help="write every candidate relation type, not only the recommended set (for measuring)",
+    )
     args = ap.parse_args()
     started = time.perf_counter()
     source = None
@@ -1431,7 +1481,13 @@ def main() -> int:
                 f"{source} is missing; stage 0 (scripts/sample.py) writes the samples"
             )
     out = args.out or (OUT / args.source if args.source else OUT)
-    summary = build(out, source=source, graph=args.graph, limit=args.limit)
+    summary = build(
+        out,
+        source=source,
+        graph=args.graph,
+        limit=args.limit,
+        candidates=args.candidates,
+    )
     sys.stdout.reconfigure(encoding="utf-8")
     shown = (
         "inputs",

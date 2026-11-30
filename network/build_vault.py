@@ -280,7 +280,7 @@ def _entity_note(
     ]
     if note.kind == "period":
         lines.append(
-            f"Decade bin {entity.get('kp:begin')} to {entity.get('kp:end')}, assigned to records whose time span lies within at most ten years (rule `same-period`)."
+            f"Decade bin {entity.get('kp:begin')} to {entity.get('kp:end')}, assigned to records whose time span lies within at most ten years (rules `decade-bin`, `decade-bin-created`, or the graph's kp:timeSpan). A decade links no records in the network; the cube's time axis shows them."
         )
     for s in entity.get("schema:sameAs", []):
         lines.append(
