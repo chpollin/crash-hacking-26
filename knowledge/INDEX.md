@@ -23,7 +23,7 @@ Outside this folder: `site/DESIGN.md` (design and export contract of the cube), 
 ## Terms
 
 - **Kulturpool**: the Austrian cultural heritage aggregator; API at `https://api.kulturpool.at`, nightly export of all records.
-- **OPEN**: records whose digital object is Public Domain or CC0. The project's material is OPEN plus the CC licences without a no-derivatives clause, defined in [plan.md](plan.md#material). Kulturpool publishes all metadata under CC0.
+- **OPEN**: records whose digital object is Public Domain or CC0. The project's material is every record; images are shown by their own rights ([plan.md](plan.md#material)). Kulturpool publishes all metadata under CC0.
 - **Sample stages S0 to S3**: deterministic samples; S0 is the whole Graz Museum, S1 ⊂ S2 ⊂ S3 reach from 30 records per provider to the whole OPEN holding.
 - **Statement**: one claim about a record, such as a place in a role, with its source field, verbatim value, origin, producer, run and status.
 - **Origin**: who made a statement: `institution`, `authority`, `rule` (a deterministic match in free text) or `llm-agent`; human verified is a separate state set only by a person.

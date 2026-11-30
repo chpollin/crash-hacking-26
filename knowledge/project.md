@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Found in Space and Time, by a team of AI agents. crash-hacking-26 puts the openly licensed records of Kulturpool into a space-time cube, a map of Central Europe with time on its vertical axis, and investigates how knowledge that AI agents produce about a cultural heritage holding is represented so that every point stays traceable to its source. The agents normalise time, clean, reconcile and enrich places, and link records into a network; everything flows into one JSON-LD graph in which each statement records how it was made.
+Found in Space and Time, by a team of AI agents. crash-hacking-26 puts the records of Kulturpool into a space-time cube, a map of Central Europe with time on its vertical axis, and investigates how knowledge that AI agents produce about a cultural heritage holding is represented so that every point stays traceable to its source. The agents normalise time, clean, reconcile and enrich places, and link records into a network; everything flows into one JSON-LD graph in which each statement records how it was made.
 
 ## Context
 
@@ -10,7 +10,7 @@ The project is built at CRASH 2026, the Cultural Heritage Advanced Search Hackat
 
 ## Material
 
-All Kulturpool records whose digital objects carry an admitted licence, defined in [plan.md](plan.md#material): first OPEN (Public Domain or CC0), since 2026-11-30 also CC BY, CC BY-SA, CC BY-NC and CC BY-NC-SA. Kulturpool publishes all metadata under CC0. [data.md](data.md) describes the holding, its rights and its coverage of place and time. The Graz Museum photographs are the first slice (S0), because every record there carries place, date, description and subjects with authority links.
+Every Kulturpool record; Kulturpool publishes all metadata under CC0, and images are shown by their own rights ([plan.md](plan.md#material)). [data.md](data.md) describes the holding, its rights and its coverage of place and time. The Graz Museum photographs are the first slice (S0), because every record there carries place, date, description and subjects with authority links.
 
 ## Method
 

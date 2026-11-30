@@ -12,7 +12,7 @@ The project runs as a Research Mission Control on the agentic level. One researc
 
 | Working address | Role title | Goal | Writes only |
 |---|---|---|---|
-| `backend` | Data, modelling and pipeline | analyse the records and the API, normalise time, extract and reconcile places, model the JSON-LD graph, derive the relations and build the knowledge layer, each statement with its origin | `knowledge/data.md`, `knowledge/api.md`, `knowledge/pipeline.md`, `knowledge/relations.md`, `knowledge/figures/`, `analysis/`, `pipeline/`, `network/`, `vault/`, `schema/producers.py`, `tests/data/`, `tests/pipeline/`, `tests/network/`, `tests/fixtures/pipeline/` |
+| `backend` | Data, modelling and pipeline | analyse the records and the API, normalise time, extract and reconcile places, model the JSON-LD graph, derive the relations and build the knowledge layer, each statement with its origin | `knowledge/data.md`, `knowledge/api.md`, `knowledge/pipeline.md`, `knowledge/relations.md`, `knowledge/figures/`, `analysis/`, `pipeline/`, `network/`, `vault/`, `schema/producers.py`, `schema/shapes.ttl`, `tests/data/`, `tests/pipeline/`, `tests/network/`, `tests/fixtures/pipeline/`, `tests/fixtures/benchmark/`, `tests/fixtures/case_catalogue/` |
 | `frontend` | Frontend, design and UI | build the export the site reads, the start page and the views (map, cube, list), the design and the colour system | `site/`, `tests/site/` |
 | `orchestrator` | Research Coordination | contracts, board, integration, journal | `knowledge/` except the files above, `knowledge/cube-reference.md`, `reference/cube/`, `schema/context.jsonld`, `mission-control/`, `README.md`, `CLAUDE.md`, `scripts/`, `pitch/` |
 

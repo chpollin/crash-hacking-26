@@ -30,7 +30,7 @@ Every point in the cube leads to its Kulturpool record, its holding institution,
 
 ## Data and tools
 
-- Kulturpool export and records, objects under Public Domain, CC0 or a Creative Commons licence without a no-derivatives clause ([knowledge/plan.md](knowledge/plan.md#material)). Kulturpool publishes all metadata under CC0; the object rights govern the digital objects and their preview images.
+- Kulturpool export and every record ([knowledge/plan.md](knowledge/plan.md#material)). Kulturpool publishes all metadata under CC0; the object rights govern the digital objects and their preview images.
 - LLMs hosted on the DHinfra.at cluster (deepseek-v4.1-flash, glm-5.3-flash, a reranker and embedding models) for extracting places and dates from text, measured in the benchmark ([knowledge/architecture.md](knowledge/architecture.md)).
 - Results name Kulturpool and the holding institutions. The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at); the GPU cluster is described in Atzenhofer-Baumgartner et al. (2026), Design and Operation of a Federated GPU Cluster for Digital Humanities within DHinfra.at, [arXiv:2609.10552](https://doi.org/10.48550/arXiv.2609.10552).
 

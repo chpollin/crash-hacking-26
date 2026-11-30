@@ -48,7 +48,7 @@ Snapshot of 2026-11-30 for the S2 graph built at commit `c79dccd`, before the co
 |---|---|---|---|---|
 | Traceability (Trust 1) | does every point lead to its record and statements | merge validation and relation resolution | automatic | stage 7 report, network test |
 | Origin shares (Trust 2) | how much rests on rules and LLMs | stage reports per provider | automatic | `data/spacetime/<sample>/report.md`, [pipeline.md](pipeline.md) |
-| Faithfulness (Trust 3) | are rule and LLM placements supported by the record | hand-judged sample | professional | agent pre-judgement exists; human judgement open |
+| Faithfulness (Trust 3) | are rule and LLM values supported by the record | gold standard per case group ([data-model.md](data-model.md#gold-standard)) | professional | agentic reviews exist; the human operator's annotation is open |
 | Repeatability (Trust 4) | identical output on rerun | offline rerun test | automatic | `tests/pipeline/test_reconcile.py::test_rerun_is_byte_identical` |
 | Cube | does a point open to its record with its provenance | browser walk-through | visual | two fresh-context walk-throughs of design B on S1 |
 

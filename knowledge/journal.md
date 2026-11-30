@@ -2,17 +2,21 @@
 
 ## Open
 
-- Decisions of the human operator listed in [plan.md](plan.md#open): relation types, place roles, rendering technology, time semantics (three DATA-03 questions), persons and themes as graph entities, image rule and institution coordinates, a categorial and a relational cube, external sources and a GeoNames account.
-- Content acceptance of [data.md](data.md) and [api.md](api.md) by the human operator.
-- All personas and user stories in [specification.md](specification.md) are agent proposals and wait for adoption.
-- Scholarly validation of a sample of rule and LLM placements is not yet planned with a person ([testing.md](testing.md)).
-- Three pipeline tests fail during spacetime's fix round (A1); the offline rerun test is the check behind Trust 4.
-- Running lanes: A1 spacetime (fix round, then graphs S2 and S3), A2/A3 cube (shared core, semantic zooming, S2/S3), A4 data (figures done; per-collection figures with network), A5 network (vault from S2/S3), A6 regesta (benchmark on mains power, needs the human operator), A7/A8 research subagents (space-time cube and zooming; WebGL, EDTF, metadata quality, reconciliation).
-- After A1: an independent check of the S2 graph against the raw records (A9).
-- After A7/A8: knowledge atoms in the operator's Obsidian vault, a project overview and a Repo-Verzeichnis entry there, and `knowledge/technology-baseline.md` (A10).
-- Cluster access and the push to GitHub stay with the human operator.
+- Questions with the human operator: [plan.md](plan.md#open) is the only list.
+- Lanes: BACKEND-01 (case catalogue, follow-up round, relations on the new ids, STORE-01, PROV-01 in REFACTOR-01, LLM-01 and BENCH-01) and FRONTEND-01 (new start page, UI-02 with REFACTOR-01 and TILES-01, UI feedback session, LAB-01); state in `mission-control/board.md` and `lanes.md`.
+- Decided in the contract but not yet emitted: `kp:concerns`, sharded storage, PROV-O and Web Annotation ([data-model.md](data-model.md)).
+- Scale at full material (2.66 million records) is not measured; the WebGL benchmark used 770,000 synthetic points.
+- Cleanup candidates waiting for the human operator's approval: entry of 2026-11-30 "Third curate review".
 
 ## Entries
+
+### 2026-11-30 Third curate review
+
+- Trigger: the human operator's call to curate and to find what can be deleted; fresh-context review at `8e0edf5` (433 tests passed).
+- Found: the Open section, CLAUDE.md, specification.md, INDEX.md, project.md, README.md, architecture.md and testing.md still described decided points as open (image rule, institution coordinates, relation set, persons, rendering, categorial view), the material as OPEN or CC without ND, and owners by the five old lanes; two definitions of Trust check 3; storage and `kp:concerns` written as if already emitted.
+- Corrected: those documents (this commit); the register now names the depicted-place exception; Trust check 3 is the gold standard; backend got `schema/shapes.ttl` and the benchmark and case-catalogue fixtures as write paths. Routed to backend: pipeline.md role default, data.md and relations.md decided points, the figures docstring and licence classes, network figures, a regenerated vault/HOME.md. Routed to frontend: DESIGN.md decided points and one order of steps.
+- Cleanup candidates, waiting for the human operator: delete `site/prototype/`, `scripts/explore_density.py`, `scripts/explore_candidates.py`, the S0–S2 PNGs in `network/figures/`, the `--licensed` mode of `scripts/sample.py` with `data/samples_licensed/`; decide whether `templates/` stays in the public repository; rewrite or retire `pitch/one-pager.md`; move closed lane reports to `lanes-history.md`. Keep: the harvest scripts and `data/open/` (only source of dateMin), `knowledge/figures/collections/`, `reference/cube/`, all fixtures.
+- Evidence: the review report (orchestrator's session).
 
 ### 2026-11-30 Operators merged into backend and frontend
 

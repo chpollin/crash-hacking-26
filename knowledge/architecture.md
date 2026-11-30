@@ -5,12 +5,12 @@ The stages that turn Kulturpool records into the JSON-LD graph, their order, fil
 ## Components
 
 - `scripts/` acquisition and sampling of the Kulturpool export (orchestrator).
-- `analysis/` the field, EDM and API analysis behind [data.md](data.md) and [api.md](api.md) (`data`).
+- `analysis/` the field, EDM and API analysis behind [data.md](data.md) and [api.md](api.md) (backend).
 - `pipeline/` Python, one module per stage, run from `pipeline/run.py`; it normalises records, cleans and reconciles places, normalises time, extracts places from text and merges everything into `data/graph/<sample>/` (`spacetime`). LLM calls go to the cluster through an OpenAI-compatible client whose base URL and key come from environment variables that the human operator sets; neither is ever written to the repository.
 - `schema/` the JSON-LD context and the producer register shared by all stages.
-- `network/` the relations between records and the build of the knowledge layer in `vault/` (`network`).
-- `site/` the static web application with the space-time cube and its export builder (`cube`).
-- `reference/cube/` the benchmark of the regesta cube (`regesta`).
+- `network/` the relations between records and the build of the knowledge layer in `vault/` (backend).
+- `site/` the static web application with the space-time cube and its export builder (frontend).
+- `reference/cube/` the benchmark of the regesta cube (orchestrator; the regesta lane closed).
 - `tests/` checks per stage, each with a fixture from the real data.
 
 ## LLM on the DHinfra cluster
@@ -23,7 +23,7 @@ Consequences for the pipeline: the LLM returns compact field JSON for several re
 
 ## Scale
 
-Measured in [cube-reference.md](cube-reference.md): the regesta cube's SVG rendering stays fluid only up to 1,000 to 2,000 points; canvas drops to about 5 frames per second at 223,000 points; WebGL draws all 770,175 records as individual points at about 120 frames per second on mains power and within the 30 fps cap on battery (one laptop, not re-measured elsewhere). Individual points at full scale therefore need WebGL with a grid or id-buffer for picking; build-time aggregates remain useful for the zoomed-out density view. The choice of rendering technology is open with the human operator.
+Measured in [cube-reference.md](cube-reference.md): the regesta cube's SVG rendering stays fluid only up to 1,000 to 2,000 points; canvas drops to about 5 frames per second at 223,000 points; WebGL draws 770,000 synthetic points individually at about 120 frames per second on mains power and within the 30 fps cap on battery (one laptop, not re-measured elsewhere). Individual points at full scale therefore need WebGL with a grid or id-buffer for picking; build-time aggregates remain useful for the zoomed-out density view. Decided under the principles (journal, 2026-11-30): canvas aggregates stay, WebGL comes in only for single points at full scale. The full material of 2.66 million records has not been measured.
 
 ## Rules carried over from earlier projects
 
