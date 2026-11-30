@@ -65,6 +65,11 @@ The register of decisions of the human operator. Each entry is dated; the journa
 | 2026-11-30 | Material, all | Everything that is allowed: every record (metadata CC0), images by the rights of the image per the table under Material; every data point linked to its source and licensed. Supersedes the widening to CC licences without ND. |
 | 2026-11-30 | Principles | The six principles under Principles are adopted; details that follow from them are decided by the orchestrator. |
 | 2026-11-30 | Colours | Origin is encoded by hue in cube, figures and slides: institution dark ink, authority blue `#2a78d6`, rule aqua `#1baf7a` with hatching, LLM orange `#eb6834`, without place light-grey outline, open for LLM orange dashed outline. Licence classes as steps of one green; quantities and ordered classes (completeness, precision, granularity, counts) as steps of one violet, placeholders and missing values in light grey; time and collections without hue (amended the same day: every figure in colour). Light mode validated for colour-vision deficiency (all pairs); dark mode still to validate. Supersedes the grey scheme of FIGURES-02. |
+| 2026-11-30 | LLM benchmark | LLM work is measured against a gold standard the human operator annotates (about 20 records per case group), which is also Trust check 3. One prompt per task (places in text, times in text, the two combined, role of a place field, choice among authority candidates, complex date strings), each compared with its deterministic alternative; models deepseek-v4.1-flash and glm-5.3-flash, thinking off unless the benchmark shows a gain. A view "LLM-Labor" shows the runs and serves the annotation. |
+| 2026-11-30 | What a value concerns | Every place and time value records what it concerns: the object itself, a depicted or described object, a person, or provenance. Only values that concern the object place it in the cube; the others stand in the detail view. |
+| 2026-11-30 | Reproductions | The print or reproduction date places the object; the depicted or original state stands in the detail view. |
+| 2026-11-30 | Place roles | Publication place for Wienbibliothek and Franziskanerkloster Graz; every other place without a documented role is `kp:place` until the benchmark shows that a role can be recognised reliably. |
+| 2026-11-30 | Relations and persons | The relation set follows the Recommendation in [relations.md](relations.md); persons become graph entities, joined through the GND URIs institutions deliver. |
 | 2026-11-30 | API load | The Kulturpool API is used sparingly: the export and local data first, API calls only for checks, sequential with pauses, never in parallel bursts. |
 
 ## Open
@@ -72,8 +77,5 @@ The register of decisions of the human operator. Each entry is dated; the journa
 Questions that stay with the human operator after the principles; the details the orchestrator derived from them are in the journal entry of 2026-11-30 "Details derived from the principles".
 
 - A public demo link through GitHub Pages after the push.
-- The human operator's judgement of 20 rule placements for Trust check 3, and afterwards whether `rule:gnd-exact-unique-label` is adopted as validated.
-- Reproductions: the print date places the object (default under principle 3), unless the human operator decides for the depicted state.
-- Place role table per provider: publication place for Wienbibliothek and Franziskanerkloster Graz, neutral `kp:place` elsewhere (default under principle 3).
-- Relation set (default under principle 6: the Recommendation in [relations.md](relations.md)) and whether persons become graph entities.
+- The human operator's annotation of the gold standard (Trust check 3), and afterwards whether `rule:gnd-exact-unique-label` is adopted as validated.
 - Content acceptance of `data.md` and `api.md`; personas and user stories in [specification.md](specification.md); cluster access; push.

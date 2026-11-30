@@ -24,7 +24,7 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
   "kp:retrieved": "<ISO date of the export or API retrieval>",
   "kp:attribution": "<attribution line (title, creator, institution, licence) for every CC-licensed image, else null>",
   "kp:institutionGeo": "<coordinates the institution delivers without an authority link, kept apart until the human operator decides>",
-  "kp:timeSpan": {"kp:begin": 1889, "kp:end": 1913, "kp:edtf": "1889/1913", "kp:original": "1889 - 1913", "kp:producer": "rule:date-range", "kp:qualifiers": ["um", "nach", "?"], "kp:timeRole": "creation | publication | depicted | collecting", "kp:origin": "institution", "kp:sourceField": "created"},
+  "kp:timeSpan": {"kp:begin": 1889, "kp:end": 1913, "kp:edtf": "1889/1913", "kp:original": "1889 - 1913", "kp:producer": "rule:date-range", "kp:qualifiers": ["um", "nach", "?"], "kp:timeRole": "creation | publication | depicted | collecting | acquisition | birth | death", "kp:origin": "institution", "kp:sourceField": "created"},
   "kp:timeSpans": ["<every span of the record, same shape as kp:timeSpan, each with its kp:timeRole>"],
   "kp:placedBy": "kp:stmt/<uuid>/<n> (the statement that positions the record in the cube)",
   "kp:placementLink": "<the schema:sameAs link of the place that supplies the coordinate>",
@@ -51,10 +51,12 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
   "kp:span": [112, 116],
   "kp:run": "kp:run/<id>",
   "kp:producer": "<entry of the producer register: institution, authority service, model run, rule id, or person>",
+  "kp:concerns": "object | depicted_object | person | provenance",
   "kp:humanVerified": false
 }
 ```
 
+- `kp:concerns` says what the value is about: the object itself (the photograph, the print), an object it depicts or describes (the plate in the photograph), a person (birth, death, residence) or the object's provenance (gift, purchase, inventory). Only a statement with `object`, or a `kp:depictedPlace` with `depicted_object`, may become `kp:placedBy`; the others are kept and shown in the detail view. Time spans carry the same field, and the primary `kp:timeSpan` always concerns the object. Values from institution fields default to `object`.
 - `kp:origin` says who made the statement. `institution` for values the record carries, including its EDM entity URIs. `authority` for values taken from GND, GeoNames or Wikidata when the record's own value is resolved against them. `rule` for values a deterministic rule found in free text, such as a gazetteer match in title or description; the authority may supply its coordinates, but the claim that the record concerns this place is the rule's. `llm-agent` for anything a model extracted or linked. A link from a place label to an authority record (`schema:sameAs`) made by a matching rule carries origin `rule`, the rule as producer and status `proposal`; a rule never confirms its own match. It becomes `confirmed` only through a person or a rule the human operator has validated and adopted for this kind of decision. The origin of a placement, as the cube and the Trust check count it, is the weakest origin along the chain from the record's statement over the place link to the coordinate. Statements with origin `institution` start as `stated-by-source`; those with origin `authority`, `rule` or `llm-agent` start as `proposal`.
 - `kp:status` starts as `stated-by-source` for institution statements and `proposal` for agent statements. Only a person or a registered rule sets `confirmed`.
 - `kp:humanVerified` is true only after a person's decision, recorded as a separate decision node.
@@ -111,6 +113,19 @@ A key shared by more records than a pair list can carry becomes a group node, an
 ```json
 {"@id": "kp:group/<id>", "@type": "kp:RecordGroup", "kp:relationType": "<type>", "kp:basis": "<shared key>", "kp:size": 42, "kp:rule": "<rule id>"}
 ```
+
+## Gold standard
+
+The benchmark's gold standard lives in `tests/fixtures/benchmark/gold.jsonl`, one line per judged record, written from the annotations of the human operator in the LLM-Labor view.
+
+```json
+{"record": "kp:record/<uuid>", "caseGroup": "<case id from the case catalogue>", "judgedBy": "<person>", "judgedAt": "<ISO date>",
+ "items": [{"kind": "place | time", "verbatim": "<exact substring>", "sourceField": "title | description | <field>", "span": [0, 0],
+            "concerns": "object | depicted_object | person | provenance", "role": "<role>", "granularity": "<for places>", "authority": "<URI or null>"}],
+ "notes": "<free text or null>"}
+```
+
+A gold item is a confirmed value (status `confirmed`, `kp:humanVerified` true) for that record. Benchmark runs are scored against it per case group: verbatim hit rate, precision and recall on (kind, verbatim, concerns, role), agreement between models, tokens and time per record.
 
 ## Run
 
