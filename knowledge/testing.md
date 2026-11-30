@@ -36,9 +36,9 @@ Snapshot of 2026-11-30.
 
 | Check | Claim | Result |
 |---|---|---|
-| Stage 7 validation on S2 | every statement has an @id, origin, producer and run; no preview or url object; coordinates only with authority or institution origin | all 7,892 records pass (spacetime, fresh-context check) |
+| Stage 7 validation on S2 | every statement has an @id, origin, producer and run; no preview or url object; coordinates only with authority origin; institution-delivered coordinates kept in a separate field until the human operator decides | all 7,892 records pass (spacetime, fresh-context check) |
 | Relation resolution on S2 | every `kp:evidence` id is a place statement of the joined records; every place basis is a graph entity; every source value stands in the raw field | 3,537 evidence ids and 18,184 source values resolve (network, fresh-context check) |
-| Hand check of S2 | time spans and placements match the record | time spans 0 of 100 wrong, 6 imprecise; placements 4 of 100 wrong, 2 uncertain, 8 coarse |
+| Agentic review of S2 (fresh-context agent) | time spans and placements match the record | time spans 0 of 100 wrong, 6 imprecise; placements 4 of 100 wrong, 2 uncertain, 8 coarse |
 | OPEN count | the export filter matches the API | 770,175 records from 35 institutions by both routes |
 | Full test suite | `python -m pytest -q` | 260 passed, 3 failed in `tests/pipeline/` (test_reconcile end to end, test_recontest frozen lookup and rerun) during the running fix round |
 

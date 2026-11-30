@@ -41,14 +41,14 @@ Time spans take the date fields in the order the data profile fixes (`created` b
 
 ## Measured contribution of the stages, 2026-11-30
 
-From `data/spacetime/<sample>/report.md` (commit c79dccd) and a fresh-context hand check of `data/graph/S2`. The samples take the smallest hashes per provider and are dominated by easier providers, so the error rates are probably optimistic for MAK, WIFAR, Volkskundemuseum and Wien Museum.
+From `data/spacetime/<sample>/report.md` (commit c79dccd) and a fresh-context agentic review (fresh-context agent, not a person) of `data/graph/S2`. The samples take the smallest hashes per provider and are dominated by easier providers, so the error rates are probably optimistic for MAK, WIFAR, Volkskundemuseum and Wien Museum.
 
 - Before any LLM, the rule stages place about 40 % of records with coordinates (S1 374 of 924, S2 3,237 of 7,892): an institution URI about 11–13 %, a resolved place label about 24 %, the gazetteer about 4–6 %.
 - The gazetteer finds a place in 6.8 % (S1) and 9.4 % (S2) of the records without a structured place; its precision before tightening was 81 % (20 false of 106: imprints, provenance, "aus X", holding institutions, homonyms).
 - About 59 % of records remain without a place for the LLM step. Their texts are short (about 214 characters), about 466 requests per 10,000 records at ten records per request.
 - `currentLocation` holds mostly shelfmarks and never places a record.
-- Hand check on S2: time spans 0 of 100 wrong, 6 imprecise; placements 4 of 100 wrong, 2 uncertain homonyms, 8 coarse.
-- In S3, 82 % of records get a time span; 18 % of these are OÖ collecting dates. MAK's `coverage` periods are the largest single gain.
+- Agentic review (fresh-context agent, not a person) on S2: time spans 0 of 100 wrong, 6 imprecise; placements 4 of 100 wrong, 2 uncertain homonyms, 8 coarse.
+- In S3, 82 % of records get a time span (spacetime's stage report on S3 time spans; the S3 graph is not yet built); 18 % of these are OÖ collecting dates. MAK's `coverage` periods are the largest single gain.
 
 ## Merge and validation
 

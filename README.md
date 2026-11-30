@@ -4,7 +4,7 @@ crash-hacking-26 is a project for CRASH 2026, the Cultural Heritage Advanced Sea
 
 ## The material
 
-Kulturpool, the Austrian cultural heritage aggregator, holds about 770,000 records whose digital objects are free to use under Public Domain or CC0, from some thirty-five institutions. They range from natural history specimens and prints to townscape photographs, letters and devotional pictures. Most records carry a date. Only about a third of the institutions name a place in most of their records, the place labels run from "Europe" to a single house number, and no record carries coordinates. Where a place is missing, it often stands in the title or the description.
+Kulturpool, the Austrian cultural heritage aggregator, holds about 770,000 records whose digital objects are free to use under Public Domain or CC0, from some thirty-five institutions. They range from natural history specimens and prints to townscape photographs, letters and devotional pictures. Most records carry a date. Only about a third of the institutions name a place in most of their records, the place labels run from "Europe" to a single house number, and almost no record carries coordinates (a few collections deliver them through ARCHE, MAK only for its own building). Where a place is missing, it often stands in the title or the description.
 
 ## What we build
 
