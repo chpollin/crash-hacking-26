@@ -6,26 +6,23 @@ CRASH 2026, focus area Trust
 
 ## The material
 
-Kulturpool, the Austrian cultural heritage aggregator, holds about 770,000 records whose digital objects are free to use under Public Domain or CC0, from some thirty-five institutions. They range from natural history specimens and prints to townscape photographs, letters and devotional pictures. Most records carry a date. Only about a third of the institutions name a place in most of their records, the place labels run from "Europe" to a single house number, and no record carries coordinates. Where a place is missing, it often stands in the title or the description.
+Kulturpool, the Austrian cultural heritage aggregator, holds about 2.7 million records from some 180 institutions and publishes the metadata of all of them under CC0. They range from natural history specimens and prints to townscape photographs, letters and devotional pictures. Many records carry a date, far fewer a place, the place labels run from "Europe" to a single house number, and almost none carries coordinates. Where a place or a date is missing, it often stands in the title or the description.
 
 ## What we build
 
-1. A documented view of the data. We harvest every openly licensed record through the Kulturpool API, analyse its fields, and write the data structure and the behaviour of the API into the project's knowledge base.
-2. Better places. We reconcile place names from the metadata and from titles and descriptions against GeoNames, the GND and Wikidata. Coordinates come from these authority files only.
-3. Clean time. We turn the different date formats into one normalised time span per record.
-4. A map with time as its vertical axis. Every record with a place and a time span becomes a point in a space-time cube, geography on the ground plane and time rising above it, built on an existing open-source cube from an earlier edition project.
-5. A network. Records are linked by shared places, persons, periods and themes. Which relations the data actually support is part of the analysis.
+1. A documented view of the data. We take every record from the Kulturpool nightly export, analyse its fields, and write the data structure and the behaviour of the API into the project's knowledge base.
+2. Better places. We reconcile place names against the GND, Wikidata and GeoNames, one fixed cascade of rules first, an LLM only for the rest. Coordinates come from these authority files only.
+3. Clean time. We turn the many date formats into one normalised time span per record and keep the original wording beside it.
+4. A space-time cube. Every record with a place and a time span becomes a point, geography on the ground plane and time rising above it, with a view of its own for everything that has no place or no date.
+5. A network. Records are linked by shared places, persons and themes, as far as the data support it.
+6. A benchmark for the LLM steps. Each task an LLM takes on has its own prompt, a rule it is compared with, and a gold standard judged by a person.
 
 ## How a user can trust it
 
-Every point in the cube leads to its Kulturpool record. Every place and every date records where it comes from: the institution's metadata, an authority file, or a Large Language Model that extracted it from the text. A view shows only the points an LLM placed. We report how many points rest on such placements and check a sample of them against the records by hand.
+Every point leads to its Kulturpool record, its institution, its source and its licence. Every place and every date says who made it (the institution, an authority file, a rule, or an LLM), from which wording, and what it concerns (the object, a depicted object, a person, the provenance). An LLM value is a proposal that quotes the record exactly; only a person confirms it. The provenance is written in PROV-O and W3C Web Annotation, so anyone can check it with standard tools.
 
 ## Data and tools
 
-- Kulturpool API and records, openly licensed objects only; metadata are CC0
-- LLMs hosted on the DHinfra.at cluster for extracting places and dates from text
+- Kulturpool export, every record; images shown according to their own rights
+- LLMs on the DHinfra.at GPU cluster (deepseek-v4.1-flash, glm-5.3-flash, a reranker and embedding models)
 - Open code under MIT, documentation under CC BY 4.0
-
-## We are looking for
-
-People who know collections and can judge whether a place or a date is right, people who like data cleaning and reconciliation, and people who want to build the map.
