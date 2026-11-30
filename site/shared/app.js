@@ -21,7 +21,6 @@ const chipsEl = document.getElementById("chips");
 const stageWrap = document.getElementById("stage-wrap");
 const viewEl = document.getElementById("view");
 const drawerEl = document.getElementById("drawer");
-const bandEl = document.getElementById("band");
 const switchEl = document.getElementById("views");
 const skip = document.querySelector(".skip");
 const phone = window.matchMedia("(max-width: 45rem)");
@@ -115,18 +114,25 @@ export async function start() {
     open: (o) => open(o),
     refresh: schedule,
     show: (id) => setView(id),
+    setOutsideSummary(summary) {
+      outsideCount.hidden = !summary;
+      outsideCount.textContent = summary ? `Records outside this map: ${summary}` : "";
+    },
   };
   const zoomToPlace = (id) => current?.zoomToPlace?.(id);
 
   // A part without a map place (the band's lower half, the undated block) opens Without place.
   const choosePart = (code) => {
     const teil = state.teil === code ? null : code;
-    if (teil && teil !== "karte" && viewById(PART_VIEW)) setView(PART_VIEW, { teil });
-    else store.set({ teil });
+    if (teil && teil !== "karte" && viewById(PART_VIEW)) {
+      bar.closeOnPhone();
+      setView(PART_VIEW, { teil }, true);
+    } else store.set({ teil });
   };
-  // The count of shown records, right-aligned in the chip line; its tooltip names what the
-  // selection hides (focusable, so keyboard and touch reach it).
-  const countLine = h("span", { class: "count-line", "aria-live": "polite", tabindex: "0" });
+  const countLine = h("span", { class: "count-line", "aria-live": "polite" });
+  const filterCount = h("p");
+  const outsideCount = h("p", { hidden: true });
+  const filterSummary = h("details", { class: "filter-count" }, h("summary", {}, countLine, icon("chevron", 14)), filterCount, outsideCount);
   const showCount = (v) => {
     const c = v.composition;
     const total = data.meta.records;
@@ -134,29 +140,31 @@ export async function start() {
     // aria-live: write only on change, so a pan or redraw frame does not re-announce it.
     if (countLine.textContent !== text) countLine.textContent = text;
     const hid = bar.hiddenBy(v);
-    countLine.dataset.tip = hid.length ? `Hidden by filter: ${hid.map(([label, n, est]) => `${label} ${est ? "about " : ""}${num(n)}`).join(", ")}` : "";
+    const hidden = hid.length ? `Hidden by filter: ${hid.map(([label, n, est]) => `${label} ${est ? "about " : ""}${num(n)}`).join(", ")}` : c.total === total ? "All records match the current filters." : `${nRecords(total - c.total, c.approx)} outside the selection.`;
+    if (filterCount.textContent !== hidden) filterCount.textContent = hidden;
   };
 
+  const band = createBand({ domain, getRange: () => state, onChange: (from, to) => store.set({ from, to }), onPart: choosePart });
   const bar = createFilterBar({
     model,
     state,
     domain,
+    bandElement: band.element,
+    bandNavigation: band.navigation,
+    filterSummary,
     phone,
     set: (patch) => store.set(patch),
     onPickPlace: (id) => {
       zoomToPlace(id);
-      return store.set({ place: id });
+      return store.set({ place: id, openPlace: null, openDecade: null, bin: null, year: null, rec: null });
     },
     // A removed chip leaves no focus behind: it goes to the next chip, else to the figure.
     onRemoved: (done) => done.then(() => focusFigure(bar.chips.querySelector("button"))),
   });
   app.prepend(bar.sidebar);
-  chipsEl.replaceWith(h("div", { class: "chip-line" }, bar.chips, countLine));
+  chipsEl.replaceWith(bar.chips);
   head.querySelector(".brand").after(bar.headToggle);
   switchEl.after(bar.searchElement);
-
-  const band = createBand({ domain, onChange: (from, to) => store.set({ from, to }), onPart: choosePart });
-  bandEl.replaceWith(band.element);
 
   const panel = createPanel({
     container: drawerEl,
@@ -164,7 +172,7 @@ export async function start() {
     onClose: () => close(),
     // Selecting a record centres its place on the map, where the view has one.
     onRec: (id, place) => {
-      current?.centerOn?.(place);
+      if (place && id) current?.centerOn?.(place);
       store.set({ rec: id });
     },
     onZoomPlace: zoomToPlace,
@@ -209,9 +217,8 @@ export async function start() {
     model.ensure(v.need)?.then(schedule);
     showCount(v);
     bar.update(v);
-    band.update(v.band, state, state.openDecade ?? (state.bin ? (state.year ?? model.binSpan(state.bin)?.y0 ?? null) : null));
+    band.update(v.band, state, state.openDecade ?? (state.bin ? (state.year ?? model.binSpan(state.bin)?.y0 ?? null) : null), v.composition);
     current?.update(state, v);
-    app.classList.toggle("is-open", !!(state.bin || state.openPlace));
     writeState(state);
     const set = state.openPlace ? current?.resolveOpen?.(state.openPlace, state, v) : null;
     const target = set ? ["set", set.placeId, set.binIds, set.somewhere, set.decade] : state.bin ? ["bin", state.bin, state.year] : null;
@@ -229,19 +236,17 @@ export async function start() {
 
   async function open({ offen = null, decade = null, bin = null, year = null, rec = null, opener: el = null }) {
     opener = el;
-    if (phone.matches) window.scrollTo(0, 0);
     await store.set({ openPlace: offen, openDecade: offen ? decade : null, bin: offen ? null : bin, year: offen ? null : year, rec });
     panel.focusClose();
   }
   function close() {
     const el = opener;
     opener = null;
-    // Focus moves once the drawer is gone: on a phone the figure is hidden while it is open.
+    // Restore focus after the results close and the figure regains its full height.
     store.set({ openPlace: null, openDecade: null, bin: null, year: null, rec: null }).then(() => {
       // The opener may have been re-rendered; find it again by its key.
       const key = el?.dataset?.key;
       const again = key ? document.querySelector(`[data-key="${CSS.escape(key)}"]`) : el;
-      if (phone.matches) stageWrap.scrollIntoView({ block: "start" });
       focusFigure(again && again.isConnected ? again : null, { preventScroll: phone.matches });
     });
   }

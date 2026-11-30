@@ -1,382 +1,255 @@
-/**
- * The time band, full width at the foot (design variant B): a mirrored histogram on the shared
- * time scale of timescale.js. Records on the map stand above the baseline (ink, LLM
- * placements hollow in the LLM colour), records without place below it (light fill with an
- * outline); after a gap the undated block "Undated", placed undated above (Place only), neither place
- * nor date below, each with its count where the band is wide enough (capped at the half's
- * height). Each half has its own scale, named by its largest value at the left edge, because the
- * map holds a few hundred records and the rest several hundred thousand.
- *
- * The parts without a map place are entries into the Without place view (UI-02, replacing the
- * composition bar): a click on the lower half or its label "Without place" chooses the dated records
- * without place (teil=datum), the two halves of the undated block choose teil=ort and
- * teil=weder. Label and halves are buttons, so the keyboard reaches them.
- *
- * Two handles set the range (veil outside it); arrows move a handle by a year, PageUp and
- * PageDown by ten; a handle's year is its tooltip. The text equivalent is the Zeit facet of the
- * sidebar (filterbar.js). The bars follow every filter but the band's own range.
- */
+/** The two dated distributions share the horizontal scale used by the collection matrix. */
 import { fitCanvas, h, num, token, updateTip } from "./dom.js";
-import { countOf } from "./state.js";
-import { EARLY, NB, axisLabels, bucketYears, layout } from "./timescale.js";
-const FONT = '500 11px "Inter", system-ui, sans-serif';
-const FONT_HALF = '600 11px "Inter", system-ui, sans-serif';
+import { ORIGINS } from "./state.js";
+import { BREAK, EARLY, NB, axisLabels, bucketOf, layout } from "./timescale.js";
 
-/**
- * @param {{domain: [number, number], onChange: (from: number|null, to: number|null) => void, onPart: (code: string) => void}} options
- */
-export function createBand({ domain, onChange, onPart }) {
+export function createBand({ domain, getRange, onChange, onPart }) {
   const [lo, hi] = domain;
   const canvas = h("canvas", { "aria-hidden": "true" });
-  const handle = (label) => h("button", { type: "button", class: "band-handle", role: "slider", "aria-label": label, "aria-valuemin": lo, "aria-valuemax": hi });
-  const hFrom = handle("Start year");
-  const hTo = handle("End year");
-  const part = (code, cls) => h("button", { type: "button", class: cls, onclick: () => onPart(code) });
-  const lowerBtn = part("datum", "band-half");
-  lowerBtn.textContent = "Without place";
-  const undUp = part("ort", "band-und");
-  const undDown = part("weder", "band-und");
-  const plot = h("div", { class: "band-plot" }, canvas, hFrom, hTo, lowerBtn, undUp, undDown);
-  const element = h("section", { class: "band", "aria-label": "Timeline" }, plot);
+  const handle = (side, name) =>
+    h("button", { type: "button", class: `time-handle time-handle-${side}`, role: "slider", "aria-label": name });
+  const hFrom = handle("from", "Start year");
+  const hTo = handle("to", "End year");
+  const plot = h("div", { class: "time-plot" }, canvas, hFrom, hTo);
+  function part(code, title) {
+    const count = h("span", { class: "time-count" });
+    const button = h("button", { type: "button", class: "time-part", onclick: () => onPart(code) },
+      h("span", { text: title }), count);
+    return {
+      button,
+      update(n, pressed) {
+        const value = num(n);
+        if (count.textContent !== value) count.textContent = value;
+        button.disabled = !n && !pressed;
+        button.setAttribute("aria-pressed", String(pressed));
+      },
+    };
+  }
+  const dateOnly = part("datum", "Without place");
+  const placeOnly = part("ort", "Undated, with place");
+  const neither = part("weder", "Undated, without place");
+  const element = h("div", {
+    class: "time-chart",
+    role: "group",
+    "aria-label": "Dated record distribution by year",
+    "aria-description": "Records on the map are above the line. Records without place are below. Each half uses its own count scale.",
+  }, h("span", { class: "time-label", text: "On the map" }), plot, dateOnly.button);
+  const navigation = h("div", { class: "time-parts", role: "group", "aria-label": "Explore undated records" },
+    placeOnly.button, neither.button);
 
   let from = null;
   let to = null;
   let data = null;
-  let teil = null;
-  let open = null;
-  let L = null;
-  let geo = null;
+  let activePart = null;
+  let openYear = null;
+  let scale = null;
+  let baseline = 0;
 
   const clamp = (v) => Math.min(hi, Math.max(lo, Math.round(v)));
-  const norm = () => {
-    if (from !== null && from <= lo) from = null;
-    if (to !== null && to >= hi) to = null;
-  };
+  const readRange = () => ({ from, to } = getRange());
+  const bound = (v, edge) => String(v ?? edge);
 
   function draw() {
-    const w = plot.clientWidth;
-    const hh = plot.clientHeight;
-    if (!w || !hh || !data) return;
-    const { ctx } = fitCanvas(canvas, { w, ht: hh });
-    const c = {
-      ink: token("--ink"),
-      muted: token("--muted"),
-      faint: token("--faint"),
-      hairline: token("--hairline"),
-      llm: token("--llm"),
-      auth: token("--auth"),
-      rule: token("--rule"),
-      fill: token("--noplace-fill"),
-      line: token("--noplace-line"),
-      accent: token("--accent"),
-      veil: token("--veil"),
-      ground: token("--ground"),
-      heat: token("--heat-min"),
+    const width = plot.clientWidth;
+    const height = plot.clientHeight;
+    if (!width || !height || !data) return;
+    const { ctx } = fitCanvas(canvas, { w: width, ht: height });
+    // The handles extend outwards. Reserve space for each target and its focus ring.
+    const left = 26;
+    const right = width - 26;
+    scale = right - left > 4 ? layout(left, right) : null;
+    if (!scale) return;
+    const center = (height - 18) / 2;
+    baseline = center;
+    const half = center - 2;
+    const placed = data.placed.map((origins) => origins.reduce((total, n) => total + n, 0));
+    const topMax = Math.max(1, ...placed);
+    const bottomMax = Math.max(1, ...data.unplaced);
+    const tone = (code) => activePart && activePart !== code ? 0.34 : 1;
+    const ink = token("--ink");
+    const muted = token("--muted");
+    const accent = token("--accent");
+    const fill = token("--noplace-line");
+    const originPaint = {
+      institution: { color: ink },
+      authority: { color: token("--auth") },
+      agent: { color: token("--llm"), dash: [2, 1.5] },
+      ruleLink: { color: token("--rule"), dash: [] },
+      ruleText: { color: token("--rule"), dash: [1, 1.5] },
     };
-    const phone = w < 520;
-    const left = phone ? 44 : 60;
-    const right = phone ? 8 : 16;
-    const top = 6;
-    const bottom = 20;
-    const base = top + (hh - top - bottom) / 2;
-    const half = (hh - top - bottom) / 2 - 2;
-    const sum = (a) => a.reduce((x, y) => x + y, 0);
-    const maxTop = Math.max(1, ...data.placed.map(sum));
-    const maxBot = Math.max(1, ...data.unplaced);
-    const gap = phone ? 10 : 16;
-    const wu = phone ? 10 : 12;
-    // The undated block: its bar at the right edge, the two counts left of it where room allows.
-    ctx.font = FONT;
-    const nUp = num(data.placedUndated);
-    const nDown = num(data.unplacedUndated);
-    // The two parts are named, not only counted (independent check of the start-page round).
-    const lUp = `With place ${nUp}`;
-    const lDown = `Without place ${nDown}`;
-    const showN = true;
-    const ru = showN ? Math.max(ctx.measureText(lUp).width, ctx.measureText(lDown).width) + 6 + wu : Math.max(wu, ctx.measureText("Undated").width);
-    const xu = w - right - wu;
-    const xr = w - right - ru;
-    L = layout(left, xr - gap);
-    // Geometry of the lower half and the undated block, for clicks and the part buttons.
-    geo = { left, x1: L.x1, base, top, bottom: hh - bottom };
-    const kTop = half / maxTop;
-    const kBot = half / maxBot;
-    const fade = (part) => (teil && teil !== part ? 0.25 : 1);
 
-    // Bars, bucket by bucket.
     for (let i = 0; i < NB; i++) {
-      const bx = L.bx(i);
-      const bw = L.bw(i);
-      const pad = bw > 4 ? 0.5 : 0;
-      const v = data.placed[i];
-      const at = (key) => countOf(v, key);
-      const agent = at("agent");
-      const conf = at("institution") + at("authority");
-      ctx.globalAlpha = fade("karte");
-      if (conf > 0) {
-        // Institution in ink at the base, authority in blue above it.
-        const hc = Math.max(1, conf * kTop);
-        const hi = hc * (at("institution") / conf);
-        ctx.fillStyle = c.ink;
-        if (hi > 0) ctx.fillRect(bx + pad, base - hi, bw - 2 * pad, hi);
-        ctx.fillStyle = c.auth;
-        if (hc - hi > 0) ctx.fillRect(bx + pad, base - hc, bw - 2 * pad, hc - hi);
+      const x = scale.bx(i);
+      const dx = scale.bw(i);
+      const bar = dx - Math.min(0.75, dx / 4);
+      ctx.globalAlpha = tone("karte");
+      if (placed[i] > 0) {
+        let y = center;
+        const barHeight = Math.max(1, half * placed[i] / topMax);
+        data.placed[i].forEach((n, k) => {
+          if (!n) return;
+          const dy = barHeight * n / placed[i];
+          y -= dy;
+          const paint = originPaint[ORIGINS[k]?.key] ?? originPaint.institution;
+          if (paint.dash && bar >= 3 && dy >= 3) {
+            ctx.strokeStyle = paint.color;
+            ctx.lineWidth = 1;
+            ctx.setLineDash(paint.dash);
+            ctx.strokeRect(x + 0.5, y + 0.5, bar - 1, dy - 1);
+            ctx.setLineDash([]);
+          } else {
+            ctx.fillStyle = paint.color;
+            ctx.fillRect(x, y, bar, dy);
+          }
+        });
       }
-      if (agent > 0) {
-        const hc = conf * kTop;
-        const ha = Math.max(2, agent * kTop);
-        ctx.strokeStyle = c.llm;
-        ctx.lineWidth = 1.2;
-        ctx.setLineDash([2, 1.5]);
-        ctx.strokeRect(bx + pad + 0.6, base - hc - ha + 0.6, Math.max(0.5, bw - 2 * pad - 1.2), ha - 1.2);
-        ctx.setLineDash([]);
+      ctx.globalAlpha = tone("datum");
+      ctx.fillStyle = fill;
+      if (data.unplaced[i] > 0) {
+        const dy = Math.max(1, half * data.unplaced[i] / bottomMax);
+        ctx.fillRect(x, center + 1, bar, dy);
       }
-      // Rule placements on top, unchecked like the LLM's: a label a rule linked as a solid
-      // outline, a place a rule found in text as a dotted one, both in the rule colour.
-      let below = (conf + agent) * kTop + (agent > 0 ? 2 : 0);
-      for (const [n, dash] of [
-        [at("ruleLink"), []],
-        [at("ruleText"), [1, 1.5]],
-      ]) {
-        if (n <= 0) continue;
-        const hr = Math.max(2, n * kTop);
-        ctx.strokeStyle = c.rule;
-        ctx.lineWidth = 1.2;
-        ctx.setLineDash(dash);
-        ctx.strokeRect(bx + pad + 0.6, base - below - hr + 0.6, Math.max(0.5, bw - 2 * pad - 1.2), hr - 1.2);
-        ctx.setLineDash([]);
-        below += hr + 1;
-      }
-      const n = data.unplaced[i];
-      ctx.globalAlpha = fade("datum");
-      if (n > 0) {
-        const hn = Math.max(1, n * kBot);
-        ctx.fillStyle = c.fill;
-        ctx.fillRect(bx + pad, base + 1, bw - 2 * pad, hn);
-        if (bw > 3) {
-          ctx.strokeStyle = c.line;
-          ctx.lineWidth = 1;
-          ctx.strokeRect(bx + pad + 0.5, base + 1.5, Math.max(0, bw - 2 * pad - 1), Math.max(0, hn - 1));
-        }
-      }
-    }
-    // Undated pair: one slim bar on each half's scale, capped at the half; the count names it.
-    ctx.globalAlpha = fade("ort");
-    const hup = Math.min(half, data.placedUndated * kTop);
-    if (hup > 0) {
-      // Placed but undated (Place only): the grey of its composition part, outlined, not the
-      // institution's ink.
-      ctx.fillStyle = c.heat;
-      ctx.fillRect(xu, base - Math.max(1, hup), wu, Math.max(1, hup));
-      ctx.strokeStyle = c.line;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(xu + 0.5, base - Math.max(1, hup) + 0.5, wu - 1, Math.max(0, hup - 1));
-    }
-    ctx.globalAlpha = fade("weder");
-    const hun = Math.min(half, data.unplacedUndated * kBot);
-    if (hun > 0) {
-      ctx.fillStyle = c.fill;
-      ctx.fillRect(xu, base + 1, wu, hun);
-      ctx.strokeStyle = c.line;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(xu + 0.5, base + 1.5, wu - 1, Math.max(0, hun - 1));
     }
     ctx.globalAlpha = 1;
-    if (showN) {
-      ctx.font = FONT;
-      ctx.textAlign = "right";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = c.muted;
-      if (data.placedUndated) ctx.fillText(lUp, xu - 5, base - Math.max(7, Math.min(half, Math.max(1, hup)) / 2));
-      if (data.unplacedUndated) ctx.fillText(lDown, xu - 5, base + Math.max(7, Math.min(half, Math.max(1, hun)) / 2));
+    ctx.fillStyle = muted;
+    ctx.fillRect(left, center, right - left, 1);
+
+    const start = scale.xOf(from, "from");
+    const end = scale.xOf(to, "to");
+    ctx.fillStyle = token("--veil");
+    if (from !== null) ctx.fillRect(left, 0, start - left, center * 2);
+    if (to !== null) ctx.fillRect(end, 0, right - end, center * 2);
+
+    if (openYear !== null) {
+      const bucket = bucketOf(openYear);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(scale.bx(bucket), 1, scale.bw(bucket), center * 2 - 1);
     }
-    const tipUp = `${nUp} undated records with a place. Show in the Without place view.`;
-    const tipDown = `${nDown} undated records without a place. Show in the Without place view.`;
-    for (const [btn, y0, y1, n, tip] of [
-      [undUp, top, base, data.placedUndated, tipUp],
-      [undDown, base, hh - bottom, data.unplacedUndated, tipDown],
+    for (const [el, x, value, min, max] of [
+      [hFrom, start, from, lo, to ?? hi],
+      [hTo, end, to, from ?? lo, hi],
     ]) {
-      btn.hidden = !n || from !== null || to !== null;
-      Object.assign(btn.style, { left: `${xr}px`, top: `${y0}px`, width: `${w - right - xr}px`, height: `${y1 - y0}px` });
-      btn.setAttribute("aria-label", tip);
-      btn.dataset.tip = tip;
-      btn.setAttribute("aria-pressed", String(teil === (btn === undUp ? "ort" : "weder")));
+      const earlier = el === hFrom;
+      el.style.left = `${x}px`;
+      el.style.top = `${center}px`;
+      el.setAttribute("aria-valuemin", String(min));
+      el.setAttribute("aria-valuemax", String(max));
+      el.setAttribute("aria-valuenow", bound(value, earlier ? lo : hi));
+      const label = value === null
+        ? (earlier ? `From the earliest year (${lo})` : `Through the latest year (${hi})`)
+        : `${earlier ? "From" : "Through"} ${value}`;
+      el.setAttribute("aria-valuetext", label);
+      el.dataset.tip = label;
+      updateTip(el);
+      ctx.fillStyle = value === null ? muted : accent;
+      ctx.fillRect(x - 0.5, 0, 1, center * 2 + 1);
     }
-    lowerBtn.style.left = `${left + 2}px`;
-    lowerBtn.style.top = `${hh - bottom - 16}px`;
-    lowerBtn.setAttribute("aria-pressed", String(teil === "datum"));
-    lowerBtn.dataset.tip = "Dated, without a place: Show in Without place";
-    // Baselines.
-    ctx.strokeStyle = c.ink;
-    ctx.lineWidth = 1;
-    for (const [a, b] of [
-      [left, L.x1],
-      [xu, xu + wu],
-    ]) {
-      ctx.beginPath();
-      ctx.moveTo(a, base + 0.5);
-      ctx.lineTo(b, base + 0.5);
-      ctx.stroke();
-    }
-    // The change of scale at 1800.
-    const xb = L.bx(41);
-    ctx.strokeStyle = c.ground;
-    ctx.lineWidth = 4;
+
+    ctx.font = '500 11px "Inter", system-ui, sans-serif';
+    ctx.textAlign = "center";
+    ctx.fillStyle = muted;
+    const labelY = height - 3;
+    const labels = axisLabels(ctx, width, 3);
+    labels.put(`Before ${EARLY}`, Math.max(35, scale.bx(0) + scale.bw(0) / 2), labelY);
+    for (const y of [BREAK, 2000, 1900, 1500]) labels.put(String(y), scale.xOf(y, "from"), labelY);
+    // Name the change in horizontal scale with a break at 1800.
+    const split = scale.xOf(BREAK, "from");
+    ctx.strokeStyle = token("--ground");
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(xb - 1, base - 4);
-    ctx.lineTo(xb - 1, base + 4);
+    ctx.moveTo(split, center - 3);
+    ctx.lineTo(split, center + 4);
     ctx.stroke();
-    ctx.strokeStyle = c.muted;
+    ctx.strokeStyle = muted;
     ctx.lineWidth = 1;
-    for (const dx of [-3, 1]) {
+    for (const dx of [-2, 1]) {
       ctx.beginPath();
-      ctx.moveTo(xb + dx - 2, base + 4);
-      ctx.lineTo(xb + dx + 2, base - 4);
+      ctx.moveTo(split + dx - 1, center + 3);
+      ctx.lineTo(split + dx + 1, center - 2);
       ctx.stroke();
     }
-
-    // Opened mark: its bucket outlined.
-    if (open !== null) {
-      for (let i = 0; i < NB; i++) {
-        const [y0, y1] = bucketYears(i);
-        if ((y0 ?? -Infinity) <= open && open <= y1) {
-          ctx.strokeStyle = c.accent;
-          ctx.lineWidth = 2;
-          ctx.strokeRect(L.bx(i) - 1, top, L.bw(i) + 2, hh - top - bottom);
-        }
-      }
-    }
-
-    // Veil outside the range; the undated pair drops out once a range is set.
-    const xa = L.xOf(from, "from");
-    const xz = L.xOf(to, "to");
-    ctx.fillStyle = c.veil;
-    if (xa > left) ctx.fillRect(left, 0, xa - left, hh - bottom);
-    if (xz < L.x1) ctx.fillRect(xz, 0, L.x1 - xz, hh - bottom);
-    if (from !== null || to !== null) ctx.fillRect(xr - 2, 0, w - right - xr + 4, hh - bottom);
-    ctx.strokeStyle = c.ink;
-    ctx.lineWidth = 1.5;
-    for (const x of [xa, xz]) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, hh - bottom);
-      ctx.stroke();
-    }
-
-    // Labels: the half names, each half's largest value, years where they do not collide.
-    ctx.font = FONT_HALF;
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = c.ink;
-    ctx.textAlign = "left";
-    ctx.fillText("On the map", left + 4, top + 7);
-    ctx.font = FONT;
-    ctx.textAlign = "right";
-    ctx.fillStyle = c.faint;
-    ctx.fillText(num(maxTop), left - 6, base - half);
-    ctx.fillText(num(maxBot), left - 6, base + half);
-    ctx.strokeStyle = c.hairline;
-    for (const y of [base - half, base + half]) {
-      ctx.beginPath();
-      ctx.moveTo(left - 3, y + 0.5);
-      ctx.lineTo(left, y + 0.5);
-      ctx.stroke();
-    }
-    ctx.textAlign = "center";
-    const ly = hh - 8;
-    const labels = axisLabels(ctx, w, 3);
-    ctx.textAlign = "right";
-    const und = "Undated";
-    ctx.fillStyle = c.faint;
-    ctx.fillText(und, w - right + 2, ly);
-    labels.block(Math.min(xr, w - right - ctx.measureText(und).width) - 4, w);
-    ctx.textAlign = "center";
-    labels.put("Earlier", L.bx(0) + L.bw(0) / 2, ly);
-    for (const y of [1800, 1900, 2000, 1850, 1950, EARLY, 1600]) labels.put(String(y), L.xOf(y, "from"), ly);
-    ctx.textBaseline = "alphabetic";
-    place();
-  }
-
-  function place() {
-    if (!L) return;
-    hFrom.style.left = `${L.xOf(from, "from")}px`;
-    hTo.style.left = `${L.xOf(to, "to")}px`;
-    hFrom.setAttribute("aria-valuenow", String(from ?? lo));
-    hTo.setAttribute("aria-valuenow", String(to ?? hi));
-    hFrom.setAttribute("aria-valuetext", from === null ? "From the earliest year" : `From ${from}`);
-    hTo.setAttribute("aria-valuetext", to === null ? "Through the latest year" : `Through ${to}`);
-    hFrom.dataset.tip = from === null ? `From the earliest year (${lo})` : `From ${from}`;
-    hTo.dataset.tip = to === null ? `Through the latest year (${hi})` : `Through ${to}`;
-    updateTip(hFrom);
-    updateTip(hTo);
   }
 
   const commit = () => onChange(from, to);
-  function set(which, v, now = true) {
+  function set(which, year) {
+    const v = year === null ? null : clamp(year);
     if (which === "from") {
-      from = v === null ? null : clamp(v);
-      if (from !== null && to !== null && from > to) from = to;
+      from = v === null || v <= lo ? null : Math.min(v, to ?? hi);
     } else {
-      to = v === null ? null : clamp(v);
-      if (to !== null && from !== null && to < from) to = from;
+      to = v === null || v >= hi ? null : Math.max(v, from ?? lo);
     }
-    norm();
     draw();
-    if (now) commit();
   }
 
-  for (const [el, which] of [
-    [hFrom, "from"],
-    [hTo, "to"],
-  ]) {
+  for (const [el, which] of [[hFrom, "from"], [hTo, "to"]]) {
     el.addEventListener("keydown", (e) => {
-      const cur = which === "from" ? (from ?? EARLY - 1) : (to ?? hi);
-      const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageUp: 10, PageDown: -10 }[e.key];
-      if (d !== undefined) set(which, cur + d);
-      else if (e.key === "Home") set(which, which === "from" ? null : lo);
-      else if (e.key === "End") set(which, which === "to" ? null : hi);
+      readRange();
+      const cur = which === "from" ? from ?? lo : to ?? hi;
+      const delta = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageUp: 10, PageDown: -10 }[e.key];
+      if (delta !== undefined) set(which, cur + delta);
+      else if (e.key === "Home") set(which, lo);
+      else if (e.key === "End") set(which, hi);
       else return;
       e.preventDefault();
+      commit();
     });
     el.addEventListener("pointerdown", (e) => {
+      if (!scale || e.button !== 0 || !e.isPrimary) return;
+      readRange();
       el.setPointerCapture(e.pointerId);
-      el.focus();
+      el.focus({ preventScroll: true });
+      const previous = which === "from" ? from : to;
+      const grip = scale.xOf(previous, which);
+      const offset = e.clientX - plot.getBoundingClientRect().left - grip;
+      let moved = false;
       const move = (ev) => {
-        if (!L) return;
-        const r = plot.getBoundingClientRect();
-        set(which, L.yearAt(ev.clientX - r.left, which), false);
+        if (!scale || ev.pointerId !== e.pointerId || (!moved && Math.abs(ev.clientX - e.clientX) < 2)) return;
+        moved = true;
+        const x = ev.clientX - plot.getBoundingClientRect().left - offset;
+        set(which, scale.yearAt(x, which));
       };
-      const up = () => {
+      const finish = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
         el.removeEventListener("pointermove", move);
-        el.removeEventListener("pointerup", up);
-        el.removeEventListener("pointercancel", up);
-        commit();
+        el.removeEventListener("pointerup", finish);
+        el.removeEventListener("lostpointercapture", finish);
+        if (ev.type === "pointerup" && moved) commit();
+        else if (moved) set(which, previous);
       };
       el.addEventListener("pointermove", move);
-      el.addEventListener("pointerup", up);
-      el.addEventListener("pointercancel", up);
+      el.addEventListener("pointerup", finish);
+      el.addEventListener("lostpointercapture", finish);
     });
   }
-  // A click on the lower half (dated, without place) opens those records in the Without place view.
-  const inLower = (e) => {
-    if (!geo) return false;
+  function overLowerHalf(e) {
+    if (!scale || dateOnly.button.disabled) return false;
     const r = plot.getBoundingClientRect();
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
-    return x >= geo.left && x <= geo.x1 && y > geo.base && y <= geo.bottom;
-  };
-  canvas.addEventListener("click", (e) => inLower(e) && onPart("datum"));
-  canvas.addEventListener("pointermove", (e) => (canvas.style.cursor = inLower(e) ? "pointer" : ""));
+    return x >= scale.x0 && x <= scale.x1 && y > baseline && y <= baseline * 2;
+  }
+  canvas.addEventListener("click", (e) => {
+    if (overLowerHalf(e)) onPart("datum");
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    canvas.style.cursor = overLowerHalf(e) ? "pointer" : "";
+  });
   new ResizeObserver(draw).observe(plot);
+  document.fonts?.ready.then(draw);
 
   return {
     element,
-    /** New bars and range from the page state. */
-    update(next, state, openYear) {
+    navigation,
+    update(next, state, year, composition) {
       data = next;
       from = state.from;
       to = state.to;
-      teil = state.teil;
-      open = openYear;
+      activePart = state.teil;
+      openYear = year;
+      dateOnly.update(composition.dateOnly, activePart === "datum");
+      placeOnly.update(composition.placeOnly, activePart === "ort");
+      neither.update(composition.neither, activePart === "weder");
       draw();
     },
   };

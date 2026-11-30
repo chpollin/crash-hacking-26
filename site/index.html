@@ -9,6 +9,9 @@
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="shared/tokens.css" />
     <link rel="stylesheet" href="shared/app.css" />
+    <link rel="stylesheet" href="shared/time.css" />
+    <link rel="stylesheet" href="shared/search.css" />
+    <link rel="stylesheet" href="shared/records.css" />
     <link rel="stylesheet" href="geo/geo.css" />
     <script type="module" src="main.js"></script>
   </head>
@@ -45,9 +48,8 @@
         <section class="stage-wrap" id="stage-wrap" aria-label="Map" tabindex="-1">
           <div class="view" id="view"></div>
         </section>
-        <section class="band" id="band"></section>
+        <aside class="drawer" id="drawer" aria-labelledby="records-title" hidden></aside>
       </div>
-      <aside class="drawer" id="drawer" aria-labelledby="records-title" hidden></aside>
     </main>
     <!-- Credits (CLAUDE.md): Kulturpool, the holding institutions and the DHinfra.at
          acknowledgement, opened from the info button instead of a footer (human operator). -->

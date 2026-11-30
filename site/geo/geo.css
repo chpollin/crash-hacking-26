@@ -2,6 +2,13 @@
    come from shared/tokens.css; the layers are those declared there. */
 
 @layer components {
+  .map-caption.selected-nameplate {
+    align-self: flex-start;
+    margin-inline: var(--space-2);
+    color: var(--ground);
+    background: var(--ink);
+    font-weight: 600;
+  }
   .geo {
     position: absolute;
     inset: 0;
@@ -39,24 +46,20 @@
   /* Zoom controls stacked in the map's corner; the level as a small breadcrumb opposite. */
   .map-tools {
     position: absolute;
-    inset-block-start: var(--space-3);
+    inset-block-start: var(--space-1);
     inset-inline-end: var(--space-3);
     display: flex;
     flex-direction: row;
     gap: var(--space-1);
   }
   .stage {
-    inset-block-start: 3.25rem;
+    inset-block-start: 2.5rem;
   }
-  .map-caption,
-  .map-outside {
+  .map-caption {
     margin: 0;
     padding: 0.25rem var(--space-3);
     color: var(--muted);
     font-size: var(--step--1);
-  }
-  .map-outside strong {
-    margin-inline-end: var(--space-1);
   }
   .level-path {
     position: absolute;
@@ -69,7 +72,7 @@
     padding: 0 var(--space-1);
     pointer-events: none;
   }
-  .level-path span + span::before {
+  .level-path span:not(.visually-hidden) + span::before {
     content: "›";
     padding-inline: 0.3rem;
     color: var(--muted);

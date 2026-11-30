@@ -30,12 +30,17 @@ function createGeoFigure(ctx) {
   let mode = "karte";
   let marks = null;
   let lastV = null;
+  let outsideSummary = "";
 
   const cube = createCube({
     model,
     onOpen: (g, el) => openMark(g, el),
     onWindow: (win) => setWindow(win),
     onHome: () => home(),
+    onOutsideChange(summary) {
+      outsideSummary = summary;
+      if (mode === "karte" && cube.element.isConnected) ctx.setOutsideSummary?.(summary);
+    },
   });
   // An empty map says whether the selection has records elsewhere (without place) and leads there.
   const noteText = h("p");
@@ -105,9 +110,11 @@ function createGeoFigure(ctx) {
       tools.hidden = isList;
       level.hidden = isList;
       listWrap.hidden = !isList;
+      ctx.setOutsideSummary?.(view === "karte" ? outsideSummary : "");
       if (!isList) cube.snapTo(view);
     },
     unmount() {
+      ctx.setOutsideSummary?.("");
       element.remove();
     },
     update(st, v) {
@@ -146,7 +153,7 @@ function createGeoFigure(ctx) {
           openYear: st.year,
           openUnit: st.openPlace,
           openDecade: st.openDecade,
-          openCellBins: st.openDecade != null ? selectedBins(model, st.openPlace, st, v) : [],
+          openBins: st.openPlace ? new Set(selectedBins(model, st.openPlace, st, v)) : null,
           openRec: st.rec,
           from: st.from,
           to: st.to,

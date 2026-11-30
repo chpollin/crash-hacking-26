@@ -1,23 +1,7 @@
-/**
- * The drawer of an opened mark (operator's review of 2026-11-30, "mach das deutlich besser").
- *
- * Head, three levels at most: the unit's name (linked to its authority record) with its
- * granularity as a tag and the actions zoom-to and close as icon buttons; then the count and the
- * years, where the records sit when the mark bundles finer places ("from München (5)", "from 3
- * places"), and the provider in full when every record shares it.
- *
- * Each record is a card: a thumbnail column (the whole image, never cropped, or a neutral block
- * so titles align; the attribution under it) and the content: the title (three lines, the full
- * title as tooltip) with its years, the place line (origin glyph, the record's own place, the
- * origin word and its status tag), a closed disclosure with the chain of the place (source
- * field and value, the authority link with its status, the coordinate, what the institution
- * names, an LLM suggestion), and one quiet link row (Kulturpool, Institution, the licence pill).
- * A preview image only where the export filled it (the object rights allow it).
- */
+/** Results for the selected mark. The URL record selection opens its evidence. */
 import { glyph, h, icon, nRecords, safeUrl, years } from "./dom.js";
 import { OI, ORIGINS, originIndex, placementIndex } from "./state.js";
 
-const GRANULARITY = { country: "Country", region: "Region", settlement: "City", district: "District", street: "Street", building: "Building", address: "Address" };
 const FIELD = { spatial: "Place field", coverage: "Coverage field", subject: "Subject", description: "Description", title: "Title", creator: "Creator", currentLocation: "Location field" };
 const fieldWord = (f) => FIELD[String(f ?? "").replace(/^.*[:/]/, "")] ?? f;
 // Rights names as the graph gives them, spelled out where they are abbreviations.
@@ -65,7 +49,7 @@ function dateLine(rec) {
   const ys = (t.match(/\d{1,4}/g) ?? []).map(Number);
   const bare = t.replace(/\d{1,4}/g, "").replace(/[\s/\-–]/g, "") === "";
   if (bare && ys.length && Math.min(...ys) === rec.begin && Math.max(...ys) === (rec.end ?? rec.begin)) return norm;
-  return `${norm} (“${t}”)`;
+  return t;
 }
 
 /** How the place came about, as an ordered chain of short steps (the disclosure of a card). */
@@ -113,7 +97,7 @@ function chain(rec, places) {
         ` LLM suggestion, ${pr.humanVerified ? "verified" : "unverified"}: “${pr.verbatim}” ${fieldWord(pr.sourceField) ?? ""}${Array.isArray(pr.span) ? `, Characters ${pr.span[0]}–${pr.span[1]}` : ""}${places[pr.place] ? ` → ${places[pr.place].name}` : ""}`,
       ),
     );
-  return h("details", { class: "rec-chain" }, h("summary", { text: "How was this place determined?" }), h("ol", {}, steps), extra);
+  return h("div", { class: "rec-chain" }, h("ol", { "aria-label": "How the place was determined" }, steps), extra);
 }
 
 function placementStatus(pl) {
@@ -123,158 +107,203 @@ function placementStatus(pl) {
   return pl.status === "stated-by-source" ? "Source-stated" : null;
 }
 
-function card(rec, places, selected, onSelect, showProvider) {
+
+function row(rec, places, selected, onSelect, observePreview, showProvider) {
+  const pl = rec.placement ?? {};
+  const title = rec.title || "Untitled";
+  const id = "rec-detail-" + rec.id;
+  const normalized = years(rec.begin, rec.end);
+  const date = dateLine(rec);
+  const toggle = h(
+    "button",
+    {
+      type: "button",
+      class: "rec-toggle",
+      "aria-expanded": String(selected),
+      "aria-controls": id,
+      "data-rec-focus": "row-" + rec.id,
+      onclick: () => selected ? onSelect(null, null) : onSelect(rec.id, pl.place ?? null),
+    },
+    h("span", { class: "rec-years", text: normalized }),
+    h("span", { class: "rec-title", text: title }),
+    icon("chevron"),
+  );
+  const item = h("li", { id: "rec-" + rec.id, class: selected ? "rec-card is-target" : "rec-card" }, toggle);
+  const body = selected ? evidence(rec, places, title, date !== normalized ? date : null, showProvider) : h("div", { hidden: true });
+  body.id = id;
+  item.append(body);
+
+  // A broken or unavailable image contributes no element or reserved space to the row.
+  const src = safeUrl(rec.preview);
+  const credit = String(rec.attribution ?? "").trim();
+  const shared = rec.sharedImage > 1 ? "This image is shared by " + rec.sharedImage + " records." : null;
+  const showFigure = selected && (credit || shared);
+  if (src && (selected || !credit)) observePreview(item, () => {
+    const img = h("img", { class: showFigure ? "rec-image" : "rec-thumb", alt: "", decoding: "async" });
+    img.addEventListener("load", () => {
+      if (!item.isConnected || !img.naturalWidth) return;
+      if (showFigure) {
+        body.append(h("figure", { class: "rec-figure" }, img, h("figcaption", {},
+          credit ? h("p", { text: credit }) : null,
+          shared ? h("p", { text: shared }) : null,
+        )));
+      } else {
+        toggle.append(img);
+      }
+    }, { once: true });
+    img.src = src;
+  });
+  return item;
+}
+
+function evidence(rec, places, title, date, showProvider) {
   const pl = rec.placement ?? {};
   const k = placementIndex(pl);
-  const title = rec.title || "Untitled";
   const g = glyphOf(pl);
-  const ownPlace = places[pl.place]?.name ?? null;
+  const ownPlace = places[pl.place]?.name;
   const status = placementStatus(pl);
-
-  const src = safeUrl(rec.preview);
-  const media = h("div", { class: "rec-media" });
-  if (src) {
-    // Shown whole and as delivered, never cropped or overlaid (required for no-derivatives
-    // licences, kept for every image).
-    const img = h("img", { class: "rec-thumb", src, alt: "", loading: "lazy", decoding: "async" });
-    img.addEventListener("error", () => img.replaceWith(h("span", { class: "rec-thumb is-empty", "aria-hidden": "true" })));
-    media.append(img);
-    if (rec.attribution) media.append(h("p", { class: "rec-attr", text: String(rec.attribution) }));
-  } else media.append(h("span", { class: "rec-thumb is-empty", "aria-hidden": "true" }));
-
+  const provider = rec.providerName ?? rec.provider;
   const kp = safeUrl(rec.kp);
   const url = safeUrl(rec.url);
   const rightsUri = safeUrl(rec.rightsUri);
-  const pill = rec.rights ? h(rightsUri ? "a" : "span", { class: "rec-licence", href: rightsUri, "data-tip": "Object rights. Metadata are CC0.", "aria-label": `Object rights: ${rightsWord(rec.rights)}. Metadata are CC0.`, text: rightsWord(rec.rights) }) : null;
-  const links = h(
-    "p",
-    { class: "rec-links" },
-    kp ? h("a", { href: kp, class: "rec-primary", "aria-label": `Kulturpool: ${title}`, "data-tip": `Kulturpool ID ${rec.id}`, text: "Kulturpool" }) : null,
-    url ? h("a", { href: url, "aria-label": `Institution: ${title}`, text: "Institution" }) : null,
-    pill,
-    showProvider ? h("span", { class: "rec-provider", text: rec.providerName ?? rec.provider ?? "" }) : null,
-  );
-  const shared = src && rec.sharedImage > 1 ? h("p", { class: "rec-note", text: `This image is shared by ${rec.sharedImage} records.` }) : null;
-
+  const rights = rec.rights ? h(rightsUri ? "a" : "span", { href: rightsUri, text: rightsWord(rec.rights) }) : null;
   return h(
-    "li",
-    { id: `rec-${rec.id}`, class: selected ? "rec-card is-target" : "rec-card" },
-    media,
+    "div",
+    { class: "rec-body" },
+    date ? h("p", { text: "Source date: " + date }) : null,
     h(
-      "div",
-      { class: "rec-body" },
-      h(
-        "p",
-        { class: "rec-title" },
-        // Selecting centres the record's place; a second press keeps it selected (no toggle-off surprise).
-        h("button", { type: "button", "aria-pressed": selected ? "true" : "false", "data-tip": title, onclick: () => onSelect(rec.id, pl.place) }, title),
-      ),
-      h("p", { class: "rec-years", text: dateLine(rec) }),
-      h(
-        "p",
-        { class: "rec-place" },
-        g ? glyph(g, 12) : null,
-        // One text: the record's own place, then the origin word (the density budget of the drawer).
-        h("span", { text: [ownPlace, k >= 0 ? ORIGINS[k].label : "Unknown place source"].filter(Boolean).join(", ") }),
-        status ? h("span", { class: "tag", text: status }) : null,
-      ),
-      chain(rec, places),
-      links,
-      shared,
+      "p",
+      { class: "rec-place" },
+      g ? glyph(g, 12) : null,
+      h("span", { text: [ownPlace, k >= 0 ? ORIGINS[k].label : "Unknown place source"].filter(Boolean).join(", ") }),
+      status ? h("span", { class: "tag", text: status }) : null,
+    ),
+    chain(rec, places),
+    showProvider && provider ? h("p", { text: provider }) : null,
+    h(
+      "p",
+      { class: "rec-links" },
+      kp ? h("a", { href: kp, class: "rec-primary", "aria-label": "Kulturpool: " + title, "data-tip": "Kulturpool ID " + rec.id, text: "Kulturpool" }) : null,
+      url ? h("a", { href: url, "aria-label": "Institution: " + title, text: "Institution" }) : null,
+      rights ? h("span", {}, "Object rights: ", rights) : null,
+      h("span", { text: "Metadata CC0" }),
     ),
   );
 }
 
-/**
- * @param {{container: HTMLElement, model: any, onClose: () => void, onRec: (id: string, place: string) => void,
- *   onZoomPlace: (id: string) => void, canZoom: () => boolean}} options
- */
+/** Results include only the records under the current filters. */
 export function createPanel({ container, model, onClose, onRec, onZoomPlace, canZoom }) {
   let token = 0;
+  let lastPlace = null;
+  let lastRecord = null;
+  const sizeHeader = (header) => container.style.setProperty("--rec-head-height", header.offsetHeight + "px");
+  const headerObserver = new ResizeObserver(([entry]) => sizeHeader(entry.target));
+  const previews = new WeakMap();
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      observer.unobserve(entry.target);
+      previews.get(entry.target)?.();
+      previews.delete(entry.target);
+    }
+  }, { root: container, rootMargin: "72px 0px" });
 
-  /** The head; `recs` null while loading. */
-  function head(placeId, when, recs, somewhere = false, incomplete = false) {
+  function observePreview(item, load) {
+    previews.set(item, load);
+    observer.observe(item);
+  }
+
+  function head(placeId, count, when, somewhere, incomplete, provider = null) {
     const p = model.places[placeId] ?? { name: placeId };
-    // The link the records at this place were placed by (the export picks the most used one).
     const link = linkOf(null, p);
     const authority = safeUrl(link?.uri);
-    const name = authority ? h("a", { href: authority, "data-tip": linkNote(link), text: p.name }) : p.name;
-    const gran = GRANULARITY[p.granularity] ?? p.granularity;
-    const tools = h(
-      "div",
-      { class: "rec-tools" },
-      canZoom() ? h("button", { type: "button", class: "icon-btn", "aria-label": "Zoom to this place", "data-tip": "Zoom to this place", "data-tip-align": "end", onclick: () => onZoomPlace(placeId) }, icon("target")) : null,
-      h("button", { type: "button", class: "icon-btn close", "aria-label": "Close records", "data-tip": "Close (Esc)", "data-tip-align": "end", onclick: onClose }, icon("close")),
-    );
-    const meta = [];
-    if (recs) {
-      if (recs.length || !incomplete) meta.push(`${nRecords(recs.length)}${incomplete ? " loaded" : ""}`);
-      if (when) meta.push(when);
-      // Where the records sit, when the mark bundles finer places at this zoom level.
-      const at = new Map();
-      for (const r of recs) {
-        const k = r.placement?.place;
-        if (k) at.set(k, (at.get(k) ?? 0) + 1);
-      }
-      if (at.size === 1 && !at.has(placeId)) {
-        const [[k, n]] = at;
-        meta.push(`from ${model.places[k]?.name ?? k} (${n})`);
-      } else if (at.size > 1) meta.push(`from ${at.size} places`);
-      const provs = new Set(recs.map((r) => r.providerName ?? r.provider));
-      if (provs.size === 1) meta.push([...provs][0]);
-    }
+    const caveat = somewhere ? "This is the place given for these records. A more precise location is unavailable." : null;
+    const name = authority ? h("a", {
+      href: authority,
+      "data-tip": [linkNote(link), caveat].filter(Boolean).join(". "),
+      "data-rec-focus": "authority",
+      text: p.name,
+    }) : p.name;
+    const summary = count === null ? "" : [nRecords(count) + (incomplete ? " loaded" : ""), when, provider].filter(Boolean).join(", ");
     return h(
       "header",
       { class: "rec-head" },
-      // "Somewhere in": the unit holds only records placed at this coarse place, no finer one.
-      h("h2", { id: "records-title" }, somewhere ? "somewhere in " : null, name, gran ? h("span", { class: "tag", text: gran }) : null),
-      tools,
-      recs === null || meta.length ? h("p", { class: "rec-meta", text: recs ? meta.join(", ") : "Loading records…" }) : null,
+      h("div", { class: "rec-heading" },
+        h("h2", { id: "records-title", "data-tip": authority ? null : caveat, tabindex: !authority && caveat ? 0 : null }, name),
+        summary ? h("p", { class: "rec-meta", text: summary }) : null,
+      ),
+      h(
+        "div",
+        { class: "rec-tools" },
+        canZoom() ? h("button", { type: "button", class: "icon-btn", "aria-label": "Zoom to this place", "data-rec-focus": "zoom", "data-tip": "Zoom to this place", "data-tip-align": "end", onclick: () => onZoomPlace(placeId) }, icon("target")) : null,
+        h("button", { type: "button", class: "icon-btn close", "aria-label": "Close records", "data-rec-focus": "close", "data-tip": "Close (Esc)", "data-tip-align": "end", onclick: onClose }, icon("close")),
+      ),
     );
   }
 
-  /** Fill the drawer with records once their bin files are loaded. */
+  function focusAfterRender(key, retry) {
+    if (!key) return;
+    const node = Array.from(container.querySelectorAll("[data-rec-focus]")).find((el) => el.dataset.recFocus === key);
+    (node ?? (retry ? container.querySelector(".rec-retry") : null) ?? container.querySelector(".close"))?.focus({ preventScroll: true });
+  }
+
+  function render(content) {
+    const header = content[0];
+    headerObserver.disconnect();
+    container.replaceChildren(...content);
+    sizeHeader(header);
+    headerObserver.observe(header);
+  }
+
   async function fill(placeId, binIds, state, whenOf, filterYear, somewhere = false, retry = false) {
     const mine = ++token;
+    const keepScroll = lastPlace === placeId ? container.scrollTop : 0;
+    const active = document.activeElement;
+    const lastFocus = container.contains(active) ? active : null;
+    const focusKey = lastFocus?.dataset.recFocus ?? lastFocus?.closest(".rec-card")?.querySelector(".rec-toggle").dataset.recFocus;
+
     container.hidden = false;
-    const retryHasFocus = retry && document.activeElement === container.querySelector(".rec-retry");
     if (retry || !model.ready(binIds)) {
-      container.replaceChildren(head(placeId, null, null, somewhere));
-      if (retryHasFocus) container.querySelector(".close")?.focus({ preventScroll: true });
+      observer.disconnect();
+      render([head(placeId, null, null, somewhere, false), h("p", { class: "rec-message", role: "status", text: "Loading records…" })]);
+      focusAfterRender(focusKey, false);
     }
+
     const { records: recs, failedIds, allFailed } = await model.records(binIds, state, filterYear, retry);
     if (mine !== token) return;
-    const keepScroll = container.scrollTop;
-    const hadFocus = container.contains(document.activeElement) ? document.activeElement : null;
-    const focusKey = hadFocus?.closest("li")?.id ?? null;
-    const shared = new Set(recs.map((r) => r.providerName ?? r.provider)).size === 1;
+
     const incomplete = failedIds.length > 0;
-    const retryButton = incomplete ? h("button", {
-      type: "button",
-      class: "rec-retry",
-      onclick: () => fill(placeId, binIds, state, whenOf, filterYear, somewhere, true),
-      text: "Retry",
-    }) : null;
-    const content = [head(placeId, incomplete && !recs.length ? null : whenOf(recs), recs, somewhere, incomplete)];
-    if (incomplete) content.push(h("p", { class: "more", role: "status" }, allFailed ? "The records could not be loaded. " : "Some record files could not be loaded. ", retryButton));
-    if (recs.length) content.push(h("ul", { class: "rec-list", "aria-labelledby": "records-title" }, recs.map((r) => card(r, model.places, r.id === state.rec, onRec, !shared))));
-    else if (!incomplete) content.push(h("p", { class: "more", text: "No records match this selection." }));
-    container.replaceChildren(...content);
+    const providers = new Set(recs.map((rec) => rec.providerName ?? rec.provider));
+    const provider = providers.size === 1 ? providers.values().next().value : null;
+    const content = [head(placeId, allFailed ? null : recs.length, incomplete && !recs.length ? null : whenOf(recs), somewhere, incomplete, provider)];
+    if (incomplete) content.push(h(
+      "p",
+      { class: "rec-message", role: "status" },
+      allFailed ? "The records could not be loaded. " : "Some record files could not be loaded. ",
+      h("button", { type: "button", class: "rec-retry", "data-rec-focus": "retry", onclick: () => fill(placeId, binIds, state, whenOf, filterYear, somewhere, true), text: "Retry" }),
+    ));
+    observer.disconnect();
+    if (recs.length) content.push(h("ul", { class: "rec-list", role: "list", "aria-labelledby": "records-title" }, recs.map((rec) => row(rec, model.places, rec.id === state.rec, onRec, observePreview, !provider))));
+    else if (!incomplete) content.push(h("p", { class: "rec-message", text: "No records match this selection." }));
+    const focusStayed = document.activeElement === active || container.contains(document.activeElement) || document.activeElement === document.body;
+    render(content);
     container.scrollTop = keepScroll;
-    if (focusKey) document.getElementById(focusKey)?.querySelector(".rec-title button")?.focus({ preventScroll: true });
-    else if (retryButton && (hadFocus?.classList.contains("rec-retry") || (retryHasFocus && hadFocus?.classList.contains("close")))) retryButton.focus({ preventScroll: true });
-    else if (hadFocus?.classList.contains("close")) container.querySelector(".close")?.focus();
-    if (state.rec) document.getElementById(`rec-${state.rec}`)?.scrollIntoView({ block: "nearest" });
+    if (focusStayed) focusAfterRender(focusKey, incomplete);
+    if (state.rec && (lastRecord !== state.rec || lastPlace !== placeId)) {
+      container.querySelector(".is-target .rec-toggle")?.scrollIntoView({ block: "start", inline: "nearest" });
+    } else if (focusKey?.startsWith("row-")) {
+      document.getElementById("rec-" + focusKey.slice(4))?.querySelector(".rec-toggle")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    lastPlace = placeId;
+    lastRecord = state.rec;
   }
 
   return {
-    /** Show the records of a bin, or of one year of it, under the filters (Cube and List). */
     show(binId, year, state) {
       const b = model.binSpan(binId);
       if (!b) return Promise.resolve();
-      return fill(b.place, [binId], state, () => (year !== null ? String(year) : years(b.y0, b.y1)), year);
+      return fill(b.place, [binId], state, () => year !== null ? String(year) : years(b.y0, b.y1), year);
     },
-    /** Show the records of a set of bins as one unit (a view's opened mark), e.g. a city with its districts. */
     showSet({ placeId, binIds, somewhere = false, decade = null }, state) {
       return fill(
         placeId,
@@ -291,6 +320,10 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
     },
     hide() {
       token++;
+      observer.disconnect();
+      headerObserver.disconnect();
+      lastPlace = null;
+      lastRecord = null;
       container.hidden = true;
       container.replaceChildren();
     },

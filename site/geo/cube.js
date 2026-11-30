@@ -56,9 +56,42 @@ const FONT = '500 12px "Inter", system-ui, sans-serif';
 const FONT_STRONG = '600 12px "Inter", system-ui, sans-serif';
 const FONT_SMALL = '500 11px "Inter", system-ui, sans-serif';
 
+// Store paths in geographic coordinates. The cube's linear core is an affine
+// transform of longitude and latitude, so the same paths serve both cameras.
+function prepareAtlas({ zoom, extent, tiles, labels }) {
+  const n = 2 ** zoom;
+  function geographic(x, y, u, v) {
+    return [((x + u / extent) / n) * 360 - 180,
+      Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + v / extent) / n))) / DEG];
+  }
+  const sheets = tiles.map(({ x, y, ...layers }) => {
+    const [west, north] = geographic(x, y, 0, 0);
+    const [east, south] = geographic(x, y, extent, extent);
+    const paths = {};
+    for (const [name, shapes] of Object.entries(layers)) {
+      const area = !["stream", "road"].includes(name);
+      const path = new Path2D();
+      for (const shape of shapes) {
+        for (const ring of area ? shape : [shape]) {
+          ring.forEach(([u, v], i) => {
+            const [lon, lat] = geographic(x, y, u, v);
+            if (i === 0) path.moveTo(lon, lat);
+            else path.lineTo(lon, lat);
+          });
+          if (area) path.closePath();
+        }
+      }
+      paths[name] = path;
+    }
+    return { bounds: [west, south, east, north], paths };
+  });
+  const names = labels.map(([x, y, u, v, name, rank]) => ({ xy: geographic(x, y, u, v), name, rank }));
+  return { sheets, names };
+}
+
 /**
  * @param {{model: any, onOpen: (g: any, opener: Element) => void, onWindow: (w: number[]) => void,
- *   onHome: () => void}} options
+ *   onHome: () => void, onOutsideChange?: (summary: string) => void}} options
  */
 export function createCube(options) {
   const { model } = options;
@@ -67,10 +100,10 @@ export function createCube(options) {
   const tip = h("div", { class: "tip", role: "tooltip", id: "cube-tip", hidden: true });
   const host = h("div", { class: "scene", tabindex: "0", role: "group" }, canvas);
   const live = h("p", { class: "visually-hidden", "aria-live": "polite" });
-  const sectorCounts = h("span");
-  const outside = h("p", { class: "map-outside", hidden: true }, h("strong", { text: "Records outside this map" }), " ", sectorCounts);
-  const selectedCaption = h("p", { class: "map-caption", hidden: true });
-  const element = h("div", { class: "scene-wrap" }, host, selectedCaption, outside, tip, live);
+  let outsideSummary = "";
+  const selectedCaption = h("p", { class: "map-caption selected-nameplate", hidden: true });
+  const credit = h("small", { class: "map-caption", hidden: true }, h("a", { href: "https://openfreemap.org/", text: "OpenFreeMap" }), " / ", h("a", { href: "https://openmaptiles.org/", text: "© OpenMapTiles" }), " / ", h("a", { href: "https://www.openstreetmap.org/copyright", text: "© OpenStreetMap contributors" }));
+  const element = h("div", { class: "scene-wrap" }, host, selectedCaption, credit, tip, live);
   /** Key of the mark stepped to by keyboard; kept across redraws while it exists. */
   let focusKey = null;
   const ctx = canvas.getContext("2d");
@@ -112,6 +145,8 @@ export function createCube(options) {
   let screen = [];
   let pointed = null;
   let basemap = null;
+  let atlas = null;
+  let atlasLoad = "idle";
   let relaxed = null;
   let want = [...HOME_WINDOW];
 
@@ -126,7 +161,7 @@ export function createCube(options) {
       const k = Math.cos((((lat0 + lat1) / 2) * Math.PI) / 180);
       const wx = (lon1 - lon0) * k;
       const wy = lat1 - lat0;
-      const aspect = (width - 24) / (heightPx - 24);
+      const aspect = Math.max(1, width - 4) / Math.max(1, heightPx - 4);
       if (wx / wy < aspect) {
         const half = ((wy * aspect) / k - (lon1 - lon0)) / 2;
         win = [lon0 - half, lat0, lon1 + half, lat1];
@@ -168,12 +203,12 @@ export function createCube(options) {
       return { x: xr, y: -(y * cp + zr * sp), depth: zr * cp - y * sp };
     };
   }
-  function extent(project, hh) {
+  function extent(project, hh, corners = proj.floor) {
     let x0 = Infinity;
     let x1 = -Infinity;
     let y0 = Infinity;
     let y1 = -Infinity;
-    for (const [x, z] of proj.floor)
+    for (const [x, z] of corners)
       for (const y of [-hh / 2, hh / 2]) {
         const p = project(x, y, z);
         x0 = Math.min(x0, p.x);
@@ -194,9 +229,9 @@ export function createCube(options) {
   /** Screen projection for a camera, with its parameters for the inverse. */
   function projectorFor(yaw, pitch) {
     const project = raw(yaw, pitch);
-    const e = extent(project, timeH);
+    const e = extent(project, timeH, snap === "karte" ? proj.core : proj.floor);
     const top = pitch > 80 * DEG;
-    const m = top ? { left: 12, right: 12, top: 12, bottom: 12 } : MARGIN;
+    const m = top ? { left: 2, right: 2, top: 2, bottom: 2 } : MARGIN;
     const aw = width - m.left - m.right;
     const ah = heightPx - m.top - m.bottom;
     const base = Math.min(aw / (e.x1 - e.x0 || 1), ah / (e.y1 - e.y0 || 1));
@@ -326,11 +361,16 @@ export function createCube(options) {
       floor: token("--floor"),
       line: token("--map-line"),
       river: token("--map-river"),
+      wood: token("--map-wood"),
+      built: token("--map-settlement"),
+      water: token("--map-water"),
+      stream: token("--map-stream"),
+      road: token("--map-road"),
+      waterLabel: token("--map-water-label"),
       llm: token("--llm"),
       auth: token("--auth"),
       rule: token("--rule"),
       grey: token("--noplace-line"),
-      focus: token("--focus"),
     };
     return palette;
   }
@@ -387,6 +427,55 @@ export function createCube(options) {
       ctx.restore();
     }
 
+    const [west, south, east, north] = proj.win;
+    const overlaps = ([w, s, e, n]) => w < east && e > west && s < north && n > south;
+    const local = proj.width < 2.4 && overlaps([11.953125, 47.75409798, 13.7109375, 48.45835188]);
+    if (!local && atlasLoad === "failed") atlasLoad = "idle";
+    if (local && atlasLoad === "idle") {
+      atlasLoad = "loading";
+      fetch("assets/burghausen.json")
+        .then(response => {
+          if (!response.ok) throw new Error("Local map data unavailable");
+          return response.json();
+        })
+        .then(data => {
+          atlas = prepareAtlas(data);
+          atlasLoad = "ready";
+          draw();
+        })
+        .catch(() => { atlasLoad = "failed"; });
+    }
+    const sheets = local && atlas ? atlas.sheets.filter(sheet => overlaps(sheet.bounds)) : [];
+    credit.hidden = !sheets.length;
+    const geoPoint = (lon, lat) => {
+      const [x, z] = proj.linearXZ(lon, lat);
+      return P(x, yF, z);
+    };
+    if (sheets.length) {
+      ctx.save();
+      poly(P, proj.core, yF);
+      ctx.clip();
+      const origin = geoPoint(0, 0), eastUnit = geoPoint(1, 0), northUnit = geoPoint(0, 1);
+      const a = eastUnit.x - origin.x, b = eastUnit.y - origin.y;
+      const d = northUnit.y - origin.y, e = northUnit.x - origin.x;
+      ctx.transform(a, b, e, d, origin.x, origin.y);
+      for (const sheet of sheets) {
+        const [w, s, e, n] = sheet.bounds;
+        ctx.fillStyle = c.floor;
+        ctx.fillRect(w, s, e - w, n - s);
+      }
+      const pixelsPerDegree = Math.max(1, Math.hypot(a, b));
+      for (const [name, weight] of [["wood", 0], ["built", 0], ["water", 0], ["stream", 1.3], ["road", 0.9]]) {
+        ctx.fillStyle = ctx.strokeStyle = c[name];
+        ctx.lineWidth = weight / pixelsPerDegree;
+        for (const sheet of sheets) {
+          if (weight) ctx.stroke(sheet.paths[name]);
+          else ctx.fill(sheet.paths[name]);
+        }
+      }
+      ctx.restore();
+    }
+
     // The box of the time axis, only while time has height on screen.
     if (t < 1) {
       ctx.globalAlpha = 1 - t;
@@ -418,15 +507,16 @@ export function createCube(options) {
     }
 
     const boxes = [];
-    const text = (s, x, y, font, fill) => {
+    const text = (s, x, y, font, fill, selected = false) => {
       ctx.font = font;
       const w = ctx.measureText(s).width;
-      const b = { x0: x - 2, x1: x + w + 2, y0: y - 11, y1: y + 4 };
+      const pad = selected ? 5 : 2;
+      const b = { x0: x - pad, x1: x + w + pad, y0: y - (selected ? 13 : 11), y1: y + (selected ? 5 : 4) };
       if (b.x0 < 0 || b.x1 > width || b.y0 < 0 || b.y1 > heightPx) return false;
       if (boxes.some((o) => o.x0 < b.x1 && b.x0 < o.x1 && o.y0 < b.y1 && b.y0 < o.y1)) return false;
       boxes.push(b);
-      ctx.fillStyle = c.ground;
-      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = selected ? c.ink : c.ground;
+      ctx.globalAlpha = selected ? 1 : 0.85;
       ctx.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
       ctx.globalAlpha = 1;
       ctx.fillStyle = fill;
@@ -462,8 +552,10 @@ export function createCube(options) {
       .filter((direction) => directions.has(direction))
       .map((direction) => `${direction} ${num(directions.get(direction))}`)
       .join(", ");
-    if (sectorCounts.textContent !== summary) sectorCounts.textContent = summary;
-    outside.hidden = !summary;
+    if (outsideSummary !== summary) {
+      outsideSummary = summary;
+      options.onOutsideChange?.(summary);
+    }
     const records = topMarks ? [] : data.records;
     const items = [...records, ...aggregates];
     const rMax = data.level === 0 && !data.recordLevel ? R_DENSITY : R_BIN;
@@ -541,7 +633,6 @@ export function createCube(options) {
       const s = screen[i];
       if (s.g.ring) ring(s, c);
       else if (s.g.kind === "record") recordMark(s, c);
-      else if (s.g.somewhere) somewhere(s, c);
       else {
         // Country and region: translucent density discs, so neighbours stay visible below.
         if (density) ctx.globalAlpha = 0.6;
@@ -550,22 +641,12 @@ export function createCube(options) {
       }
     }
 
-    // Opened marks: accent ring.
-    for (const s of screen) {
-      if (!isOpen(s.g)) continue;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r + 4, 0, 2 * Math.PI);
-      ctx.strokeStyle = c.accent;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-
     // The mark stepped to by keyboard: a focus ring, while the figure has focus.
     const stepped = focusKey && document.activeElement === host ? screen.find((s) => s.g.key === focusKey) : null;
     if (stepped) {
       ctx.beginPath();
       ctx.arc(stepped.x, stepped.y, stepped.r + 6, 0, 2 * Math.PI);
-      ctx.strokeStyle = c.focus;
+      ctx.strokeStyle = c.ink;
       ctx.lineWidth = 2.5;
       ctx.stroke();
     }
@@ -578,13 +659,6 @@ export function createCube(options) {
         ctx.strokeStyle = c.llm;
         ctx.lineWidth = 1;
         line([from, to]);
-        ctx.beginPath();
-        ctx.arc(to.x, to.y, to.r + 4, 0, 2 * Math.PI);
-        ctx.setLineDash([3, 2]);
-        ctx.strokeStyle = c.accent;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.setLineDash([]);
       }
     }
 
@@ -605,12 +679,28 @@ export function createCube(options) {
     // smallest marks, else a big mark among many small ones stays unnamed (check on S2).
     for (const s of screen) if (s.r >= LABEL_BLOCK_R) boxes.push({ x0: s.x - s.r, x1: s.x + s.r, y0: s.y - s.r, y1: s.y + s.r });
     const pointedPlace = pointed !== null && screen[pointed] ? screen[pointed].g.place : null;
-    const selected = topMarks ? screen.find((s) => isOpen(s.g)) : null;
+    const selection = screen.filter(s => isOpen(s.g));
+    const selected = selection[0];
     let caption = "";
     if (selected) {
       const g = selected.g;
-      const name = `${places[g.place].name} (${nRecords(g.n, g.approx)})`;
-      if (!placeName(g.place, byPlace.get(g.place), P, yF, t, c, text, true, name)) caption = name;
+      const period = !topMarks && data.openDecade != null ? `, ${data.openDecade}–${data.openDecade + 9}` : "";
+      const count = selection.reduce((sum, s) => sum + s.g.n, 0);
+      const openedPlace = data.openUnit?.replace(/^in:/, "");
+      const name = `${places[openedPlace]?.name ?? places[g.place].name}${period} (${nRecords(count, selection.some(s => s.g.approx))})`;
+      // Anchor the nameplate to the selected mark(s) in screen space, including
+      // their time height. A floor label would point to the wrong cube cell.
+      const bounds = { x0: Infinity, x1: -Infinity, top: Infinity, bottom: -Infinity, ys: [] };
+      for (const s of selection) {
+        bounds.x0 = Math.min(bounds.x0, s.x - s.r);
+        bounds.x1 = Math.max(bounds.x1, s.x + s.r);
+        bounds.top = Math.min(bounds.top, s.y - s.r);
+        bounds.bottom = Math.max(bounds.bottom, s.y + s.r);
+        bounds.ys.push(s.y);
+      }
+      const plate = (label, x, y) => text(label, x, y, FONT_STRONG, c.ground, true);
+      const spansPlaces = selection.some(s => s.g.place !== g.place);
+      if (spansPlaces || !placeName(g.place, bounds, P, yF, 1, c, plate, true, name)) caption = name;
     }
     if (selectedCaption.textContent !== caption) selectedCaption.textContent = caption;
     selectedCaption.hidden = !caption;
@@ -630,11 +720,6 @@ export function createCube(options) {
         line([s, f]);
         ctx.setLineDash([]);
       }
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r + 2.5, 0, 2 * Math.PI);
-      ctx.strokeStyle = c.accentText;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
       const e = byPlace.get(s.g.place) ?? { x0: s.x - s.r, x1: s.x + s.r, top: s.y - s.r, bottom: s.y + s.r, ys: [s.y] };
       if (s.g.place !== selected?.g.place) {
         const name = places[s.g.place].name;
@@ -642,7 +727,41 @@ export function createCube(options) {
       }
     }
 
-    if (t === 1 && proj.width < (HOME_WINDOW[2] - HOME_WINDOW[0]) * 0.5) inset(c, boxes);
+    if (t === 1 && proj.width < (HOME_WINDOW[2] - HOME_WINDOW[0]) * 0.5 && (!sheets.length || width >= 600)) inset(c, boxes);
+    if (snap === "karte") {
+      const lat = (north + south) / 2;
+      const pxPerKm = Math.abs(geoPoint(west + 1, lat).x - geoPoint(west, lat).x) / (111.32 * Math.cos(lat * DEG));
+      const target = Math.min(86, width * 0.22) / pxPerKm;
+      const base = 10 ** Math.floor(Math.log10(target));
+      const km = [5, 2, 1].find(step => step * base <= target) * base;
+      const x1 = width - 18, x0 = x1 - km * pxPerKm, y = heightPx - 19;
+      ctx.fillStyle = c.ground;
+      ctx.fillRect(x0 - 3, y - 16, x1 - x0 + 6, 20);
+      ctx.strokeStyle = c.muted;
+      ctx.lineWidth = 1;
+      line([{ x: x0, y: y - 4 }, { x: x0, y }, { x: x1, y }, { x: x1, y: y - 4 }]);
+      ctx.fillStyle = c.muted;
+      ctx.font = FONT_SMALL;
+      ctx.fillText(km >= 1 ? `${km} km` : `${Math.round(km * 1000)} m`, x0, y - 5);
+      boxes.push({ x0: x0 - 4, x1: width, y0: y - 18, y1: heightPx });
+    }
+    if (sheets.length && t > 0.9) {
+      const used = new Set([...byPlace.keys()].map(id => places[id]?.name));
+      const candidates = atlas.names.filter(p => proj.inside(...p.xy));
+      const distance = p => ((p.xy[0] - (west + east) / 2) / (east - west)) ** 2
+        + ((p.xy[1] - (south + north) / 2) / (north - south)) ** 2;
+      candidates.sort((a, b) => a.rank - b.rank || Number(b.name === "Salzach") - Number(a.name === "Salzach") || distance(a) - distance(b));
+      const anchors = [];
+      for (const p of candidates) {
+        if (used.has(p.name)) continue;
+        const at = geoPoint(...p.xy);
+        if (anchors.some(q => Math.abs(at.x - q.x) < 95 && Math.abs(at.y - q.y) < 38)) continue;
+        if (text(p.name, at.x + 3, at.y - 2, FONT_SMALL, p.rank < 0 ? c.waterLabel : c.muted)) {
+          anchors.push(at);
+          used.add(p.name);
+        }
+      }
+    }
   }
 
   function placeName(id, e, P, yF, t, c, text, strong, name = places[id]?.name) {
@@ -804,18 +923,6 @@ export function createCube(options) {
     ctx.lineCap = "butt";
   }
 
-  /** "Irgendwo in <Ort>": a solid grey ring around the mark of a place coarser than the level. */
-  function somewhere(s, c) {
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, s.r, 0, 2 * Math.PI);
-    ctx.fillStyle = c.ground;
-    ctx.fill();
-    ctx.strokeStyle = c.grey;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    mark({ ...s, r: Math.max(2, s.r - 4) }, c);
-  }
-
   /** Count of a mark by origin key. */
   const by = (g, key) => countOf(g.o, key);
 
@@ -933,6 +1040,7 @@ export function createCube(options) {
       return x + reach >= x0 && x - reach <= x0 + iw && y + reach >= y0 && y - reach <= y0 + ih;
     })) return;
     if (boxes.some((b) => b.x1 >= x0 && b.x0 <= x0 + iw && b.y1 >= y0 && b.y0 <= y0 + ih)) return;
+    boxes.push({ x0, y0, x1: x0 + iw, y1: y0 + ih });
     const E = (lon, lat) => {
       const [x, z] = europe.toXZ(lon, lat);
       return { x: x0 + ((x - ex0) / (ex1 - ex0)) * iw, y: y0 + ((ez1 - z) / (ez1 - ez0)) * ih };
@@ -968,8 +1076,10 @@ export function createCube(options) {
   const isOpen = (g) => {
     if (g.ring) return false;
     if (data.openDecade != null && g.kind === "cell" && g.y0 !== data.openDecade) return false;
-    if (data.openDecade != null && g.kind === "record" && !data.openCellBins?.includes(g.bin)) return false;
-    if (data.openUnit) return g.kind === "record" ? g.key === `rec:${data.openRec}` || (!data.openRec && g.unitKey === data.openUnit) : g.unitKey === data.openUnit;
+    if (data.openUnit) {
+      if (g.kind === "record") return data.openBins?.has(g.bin) && (!data.openRec || g.key === `rec:${data.openRec}`);
+      return g.unitKey === data.openUnit || (g.bins?.length && g.bins.every(id => data.openBins?.has(id)));
+    }
     if (data.openBin === null) return false;
     return (g.bins ?? []).includes(data.openBin) && (data.openYear === null || g.year === null || g.year === data.openYear);
   };
@@ -998,7 +1108,8 @@ export function createCube(options) {
     if (g.kind === "record") {
       const own = places[g.own]?.name ?? g.own;
       const r = g.rec ?? {};
-      return [r.title || "Untitled", `${own}, ${years(r.begin ?? g.year, r.end)}`];
+      const precision = g.somewhere ? ". A more precise location is unavailable." : "";
+      return [r.title || "Untitled", `${own}, ${years(r.begin ?? g.year, r.end)}${precision}`];
     }
     if (g.somewhere) {
       return [`somewhere in ${p?.name ?? g.place}, ${when}`, `${nRecords(g.n, g.approx)} without a more specific place`];
@@ -1157,7 +1268,11 @@ export function createCube(options) {
     draw();
   }
   host.addEventListener("focus", draw);
-  host.addEventListener("blur", draw);
+  host.addEventListener("blur", () => {
+    clearTimeout(dwell);
+    dropFocus();
+    draw();
+  });
   host.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && focusKey) {
       // Lets the mark go; the page's own Escape (closing the drawer) still runs.

@@ -5,6 +5,7 @@ const path = require("node:path");
 const { chromium } = require("playwright");
 
 const site = path.resolve(__dirname, "../../site");
+const screenshots = path.resolve(site, "../data/site/qa");
 const origin = "http://s2.test";
 const readJson = async (file) => JSON.parse(await fs.readFile(path.join(site, file), "utf8"));
 
@@ -24,10 +25,15 @@ async function localAsset(route) {
 
 async function recordIds(bins) {
   const files = await Promise.all(bins.map((bin) => readJson(`data/bins/${bin.id}.json`)));
-  return files.flatMap((file) => file.records).map((record) => record.id).sort();
+  // These historical selections use the default layers. A later export can add
+  // model or text-derived placements to the same bin without changing the selection.
+  const defaultOrigins = new Set(["institution", "authority", "rule-link"]);
+  return files.flatMap((file) => file.records)
+    .filter((record) => defaultOrigins.has(record.placement.originKey ?? record.placement.origin))
+    .map((record) => record.id).sort();
 }
 
-async function openMark(page, query, label) {
+async function openMark(page, query, label, beforeOpen) {
   await page.goto(`${origin}/?${query}`);
   const scene = page.locator(".scene");
   const live = page.locator(".scene-wrap [aria-live]");
@@ -44,6 +50,7 @@ async function openMark(page, query, label) {
   assert.ok(total > 0, `No keyboard markers for ${query}: ${announcement}`);
   for (let index = 0; index < total; index++) {
     if (label.test(announcement)) {
+      if (beforeOpen) await beforeOpen();
       await scene.press("Enter");
       return;
     }
@@ -53,6 +60,54 @@ async function openMark(page, query, label) {
   assert.fail(`Could not reach ${label} among ${total} markers for ${query}`);
 }
 
+async function shot(page, name) {
+  await page.screenshot({ path: path.join(screenshots, `${page.viewportSize().width}-${name}.png`) });
+}
+
+async function checkTime(page) {
+  await page.goto(origin + "/?view=map");
+  const filters = page.locator("#auswahl");
+  const from = filters.getByRole("spinbutton", { name: "From", exact: true });
+  const to = filters.getByRole("spinbutton", { name: "To", exact: true });
+  async function showTime() {
+    await filters.waitFor({ state: "attached" });
+    if (!(await filters.locator("summary:visible").count())) {
+      await page.getByRole("button", { name: "Open filters", exact: true }).filter({ visible: true }).click();
+    }
+    if (!(await from.isVisible())) await filters.locator("summary").filter({ hasText: /^Time$/ }).click();
+  }
+  await showTime();
+  assert.equal(await page.locator(".time-plot").count(), 1);
+  assert.equal(await filters.locator(".time-plot canvas").count(), 1);
+  await from.focus();
+  await page.keyboard.type("1900");
+  await from.press("Tab");
+  await to.focus();
+  await page.keyboard.type("1910");
+  await to.press("Tab");
+  const start = filters.getByRole("slider", { name: "Start year" });
+  const end = filters.getByRole("slider", { name: "End year" });
+  await start.press("ArrowRight");
+  await end.press("ArrowLeft");
+  await page.waitForURL(url => url.searchParams.get("from") === "1901" && url.searchParams.get("to") === "1909");
+  await page.reload();
+  await showTime();
+  assert.equal(await from.inputValue(), "1901");
+  assert.equal(await to.inputValue(), "1909");
+  assert.equal(await start.getAttribute("aria-valuenow"), "1901");
+  assert.equal(await end.getAttribute("aria-valuenow"), "1909");
+  await shot(page, "time");
+  const grip = await start.boundingBox();
+  const x = grip.x + grip.width / 2;
+  const y = grip.y + grip.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 20, y, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForURL(url => Number(url.searchParams.get("from")) < 1901 && url.searchParams.get("to") === "1909");
+  assert.equal(await from.inputValue(), new URL(page.url()).searchParams.get("from"));
+}
+
 async function checkDrawer(page, expected) {
   const cards = page.locator("#drawer .rec-card");
   await cards.first().waitFor({ state: "attached" });
@@ -60,8 +115,107 @@ async function checkDrawer(page, expected) {
   assert.deepEqual(actual, expected);
 }
 
+async function checkSearch(page) {
+  await page.goto(origin + "/?view=map");
+  const trigger = page.getByRole("button", { name: "Search places", exact: true });
+  const places = page.getByRole("combobox", { name: "Search places" });
+  await trigger.waitFor({ state: "visible" });
+  assert.ok(!(await places.isVisible()), "Place input should start folded");
+  const closed = await trigger.boundingBox();
+  assert.ok(closed.width < 65, "Closed search must use a single icon");
+  const scene = page.locator(".scene");
+  const before = await scene.boundingBox();
+  await trigger.click();
+  await places.fill("Wien");
+  const options = page.getByRole("option");
+  await options.first().waitFor();
+  assert.ok((await options.count()) > 1);
+  assert.equal(await options.first().locator(".autocomplete-main > span").first().textContent(), "Wien");
+  const popup = await page.getByRole("listbox").boundingBox();
+  assert.ok(popup.x >= 0 && popup.x + popup.width <= page.viewportSize().width + 1);
+  assert.ok(popup.y + popup.height <= page.viewportSize().height + 1);
+  assert.equal((await scene.boundingBox()).height, before.height, "Search dropdown changed map footprint");
+  await shot(page, "autocomplete");
+  await places.press("Escape");
+  assert.ok(!(await places.isVisible()));
+  assert.ok(await trigger.evaluate(el => el === document.activeElement));
+  await trigger.click();
+  await places.fill("Vienna");
+  await places.press("ArrowDown");
+  await places.press("Enter");
+  await page.waitForURL(url => url.searchParams.get("place") === "gnd-4066009-6");
+  await trigger.click();
+  await places.fill("Burghausen");
+  await options.first().click();
+  await page.waitForURL(url => url.searchParams.get("place") === "gnd-4009130-2");
+  await page.goto(origin + "/?view=map");
+  const filters = page.locator("#auswahl");
+  await filters.waitFor({ state: "attached" });
+  if (!(await filters.locator("summary:visible").count())) {
+    await page.getByRole("button", { name: "Open filters", exact: true }).filter({ visible: true }).click();
+  }
+  const count = filters.locator(".count-line");
+  await count.waitFor({ state: "visible" });
+  const initialCount = await count.textContent();
+  assert.match(initialCount, /[\d,]+ of [\d,]+ records/);
+  assert.equal(await page.locator(".scene-wrap .map-outside:visible").count(), 0);
+  const countDetails = filters.locator(".filter-count");
+  const outside = countDetails.getByText(/^Records outside this map/);
+  assert.ok(!(await outside.isVisible()));
+  await count.click();
+  await outside.waitFor({ state: "visible" });
+  await count.click();
+  assert.ok(!(await outside.isVisible()));
+  const source = filters.getByRole("group", { name: "Place source" });
+  const boxes = source.getByRole("checkbox");
+  const checks = () => boxes.evaluateAll(items => items.map(el => el.checked));
+  const initialChecks = await checks();
+  const initialUrl = page.url();
+  const rows = [
+    ["Authority link", "auth"],
+    ["Matched by name", "ruleLink"],
+    ["Found in text", "rule"],
+    ["Model suggestion", "llm"],
+  ];
+  assert.equal(await boxes.count(), rows.length);
+  assert.deepEqual(initialChecks, [true, true, false, false]);
+  assert.deepEqual(await source.locator("p:visible").allTextContents(), ["Larger marks show more records."]);
+  assert.equal(await filters.getByRole("button", { name: "How to read the marks" }).count(), 0);
+  await shot(page, "legend");
+  for (const [i, [name, shape]] of rows.entries()) {
+    const row = source.locator("label").nth(i);
+    const box = boxes.nth(i);
+    assert.equal(await row.locator(".opt-name").textContent(), name);
+    assert.ok(await row.locator(`svg.glyph-${shape}`).isVisible());
+    assert.ok(await box.getAttribute("aria-description"));
+    assert.match(await row.locator(".n").textContent(), /\d/);
+    const activate = () => page.viewportSize().width < 500 ? row.tap() : box.press("Space");
+    await activate();
+    await page.waitForURL(url => url.searchParams.has("origin"));
+    assert.equal(await box.isChecked(), !initialChecks[i]);
+    await activate();
+    await page.waitForURL(initialUrl);
+    assert.deepEqual(await checks(), initialChecks);
+    await page.waitForFunction(value => document.querySelector(".filter-count .count-line").textContent === value, initialCount);
+  }
+  const collections = filters.getByRole("combobox", { name: "Search collections" });
+  assert.ok(!(await collections.isVisible()));
+  assert.equal(await filters.getByRole("option").count(), 0);
+  await filters.locator("summary").filter({ hasText: /^Collection$/ }).click();
+  await collections.fill("Albertina");
+  await options.first().click();
+  await page.waitForURL(url => url.searchParams.get("provider") === "albertina");
+  await collections.fill("Graz Museum");
+  await collections.press("ArrowDown");
+  await collections.press("Enter");
+  await page.waitForURL(url => ["albertina", "graz-museum"].every(id => url.searchParams.get("provider")?.split(",").includes(id)));
+  await shot(page, "collections");
+  await collections.press("Escape");
+  assert.equal(await filters.getByRole("option").count(), 0);
+}
+
 async function checkViewport(browser, viewport, melk, burghausen) {
-  const page = await browser.newPage({ viewport, reducedMotion: "reduce" });
+  const page = await browser.newPage({ viewport, hasTouch: viewport.width < 500, reducedMotion: "reduce" });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.stack));
   page.setDefaultTimeout(10000);
@@ -73,11 +227,50 @@ async function checkViewport(browser, viewport, melk, burghausen) {
     await page.reload();
     await checkDrawer(page, melk);
 
-    await openMark(page, "view=map&window=12.77,48.13,12.89,48.21", /Burghausen/i);
+    const scene = page.locator(".scene");
+    let closed;
+    await openMark(page, "view=map&window=12.77,48.13,12.89,48.21", /Burghausen/i, async () => {
+      closed = await scene.boundingBox();
+      await shot(page, "map");
+    });
     await checkDrawer(page, burghausen);
+    const open = await scene.boundingBox();
+    const drawer = await page.locator("#drawer").boundingBox();
+    assert.ok(Math.abs(closed.width - open.width) <= 1, "Opening results changed map width");
+    assert.ok(open.height < closed.height, "Results did not take vertical space");
+    assert.ok(open.y >= 0 && open.height > 100 && open.y + open.height <= drawer.y + 1, "Map must remain visible above results");
+    const row = page.locator("#drawer .rec-card").first();
+    const rowBox = await row.boundingBox();
+    assert.ok(rowBox.y + rowBox.height <= viewport.height, "First result must fit alongside the map");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Horizontal page scroll");
+    const credit = page.getByRole("link", { name: /OpenStreetMap contributors/ });
+    await credit.waitFor({ state: "visible" });
+    assert.equal(await credit.getAttribute("href"), "https://www.openstreetmap.org/copyright");
+    await page.locator("#cube-tip").waitFor({ state: "hidden" });
+    await shot(page, "results");
+    const toggle = row.locator(".rec-toggle");
+    assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+    await toggle.press("Enter");
+    await row.locator(".rec-chain ol li").first().waitFor({ state: "visible" });
+    assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+    assert.ok(await row.getByRole("link", { name: /^Kulturpool:/ }).isVisible());
+    await shot(page, "provenance");
+    await toggle.press("Enter");
+    await row.locator(".rec-chain").waitFor({ state: "hidden" });
+    assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+    const oldWindow = new URL(page.url()).searchParams.get("window");
+    await scene.press("=");
+    await page.waitForURL(url => url.searchParams.get("window") !== oldWindow);
+    await checkDrawer(page, burghausen);
+    await credit.waitFor({ state: "visible" });
+    await shot(page, "zoom");
     await page.keyboard.press("Escape");
     await page.locator("#drawer").waitFor({ state: "hidden" });
     await page.waitForFunction(() => document.activeElement === document.querySelector(".scene"));
+    assert.ok(Math.abs((await scene.boundingBox()).height - closed.height) <= 1, "Closing results did not restore map height");
+    console.log(`Map ${closed.width}x${closed.height} closed, ${open.width}x${open.height} open, results at y=${drawer.y}`);
+    await checkSearch(page);
+    await checkTime(page);
     console.log(`${viewport.width}×${viewport.height}: Melk ${melk.length} IDs before/after reload, Burghausen ${burghausen.length} IDs, Escape focus restored`);
   } finally {
     await page.close();
@@ -93,7 +286,8 @@ async function main() {
   assert.equal(burghausen.length, 5, "Expected the S2 Burghausen records");
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
   try {
-    for (const viewport of [{ width: 1440, height: 960 }, { width: 390, height: 844 }]) {
+    await fs.mkdir(screenshots, { recursive: true });
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
       await checkViewport(browser, viewport, melk, burghausen);
     }
   } finally {

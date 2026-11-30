@@ -49,6 +49,12 @@
     --floor: #f3f5f7;
     --map-line: #9aa5b1;
     --map-river: #c9d6e3;
+    --map-wood: #e2ebe1;
+    --map-settlement: #dedbd7;
+    --map-water: #98bfce;
+    --map-stream: #83acbd;
+    --map-road: #b5a895;
+    --map-water-label: #37677c;
     /* Sequential single-hue ramp of the matrix (log scale), light to ink. */
     --heat-min: #e3e8ed;
     --heat-max: #1d232b;

@@ -38,10 +38,10 @@ export const viewQuery = (view) => `?view=${encodeURIComponent(toSlug(VIEW_SLUGS
  */
 const ORIGIN_INFO = {
   institution: { code: "i", label: "Institution", glyph: "inst", chip: false },
-  authority: { code: "a", label: "Authority record", glyph: "auth", title: "Place from an authority record (GND, GeoNames, Wikidata)" },
-  agent: { code: "l", label: "LLM suggestion", glyph: "llm", off: true, title: "A language model found the place in the text. The result is unverified." },
-  ruleLink: { code: "t", label: "Rule-based link", glyph: "ruleLink", title: "A rule linked the institution’s place label to an authority record. The result is unverified." },
-  ruleText: { code: "x", label: "Place from text", glyph: "rule", off: true, title: "A rule found the place name in the title or description. The result is unverified." },
+  authority: { code: "a", label: "Authority link", glyph: "auth", title: "The record links to a place in GND, GeoNames or Wikidata." },
+  agent: { code: "l", label: "Model suggestion", glyph: "llm", off: true, title: "A language model suggested this place." },
+  ruleLink: { code: "t", label: "Matched by name", glyph: "ruleLink", title: "A rule matched the recorded place name to an authority entry." },
+  ruleText: { code: "x", label: "Found in text", glyph: "rule", off: true, title: "A rule found the name in the title or description." },
 };
 const DEFAULT_ORIGIN_ORDER = ["institution", "authority", "agent"];
 // Export keys to interface keys; `rule` of an export before the split counts as text.

@@ -1,0 +1,106 @@
+@layer components {
+  .time-chart {
+    display: grid;
+  }
+  .time-label,
+  .time-part {
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+  .time-plot {
+    position: relative;
+    min-inline-size: 0;
+    block-size: 5.5rem;
+  }
+  .time-plot canvas {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .time-handle {
+    position: absolute;
+    inline-size: 24px;
+    block-size: 26px;
+    margin-block-start: -13px;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: ew-resize;
+    touch-action: none;
+  }
+  .time-handle-from {
+    margin-inline-start: -24px;
+  }
+  .time-handle::before {
+    content: "";
+    position: absolute;
+    inset-block: 4px;
+    inline-size: 9px;
+    box-sizing: border-box;
+    background: var(--ground);
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius);
+  }
+  .time-handle-from::before {
+    inset-inline-end: 0;
+  }
+  .time-handle-to::before {
+    inset-inline-start: 0;
+  }
+  .time-handle:focus-visible {
+    z-index: 1;
+    outline-offset: 0;
+  }
+  .time-part {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-1);
+    inline-size: 100%;
+    min-block-size: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: start;
+  }
+  .time-part > span:first-child {
+    text-decoration: underline dotted;
+    text-underline-offset: 2px;
+  }
+  .time-part:disabled {
+    color: var(--faint);
+    cursor: default;
+  }
+  .time-part:disabled > span:first-child {
+    text-decoration: none;
+  }
+  .time-part:hover:enabled,
+  .time-part[aria-pressed="true"] {
+    color: var(--accent-text);
+  }
+  .time-part[aria-pressed="true"] > span:first-child {
+    text-decoration: underline solid;
+  }
+  .time-count {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .year-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .year-field {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+  .year-field input {
+    inline-size: 100%;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+}

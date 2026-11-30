@@ -1,6 +1,6 @@
 /**
  * The filters (UI-01): the collapsible left sidebar "Filters" with every facet and its live
- * count (Place source, Collection, Time open; Place role and Natural history collapsed), the active
+ * count, the active
  * filters as removable chips above the map, and the place search in the header.
  *
  * Collapsed, the sidebar is a narrow rail of icon buttons; on a phone it is a drawer over the
@@ -16,7 +16,113 @@ import { fold, glyph, h, icon, num, replaceKeepingFocus } from "./dom.js";
 import { NATURKUNDE_SLUG, ORIGINS, PARTS, filterDefaults, originDefault } from "./state.js";
 
 const SEARCH_HITS = 8;
+const COLLECTION_HITS = 6;
 const STORE_KEY = "kulturpool-cube-auswahl";
+const ENGLISH_PLACE_NAMES = {
+  "gnd-4066009-6": "Vienna",
+};
+
+const stripAccents = (value) => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const searchKeys = (value) => [...new Set([fold(value), stripAccents(value)])];
+
+function rank(keys, query) {
+  if (keys.some((key) => query.includes(key))) return 0;
+  if (keys.some((key) => query.some((q) => key.startsWith(q)))) return 1;
+  if (keys.some((key) => query.some((q) => key.includes(q)))) return 2;
+  return 3;
+}
+
+function autocomplete({ id, label, find, choose, onEscape, multiple = false }) {
+  const list = h("ul", { id: `${id}-options`, class: "autocomplete-options", role: "listbox", "aria-label": label, "aria-multiselectable": multiple ? "true" : null, hidden: true });
+  const status = h("p", { class: "autocomplete-status", role: "status", hidden: true });
+  const input = h("input", {
+    id, type: "text", role: "combobox", autocomplete: "off", spellcheck: "false",
+    "aria-label": label, placeholder: label, "aria-autocomplete": "list",
+    "aria-expanded": "false", "aria-controls": list.id,
+  });
+  const element = h("div", { class: "autocomplete" }, input, list, status);
+  let items = [];
+  let active = -1;
+  let expanded = false;
+
+  function activate(index, scroll = false) {
+    active = index;
+    if (index < 0) input.removeAttribute("aria-activedescendant");
+    for (const [i, option] of [...list.children].entries()) {
+      option.classList.toggle("is-active", i === index);
+      if (!multiple) option.setAttribute("aria-selected", String(i === index));
+      if (i === index) {
+        input.setAttribute("aria-activedescendant", option.id);
+        if (scroll) option.scrollIntoView({ block: "nearest" });
+      }
+    }
+  }
+
+  function close() {
+    expanded = false;
+    list.hidden = true;
+    status.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    activate(-1);
+  }
+
+  function pick(item) {
+    if (!item) return;
+    choose(item);
+    if (!multiple) return;
+    render();
+  }
+
+  function render() {
+    const previous = items[active]?.id;
+    expanded = true;
+    items = find(input.value.trim());
+    const options = items.map((item, i) => h("li", {
+      id: `${id}-option-${i}`, role: "option", "aria-selected": String(!!item.selected),
+      onpointerdown: (e) => e.preventDefault(),
+      onclick: () => pick(item),
+    },
+    h("span", { class: "autocomplete-main" },
+      h("span", { text: item.name }),
+      item.context ? h("span", { class: "autocomplete-context", text: item.context }) : null),
+    item.count === null || item.count === undefined ? null
+      : h("span", { class: "autocomplete-count", text: item.count, "aria-label": item.countLabel ?? null }),
+    multiple ? h("span", { class: "autocomplete-check", "aria-hidden": "true", text: item.selected ? "✓" : "" }) : null));
+    list.replaceChildren(...options);
+    activate(items.findIndex((item) => item.id === previous));
+    list.hidden = !items.length;
+    status.hidden = !!items.length || !input.value.trim();
+    status.textContent = status.hidden ? "" : "No matches.";
+    input.setAttribute("aria-expanded", String(!!items.length));
+  }
+
+  input.addEventListener("input", (e) => {
+    if (!e.isComposing) render();
+  });
+  input.addEventListener("compositionend", render);
+  input.addEventListener("blur", close);
+  input.addEventListener("keydown", (e) => {
+    if (e.isComposing) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!expanded) render();
+      if (!items.length) return;
+      const next = e.key === "ArrowDown"
+        ? Math.min(active + 1, items.length - 1)
+        : active < 0 ? items.length - 1 : Math.max(active - 1, 0);
+      activate(next, true);
+    } else if (e.key === "Enter" && expanded && items.length) {
+      e.preventDefault();
+      pick(items[Math.max(0, active)]);
+    } else if (e.key === "Escape" && (expanded || onEscape)) {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+      onEscape?.();
+    }
+  });
+  return { element, input, close, refresh: () => { if (expanded) render(); } };
+}
 
 const readOpen = () => {
   try {
@@ -34,10 +140,10 @@ const saveOpen = (open) => {
 };
 
 /**
- * @param {{model: any, state: any, domain: [number, number], phone: MediaQueryList, set: (patch: any) => Promise<void>,
+ * @param {{model: any, state: any, domain: [number, number], phone: MediaQueryList, bandElement: HTMLElement, bandNavigation: HTMLElement, filterSummary: HTMLElement, set: (patch: any) => Promise<void>,
  *   onPickPlace: (id: string) => Promise<void>, onRemoved: (done: Promise<void>) => void}} options
  */
-export function createFilterBar({ model, state, domain, phone, set, onPickPlace, onRemoved }) {
+export function createFilterBar({ model, state, domain, phone, bandElement, bandNavigation, filterSummary, set, onPickPlace, onRemoved }) {
   const { places, meta, roles } = model;
   const [lo, hi] = domain;
   const placeTotals = model.placeTotals();
@@ -49,6 +155,7 @@ export function createFilterBar({ model, state, domain, phone, set, onPickPlace,
     const label = h("label", { class: "opt", "data-tip": tip }, box, mark, h("span", { class: "opt-name", text: name }), n);
     box.addEventListener("change", () => onToggle(box));
     return {
+      box,
       label,
       set(on, count, approx = false) {
         box.checked = on;
@@ -71,28 +178,47 @@ export function createFilterBar({ model, state, domain, phone, set, onPickPlace,
   };
 
   const originIdx = ORIGINS.map((o, i) => i).filter((i) => ORIGINS[i].chip !== false);
-  const originOpts = originIdx.map((i) => option(ORIGINS[i].label, glyph(ORIGINS[i].glyph), (box) => flip("origins", i, box, (j) => ORIGINS[j].chip !== false), ORIGINS[i].title ?? null));
-
-  const providers = Object.entries(meta.providers ?? {}).sort((a, b) => (b[1].records ?? 0) - (a[1].records ?? 0));
-  const provOpts = new Map(
-    providers.map(([slug, p]) => [
-      slug,
-      option(p.name ?? slug, null, (box) => {
-        const chosen = new Set(state.providers ?? []);
-        if (box.checked) chosen.add(slug);
-        else chosen.delete(slug);
-        set({ providers: chosen.size ? chosen : null });
-      }),
-    ]),
+  // Keep both rule types together in the key, independent of the export's column order.
+  originIdx.sort((a, b) => Number(ORIGINS[a].key === "agent") - Number(ORIGINS[b].key === "agent"));
+  const originOpts = originIdx.map((i) => {
+    const source = ORIGINS[i];
+    const row = option(source.label, glyph(source.glyph), (box) => flip("origins", i, box, (j) => ORIGINS[j].chip !== false));
+    if (source.title) row.box.setAttribute("aria-description", source.title);
+    return row;
+  });
+  const originOptions = h("div", { class: "opt-list", role: "group", "aria-label": "Place source" },
+    originOpts.map((row) => row.label),
+    h("p", { class: "mark-reading", text: "Larger marks show more records." }),
   );
-  const provSearch = h("input", { type: "search", class: "facet-search", autocomplete: "off", placeholder: "Search collections", "aria-label": "Search collections" });
-  const provList = h("div", { class: "opt-list", role: "group", "aria-label": "Collections" }, [...provOpts.values()].map((o) => o.label));
-  const provHidden = (slug) => {
-    const q = fold(provSearch.value.trim());
-    return (slug === NATURKUNDE_SLUG && !state.naturkunde) || (!!q && !fold(meta.providers[slug].name ?? slug).includes(q));
-  };
-  provSearch.addEventListener("input", () => {
-    for (const [slug, o] of provOpts) o.label.hidden = provHidden(slug);
+
+  const providers = Object.entries(meta.providers ?? {}).map(([id, p]) => {
+    const name = p.name ?? id;
+    return { id, name, keys: searchKeys(name) };
+  });
+  let counts = {};
+  let estimates = {};
+  const selectedCollections = h("span", { class: "collection-selected", hidden: true });
+  const collectionSearch = autocomplete({
+    id: "collection-search",
+    label: "Search collections",
+    multiple: true,
+    find(value) {
+      const query = searchKeys(value);
+      return providers
+        .filter(({ id }) => id !== NATURKUNDE_SLUG || state.naturkunde)
+        .map((p) => ({ ...p, rank: rank(p.keys, query), selected: !!state.providers?.has(p.id) }))
+        .filter((p) => p.rank < 3)
+        .sort((a, b) => a.rank - b.rank || Number(b.selected) - Number(a.selected)
+          || (counts[b.id] ?? 0) - (counts[a.id] ?? 0) || a.name.localeCompare(b.name))
+        .slice(0, COLLECTION_HITS)
+        .map((p) => ({ ...p, count: `${estimates[p.id] ? "About " : ""}${num(counts[p.id] ?? 0)}` }));
+    },
+    choose({ id }) {
+      const chosen = new Set(state.providers ?? []);
+      if (chosen.has(id)) chosen.delete(id);
+      else chosen.add(id);
+      set({ providers: chosen.size ? chosen : null });
+    },
   });
 
   const metaRoles = Array.isArray(meta.roles) ? meta.roles : null;
@@ -112,35 +238,53 @@ export function createFilterBar({ model, state, domain, phone, set, onPickPlace,
   const specimenOpt = hasSpecimens ? option("Show natural history specimens", null, () => set(specimenPatch(!state.naturkunde)), meta.providers[NATURKUNDE_SLUG].name) : null;
 
   // Time: the range as text, synced both ways with the brush of the time band.
-  const yearInput = (id, label) => {
-    const el = h("input", { type: "number", id, min: lo, max: hi, step: 1, inputmode: "numeric", placeholder: String(id === "von" ? lo : hi) });
+  const yearInput = (id, label, placeholder, edge) => {
+    const el = h("input", {
+      type: "number", id, min: lo, max: hi, step: 1, inputmode: "numeric", placeholder,
+      "data-tip": `${placeholder} year: ${edge}`,
+    });
     return { el, wrap: h("label", { class: "year-field" }, label, el) };
   };
-  const inFrom = yearInput("von", "From");
-  const inTo = yearInput("bis", "To");
+  const inFrom = yearInput("von", "From", "Earliest", lo);
+  const inTo = yearInput("bis", "To", "Latest", hi);
   const readYear = (el) => {
     const v = Number(el.value);
     return el.value === "" || !Number.isFinite(v) ? null : Math.min(hi, Math.max(lo, Math.round(v)));
   };
-  for (const el of [inFrom.el, inTo.el])
-    el.addEventListener("change", () => {
-      let from = readYear(inFrom.el);
-      let to = readYear(inTo.el);
-      if (from !== null && to !== null && from > to) [from, to] = [to, from];
-      set({ from: from !== null && from <= lo ? null : from, to: to !== null && to >= hi ? null : to });
+  function applyYear(which, el) {
+    if (el.validity.badInput) {
+      el.value = state[which] ?? "";
+      return;
+    }
+    const value = readYear(el);
+    const next = value === null ? null : which === "from" ? Math.min(value, state.to ?? hi) : Math.max(value, state.from ?? lo);
+    const year = next === (which === "from" ? lo : hi) ? null : next;
+    el.value = year ?? "";
+    set({ [which]: year });
+  }
+  for (const [which, el] of [["from", inFrom.el], ["to", inTo.el]]) {
+    el.addEventListener("change", () => applyYear(which, el));
+    el.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      applyYear(which, el);
     });
+  }
 
-  const group = (key, title, body, open) =>
-    h("details", { class: "facet", "data-group": key, open: open || null }, h("summary", {}, icon(key), h("span", { text: title })), body);
+  const group = (key, title, body, open, summaryNote = null) =>
+    h("details", { class: "facet", "data-group": key, open: open || null },
+      h("summary", {}, icon(key), h("span", { text: title }), summaryNote, icon("chevron", 16)), body);
   const groups = [
-    group("herkunft", "Place source", h("div", { class: "opt-list", role: "group", "aria-label": "Place source" }, originOpts.map((o) => o.label)), true),
-    group("bestand", "Collection", [provSearch, provList], true),
-    group("zeit", "Time", h("div", { class: "year-fields" }, inFrom.wrap, inTo.wrap), true),
+    group("herkunft", "Place source", originOptions, true),
+    group("zeit", "Time", [bandElement, h("div", { class: "year-fields" }, inFrom.wrap, inTo.wrap), bandNavigation], true),
+    group("bestand", "Collection", collectionSearch.element, false, selectedCollections),
     roleOpts.length ? group("rolle", "Place role", h("div", { class: "opt-list", role: "group", "aria-label": "Place role" }, roleOpts.map((o) => o.label)), false) : null,
     specimenOpt ? group("naturkunde", "Natural history", h("div", { class: "opt-list" }, specimenOpt.label), false) : null,
   ].filter(Boolean);
-  // Place source takes the icon of its mark, so the rail shows the key it filters.
-  groups[0].querySelector("summary .icon").replaceWith(glyph("auth", 16));
+  const collectionGroup = groups.find((g) => g.dataset.group === "bestand");
+  collectionGroup.addEventListener("toggle", () => {
+    if (!collectionGroup.open) collectionSearch.close();
+  });
 
   let open = phone.matches ? false : readOpen();
   const toggles = [];
@@ -170,6 +314,7 @@ export function createFilterBar({ model, state, domain, phone, set, onPickPlace,
     "div",
     { class: "panel", id: "auswahl-panel" },
     h("div", { class: "panel-head" }, h("h2", { id: "auswahl-title", text: "Filters" }), closeBtn),
+    filterSummary,
     groups,
   );
   const sidebar = h("aside", { class: "auswahl", id: "auswahl", "aria-labelledby": "auswahl-title" }, rail, panel);
@@ -266,92 +411,80 @@ export function createFilterBar({ model, state, domain, phone, set, onPickPlace,
     return out;
   }
 
-  // Place search in the header: a field on a wide screen, behind the magnifier on a phone.
-  const search = h("input", { type: "search", id: "ort-suche", autocomplete: "off", placeholder: "Search places", "aria-label": "Search places", "aria-controls": "ort-treffer" });
-  const hits = h("ul", { class: "search-hits", id: "ort-treffer", hidden: true });
-  const searchToggle = h("button", { type: "button", class: "icon-btn search-toggle", "aria-label": "Search places", "data-tip": "Search places", "aria-expanded": "false", "aria-controls": "ort-suche" }, icon("search"));
-  const field = h("div", { class: "search-field" }, icon("search", 14), search, hits);
-  const searchElement = h("div", { class: "search" }, searchToggle, field);
-  const setSearchOpen = (on) => {
-    searchElement.classList.toggle("is-open", on);
-    searchToggle.setAttribute("aria-expanded", String(on));
-    if (on) search.focus();
-  };
-  searchToggle.addEventListener("click", () => setSearchOpen(!searchElement.classList.contains("is-open")));
-  search.addEventListener("input", renderHits);
-  search.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      if (search.value) {
-        search.value = "";
-        renderHits();
-      } else if (phone.matches) {
-        setSearchOpen(false);
-        searchToggle.focus();
-      }
-    } else if (e.key === "ArrowDown") {
-      hits.querySelector("button")?.focus();
-      e.preventDefault();
-    } else if (e.key === "Enter") {
-      // Enter in the field takes the first suggestion.
-      hits.querySelector("button")?.click();
-      e.preventDefault();
+  const totalsWithDescendants = new Map(placeTotals);
+  for (const [id, total] of placeTotals) {
+    for (const parent of new Set(places[id]?.within ?? [])) {
+      if (parent !== id) totalsWithDescendants.set(parent, (totalsWithDescendants.get(parent) ?? 0) + total);
     }
+  }
+  const placeIndex = Object.entries(places).map(([id, p]) => {
+    const parents = [...new Set((p.within ?? []).map((parent) => places[parent]?.name))]
+      .filter((name) => name && name !== p.name);
+    const context = parents.length > 2 ? [parents[0], parents.at(-1)].join(", ") : parents.join(", ");
+    const aliases = Array.isArray(p.aliases) ? p.aliases.filter((s) => typeof s === "string") : [];
+    const names = [p.name, ...aliases, ENGLISH_PLACE_NAMES[id]].filter(Boolean);
+    return {
+      id,
+      name: p.name,
+      context,
+      keys: names.flatMap(searchKeys),
+      contextKeys: searchKeys([p.name, ...parents].join(" ")),
+      total: totalsWithDescendants.get(id) ?? 0,
+    };
   });
-  // Up and Down move between the suggestions; Up from the first returns to the field.
-  hits.addEventListener("keydown", (e) => {
-    const all = [...hits.querySelectorAll("button")];
-    const i = all.indexOf(document.activeElement);
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      search.focus();
-    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      const next = i + (e.key === "ArrowDown" ? 1 : -1);
-      if (next < 0) search.focus();
-      else all[Math.min(next, all.length - 1)]?.focus();
-    }
+  const searchOverlay = h("div", { class: "place-search-overlay", id: "place-search-overlay", hidden: true });
+  const searchToggle = h("button", {
+    type: "button", class: "icon-btn search-toggle", "aria-label": "Search places", "data-tip": "Search places",
+    "aria-expanded": "false", "aria-controls": searchOverlay.id,
+  }, icon("search"));
+  const searchElement = h("div", { class: "place-search" }, searchToggle, searchOverlay);
+  const placeSearch = autocomplete({
+    id: "place-search",
+    label: "Search places",
+    find(value) {
+      if (!value) return [];
+      const query = searchKeys(value.replace(/[,›]+\s*/g, " "));
+      return placeIndex.map((p) => ({ ...p, rank: rank(p.keys, query) }))
+        .filter((p) => p.rank < 3 || rank(p.contextKeys, query) < 3)
+        .sort((a, b) => a.rank - b.rank || b.total - a.total || a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+        .slice(0, SEARCH_HITS)
+        .map((p) => ({
+          ...p,
+          count: p.total > 0 ? num(p.total) : null,
+          countLabel: p.total > 0 ? `${num(p.total)} dated records at or within this place before filtering` : null,
+        }));
+    },
+    choose({ id }) {
+      closePlaceSearch(true);
+      onPickPlace(id).then(() => chips.querySelector('[data-key="ort"]')?.focus());
+    },
+    onEscape: () => closePlaceSearch(true),
   });
+  searchOverlay.append(placeSearch.element);
 
-  function renderHits() {
-    const q = fold(search.value.trim());
-    hits.hidden = !q;
-    if (!q) {
-      hits.replaceChildren();
+  function closePlaceSearch(focus = false) {
+    placeSearch.close();
+    placeSearch.input.value = "";
+    searchOverlay.hidden = true;
+    searchToggle.setAttribute("aria-expanded", "false");
+    if (focus) searchToggle.focus({ preventScroll: true });
+  }
+  searchToggle.addEventListener("click", () => {
+    if (!searchOverlay.hidden) {
+      closePlaceSearch(true);
       return;
     }
-    const found = Object.entries(places)
-      .filter(([, p]) => fold(p.name).includes(q))
-      .sort((a, b) => (placeTotals.get(b[0]) ?? 0) - (placeTotals.get(a[0]) ?? 0))
-      .slice(0, SEARCH_HITS);
-    replaceKeepingFocus(
-      hits,
-      found.length
-        ? found.map(([id, p]) =>
-            h(
-              "li",
-              {},
-              h(
-                "button",
-                {
-                  type: "button",
-                  class: "list-btn",
-                  "data-key": `hit-${id}`,
-                  onclick: () => {
-                    search.value = "";
-                    renderHits();
-                    if (phone.matches) setSearchOpen(false);
-                    // Focus goes to the place chip the pick creates, never to the body.
-                    onPickPlace(id).then(() => chips.querySelector('[data-key="ort"]')?.focus());
-                  },
-                },
-                h("span", { text: p.name }),
-              ),
-            ),
-          )
-        : [h("li", { class: "more", text: "No places found." })],
-    );
-  }
+    searchOverlay.hidden = false;
+    searchToggle.setAttribute("aria-expanded", "true");
+    placeSearch.input.focus();
+  });
+  searchElement.addEventListener("focusout", (e) => {
+    if (!searchOverlay.hidden && !searchElement.contains(e.relatedTarget)) closePlaceSearch();
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (searchOverlay.hidden || searchElement.contains(e.target)) return;
+    closePlaceSearch(document.activeElement === placeSearch.input);
+  });
 
   setOpen(open, false);
 
@@ -361,14 +494,19 @@ export function createFilterBar({ model, state, domain, phone, set, onPickPlace,
     searchElement,
     headToggle,
     hiddenBy,
+    closeOnPhone() {
+      if (open && phone.matches) setOpen(false, false);
+    },
     /** Fill counts, checks and chips from a computed view. */
     update(v) {
       originIdx.forEach((i, k) => originOpts[k].set(state.origins[i], v.originCounts[i], v.originApprox[i]));
       roleIdx.forEach((i, k) => roleOpts[k].set(state.roles[i], v.roleCounts[i], v.roleApprox[i]));
-      for (const [slug, o] of provOpts) {
-        o.set(!!state.providers?.has(slug), v.providerCounts[slug] ?? 0, !!v.providerApprox[slug]);
-        o.label.hidden = provHidden(slug);
-      }
+      counts = v.providerCounts;
+      estimates = v.providerApprox;
+      collectionSearch.refresh();
+      const selected = state.providers?.size ?? 0;
+      selectedCollections.hidden = !selected;
+      selectedCollections.textContent = selected ? `${num(selected)} selected` : "";
       if (specimenOpt) specimenOpt.set(state.naturkunde, v.specimenCount);
       if (document.activeElement !== inFrom.el) inFrom.el.value = state.from === null ? "" : String(state.from);
       if (document.activeElement !== inTo.el) inTo.el.value = state.to === null ? "" : String(state.to);
