@@ -45,7 +45,9 @@ PLACEHOLDER = re.compile(
     re.I,
 )
 # Values that only state that the value is unknown, with a qualifier: "UNBEKANNT (Person)", "Salinenverwaltung (Jahr unbekannt)".
-UNKNOWN_QUALIFIED = re.compile(r"^(?:unbekannt|unknown|anonym)\b|\((?:[^()]*\s)?(?:unbekannt|unknown)\)$", re.I)
+UNKNOWN_QUALIFIED = re.compile(
+    r"^(?:unbekannt|unknown|anonym)\b|\((?:[^()]*\s)?(?:unbekannt|unknown)\)$", re.I
+)
 
 # Edge type -> (EDM elements, which part of the value). "label" is the literal or prefLabel, "uri" the entity id,
 # "authority" an exactMatch or an id that is itself an authority URI, "value" a URI or literal used as a link target.
@@ -60,7 +62,13 @@ EDGE_TYPES = {
     "isPartOf_label": (("isPartOf",), "label"),
     "relation_value": (("isRelatedTo", "relation", "isReferencedBy"), "value"),
 }
-AUTHORITY_HOSTS = ("d-nb.info/gnd/", "sws.geonames.org/", "www.geonames.org/", "wikidata.org/entity/", "vocab.getty.edu/")
+AUTHORITY_HOSTS = (
+    "d-nb.info/gnd/",
+    "sws.geonames.org/",
+    "www.geonames.org/",
+    "wikidata.org/entity/",
+    "vocab.getty.edu/",
+)
 
 
 def norm_uri(uri):
@@ -93,7 +101,11 @@ def values(cho, elements, part):
         if raw is None:
             continue
         for x in raw if isinstance(raw, list) else [raw]:
-            uri = x.get("id") if isinstance(x, dict) else (x if isinstance(x, str) and x.startswith("http") else None)
+            uri = (
+                x.get("id")
+                if isinstance(x, dict)
+                else (x if isinstance(x, str) and x.startswith("http") else None)
+            )
             if uri is not None and "placeholder" in uri:
                 uri = None
             if part == "label":
@@ -200,7 +212,9 @@ def graph_metrics(groups, n_nodes, node_provider, nodes_with_element):
         "nodes_with_element": nodes_with_element,
         "unconnected": sum(1 for d in degree if d == 0),
         "edges": edges,
-        "density": round(2 * edges / (n_nodes * (n_nodes - 1)), 6) if n_nodes > 1 else 0,
+        "density": round(2 * edges / (n_nodes * (n_nodes - 1)), 6)
+        if n_nodes > 1
+        else 0,
         "average_degree": round(2 * edges / n_nodes, 2) if n_nodes else 0,
         "max_degree": maxdeg,
         "qlink_mean": round(sum(degree) / (n_nodes * maxdeg), 3) if maxdeg else 0,
@@ -220,11 +234,19 @@ def run(stage):
         cho = content.get("aggregatedCHO", {})
         node_provider.append(provider_of(content))
         for t, (els, part) in EDGE_TYPES.items():
-            per_type[t].append(values(cho, els, part) or ())  # shared empty tuple keeps S3 in memory
+            per_type[t].append(
+                values(cho, els, part) or ()
+            )  # shared empty tuple keeps S3 in memory
     n = len(node_provider)
     prov_size = collections.Counter(node_provider)
-    result = {"stage": stage, "records": n, "providers": len(prov_size), "generic_share": GENERIC_SHARE,
-              "generic_min_records": GENERIC_MIN_RECORDS, "edge_types": {}}
+    result = {
+        "stage": stage,
+        "records": n,
+        "providers": len(prov_size),
+        "generic_share": GENERIC_SHARE,
+        "generic_min_records": GENERIC_MIN_RECORDS,
+        "edge_types": {},
+    }
     for t, vals in per_type.items():
         inst = collections.Counter(v for vs in vals for v in vs)
         groups = collections.defaultdict(list)
@@ -233,29 +255,54 @@ def run(stage):
             for v in vs:
                 groups[v].append(i)
                 by_prov[v][node_provider[i]] += 1
-        placeholders = {v for v in groups if PLACEHOLDER.match(v) or UNKNOWN_QUALIFIED.search(v)}
+        placeholders = {
+            v for v in groups if PLACEHOLDER.match(v) or UNKNOWN_QUALIFIED.search(v)
+        }
         generic = {}
         for v, pc in by_prov.items():
             if v in placeholders:
                 continue
             for p, c in pc.items():
-                if prov_size[p] >= GENERIC_MIN_RECORDS and c / prov_size[p] >= GENERIC_SHARE:
-                    generic[v] = {"provider": p, "records": c, "provider_records": prov_size[p]}
+                if (
+                    prov_size[p] >= GENERIC_MIN_RECORDS
+                    and c / prov_size[p] >= GENERIC_SHARE
+                ):
+                    generic[v] = {
+                        "provider": p,
+                        "records": c,
+                        "provider_records": prov_size[p],
+                    }
                     break
-        kept = {v: g for v, g in groups.items() if v not in placeholders and v not in generic}
+        kept = {
+            v: g
+            for v, g in groups.items()
+            if v not in placeholders and v not in generic
+        }
         with_el = sum(1 for vs in vals if vs)
         result["edge_types"][t] = {
             "distinct_values": len(groups),
             "value_instances": sum(inst.values()),
             "entropy": round(entropy(inst), 3),
             "raw": graph_metrics(groups, n, node_provider, with_el),
-            "filtered": graph_metrics(kept, n, node_provider, sum(1 for vs in vals if any(v in kept for v in vs))),
+            "filtered": graph_metrics(
+                kept,
+                n,
+                node_provider,
+                sum(1 for vs in vals if any(v in kept for v in vs)),
+            ),
             "bridging_values": sorted(
-                ([v, len(by_prov[v]), len(g)] for v, g in kept.items() if len(by_prov[v]) > 1), key=lambda x: (-x[1], -x[2], x[0])
+                (
+                    [v, len(by_prov[v]), len(g)]
+                    for v, g in kept.items()
+                    if len(by_prov[v]) > 1
+                ),
+                key=lambda x: (-x[1], -x[2], x[0]),
             )[:25],
             "bridging_value_count": sum(1 for v in kept if len(by_prov[v]) > 1),
             "excluded_placeholders": sorted((v, len(groups[v])) for v in placeholders),
-            "excluded_generic": dict(sorted(generic.items(), key=lambda kv: -kv[1]["records"])),
+            "excluded_generic": dict(
+                sorted(generic.items(), key=lambda kv: -kv[1]["records"])
+            ),
         }
     return result
 
@@ -270,7 +317,9 @@ def plot(result, path):
     cols = 3
     rows = math.ceil(len(types) / cols)
     fig, axes = plt.subplots(rows, cols, figsize=(4 * cols, 3 * rows), squeeze=False)
-    for ax, t in zip(axes.flat, types):
+    for ax, t in zip(
+        axes.flat, types, strict=False
+    ):  # the grid may hold more axes than types
         for variant, colour in (("raw", "#9aa5b1"), ("filtered", "#1f5f8b")):
             hist = result["edge_types"][t][variant]["degree_histogram"]
             xs = [int(k) for k in hist if int(k) > 0]
@@ -284,11 +333,14 @@ def plot(result, path):
         ax.set_xlabel("degree", fontsize=8)
         ax.set_ylabel("records", fontsize=8)
         ax.tick_params(labelsize=7)
-    for ax in list(axes.flat)[len(types):]:
+    for ax in list(axes.flat)[len(types) :]:
         ax.axis("off")
     axes.flat[0].legend(fontsize=7)
-    fig.suptitle(f"Degree distribution per edge type, {result['stage']} ({result['records']} records, "
-                 f"{result['providers']} providers)", fontsize=10)
+    fig.suptitle(
+        f"Degree distribution per edge type, {result['stage']} ({result['records']} records, "
+        f"{result['providers']} providers)",
+        fontsize=10,
+    )
     fig.tight_layout()
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=110)
@@ -296,15 +348,19 @@ def plot(result, path):
 
 
 def table(result):
-    lines = [f"\n## {result['stage']}: {result['records']} records, {result['providers']} providers\n",
-             "| edge type | variant | with element | unconnected | edges | density | avg degree | entropy | largest comp. | multi-provider comps |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
+    lines = [
+        f"\n## {result['stage']}: {result['records']} records, {result['providers']} providers\n",
+        "| edge type | variant | with element | unconnected | edges | density | avg degree | entropy | largest comp. | multi-provider comps |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
     for t, r in result["edge_types"].items():
         for variant in ("raw", "filtered"):
             m = r[variant]
-            lines.append(f"| {t} | {variant} | {m['nodes_with_element']} | {m['unconnected']} | {m['edges']} | {m['density']} "
-                         f"| {m['average_degree']} | {r['entropy'] if variant == 'raw' else ''} | {m['largest_component']} "
-                         f"| {m['multi_provider_components']} |")
+            lines.append(
+                f"| {t} | {variant} | {m['nodes_with_element']} | {m['unconnected']} | {m['edges']} | {m['density']} "
+                f"| {m['average_degree']} | {r['entropy'] if variant == 'raw' else ''} | {m['largest_component']} "
+                f"| {m['multi_provider_components']} |"
+            )
     return "\n".join(lines)
 
 
@@ -317,7 +373,9 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for stage in args.stages:
         result = run(stage)
-        (OUT / f"record_graph_{stage}.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+        (OUT / f"record_graph_{stage}.json").write_text(
+            json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8"
+        )
         if not args.no_plot:
             plot(result, FIGURES / f"record_graph_{stage}_degree.png")
         print(table(result))

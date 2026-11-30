@@ -1,0 +1,300 @@
+"""Checks of network/build.py on small real fixtures copied from the harvest and sample S1.
+
+Fixtures: six Graz Museum EDM records sharing the subject "Tummelplatz (Graz)"; OÖ Landes-Kultur specimens of
+one collecting event, a pair with the same isShownBy image and an "anonym" specimen; Wienbibliothek letters,
+three to August Silberstein by one sender, one whose addressee's surname is not in the title (case differs),
+one to Josef Lewinsky with spatial "o.O."; S-mini.jsonl, export lines with Albrecht Dürer under one GND URI in two providers,
+Wien Museum records with placeholder# entity ids and an "Unbekannt" creator.
+"""
+
+import collections
+import gzip
+import json
+from pathlib import Path
+
+import pytest
+from build import (
+    ORIGIN_RANK,
+    Entities,
+    _correspondence,
+    build,
+    harvest_to_records,
+    linkable,
+    project,
+    rule,
+)
+from record_graph import label_of
+
+FX = Path(__file__).parent / "fixtures"
+GRAZ, OPEN, EXPORT = FX / "graz-museum" / "records", FX / "open", FX / "S-mini.jsonl"
+
+
+def read(path: Path) -> list[dict]:
+    return [
+        json.loads(line)
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line
+    ]
+
+
+@pytest.fixture(scope="module")
+def harvest(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    out = tmp_path_factory.mktemp("harvest")
+    summary = build(out, graz_dir=GRAZ, open_dir=OPEN)
+    assert summary["errors"] == []
+    return out
+
+
+@pytest.fixture(scope="module")
+def export(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    out = tmp_path_factory.mktemp("export")
+    assert build(out, source=EXPORT)["errors"] == []
+    return out
+
+
+def raw_values() -> dict[str, dict[str, list[str]]]:
+    """Source field values per Kulturpool id, from the fixture files themselves."""
+    docs = {}
+    for f in GRAZ.glob("*.json"):
+        d = json.loads(f.read_text(encoding="utf-8"))["search"]
+        docs[d["id"]] = d
+    for f in OPEN.glob("*.jsonl.gz"):
+        with gzip.open(f, "rt", encoding="utf-8") as fh:
+            for line in fh:
+                d = json.loads(line)
+                docs[d["id"]] = d
+    for line in read(EXPORT):
+        cho = line["content"]["aggregatedCHO"]
+        docs[line["kp_id"]] = {
+            k: [label_of(x) for x in (v if isinstance(v, list) else [v])]
+            for k, v in cho.items()
+            if k != "id"
+        }
+    return docs
+
+
+def test_placeholder_values_never_link() -> None:
+    for value in (
+        "o.O.",
+        "[o.O.]",
+        "unbekannt",
+        "Unbekannt",
+        "anonym",
+        "UNBEKANNT (Person)",
+        "Salinenverwaltung (Jahr unbekannt)",
+        "s.l.",
+    ):
+        assert not linkable(value), value
+    assert linkable("Graz") and linkable("Bude, Leopold (Fotograf)")
+
+
+def test_placeholder_creates_no_statement_and_no_relation(
+    harvest: Path, export: Path
+) -> None:
+    for out in (harvest, export):
+        records = read(out / "records.jsonl")
+        assert all(
+            linkable(s["kp:verbatim"])
+            for r in records
+            for s in r["kp:statements"]
+            if s["kp:predicate"] != "kp:period"
+        )
+        entities = {e["@id"]: e for e in read(out / "entities.jsonl")}
+        assert not any(
+            "placeholder" in e.get("kp:sourceUri", "") for e in entities.values()
+        )
+        for rel in read(out / "relations.jsonl"):
+            assert linkable(
+                entities.get(rel["kp:basis"], {}).get("schema:name", rel["kp:basis"])
+            )
+    # the letter with spatial "o.O." still exists as a record, only without a place statement
+    letter = next(
+        r for r in read(harvest / "records.jsonl") if "Lewinsky" in r["schema:name"]
+    )
+    assert not any(s["kp:sourceField"] == "spatial" for s in letter["kp:statements"])
+
+
+def test_letter_edge_requires_title_confirmation(harvest: Path) -> None:
+    edges = read(harvest / "correspondence.jsonl")
+    assert sorted((e["kp:target"], e["kp:letters"]) for e in edges) == [
+        ("kp:person/wienbibliothek-im-rathaus/lewinsky-josef", 1),
+        ("kp:person/wienbibliothek-im-rathaus/silberstein-august", 3),
+    ]
+    unconfirmed = next(
+        r
+        for r in read(harvest / "records.jsonl")
+        if r["schema:name"] == "Brief an Marie Eugenie delle Grazie"
+    )
+    assert any(
+        s["kp:sourceField"] == "subject" and s["kp:predicate"] == "kp:person"
+        for s in unconfirmed["kp:statements"]
+    )
+    assert _correspondence(unconfirmed) == []
+    confirmed = next(
+        r
+        for r in read(harvest / "records.jsonl")
+        if r["schema:name"] == "Brief an August Silberstein"
+    )
+    assert _correspondence(confirmed)
+    assert _correspondence({**confirmed, "schema:name": "Brief an einen Freund"}) == []
+
+
+def test_hub_key_above_threshold_yields_no_record_pairs(tmp_path: Path) -> None:
+    build(tmp_path, graz_dir=GRAZ, open_dir=tmp_path / "none", specific=3)
+    hubs = json.loads((tmp_path / "hubs.json").read_text(encoding="utf-8"))["hubs"]
+    hub_keys = {h["kp:basis"] for h in hubs}
+    assert any(h["schema:name"] == "Bude, Leopold" for h in hubs) and all(
+        h["records"] > 3 for h in hubs
+    )
+    assert not [
+        r for r in read(tmp_path / "relations.jsonl") if r["kp:basis"] in hub_keys
+    ]
+
+
+def test_groups_replace_pairs_above_pair_max(tmp_path: Path) -> None:
+    build(tmp_path, graz_dir=GRAZ, open_dir=tmp_path / "none", pair_max=3)
+    groups = read(tmp_path / "groups.jsonl")
+    tummelplatz = next(
+        g
+        for g in groups
+        if g["kp:size"] == 6 and g["kp:relationType"] == "kp:samePlace"
+    )
+    members = [
+        r
+        for r in read(tmp_path / "relations.jsonl")
+        if r["kp:target"] == tummelplatz["@id"]
+    ]
+    assert len(members) == 6 and all(
+        r["kp:basis"] == tummelplatz["kp:basis"] for r in members
+    )
+    assert not [
+        r
+        for r in read(tmp_path / "relations.jsonl")
+        if r["kp:basis"] == tummelplatz["kp:basis"]
+        and r["kp:target"].startswith("kp:record/")
+    ]
+
+
+def test_institution_verbatim_equals_a_source_value(
+    harvest: Path, export: Path
+) -> None:
+    docs = raw_values()
+    checked = 0
+    for out in (harvest, export):
+        for rec in read(out / "records.jsonl"):
+            doc = docs[rec["schema:identifier"]]
+            for s in rec["kp:statements"]:
+                assert s["kp:origin"] == "institution"
+                if s["kp:sourceField"] == "dateMin/dateMax":
+                    assert s["kp:verbatim"] == f"{doc['dateMin']}/{doc['dateMax']}"
+                else:
+                    assert s["kp:verbatim"] in doc[s["kp:sourceField"]], (
+                        s,
+                        doc.get(s["kp:sourceField"]),
+                    )
+                checked += 1
+    assert checked > 50
+
+
+def test_every_relation_rests_on_existing_statements_and_entities(
+    harvest: Path, export: Path
+) -> None:
+    for out in (harvest, export):
+        statements = {
+            s["@id"] for r in read(out / "records.jsonl") for s in r["kp:statements"]
+        }
+        records = {r["@id"] for r in read(out / "records.jsonl")}
+        entities = {e["@id"] for e in read(out / "entities.jsonl")}
+        groups = {g["@id"] for g in read(out / "groups.jsonl")}
+        relations = read(out / "relations.jsonl")
+        assert relations
+        for rel in relations:
+            assert set(rel["kp:evidence"]) <= statements
+            assert rel["kp:source"] in records and (
+                rel["kp:target"] in records or rel["kp:target"] in groups
+            )
+            assert rel["@id"].startswith(
+                f"kp:rel/{rel['kp:relationType'].split(':')[1]}/"
+            )
+            if rel["kp:basis"].startswith(
+                ("kp:place/", "kp:person/", "kp:theme/", "kp:period/")
+            ):
+                assert rel["kp:basis"] in entities
+
+
+def test_explicit_links_of_the_specimens(harvest: Path) -> None:
+    relations = read(harvest / "relations.jsonl")
+    assert sum(r["kp:relationType"] == "kp:sameCollectingEvent" for r in relations) == 3
+    assert sum(r["kp:relationType"] == "kp:sameDigitalObject" for r in relations) == 1
+
+
+def test_authority_uri_joins_providers_strings_do_not(export: Path) -> None:
+    records = {r["@id"]: r for r in read(export / "records.jsonl")}
+    cross = [
+        r
+        for r in read(export / "relations.jsonl")
+        if records[r["kp:source"]]["schema:provider"]
+        != records[r["kp:target"]]["schema:provider"]
+    ]
+    assert cross and all(
+        r["kp:relationType"] == "kp:sameCreator"
+        for r in cross
+        if r["kp:relationType"] != "kp:samePeriod"
+    )
+    entities = {e["@id"]: e for e in read(export / "entities.jsonl")}
+    assert all(
+        entities[r["kp:basis"]].get("schema:sameAs")
+        for r in cross
+        if r["kp:relationType"] == "kp:sameCreator"
+    )
+
+
+def test_relation_origin_is_the_weakest_of_its_basis(tmp_path: Path) -> None:
+    ents = Entities()
+    items = list(
+        harvest_to_records(
+            GRAZ, tmp_path / "none", None, ents, {}, [], collections.Counter()
+        )
+    )
+    target = next(
+        s
+        for r, _, _ in items
+        for s in r["kp:statements"]
+        if s["kp:verbatim"] == "Tummelplatz (Graz)"
+    )
+    target["kp:origin"], target["kp:status"] = "llm-agent", "proposal"
+    project(items, ents, tmp_path)
+    statements = {s["@id"]: s for r, _, _ in items for s in r["kp:statements"]}
+    for rel in read(tmp_path / "relations.jsonl"):
+        if not rel[
+            "kp:evidence"
+        ]:  # field-value links (isPartOf) rest on no statement and stay institution
+            assert rel["kp:origin"] == "institution"
+            continue
+        origins = [statements[s]["kp:origin"] for s in rel["kp:evidence"]]
+        assert rel["kp:origin"] == min(origins, key=ORIGIN_RANK.__getitem__)
+        if target["@id"] in rel["kp:evidence"]:
+            assert rel["kp:origin"] == "llm-agent" and rel["kp:status"] == "proposal"
+    assert any(
+        target["@id"] in r["kp:evidence"] for r in read(tmp_path / "relations.jsonl")
+    )
+
+
+def test_rule_register_rejects_unknown_rule() -> None:
+    assert rule("same-place") == "same-place"
+    with pytest.raises(ValueError, match="unregistered rule"):
+        rule("same-anything")
+
+
+def test_build_is_deterministic(tmp_path: Path) -> None:
+    for name in ("a", "b"):
+        build(tmp_path / name, graz_dir=GRAZ, open_dir=OPEN)
+        build(tmp_path / name / "export", source=EXPORT)
+    files = sorted(
+        p.relative_to(tmp_path / "a")
+        for p in (tmp_path / "a").rglob("*")
+        if p.is_file()
+    )
+    assert files
+    for f in files:
+        assert (tmp_path / "a" / f).read_bytes() == (tmp_path / "b" / f).read_bytes(), f

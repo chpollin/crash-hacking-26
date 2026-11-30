@@ -1,0 +1,1221 @@
+"""Build the record network of the knowledge layer (pipeline stage 6): records, entities, relations, hubs.
+
+Script pipeline regime: run from the repository root, never installed; it imports the helpers of
+network/survey.py and network/record_graph.py, which share its directory.
+
+Three inputs, each turned into record nodes in the shape of knowledge/data-model.md:
+- `--source S0|S1|S2` reads a sample in export form, data/samples/<S>.jsonl (one line {"kp_id", "content": EDM
+  aggregation}), and writes to data/network/<S>/ (`export_to_records`).
+- no option reads the harvest: the Graz Museum EDM slice (data/graz-museum/records/*.json) and the OPEN search
+  documents (data/open/*.jsonl.gz), and writes to data/network/ (`harvest_to_records`).
+- `--graph PATH ...` reads data-model records of the pipeline (data/graph/<S>/ or
+  tests/fixtures/pipeline/graph-sample.jsonl) and writes to --out.
+The first two are interim adapters with institution statements only. The spacetime operator's normalise stage
+owns institution statements (knowledge/pipeline.md stage 1); once its graph exists, --graph replaces them.
+
+`project` is generic over data-model records. It writes records.jsonl (the records it read), entities.jsonl,
+relations.jsonl, groups.jsonl, correspondence.jsonl, hubs.json and summary.json. Relation nodes follow the
+section "Relation" of the data model: `kp:basis` is the shared entity id or field value, the statement ids it
+rests on go to `kp:evidence` (proposed addition). A key shared by 2..PAIR_MAX records becomes record-record
+relations, by PAIR_MAX+1..SPECIFIC records one group node (groups.jsonl) and one record-group relation per
+member (`kp:target` kp:group/...), by more than SPECIFIC records a hub entry that is never expanded.
+
+Design decisions and their origin:
+- String-only entities are scoped per provider (`kp:<type>/<provider-slug>/<label-slug>`), because the survey
+  showed spurious cross-provider string matches; only an authority URI joins across providers.
+- Placeholder values (survey.PLACEHOLDERS, record_graph.PLACEHOLDER and UNKNOWN_QUALIFIED) make no statement,
+  and entity URIs containing "placeholder" (Wien Museum placeholder#p1) are never used as identity.
+- Every rule id the build emits is looked up in RULES; an unknown id fails (closed register, carried over from
+  the producer register in architecture.md).
+- Output is written in a deterministic order (sorted keys and records), so two runs are byte-identical.
+- The full pair expansion up to SPECIFIC gave 2.35 million relations (1.2 GB) on the harvest of 2026-11-30;
+  hence the group nodes above PAIR_MAX.
+
+Usage: python network/build.py [--source S1] [--limit N] [--graph PATH ...] [--out DIR]
+"""
+
+from __future__ import annotations
+
+import argparse
+import collections
+import gzip
+import hashlib
+import json
+import math
+import re
+import sys
+import time
+import unicodedata
+from collections.abc import Iterable, Iterator
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from record_graph import (
+    AUTHORITY_HOSTS,
+    PLACEHOLDER,
+    UNKNOWN_QUALIFIED,
+    label_of,
+    norm_uri,
+    provider_of,
+)
+from survey import (
+    LETTER_WORDS,
+    NAME_LIKE,
+    SPECIFIC,
+    YEAR_SECONDS,
+    keys_of,
+    letter_edges,
+    norm,
+    place_like,
+    read_jsonl_gz,
+    usable,
+)
+
+OPEN = Path("data/open")
+GRAZ = Path("data/graz-museum/records")
+SAMPLES = Path("data/samples")
+OUT = Path("data/network")
+GRAZ_SLUG = "graz-museum"
+PAIR_MAX = 10
+# The "Surname, Forename" subject convention for addressees holds in the Wienbibliothek letters; Wien Museum
+# writes comma lists of themes ("Burg, Schloß") and uses "Karte" for maps, which made spurious letter edges.
+LETTER_PROVIDERS = frozenset({"wienbibliothek-im-rathaus"})
+DATE_FIELDS = (
+    "created",
+    "date",
+    "issued",
+    "temporal",
+)  # order of knowledge/pipeline.md "Time spans"
+YEAR = re.compile(r"(?<!\d)(\d{4})(?!\d)")
+REFERENCE_FIELDS = ("isRelatedTo", "relation", "isReferencedBy")
+
+RULES = {
+    "same-place": "two records carry a place statement on the same entity or authority URI",
+    "same-creator": "two records carry a person statement from the creator field on the same entity or authority URI",
+    "same-subject": "two records carry a theme statement, or a person statement from the subject field, on the same entity or authority URI",
+    "same-period": "two records carry a period statement on the same decade",
+    "part-of": "two records of one provider give the same isPartOf value",
+    "stated-reference": "a record names another record of the input in isRelatedTo, relation or isReferencedBy (its isShownAt or Kulturpool URI)",
+    "same-digital-object": "two records give the same isShownBy URL",
+    "same-collecting-event": "two Preserved Specimen records of one provider name the same collector and the same dateMin",
+    "letter-edge": "a letter's creator is the sender and a name-like subject the addressee, kept only when the addressee's surname stands in the title (survey.letter_edges)",
+    "graz-place-subject": "a Graz Museum subject concept is a place when survey.place_like(label) holds, otherwise a theme",
+    "letter-subject-person": "in a letter of a provider in LETTER_PROVIDERS, a name-like subject (Surname, Forename) is a person; other subjects are themes",
+    "edm-entity-type": "an EDM subject entity of type Agent is a person, of type Place a place, otherwise a theme",
+    "decade-bin": "a period statement for the decade of dateMin when dateMax - dateMin is at most 10 years",
+    "decade-bin-created": "a period statement for the decade of the earliest four-digit year of the first date field when its years lie at most 10 apart",
+}
+# Relation type of a statement by (predicate, source field); None as field matches every field.
+STATEMENT_RELATION = {
+    ("kp:place", None): ("kp:samePlace", "same-place"),
+    ("kp:depictedPlace", None): ("kp:samePlace", "same-place"),
+    ("kp:creationPlace", None): ("kp:samePlace", "same-place"),
+    ("kp:currentPlace", None): ("kp:samePlace", "same-place"),
+    ("kp:person", "creator"): ("kp:sameCreator", "same-creator"),
+    ("kp:person", None): ("kp:sameSubject", "same-subject"),
+    ("kp:theme", None): ("kp:sameSubject", "same-subject"),
+    ("kp:period", None): ("kp:samePeriod", "same-period"),
+}
+LINK_RULE = {
+    "kp:sameDigitalObject": "same-digital-object",
+    "kp:sameCollectingEvent": "same-collecting-event",
+    "kp:partOf": "part-of",
+}
+LINK_FIELD = {
+    "kp:sameDigitalObject": "isShownBy",
+    "kp:sameCollectingEvent": "creator/dateMin",
+    "kp:partOf": "isPartOf",
+}
+ORIGIN_RANK = {"llm-agent": 0, "authority": 1, "institution": 2}
+ENTITY_TYPE = {
+    "place": "schema:Place",
+    "person": "schema:Person",
+    "theme": "skos:Concept",
+    "period": "kp:Period",
+}
+EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+JSON = {"ensure_ascii": False, "separators": (",", ":")}
+
+
+def rule(rule_id: str) -> str:
+    """Return a registered rule id; an unknown id is a contract violation and fails the build."""
+    if rule_id not in RULES:
+        raise ValueError(
+            f"unregistered rule id {rule_id!r}; register it in network/build.py RULES"
+        )
+    return rule_id
+
+
+def linkable(value: object) -> bool:
+    """False for every value that only says the value is missing or unknown."""
+    if not isinstance(value, str) or not usable(value):
+        return False
+    v = norm(
+        value
+    )  # norm strips a trailing "(...)", so the qualified form is tested on the raw value
+    return (
+        not PLACEHOLDER.match(v)
+        and not UNKNOWN_QUALIFIED.search(v)
+        and not UNKNOWN_QUALIFIED.search(value.strip())
+    )
+
+
+def entity_label(kind: str, value: str) -> str:
+    """Entity name of a source value. survey.norm strips a trailing "(...)", which is a role for persons
+    ("(Fotograf)") but part of the name for places and themes ("Tummelplatz (Graz)")."""
+    return norm(value) if kind == "person" else value.strip()
+
+
+def slugify(label: str) -> str:
+    folded = (
+        unicodedata.normalize("NFKD", label).encode("ascii", "ignore").decode("ascii")
+    )
+    return re.sub(r"[^a-z0-9]+", "-", folded.lower()).strip("-") or "x"
+
+
+def short_hash(*parts: str) -> str:
+    return hashlib.sha1("|".join(parts).encode("utf-8")).hexdigest()[:16]
+
+
+def local(term: str) -> str:
+    return term.split(":", 1)[-1]
+
+
+def ts_year(ts: int) -> int:
+    """Calendar year of a Kulturpool epoch timestamp (seconds, negative before 1970).
+
+    Exact through datetime; outside datetime's range (before year 1, some Albertina dates) the mean-year
+    approximation of survey.year is used, which is exact enough for decade bins there."""
+    try:
+        return (EPOCH + timedelta(seconds=ts)).year
+    except OverflowError:
+        return math.floor(1970 + ts / YEAR_SECONDS)
+
+
+def is_authority(uri: str) -> bool:
+    return any(h in uri for h in AUTHORITY_HOSTS)
+
+
+class Entities:
+    """Registry of entity nodes, holding the per-provider label-to-id map that keeps string ids unique."""
+
+    def __init__(self) -> None:
+        self.nodes: dict[str, dict] = {}
+        self._by_label: dict[tuple[str, str, str], str] = {}
+
+    def _add(
+        self,
+        eid: str,
+        kind: str,
+        label: str,
+        same_as: Iterable[str] = (),
+        source_uri: str | None = None,
+    ) -> str:
+        if eid not in self.nodes:
+            node = {"@id": eid, "@type": ENTITY_TYPE[kind], "schema:name": label}
+            if source_uri:
+                node["kp:sourceUri"] = source_uri
+            same = sorted(
+                {norm_uri(u) for u in same_as if isinstance(u, str) and is_authority(u)}
+            )
+            if same:
+                node["schema:sameAs"] = [
+                    {
+                        "@id": u,
+                        "kp:origin": "institution",
+                        "kp:status": "stated-by-source",
+                    }
+                    for u in same
+                ]
+            node["kp:humanVerified"] = False
+            self.nodes[eid] = node
+        return eid
+
+    def string_entity(self, kind: str, provider: str, label: str) -> str:
+        key = (kind, provider, label)
+        if key in self._by_label:
+            return self._by_label[key]
+        eid = f"kp:{kind}/{provider}/{slugify(label)}"
+        if (
+            eid in self.nodes
+        ):  # two labels fold to one slug: the later one gets a stable suffix
+            eid = f"{eid}-{short_hash(label)[:6]}"
+        self._by_label[key] = eid
+        return self._add(eid, kind, label)
+
+    def uri_entity(
+        self,
+        kind: str,
+        provider: str,
+        uri: str,
+        label: str,
+        same_as: Iterable[str] = (),
+    ) -> str:
+        """Entity named by an institution URI; an authority URI is global, a Graz URN keeps its uuid, others are provider-scoped."""
+        if uri.startswith("urn:GrazMuseum"):
+            eid = f"kp:{kind}/gm-{uri.rsplit(':', 1)[-1]}"
+        elif is_authority(uri):
+            eid = f"kp:{kind}/a-{short_hash(norm_uri(uri))[:12]}"
+            same_as = [uri, *same_as]
+        else:
+            eid = f"kp:{kind}/{provider}/i-{short_hash(uri)[:12]}"
+        return self._add(eid, kind, label, same_as, uri)
+
+    def period(self, decade: int) -> str:
+        eid = f"kp:period/decade-{decade}"
+        if eid not in self.nodes:
+            self.nodes[eid] = {
+                "@id": eid,
+                "@type": "kp:Period",
+                "schema:name": f"{decade}s",
+                "kp:begin": decade,
+                "kp:end": decade + 9,
+                "kp:humanVerified": False,
+            }
+        return eid
+
+    def collection(self, slug: str, name: str) -> str:
+        eid = f"kp:collection/{slug}"
+        if eid not in self.nodes:
+            self.nodes[eid] = {
+                "@id": eid,
+                "@type": "schema:Collection",
+                "schema:name": name,
+                "kp:aggregator": "Kulturpool",
+                "kp:humanVerified": False,
+            }
+        return eid
+
+
+# Interim adapters: harvest and export samples to data-model records
+
+
+def _stmt(
+    rid: str, n: int, predicate: str, obj: str, field: str, verbatim: str
+) -> dict:
+    return {
+        "@id": f"kp:stmt/{rid}/{n}",
+        "kp:predicate": predicate,
+        "kp:object": obj,
+        "kp:origin": "institution",
+        "kp:status": "stated-by-source",
+        "kp:sourceField": field,
+        "kp:verbatim": verbatim,
+        "kp:humanVerified": False,
+    }
+
+
+def _hash_fields(fields: dict) -> str:
+    return hashlib.sha256(
+        json.dumps(fields, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+
+
+def _record_node(
+    uuid: str,
+    title: str,
+    provider: str,
+    url: str | None,
+    preview: str | None,
+    rights: str | None,
+    content_hash: str,
+    retrieved: str | None,
+) -> dict:
+    """Record node without statements. Interim: the normalise stage owns contentHash and the rights decision."""
+    return {
+        "@id": f"kp:record/{uuid}",
+        "@type": "schema:CreativeWork",
+        "schema:identifier": uuid,
+        "schema:name": title,
+        "schema:provider": f"kp:collection/{provider}",
+        "schema:url": url,
+        "kp:preview": preview,
+        "kp:objectRights": rights,
+        "kp:contentHash": content_hash,
+        "kp:retrieved": retrieved,
+    }
+
+
+def _is_letter(provider: str, title: str) -> bool:
+    return (
+        provider in LETTER_PROVIDERS
+        and title.split(" ", 1)[0].rstrip(":") in LETTER_WORDS
+    )
+
+
+def _search_period(
+    rid: str, n: int, doc: dict, ents: Entities, applied: collections.Counter
+) -> dict | None:
+    lo, hi = doc.get("dateMin"), doc.get("dateMax")
+    if lo is None or hi is None or hi - lo > 10 * YEAR_SECONDS:
+        return None
+    applied[rule("decade-bin")] += 1
+    # sourceField "dateMin/dateMax" mirrors kp:timeSpan and lies outside the statement enum (proposal to coordinator)
+    return _stmt(
+        rid,
+        n,
+        "kp:period",
+        ents.period(ts_year(lo) // 10 * 10),
+        "dateMin/dateMax",
+        f"{lo}/{hi}",
+    )
+
+
+def _search_links(
+    doc: dict, provider: str, statements: list[dict]
+) -> list[tuple[str, str, str, list[str]]]:
+    """Explicit links of a search document as (relation type, group key, basis value, evidence statement ids)."""
+    links = []
+    keys = keys_of(doc)
+    for url in sorted(keys.get("same_isShownBy", ())):
+        links.append(("kp:sameDigitalObject", url, url, []))
+    for event in sorted(keys.get("collecting_event", ())):
+        collector, day = event.rsplit("|", 1)
+        evidence = [
+            s["@id"]
+            for s in statements
+            if s["kp:sourceField"] == "creator" and norm(s["kp:verbatim"]) == collector
+        ]
+        key = f"kp:key/collecting-event/{provider}/{slugify(collector)}/{day}"
+        links.append(("kp:sameCollectingEvent", key, key, evidence))
+    for value in sorted({v.strip() for v in doc.get("isPartOf", []) if linkable(v)}):
+        links.append(("kp:partOf", f"{provider}|{value}", value, []))
+    return links
+
+
+def _graz_record(
+    path: Path, ents: Entities, applied: collections.Counter
+) -> tuple[dict, list, list]:
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    doc, cho = raw["search"], raw["object"]["metadata"]["aggregatedCHO"]
+    ents.collection(GRAZ_SLUG, doc["dataProvider"])
+    rec = _search_record_node(doc, GRAZ_SLUG, raw.get("retrieved"))
+    rid, stmts = doc["id"], []
+    for agent in cho.get("creator", []):
+        label = agent["prefLabel"][0]["@value"]
+        if linkable(label):
+            stmts.append(
+                _stmt(
+                    rid,
+                    len(stmts),
+                    "kp:person",
+                    ents.uri_entity(
+                        "person",
+                        GRAZ_SLUG,
+                        agent["id"],
+                        norm(label),
+                        [agent.get("exactMatch")],
+                    ),
+                    "creator",
+                    label,
+                )
+            )
+    for place in cho.get("spatial", []):
+        label = place["prefLabel"][0]["@value"]
+        if linkable(label):
+            stmts.append(
+                _stmt(
+                    rid,
+                    len(stmts),
+                    "kp:place",
+                    ents.uri_entity(
+                        "place",
+                        GRAZ_SLUG,
+                        place["id"],
+                        entity_label("place", label),
+                        [place.get("exactMatch")],
+                    ),
+                    "spatial",
+                    label,
+                )
+            )
+    for concept in cho.get("subject", []):
+        label = concept["prefLabel"][0]["@value"]
+        if not linkable(label):
+            continue
+        applied[rule("graz-place-subject")] += 1
+        kind, predicate = (
+            ("place", "kp:place") if place_like(label) else ("theme", "kp:theme")
+        )
+        stmts.append(
+            _stmt(
+                rid,
+                len(stmts),
+                predicate,
+                ents.uri_entity(
+                    kind,
+                    GRAZ_SLUG,
+                    concept["id"],
+                    entity_label(kind, label),
+                    [concept.get("exactMatch")],
+                ),
+                "subject",
+                label,
+            )
+        )
+    period = _search_period(rid, len(stmts), doc, ents, applied)
+    if period:
+        stmts.append(period)
+    rec["kp:statements"] = stmts
+    return rec, _search_links(doc, GRAZ_SLUG, stmts), []
+
+
+def _search_record_node(doc: dict, provider: str, retrieved: str | None) -> dict:
+    fields = {
+        f: doc.get(f) or []
+        for f in ("title", "description", "creator", "subject", "spatial")
+    }
+    preview = (
+        doc.get("previewImage") if doc.get("edmRightsReusePolicy") == "OPEN" else None
+    )  # CC BY(-SA) needs attribution logic
+    rec = _record_node(
+        doc["id"],
+        (doc.get("title") or [""])[0],
+        provider,
+        doc.get("isShownAt"),
+        preview,
+        doc.get("edmRightsName"),
+        _hash_fields(fields),
+        retrieved,
+    )
+    lo, hi = doc.get("dateMin"), doc.get("dateMax")
+    if lo is not None and hi is not None:
+        rec["kp:timeSpan"] = {
+            "kp:begin": ts_year(lo),
+            "kp:end": ts_year(hi),
+            "kp:origin": "institution",
+            "kp:sourceField": "dateMin/dateMax",
+        }
+    return rec
+
+
+def _search_record(
+    doc: dict, provider: str, ents: Entities, applied: collections.Counter
+) -> tuple[dict, list, list]:
+    ents.collection(provider, doc.get("dataProvider") or provider)
+    rec = _search_record_node(doc, provider, doc.get("_retrieved"))
+    rid, stmts = doc["id"], []
+    for value in doc.get("creator", []):
+        if linkable(value):
+            stmts.append(
+                _stmt(
+                    rid,
+                    len(stmts),
+                    "kp:person",
+                    ents.string_entity("person", provider, norm(value)),
+                    "creator",
+                    value,
+                )
+            )
+    for value in doc.get("spatial", []):
+        if linkable(value):
+            stmts.append(
+                _stmt(
+                    rid,
+                    len(stmts),
+                    "kp:place",
+                    ents.string_entity("place", provider, entity_label("place", value)),
+                    "spatial",
+                    value,
+                )
+            )
+    letter = _is_letter(provider, rec["schema:name"])
+    for value in doc.get("subject", []):
+        if not linkable(value):
+            continue
+        if letter and NAME_LIKE.match(norm(value)):
+            applied[rule("letter-subject-person")] += 1
+            stmts.append(
+                _stmt(
+                    rid,
+                    len(stmts),
+                    "kp:person",
+                    ents.string_entity("person", provider, norm(value)),
+                    "subject",
+                    value,
+                )
+            )
+        else:
+            stmts.append(
+                _stmt(
+                    rid,
+                    len(stmts),
+                    "kp:theme",
+                    ents.string_entity("theme", provider, entity_label("theme", value)),
+                    "subject",
+                    value,
+                )
+            )
+    period = _search_period(rid, len(stmts), doc, ents, applied)
+    if period:
+        stmts.append(period)
+    rec["kp:statements"] = stmts
+    refs = sorted({norm_uri(str(v)) for v in doc.get("isReferencedBy", []) if v})
+    return rec, _search_links(doc, provider, stmts), refs
+
+
+def harvest_to_records(
+    graz_dir: Path,
+    open_dir: Path,
+    limit: int | None,
+    ents: Entities,
+    inputs: dict,
+    errors: list,
+    applied: collections.Counter,
+) -> Iterator[tuple[dict, list, list]]:
+    """Yield (record, links, references) for the Graz EDM slice, then every OPEN provider file; a record id seen once is skipped."""
+    seen: set[str] = set()
+    graz_files = sorted(graz_dir.glob("*.json")) if graz_dir.exists() else []
+    if limit:
+        graz_files = graz_files[:limit]
+    for path in graz_files:
+        try:
+            item = _graz_record(path, ents, applied)
+        except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
+            errors.append({"input": str(path), "error": repr(exc)})
+            continue
+        seen.add(item[0]["schema:identifier"])
+        yield item
+    if graz_files:
+        inputs[f"{GRAZ_SLUG} (EDM slice)"] = {
+            "records": len(graz_files),
+            "complete": limit is None,
+        }
+    for path in sorted(open_dir.glob("*.jsonl.gz")):
+        provider = path.name.removesuffix(".jsonl.gz")
+        count, skipped, gen = 0, 0, read_jsonl_gz(path, limit)
+        while True:
+            try:
+                doc = next(gen)
+            except (
+                StopIteration
+            ) as stop:  # read_jsonl_gz returns whether it reached a clean end of file
+                complete = bool(stop.value)
+                break
+            if doc.get("id") in seen:
+                skipped += 1
+                continue
+            try:
+                item = _search_record(doc, provider, ents, applied)
+            except (KeyError, IndexError, TypeError) as exc:
+                errors.append(
+                    {"input": f"{path}#{count + skipped}", "error": repr(exc)}
+                )
+                continue
+            seen.add(doc["id"])
+            count += 1
+            yield item
+        inputs[path.name] = {
+            "records": count,
+            "already_read": skipped,
+            "complete": complete,
+        }
+
+
+def _as_list(raw: object) -> list:
+    return [] if raw is None else raw if isinstance(raw, list) else [raw]
+
+
+def _export_values(cho: dict, fld: str) -> list[tuple[str, dict | None]]:
+    """(label, entity dict or None) per value of an EDM element, one per distinct label; literals and {"@value"} give None."""
+    out, labels = [], set()
+    for x in _as_list(cho.get(fld)):
+        label = label_of(x)
+        if not isinstance(label, str) or label in labels:
+            continue
+        if isinstance(x, str) and x.startswith("http"):
+            continue  # a bare URI is no label
+        labels.add(label)
+        out.append((label, x if isinstance(x, dict) and "id" in x else None))
+    return out
+
+
+def _export_entity(
+    ents: Entities, kind: str, provider: str, label: str, entity: dict | None
+) -> str:
+    uri = entity.get("id") if entity else None
+    if (
+        not uri or "placeholder" in uri
+    ):  # placeholder ids are record-local and never identify an entity
+        return ents.string_entity(kind, provider, entity_label(kind, label))
+    same = [*_as_list(entity.get("sameAs")), *_as_list(entity.get("exactMatch"))]
+    return ents.uri_entity(kind, provider, uri, entity_label(kind, label), same)
+
+
+def _export_period(
+    rid: str, n: int, cho: dict, ents: Entities, applied: collections.Counter
+) -> tuple[dict | None, dict | None]:
+    """Interim time reading of the export form: four-digit years of the first date field. Stage 3 (timespan) owns this."""
+    for fld in DATE_FIELDS:
+        for label, _ in _export_values(cho, fld):
+            years = [int(y) for y in YEAR.findall(label)]
+            if not years:
+                continue
+            span = {
+                "kp:begin": min(years),
+                "kp:end": max(years),
+                "kp:origin": "institution",
+                "kp:sourceField": fld,
+            }
+            if max(years) - min(years) > 10:
+                return None, span
+            applied[rule("decade-bin-created")] += 1
+            return _stmt(
+                rid, n, "kp:period", ents.period(min(years) // 10 * 10), fld, label
+            ), span
+    return None, None
+
+
+def export_retrieved(
+    headers: Path = Path("data/raw/records_export_full.headers.txt"),
+) -> str | None:
+    """Retrieval time of the nightly export: the HTTP Date header saved with the download, as ISO 8601 UTC."""
+    if not headers.exists():
+        return None
+    for line in headers.read_text(encoding="utf-8").splitlines():
+        if line.lower().startswith("date:"):
+            stamp = time.strptime(
+                line.split(":", 1)[1].strip(), "%a, %d %b %Y %H:%M:%S GMT"
+            )
+            return time.strftime("%Y-%m-%dT%H:%M:%S+00:00", stamp)
+    return None
+
+
+def _export_record(
+    line: dict,
+    ents: Entities,
+    applied: collections.Counter,
+    retrieved: str | None = None,
+) -> tuple[dict, list, list]:
+    content = line["content"]
+    cho = content["aggregatedCHO"]
+    name = provider_of(content)
+    provider = slugify(name)
+    ents.collection(provider, name)
+    rid = line["kp_id"]
+    title = next((label for label, _ in _export_values(cho, "title")), "")
+    shown_by, shown_at = (
+        x.get("id") if isinstance(x, dict) else x
+        for x in (content.get("isShownBy"), content.get("isShownAt"))
+    )
+    rights = content.get("edmRights")
+    open_object = isinstance(rights, str) and (
+        "publicdomain/mark" in rights or "publicdomain/zero" in rights
+    )
+    fields = {
+        f: [label for label, _ in _export_values(cho, f)]
+        for f in ("title", "description", "creator", "subject", "spatial")
+    }
+    rec = _record_node(
+        rid,
+        title,
+        provider,
+        shown_at,
+        shown_by if open_object else None,
+        rights,
+        _hash_fields(fields),
+        retrieved,
+    )
+    stmts: list[dict] = []
+    for label, entity in _export_values(cho, "creator"):
+        if linkable(label):
+            stmts.append(
+                _stmt(
+                    rid,
+                    len(stmts),
+                    "kp:person",
+                    _export_entity(ents, "person", provider, label, entity),
+                    "creator",
+                    label,
+                )
+            )
+    for label, entity in _export_values(cho, "spatial"):
+        if linkable(label):
+            stmts.append(
+                _stmt(
+                    rid,
+                    len(stmts),
+                    "kp:place",
+                    _export_entity(ents, "place", provider, label, entity),
+                    "spatial",
+                    label,
+                )
+            )
+    letter = _is_letter(provider, title)
+    for label, entity in _export_values(cho, "subject"):
+        if not linkable(label):
+            continue
+        etype = entity.get("type") if entity else None
+        if provider == GRAZ_SLUG:
+            applied[rule("graz-place-subject")] += 1
+            kind = "place" if place_like(label) else "theme"
+        elif letter and NAME_LIKE.match(norm(label)):
+            applied[rule("letter-subject-person")] += 1
+            kind = "person"
+        elif etype in ("Agent", "Place"):
+            applied[rule("edm-entity-type")] += 1
+            kind = "person" if etype == "Agent" else "place"
+        else:
+            kind = "theme"
+        stmts.append(
+            _stmt(
+                rid,
+                len(stmts),
+                f"kp:{kind}",
+                _export_entity(ents, kind, provider, label, entity),
+                "subject",
+                label,
+            )
+        )
+    period, span = _export_period(rid, len(stmts), cho, ents, applied)
+    if span:
+        rec["kp:timeSpan"] = span
+    if period:
+        stmts.append(period)
+    rec["kp:statements"] = stmts
+    links = []
+    if isinstance(shown_by, str) and shown_by:
+        links.append(("kp:sameDigitalObject", shown_by, shown_by, []))
+    for label, _ in _export_values(cho, "isPartOf"):
+        if linkable(label):
+            links.append(
+                ("kp:partOf", f"{provider}|{label.strip()}", label.strip(), [])
+            )
+    refs = set()
+    for fld in REFERENCE_FIELDS:
+        for x in _as_list(cho.get(fld)):
+            uri = x.get("id") if isinstance(x, dict) else x
+            if isinstance(uri, str) and uri.startswith("http"):
+                refs.add(norm_uri(uri))
+    return rec, links, sorted(refs)
+
+
+def export_to_records(
+    path: Path,
+    limit: int | None,
+    ents: Entities,
+    inputs: dict,
+    errors: list,
+    applied: collections.Counter,
+) -> Iterator[tuple[dict, list, list]]:
+    """Yield (record, links, references) for a sample in export form, one JSON object per line."""
+    count = 0
+    retrieved = export_retrieved()
+    with path.open(encoding="utf-8") as fh:
+        for i, text in enumerate(fh):
+            if limit and count >= limit:
+                break
+            try:
+                item = _export_record(json.loads(text), ents, applied, retrieved)
+            except (
+                KeyError,
+                IndexError,
+                TypeError,
+                AttributeError,
+                json.JSONDecodeError,
+            ) as exc:
+                errors.append({"input": f"{path}#{i}", "error": repr(exc)})
+                continue
+            count += 1
+            yield item
+    inputs[path.name] = {"records": count, "complete": limit is None}
+
+
+def read_graph(
+    paths: list[Path], ents: Entities, inputs: dict, errors: list
+) -> Iterator[tuple[dict, list, list]]:
+    """Yield data-model records from JSONL shards or directories of them; entity nodes in the same files are registered."""
+    files: list[Path] = []
+    for p in paths:
+        files += (
+            sorted(f for f in p.iterdir() if f.suffix in (".jsonl", ".jsonld", ".gz"))
+            if p.is_dir()
+            else [p]
+        )
+    records: list[dict] = []
+    for f in files:
+        opener = gzip.open if f.suffix == ".gz" else open
+        n = 0
+        with opener(f, "rt", encoding="utf-8") as fh:
+            for i, line in enumerate(fh):
+                if not line.strip():
+                    continue
+                try:
+                    node = json.loads(line)
+                except json.JSONDecodeError as exc:
+                    errors.append({"input": f"{f}#{i}", "error": repr(exc)})
+                    continue
+                if node.get("@type") == "schema:CreativeWork":
+                    records.append(node)
+                    n += 1
+                elif "@id" in node:
+                    ents.nodes[node["@id"]] = node
+        inputs[str(f)] = {"records": n, "complete": True}
+    for rec in (
+        records
+    ):  # entities only named by statements get a minimal node, named after the verbatim
+        for s in rec.get("kp:statements", []):
+            obj = s["kp:object"]
+            if obj not in ents.nodes:
+                kind = local(obj).split("/", 1)[0]
+                ents.nodes[obj] = {
+                    "@id": obj,
+                    "@type": ENTITY_TYPE.get(kind, "kp:Entity"),
+                    "schema:name": norm(s["kp:verbatim"]),
+                    "kp:humanVerified": False,
+                }
+        provider = rec.get("schema:provider", "")
+        if provider and provider not in ents.nodes:
+            ents.collection(provider.split("/", 1)[1], provider.split("/", 1)[1])
+        yield rec, [], []
+
+
+# Projection over data-model records (stage 6)
+
+
+def statement_relation(stmt: dict) -> tuple[str, str] | None:
+    predicate = stmt["kp:predicate"]
+    return STATEMENT_RELATION.get(
+        (predicate, stmt.get("kp:sourceField"))
+    ) or STATEMENT_RELATION.get((predicate, None))
+
+
+def _join_key(ents: Entities, eid: str) -> str:
+    """Relation key of an entity: its first authority URI when it has one (joins across providers), else its id."""
+    same = sorted(s["@id"] for s in ents.nodes.get(eid, {}).get("schema:sameAs", []))
+    return same[0] if same else eid
+
+
+def _correspondence(rec: dict) -> list[tuple[str, str]]:
+    """Sender -> addressee entity pairs of a letter, decided by survey.letter_edges on the record's own statements."""
+    persons = [s for s in rec["kp:statements"] if s["kp:predicate"] == "kp:person"]
+    pseudo = {
+        "title": [rec.get("schema:name") or ""],
+        "creator": [
+            s["kp:verbatim"] for s in persons if s["kp:sourceField"] == "creator"
+        ],
+        "subject": [
+            s["kp:verbatim"] for s in persons if s["kp:sourceField"] == "subject"
+        ],
+    }
+    by_name: dict[tuple[str, str], str] = {}
+    for s in persons:
+        by_name.setdefault(
+            (s["kp:sourceField"], norm(s["kp:verbatim"])), s["kp:object"]
+        )
+    return [
+        (by_name[("creator", a)], by_name[("subject", b)])
+        for a, b in letter_edges(pseudo)
+    ]
+
+
+def _write_jsonl(path: Path, rows: Iterable[dict]) -> int:
+    n = 0
+    with path.open("w", encoding="utf-8", newline="\n") as fh:
+        for row in rows:
+            fh.write(json.dumps(row, **JSON) + "\n")
+            n += 1
+    return n
+
+
+def project(
+    stream: Iterable[tuple[dict, list, list]],
+    ents: Entities,
+    out: Path,
+    specific: int = SPECIFIC,
+    pair_max: int = PAIR_MAX,
+) -> dict:
+    """Write records, entities, relations, groups, correspondence, hubs; return the summary counts.
+
+    A key shared by 2..pair_max records becomes record-record relations, by pair_max+1..specific records a group
+    node with one record-group relation per member, by more than specific records a hub entry."""
+    out.mkdir(parents=True, exist_ok=True)
+    groups: dict[tuple[str, str], dict[str, list]] = collections.defaultdict(
+        dict
+    )  # (relationType, key) -> record -> evidence
+    basis_of: dict[tuple[str, str], str] = {}
+    key_entities: dict[str, set[str]] = collections.defaultdict(
+        set
+    )  # authority key -> entities carrying it
+    provider_of_rec: dict[str, str] = {}
+    letters: dict[tuple[str, str], list[str]] = collections.defaultdict(list)
+    per_provider: dict[str, collections.Counter] = collections.defaultdict(
+        collections.Counter
+    )
+    stmt_judgement: dict[str, tuple[str, str]] = {}
+    references: list[tuple[str, str]] = []
+    target_of: dict[str, str] = {}  # isShownAt or Kulturpool URI -> record
+    with (out / "records.jsonl").open("w", encoding="utf-8", newline="\n") as fh:
+        for rec, links, refs in stream:
+            fh.write(json.dumps(rec, **JSON) + "\n")
+            rid, prov = rec["@id"], rec.get("schema:provider", "")
+            provider_of_rec[rid] = prov
+            per_provider[prov]["records"] += 1
+            for uri in (
+                rec.get("schema:url"),
+                f"https://id.kulturpool.at/{rec['schema:identifier']}",
+            ):
+                if uri:
+                    target_of.setdefault(norm_uri(uri), rid)
+            references += [(rid, r) for r in refs]
+            for s in rec.get("kp:statements", []):
+                per_provider[prov][f"statements {s['kp:predicate']}"] += 1
+                stmt_judgement[s["@id"]] = (s["kp:origin"], s["kp:status"])
+                rel = statement_relation(s)
+                if rel:
+                    key = _join_key(ents, s["kp:object"])
+                    groups[(rel[0], key)].setdefault(rid, []).append(s["@id"])
+                    basis_of.setdefault((rel[0], key), key)
+                    if key != s["kp:object"]:
+                        key_entities[key].add(s["kp:object"])
+            for rtype, key, basis, evidence in links:
+                groups[(rtype, key)].setdefault(rid, []).extend(evidence)
+                basis_of.setdefault((rtype, key), basis)
+            for pair in sorted(set(_correspondence(rec))):
+                letters[pair].append(rid)
+    rule_of = (
+        dict(STATEMENT_RELATION.values())
+        | LINK_RULE
+        | {"kp:references": "stated-reference"}
+    )
+    by_type: dict[str, collections.Counter] = collections.defaultdict(
+        collections.Counter
+    )
+    hubs: list[dict] = []
+    group_rows: list[dict] = []
+
+    def judged(evidence: list[str]) -> tuple[str, str]:
+        found = [stmt_judgement[s] for s in evidence]
+        origin = min(
+            (o for o, _ in found), key=ORIGIN_RANK.__getitem__, default="institution"
+        )
+        status = (
+            "stated-by-source"
+            if all(st == "stated-by-source" for _, st in found)
+            else "proposal"
+        )
+        return origin, status
+
+    def relation(
+        rtype: str, source: str, target: str, basis: str, evidence: list[str]
+    ) -> dict:
+        origin, status = judged(evidence)
+        row = {
+            "@id": f"kp:rel/{local(rtype)}/{short_hash(source, target, basis)}",
+            "@type": "kp:Relation",
+            "kp:relationType": rtype,
+            "kp:source": source,
+            "kp:target": target,
+            "kp:basis": basis,
+            "kp:evidence": evidence,
+            "kp:origin": origin,
+            "kp:rule": rule(rule_of[rtype]),
+            "kp:status": status,
+            "kp:humanVerified": False,
+        }
+        if rtype in LINK_FIELD:
+            row["kp:sourceField"] = LINK_FIELD[rtype]
+        return row
+
+    def relations() -> Iterator[dict]:
+        for (rtype, key), members in sorted(groups.items()):
+            if len(members) < 2:
+                continue
+            carriers = sorted(key_entities.get(key, ()))
+            basis = (
+                carriers[0] if len(carriers) == 1 else basis_of[(rtype, key)]
+            )  # an authority URI only when it joins several entities
+            if len(members) > specific:
+                hubs.append(
+                    {
+                        "kp:relationType": rtype,
+                        "kp:basis": basis,
+                        "key": key,  # provider-scoped keys (partOf) are only unique with the provider
+                        "kp:entities": carriers or [basis],
+                        "schema:name": ents.nodes.get((carriers or [basis])[0], {}).get(
+                            "schema:name"
+                        ),
+                        "records": len(members),
+                    }
+                )
+                continue
+            ids = sorted(members)
+            providers = {provider_of_rec[r] for r in ids}
+            scope = providers.pop() if len(providers) == 1 else "cross-provider"
+            if len(ids) > pair_max:
+                gid = f"kp:group/{local(rtype)}/{short_hash(rtype, key)}"
+                group_rows.append(
+                    {
+                        "@id": gid,
+                        "@type": "kp:RecordGroup",
+                        "kp:relationType": rtype,
+                        "kp:basis": basis,
+                        "kp:size": len(ids),
+                        "kp:rule": rule(rule_of[rtype]),
+                    }
+                )
+                by_type[scope][f"{rtype} groups"] += 1
+                by_type[scope][f"{rtype} group members"] += len(ids)
+                for r in ids:
+                    yield relation(rtype, r, gid, basis, members[r])
+                continue
+            for i, a in enumerate(ids):
+                for b in ids[i + 1 :]:
+                    by_type[
+                        provider_of_rec[a]
+                        if provider_of_rec[a] == provider_of_rec[b]
+                        else "cross-provider"
+                    ][f"{rtype} pairs"] += 1
+                    yield relation(rtype, a, b, basis, members[a] + members[b])
+        unresolved = 0
+        for source, uri in sorted(set(references)):
+            target = target_of.get(uri)
+            if target is None or target == source:
+                unresolved += 1
+                continue
+            by_type[provider_of_rec[source]]["kp:references pairs"] += 1
+            yield relation("kp:references", source, target, uri, [])
+        by_type["all"]["kp:references unresolved"] = unresolved
+
+    n_rel = _write_jsonl(out / "relations.jsonl", relations())
+    _write_jsonl(out / "groups.jsonl", group_rows)
+    corr_rows = []
+    for (sender, addressee), rids in sorted(letters.items()):
+        # Person-person, not record-record: kp:basis lists the letters (records) the edge rests on (proposal to coordinator).
+        corr_rows.append(
+            {
+                "@id": f"kp:rel/correspondence/{short_hash(sender, addressee)}",
+                "@type": "kp:Relation",
+                "kp:relationType": "kp:correspondence",
+                "kp:source": sender,
+                "kp:target": addressee,
+                "kp:basis": sorted(rids),
+                "kp:letters": len(rids),
+                "kp:origin": "institution",
+                "kp:rule": rule("letter-edge"),
+                "kp:status": "stated-by-source",
+                "kp:humanVerified": False,
+            }
+        )
+        per_provider[provider_of_rec[rids[0]]]["correspondence edges"] += 1
+        per_provider[provider_of_rec[rids[0]]]["correspondence letters"] += len(rids)
+    _write_jsonl(out / "correspondence.jsonl", corr_rows)
+    _write_jsonl(out / "entities.jsonl", (ents.nodes[k] for k in sorted(ents.nodes)))
+    hubs.sort(key=lambda h: (-h["records"], h["kp:relationType"], h["kp:basis"]))
+    (out / "hubs.json").write_text(
+        json.dumps({"threshold": specific, "hubs": hubs}, ensure_ascii=False, indent=1),
+        encoding="utf-8",
+    )
+    return {
+        "specific_threshold": specific,
+        "pair_max": pair_max,
+        "providers": {
+            p: dict(sorted(c.items())) for p, c in sorted(per_provider.items())
+        },
+        "relations_by_provider": {
+            p: dict(sorted(c.items())) for p, c in sorted(by_type.items())
+        },
+        "relations_total": n_rel,
+        "groups_total": len(group_rows),
+        "relations_bytes": (out / "relations.jsonl").stat().st_size,
+        "groups_bytes": (out / "groups.jsonl").stat().st_size,
+        "correspondence_edges": len(corr_rows),
+        "hubs_by_type": dict(
+            sorted(collections.Counter(h["kp:relationType"] for h in hubs).items())
+        ),
+        "entities": len(ents.nodes),
+    }
+
+
+def build(
+    out: Path,
+    *,
+    source: Path | None = None,
+    graph: list[Path] | None = None,
+    graz_dir: Path = GRAZ,
+    open_dir: Path = OPEN,
+    limit: int | None = None,
+    specific: int = SPECIFIC,
+    pair_max: int = PAIR_MAX,
+) -> dict:
+    ents, inputs, errors, applied = Entities(), {}, [], collections.Counter()
+    if graph:
+        mode, stream = "graph", read_graph(graph, ents, inputs, errors)
+    elif source:
+        mode, stream = (
+            "export",
+            export_to_records(source, limit, ents, inputs, errors, applied),
+        )
+    else:
+        mode, stream = (
+            "harvest",
+            harvest_to_records(
+                graz_dir, open_dir, limit, ents, inputs, errors, applied
+            ),
+        )
+    counts = project(stream, ents, out, specific, pair_max)
+    summary = {
+        "mode": mode,
+        "inputs": dict(sorted(inputs.items())),
+        **counts,
+        "adapter_rules_applied": dict(sorted(applied.items())),
+        "rules": RULES,
+        "errors": errors,
+    }
+    (out / "summary.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
+    return summary
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    ap.add_argument(
+        "--source",
+        help="sample name; reads data/samples/<S>.jsonl and writes data/network/<S>/",
+    )
+    ap.add_argument(
+        "--graph",
+        type=Path,
+        nargs="+",
+        default=None,
+        help="data-model JSONL shards or directories to read instead",
+    )
+    ap.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="read at most N records per input file (Graz slice: N files)",
+    )
+    ap.add_argument("--out", type=Path, default=None)
+    args = ap.parse_args()
+    started = time.perf_counter()
+    source = None
+    if args.source:
+        source = SAMPLES / f"{args.source}.jsonl"
+        if not source.exists():
+            raise SystemExit(
+                f"{source} is missing; stage 0 (scripts/sample.py) writes the samples"
+            )
+    out = args.out or (OUT / args.source if args.source else OUT)
+    summary = build(out, source=source, graph=args.graph, limit=args.limit)
+    sys.stdout.reconfigure(encoding="utf-8")
+    shown = (
+        "inputs",
+        "providers",
+        "relations_by_provider",
+        "relations_total",
+        "groups_total",
+        "relations_bytes",
+        "groups_bytes",
+        "correspondence_edges",
+        "hubs_by_type",
+        "entities",
+    )
+    print(json.dumps({k: summary[k] for k in shown}, ensure_ascii=False, indent=1))
+    print(f"errors: {len(summary['errors'])}; {time.perf_counter() - started:.1f} s")
+    return 1 if summary["errors"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

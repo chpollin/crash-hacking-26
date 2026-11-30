@@ -29,11 +29,42 @@ OUT = Path("data/network/survey.json")
 SPECIFIC = 50  # a key shared by more records than this is treated as a hub, not a specific link
 
 # Placeholders cataloguers use for "no value"; they must never link records.
-PLACEHOLDERS = {"", "unbekannt", "o.o.", "[s.l.]", "s.l.", "[o.o.]", "o. o.", "ohne ort", "unknown", "n.n.", "o.t", "o.t.", "anonym", "anonymous", "ohne angabe", "[ohne jahresangabe]"}
-LETTER_WORDS = ("Brief", "Briefe", "Postkarte", "Korrespondenzkarte", "Billett", "Visitenkarte", "Ansichtskarte", "Telegramm", "Karte")
-NAME_LIKE = re.compile(r"^[^,\d()]+, [^,\d()]+$")  # "Surname, Forename" as catalogues write persons
+PLACEHOLDERS = {
+    "",
+    "unbekannt",
+    "o.o.",
+    "[s.l.]",
+    "s.l.",
+    "[o.o.]",
+    "o. o.",
+    "ohne ort",
+    "unknown",
+    "n.n.",
+    "o.t",
+    "o.t.",
+    "anonym",
+    "anonymous",
+    "ohne angabe",
+    "[ohne jahresangabe]",
+}
+LETTER_WORDS = (
+    "Brief",
+    "Briefe",
+    "Postkarte",
+    "Korrespondenzkarte",
+    "Billett",
+    "Visitenkarte",
+    "Ansichtskarte",
+    "Telegramm",
+    "Karte",
+)
+NAME_LIKE = re.compile(
+    r"^[^,\d()]+, [^,\d()]+$"
+)  # "Surname, Forename" as catalogues write persons
 ROLE = re.compile(r"\s*\((?:[^()]*)\)\s*$")  # trailing role such as "(Fotograf)"
-SERIES = re.compile(r"\b(?:Nr\.|Heft|Bd\.|Band|Teil|Blatt|Folge|Jg\.|Jahrgang|Lieferung)\s*\d+", re.I)
+SERIES = re.compile(
+    r"\b(?:Nr\.|Heft|Bd\.|Band|Teil|Blatt|Folge|Jg\.|Jahrgang|Lieferung)\s*\d+", re.I
+)
 YEAR_SECONDS = 31556952
 
 
@@ -123,7 +154,7 @@ def letter_edges(doc):
     """Directed sender -> addressee edges of a letter: creator to name-like subject, kept only when the
     addressee's surname also stands in the title, so the title confirms the catalogue's subject field."""
     title = (doc.get("title") or [""])[0]
-    if not title.split(" ", 1)[0].rstrip(":") in LETTER_WORDS:
+    if title.split(" ", 1)[0].rstrip(":") not in LETTER_WORDS:
         return []
     senders = [norm(c) for c in doc.get("creator", []) if usable(c)]
     edges = []
@@ -136,7 +167,9 @@ def letter_edges(doc):
 
 class Tally:
     def __init__(self):
-        self.groups = collections.defaultdict(lambda: collections.defaultdict(set))  # candidate -> key -> records
+        self.groups = collections.defaultdict(
+            lambda: collections.defaultdict(set)
+        )  # candidate -> key -> records
         self.records = 0
         self.letters = collections.Counter()
         self.letter_docs = 0
@@ -159,10 +192,16 @@ class Tally:
             top = max(groups.items(), key=lambda kv: len(kv[1]))
             out[cand] = {
                 "records_with_key": len(carriers),
-                "share_with_key": round(len(carriers) / self.records, 3) if self.records else 0,
+                "share_with_key": round(len(carriers) / self.records, 3)
+                if self.records
+                else 0,
                 "distinct_keys": len(groups),
                 "shared_keys": len(shared),
-                "records_linked": len(set().union(*(v for v in groups.values() if len(v) >= 2))) if shared else 0,
+                "records_linked": len(
+                    set().union(*(v for v in groups.values() if len(v) >= 2))
+                )
+                if shared
+                else 0,
                 "pairs": pairs,
                 "specific_pairs": specific,
                 "largest_key": [str(top[0]), len(top[1])],
@@ -173,7 +212,9 @@ class Tally:
                 "confirmed_by_title": self.letter_confirmed,
                 "distinct_person_pairs": len(self.letters),
                 "letters_on_edges": sum(self.letters.values()),
-                "pairs_with_3_or_more_letters": sum(1 for v in self.letters.values() if v >= 3),
+                "pairs_with_3_or_more_letters": sum(
+                    1 for v in self.letters.values() if v >= 3
+                ),
                 "persons": len({p for e in self.letters for p in e}),
             }
         return out
@@ -200,8 +241,16 @@ def survey_open(limit):
                     tally.letter_confirmed += 1
                 for e in edges:
                     tally.letters[e] += 1
-        results[path.name] = {"records": tally.records, "complete": complete, "candidates": tally.summary()}
-        keymaps[path.name] = {c: set(g) for c, g in tally.groups.items() if c in ("creator", "spatial", "subject")}
+        results[path.name] = {
+            "records": tally.records,
+            "complete": complete,
+            "candidates": tally.summary(),
+        }
+        keymaps[path.name] = {
+            c: set(g)
+            for c, g in tally.groups.items()
+            if c in ("creator", "spatial", "subject")
+        }
     cross = {}
     names = list(keymaps)
     for cand in ("creator", "spatial", "subject"):
@@ -210,7 +259,14 @@ def survey_open(limit):
             for b in names[i + 1 :]:
                 common = keymaps[a].get(cand, set()) & keymaps[b].get(cand, set())
                 if common:
-                    rows.append({"a": a, "b": b, "shared_keys": len(common), "examples": sorted(common)[:8]})
+                    rows.append(
+                        {
+                            "a": a,
+                            "b": b,
+                            "shared_keys": len(common),
+                            "examples": sorted(common)[:8],
+                        }
+                    )
         cross[cand] = rows
     return results, cross
 
@@ -247,18 +303,23 @@ def survey_graz():
             keys["decade"].add(int(lo // 10 * 10))
         tally.add(d["search"]["id"], keys)
     summary = tally.summary()
-    summary["concepts"] = {"distinct": len(concept_gnd), "with_gnd_exactMatch": sum(1 for v in concept_gnd.values() if v)}
+    summary["concepts"] = {
+        "distinct": len(concept_gnd),
+        "with_gnd_exactMatch": sum(1 for v in concept_gnd.values() if v),
+    }
     return {"records": tally.records, "candidates": summary}
 
 
 def markdown(report):
     lines = []
-    for name, res in [("graz-museum EDM", report["graz_edm"])] + list(report["open"].items()):
+    for name, res in [("graz-museum EDM", report["graz_edm"]), *report["open"].items()]:
         if not res:
             continue
         flag = "" if res.get("complete", True) else " (partial)"
         lines.append(f"\n## {name}: {res['records']} records{flag}\n")
-        lines.append("| candidate | with key | distinct | shared | linked | pairs | specific pairs | largest key |")
+        lines.append(
+            "| candidate | with key | distinct | shared | linked | pairs | specific pairs | largest key |"
+        )
         lines.append("|---|---|---|---|---|---|---|---|")
         for cand, s in res["candidates"].items():
             if "records_with_key" not in s:
@@ -268,17 +329,26 @@ def markdown(report):
                 f"| {s['pairs']} | {s['specific_pairs']} | {s['largest_key'][0][:40]} ({s['largest_key'][1]}) |"
             )
         if "correspondence" in res["candidates"]:
-            lines.append(f"\ncorrespondence: {json.dumps(res['candidates']['correspondence'])}")
+            lines.append(
+                f"\ncorrespondence: {json.dumps(res['candidates']['correspondence'])}"
+            )
     lines.append("\n## cross-provider shared keys\n")
     for cand, rows in report["cross_provider"].items():
         for r in rows:
-            lines.append(f"- {cand}: {r['a']} x {r['b']}: {r['shared_keys']} (e.g. {', '.join(map(str, r['examples'][:5]))})")
+            lines.append(
+                f"- {cand}: {r['a']} x {r['b']}: {r['shared_keys']} (e.g. {', '.join(map(str, r['examples'][:5]))})"
+            )
     return "\n".join(lines)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--limit", type=int, default=None, help="read at most N documents per provider file")
+    ap.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="read at most N documents per provider file",
+    )
     args = ap.parse_args()
     open_res, cross = survey_open(args.limit)
     report = {
