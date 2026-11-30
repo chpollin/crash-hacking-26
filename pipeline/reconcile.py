@@ -76,6 +76,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import time
 import unicodedata
@@ -102,11 +103,15 @@ from pipeline._common import (
 from pipeline.recontest import (
     GND_AREA,
     PROVIDER_STATE,
+    STATES,
     decide,
     gnd_granularity,
     gnd_in_austria,
     gnd_in_state,
+    in_extent,
+    settle,
 )
+from schema.producers import LEVEL_RANK
 
 USER_AGENT = "crash-hacking-26-pipeline/0.1"
 GND_PREFIX = "https://d-nb.info/gnd/"
@@ -208,6 +213,44 @@ NON_COMPETING_QUALIFIER = re.compile(
 WITHIN_RULE = "rule:authority-within"
 AUTHORITY_PREFIXES = (GND_PREFIX, GEONAMES_PREFIX, WIKIDATA_PREFIX)
 WITHIN_MAX_DEPTH = 8
+# rule:gnd-unqualified-name: among a label's GND homonyms, the one named exactly the label wins
+# when every competitor matches only through a qualified name ("Berlin (Seedorf, Segeberg)",
+# "Rom (Proßnitz)") and it is a settlement or country with a point in the map extent.
+UNQUALIFIED_RULE = "rule:gnd-unqualified-name"
+# GND relations that name an earlier, later or temporary name of the same place (Feldsberg and
+# Valtice, Penzing and Wien-Penzing): co-referent candidates for the coordinate preference.
+COREFERENCE_KEYS = ("precedingPlaceOrGeographicName", "succeedingPlaceOrGeographicName",
+                    "temporaryNameOfThePlaceOrGeographicName")  # fmt: skip
+AUSTRIAN_LAND_CODE = re.compile(r"^XA-AT-\d$")
+# rule:institution-link-doubt: an authority URI the institution delivers is doubted when the
+# institution's own coordinates lie farther than DOUBT_KM from the authority's point, or when no
+# name of the authority record shares a token with the institution's labels (Aldeburgh ->
+# GeoNames "Buenos Aires"). A fixed radius is a shortcut; upgrade: a radius by granularity.
+DOUBT_RULE = "rule:institution-link-doubt"
+DOUBT_KM = 100.0
+# Words that two place names share without naming the same place ("Sankt", "Bad", articles), and
+# the names of the Länder and of Austria, which name an enclosing place ("Theater an der Wien",
+# "Lienz, Tirol"): the name test leaves them out (`_shares_name`).
+GENERIC_TOKENS = frozenset({"sankt", "saint", "sainte", "san", "santa", "santo", "bad", "der", "die", "das", "dem",
+                            "den", "des", "bei", "und", "von", "vom", "zum", "zur", "ober", "unter", "nieder", "markt",
+                            "stadt", "gemeinde", "the", "del", "della", "les", "sur"})  # fmt: skip
+ENCLOSING_TOKENS = frozenset({"wien", "salzburg", "tirol", "steiermark", "karnten", "burgenland", "vorarlberg",
+                              "niederosterreich", "oberosterreich", "osterreich", "austria"})  # fmt: skip
+# Institution coordinates closer than this to a doubted authority's point copy that point: they are
+# no evidence of the institution's own (Aldeburgh carries Buenos Aires' GeoNames point).
+ECHO_KM = 1.0
+# Same-place units: a municipality-level administrative unit (GeoNames A.ADM2 to A.ADM5) that
+# holds a settlement of its name and centres within SAME_PLACE_KM of it is that settlement's
+# municipality, one place with it (Gemeente Amsterdam, the commune Paris). First-level divisions
+# (A.ADM1: Land Salzburg, Istanbul province, Brazilian states) stay apart, and so do units that
+# centre away from the city (Provinz Antwerpen 32 km, Regierungsbezirk Münster 13 km). The radius
+# is a shortcut; upgrade: the unit's Wikidata class hierarchy (P279* municipality).
+SAME_PLACE_KM = 10.0
+MUNICIPAL_CODE = re.compile(r"^A\.ADM[2-5]$")
+# Countries where a GeoNames alternateName without xml:lang is the local, German name ("Wien",
+# "Bezirk Bludenz").
+GERMAN_SPEAKING = frozenset({"AT", "DE", "CH", "LI"})
+
 GN = "{http://www.geonames.org/ontology#}"
 WGS = "{http://www.w3.org/2003/01/geo/wgs84_pos#}"
 
@@ -543,11 +586,32 @@ def region_candidate(member: dict) -> dict:
     }
 
 
+def unqualified_pick(members: list[dict], label: str, candidates: list[dict]) -> str | None:
+    """rule:gnd-unqualified-name: the GND id of the one candidate named exactly the label, when
+    every other candidate matches the label only through a qualified name and the one is a
+    settlement or country with a point in the map extent; else None."""
+    wanted = _nfc(label)
+    named = {gnd_id(m.get("id", "")): m for m in members}
+    exact = [c for c in candidates if _nfc(named.get(c["id"], {}).get("preferredName", "")) == wanted]
+    if len(exact) != 1:
+        return None
+    one = exact[0]
+    if one["granularity"] not in ("settlement", "country") or not one["coords"] or not in_extent(one["coords"]):
+        return None
+    for c in candidates:
+        if c["id"] == one["id"]:
+            continue
+        member = named.get(c["id"], {})
+        if any(_nfc(n) == wanted for n in [member.get("preferredName", ""), *member.get("variantName", [])]):
+            return None
+    return one["id"]
+
+
 def _region_doubt(decision: dict, candidates: list[dict], exact: set[str]) -> str | None:
     """Why a pick of `recontest.decide` does not meet the approved rule, or None.
 
-    The rule has three tiers (provider's Land, Austria, the only candidate in the
-    map extent); `decide` reads a missing point as outside the extent and adds a
+    The rule has four tiers (the Land the record text names after the label,
+    the provider's Land, Austria, the only candidate in the map extent); `decide` reads a missing point as outside the extent and adds a
     tier-less fallback. A pick is dropped when it rests on the fallback
     ("Ägypten" -> Vereinigte Arabische Republik), when the map-extent tier
     counted a candidate without a point whose area codes may lie in Europe
@@ -556,7 +620,7 @@ def _region_doubt(decision: dict, candidates: list[dict], exact: set[str]) -> st
     ("Monaco" -> München by its variant name "Monaco").
     """
     rule = decision["rule"]
-    if not rule.startswith(("provider-state", "austria", "map-extent")):
+    if not rule.startswith(("text-state", "provider-state", "austria", "map-extent")):
         return "no-tier"
     if rule.startswith("map-extent") and any(
         c["id"] != decision["pick"] and not c["coords"] and (not c["areaCodes"] or any(a.startswith("XA") for a in c["areaCodes"]))
@@ -566,6 +630,83 @@ def _region_doubt(decision: dict, candidates: list[dict], exact: set[str]) -> st
     if rule.endswith("single-settlement") and exact and decision["pick"] not in exact:
         return "exact-name-passed-over"
     return None
+
+
+def km(a: tuple[float, float] | list[float], b: tuple[float, float] | list[float]) -> float:
+    """Great-circle distance in km between two (latitude, longitude) points."""
+    lat1, lon1, lat2, lon2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    return 2 * 6371.0 * math.asin(math.sqrt(h))
+
+
+def name_tokens(text: str) -> set[str]:
+    """Casefolded words of three or more letters, without diacritics: "St. Pölten" -> {"polten"}."""
+    plain = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
+    return {t for t in re.findall(r"[^\W\d_]+", plain.casefold()) if len(t) >= 3}
+
+
+def _shares_name(labels: list[str], names: list[str]) -> bool:
+    """Whether a label and an authority name share a word, compared without GENERIC_TOKENS and,
+    where both sides keep a word without them, without ENCLOSING_TOKENS: "Theater an der Wien" and
+    "Wien (Fluss)" share none, "Wien 1." and "Wien-Innere Stadt" share "wien". A side without any word
+    leaves nothing to compare (True)."""
+    label_words = set().union(set(), *map(name_tokens, labels)) - GENERIC_TOKENS
+    name_words = set().union(set(), *map(name_tokens, names)) - GENERIC_TOKENS
+    if not label_words or not name_words:
+        return True
+    if label_words - ENCLOSING_TOKENS and name_words - ENCLOSING_TOKENS:
+        label_words, name_words = label_words - ENCLOSING_TOKENS, name_words - ENCLOSING_TOKENS
+    return any(_same_word(a, b) for a in label_words for b in name_words)
+
+
+def link_doubt(
+    labels: list[str],
+    coords: tuple[float, float] | None,
+    names: list[str],
+    point: tuple[float, float] | None,
+    readable: bool = True,
+) -> str | None:
+    """Why an institution's authority link is doubted (DOUBT_RULE), or None.
+
+    "unreadable" when the authority record cannot be read (a GeoNames id filed
+    under the GND prefix, a deleted GeoNames record): a link nothing confirms
+    is no identity. "distance" when the institution's own coordinates lie
+    farther than DOUBT_KM from the authority's point; "name" when no name of
+    the authority record (preferred, variant, alternate, alias) shares a word
+    with any label of the institution (`_shares_name`). Without names or
+    labels the name test does not apply.
+    """
+    if not readable:
+        return "unreadable"
+    if coords and point and km(coords, point) > DOUBT_KM:
+        return "distance"
+    if not _shares_name(labels, names):
+        return "name"
+    return None
+
+
+def _same_word(a: str, b: str) -> bool:
+    """Equal words, or words of five or more letters with the same first four, which tolerates a
+    transliteration ("Bereschany" for GND "Berezhany")."""
+    return a == b or (min(len(a), len(b)) >= 5 and a[:4] == b[:4])
+
+
+def display_name(name: str) -> str:
+    """GND writes some district headings with a blank after the hyphen ("Wien- Innere Stadt");
+    the display name joins them ("Wien-Innere Stadt")."""
+    return re.sub(r"(?<=\w)- (?=[A-ZÄÖÜ])", "-", name)
+
+
+def _coords(value: object) -> tuple[float, float] | None:
+    try:
+        return round(float(value[0]), 6), round(float(value[1]), 6)  # type: ignore[index]
+    except (TypeError, ValueError, IndexError):
+        return None
+
+
+def _trusted(entity: dict) -> list[dict]:
+    """The sameAs entries that count as identity: every entry except a doubted one."""
+    return [s for s in entity["schema:sameAs"] if s.get("kp:status") != "doubted"]
 
 
 def _competing_qualifier(qualifier: str) -> bool:
@@ -672,29 +813,39 @@ def _append_same(entity: dict, uri: str, origin: str, status: str, producer: str
         )
 
 
-def _institution_geo(entity: dict, row: dict) -> None:
+def _geo_conflict(entity: dict, coords: tuple[float, float]) -> bool:
+    """Whether institution coordinates stand apart: no authority point, or one farther than DOUBT_KM."""
+    geo = entity.get("schema:geo")
+    return geo is None or km(coords, (geo["schema:latitude"], geo["schema:longitude"])) > DOUBT_KM
+
+
+def _institution_geo(entity: dict, row: dict, doubted_points: list[tuple[float, float]] = ()) -> bool:
     """Keep lat/long the institution delivers (ARCHE entities) in kp:institutionGeo, never in schema:geo.
 
-    Coordinates in schema:geo come only from an authority record. Where the
-    institution's entity also names a GND, GeoNames or Wikidata URI, stage 4
-    has taken the authority's coordinates already; only an entity without
-    authority coordinates keeps the institution's own pair here, marked with
-    origin institution and the entity it came from (contract proposal).
+    Coordinates in schema:geo come only from an authority record. The
+    institution's own pair is kept, marked with origin institution, where the
+    place has no authority coordinates or where they lie farther than DOUBT_KM
+    from the institution's (knowledge/data-model.md, Entities): a conflict
+    stays visible instead of being silently replaced. Coordinates within ECHO_KM
+    of a doubted authority's point copy that point and are dropped; returns
+    whether that happened.
     """
-    coords = row.get("institutionCoordinates")
-    if "schema:geo" in entity or "kp:institutionGeo" in entity or not coords:
-        return
-    try:
-        lat, lon = round(float(coords[0]), 6), round(float(coords[1]), 6)
-    except (TypeError, ValueError):
-        return
-    source = next((u for u in row["institutionIds"] if u.startswith("http")), None)
+    coords = _coords(row.get("institutionCoordinates"))
+    if coords and any(km(coords, point) < ECHO_KM for point in doubted_points):
+        return True
+    if "kp:institutionGeo" in entity or not coords or not _geo_conflict(entity, coords):
+        return False
     entity["kp:institutionGeo"] = {
-        "schema:latitude": lat,
-        "schema:longitude": lon,
+        "schema:latitude": coords[0],
+        "schema:longitude": coords[1],
         "kp:origin": "institution",
-        "prov:wasDerivedFrom": source,
+        "kp:producer": "kulturpool:edm",
     }
+    return False
+
+
+def _point(entity: dict) -> tuple[float, float]:
+    return entity["schema:geo"]["schema:latitude"], entity["schema:geo"]["schema:longitude"]
 
 
 def _id_rank(place_id: str) -> tuple[int, str]:
@@ -799,7 +950,9 @@ def geonames_stub(body: dict | None) -> bool:
 
 def geonames_german_name(rdf: str | None) -> str | None:
     """The German name of a GeoNames about.rdf document: its officialName with xml:lang "de",
-    else its first alternateName with xml:lang "de" (GeoNames states "Wien" as officialName)."""
+    else its first alternateName with xml:lang "de" (GeoNames states "Wien" as officialName),
+    else, for a place in a German-speaking country, its first alternateName without xml:lang
+    (the ADM2 unit 2761333 is "Vienna" with the untagged alternateName "Wien")."""
     if not rdf:
         return None
     try:
@@ -807,11 +960,30 @@ def geonames_german_name(rdf: str | None) -> str | None:
     except ET.ParseError:
         return None
     feature = root.find(f"{GN}Feature")
+    if feature is None:
+        return None
+    lang = "{http://www.w3.org/XML/1998/namespace}lang"
     for tag in ("officialName", "alternateName"):
-        for node in feature.findall(f"{GN}{tag}") if feature is not None else []:
-            if node.get("{http://www.w3.org/XML/1998/namespace}lang") == "de" and (node.text or "").strip():
+        for node in feature.findall(f"{GN}{tag}"):
+            if node.get(lang) == "de" and (node.text or "").strip():
+                return node.text.strip()
+    if feature.findtext(f"{GN}countryCode") in GERMAN_SPEAKING:
+        for node in feature.findall(f"{GN}alternateName"):
+            if node.get(lang) is None and (node.text or "").strip():
                 return node.text.strip()
     return None
+
+
+def geonames_names(rdf: str | None) -> list[str]:
+    """Every name of a GeoNames about.rdf document: name, officialName and alternateName."""
+    try:
+        feature = ET.fromstring(rdf).find(f"{GN}Feature") if rdf else None
+    except ET.ParseError:
+        return []
+    if feature is None:
+        return []
+    return [n.text.strip() for tag in ("name", "officialName", "alternateName")
+            for n in feature.findall(f"{GN}{tag}") if (n.text or "").strip()]  # fmt: skip
 
 
 def geonames_parents(rdf: str | None, gid: str) -> list[str]:
@@ -876,6 +1048,14 @@ class Reconciler:
         self.homonyms: dict[str, list[str]] = {}
         self.region_decisions: dict[str, dict] = {}
         self.materialised: set[str] = set()
+        self.doubts: list[dict] = []
+        # Labels whose institution coordinates echoed a doubted authority's point (dropped).
+        self.echoes: list[str] = []
+        # The institution's label of each place resolved from a row, for display names.
+        self.labels: dict[str, str] = {}
+        # Places whose granularity is the one-level-up guess of `_materialise` or a GeoNames
+        # administrative code, which `consistent_levels` may correct from the parent.
+        self.relative_level: set[str] = set()
 
     def _geonames_point(self, gid: str) -> tuple[tuple[float, float] | None, str | None, str | None, str]:
         """(point, name, granularity, derivedFrom) of a GeoNames id, with the P1566 fallback."""
@@ -918,19 +1098,94 @@ class Reconciler:
         ids = set(exact)
         for exact_id in exact:
             ids.update(competing_candidates(members, label, exact_id))
-        candidates, seen = [], set()
+        by_id, candidates = {}, []
         for member in members:
-            if member.get("id") in ids and member["id"] not in seen:
-                seen.add(member["id"])
+            if member.get("id") in ids and gnd_id(member["id"]) not in by_id:
+                by_id[gnd_id(member["id"])] = member
                 candidates.append(region_candidate(member))
         candidates.sort(key=lambda c: c["id"])
         states = {PROVIDER_STATE.get(provider) for provider in row.get("byProvider", {})}
         state = next(iter(states)) if len(states) == 1 else None
-        decision = decide(candidates, state, gnd_in_state, gnd_in_austria)
+        text_states = set(row.get("textStates") or {})
+        text_state = next(iter(text_states)) if len(text_states) == 1 else None
+        # Printing and writing places are international (Meiningen, Sankt Gallen): the Austria
+        # tier does not apply to a label used only as kp:publicationPlace (orchestrator, 2026-11-30).
+        publication = set(row.get("byPredicate") or {}) == {"kp:publicationPlace"}
+        in_austria = (lambda _c: False) if publication else gnd_in_austria
+        if text_state:
+            decision = self._text_state(candidates, text_state)
+        else:
+            decision = decide(candidates, state, gnd_in_state, in_austria)
+        if decision["pick"] and decision["rule"].startswith(("text-state", "provider-state", "austria", "map-extent")):
+            decision = self._prefer_coordinates(decision, candidates, by_id, text_state or state)
         if decision["pick"] and (reason := _region_doubt(decision, candidates, {gnd_id(e) for e in exact})):
             decision = {"rule": f"{decision['rule']}:rejected-{reason}", "pick": None}
-        self.region_decisions[label] = {**decision, "state": state, "candidates": [c["id"] for c in candidates]}
+        if not decision["pick"] and not text_state and "historic-boundary" not in decision["rule"]:
+            # rule:gnd-unqualified-name, unless a Land tier holds candidates and the one is not among them.
+            tiers = [[c for c in candidates if state and gnd_in_state(c, state)], [c for c in candidates if in_austria(c)]]
+            first = next((group for group in tiers if group), None)
+            unqualified = unqualified_pick(members, label, candidates)
+            if unqualified and (first is None or unqualified in {c["id"] for c in first}):
+                decision = {"rule": f"{decision['rule']}+unqualified-name", "pick": unqualified,
+                            "producer": UNQUALIFIED_RULE}  # fmt: skip
+        decision.setdefault("producer", REGION_RULE)
+        self.region_decisions[label] = {**decision, "state": state, "textState": text_state, "publicationOnly": publication,
+                                        "candidates": [c["id"] for c in candidates]}  # fmt: skip
         return decision["pick"] if decision["rule"] != "unique" else None
+
+    @staticmethod
+    def _text_state(candidates: list[dict], text_state: str) -> dict:
+        """The tier of the Land the record text names after the label. It decides alone: a named
+        Land without a candidate leaves the label unresolved (Hafning, Steiermark: GND knows only
+        a Bavarian and a Lower Austrian Hafning)."""
+        group = [c for c in candidates if gnd_in_state(c, text_state)]
+        if not group:
+            return {"rule": "text-state:no-candidate", "pick": None}
+        if len(group) == 1:
+            return {"rule": "text-state", "pick": group[0]["id"]}
+        settled = settle(group)
+        if settled:
+            return {"rule": f"text-state+{settled['how']}", "pick": settled["pick"]}
+        return {"rule": "text-state:still-ambiguous", "pick": None}
+
+    @staticmethod
+    def _prefer_coordinates(decision: dict, candidates: list[dict], by_id: dict, state: str | None) -> dict:
+        """A pick without a point gives way to the one co-referent candidate with a point.
+
+        Co-referent are candidates that GND links as earlier, later or temporary
+        names of the same place, or that share the pick's Wikidata link (Feldsberg
+        -> Valtice, Penzing -> Wien-Penzing). A Land tier pick that carries the
+        Land's code beside another Austrian Land code lay inside that Land only for
+        a period (Groß-Wien 1938-1954: Wien-Mödling); when its co-referent lies
+        outside the Land, the Land tier did not decide the label, and it stays
+        unresolved.
+        """
+        pick = next(c for c in candidates if c["id"] == decision["pick"])
+        if pick["coords"]:
+            return decision
+
+        def links(gid: str) -> tuple[set, set]:
+            member = by_id.get(gid, {})
+            named = {gnd_id(r.get("id", "")) for key in COREFERENCE_KEYS for r in member.get(key, [])}
+            wikidata = {s.get("id") for s in member.get("sameAs", []) if s.get("id", "").startswith(WIKIDATA_PREFIX)}
+            return named, wikidata
+
+        named, wikidata = links(pick["id"])
+        corefs = []
+        for c in candidates:
+            if c["id"] == pick["id"] or not c["coords"]:
+                continue
+            other_named, other_wikidata = links(c["id"])
+            if c["id"] in named or pick["id"] in other_named or wikidata & other_wikidata:
+                corefs.append(c)
+        if len(corefs) != 1:
+            return decision
+        chosen = corefs[0]
+        lands = [a for a in pick["areaCodes"] if AUSTRIAN_LAND_CODE.match(a)]
+        tier = decision["rule"].split("+")[0].split(":")[0]
+        if tier in ("provider-state", "text-state") and len(lands) > 1 and STATES[state][0] not in chosen["areaCodes"]:
+            return {"rule": f"{decision['rule']}:rejected-historic-boundary", "pick": None}
+        return {**decision, "rule": f"{decision['rule']}+coordinates", "pick": chosen["id"]}
 
     def _competitors(self, label: str, gid: str) -> list[str] | None:
         """Competing GND ids for a label whose exact preferredName hit is gid; None if unknown."""
@@ -941,11 +1196,84 @@ class Reconciler:
         others = sorted(exact - {GND_PREFIX + gid})
         return others + competing_candidates(members, label, GND_PREFIX + gid)
 
+    def _authority_facts(self, uri: str) -> tuple[list[str], tuple[float, float] | None, bool]:
+        """(names, point, readable) of the authority record a URI names, through the cached Fetcher.
+
+        A GeoNames record that cannot be read is read through the one Wikidata
+        item stating its id in P1566, as `_geonames_point` does for coordinates.
+        """
+        uri = _norm_uri(uri)
+        if uri.startswith(GND_PREFIX):
+            record = self.fetcher.gnd(uri[len(GND_PREFIX) :]) or {}
+            point = next((pt for g in record.get("hasGeometry", []) for wkt in g.get("asWKT", [])
+                          if (pt := parse_wkt_point(wkt))), None)  # fmt: skip
+            names = [n for n in [record.get("preferredName"), *record.get("variantName", [])] if n]
+            return names, point, bool(names)
+        if uri.startswith(GEONAMES_PREFIX):
+            gid = uri[len(GEONAMES_PREFIX) :].strip("/")
+            rdf = self.fetcher.geonames(gid)
+            if names := geonames_names(rdf):
+                return names, geonames_facts(rdf)[0], True
+            hits = (self.fetcher.wikidata_by_geonames(gid) or {}).get("query", {}).get("search", [])
+            if len(hits) == 1 and re.fullmatch(r"Q\d+", hits[0].get("title", "")):
+                return self._authority_facts(WIKIDATA_PREFIX + hits[0]["title"])
+            return [], None, False
+        if uri.startswith(WIKIDATA_PREFIX):
+            body = self.fetcher.wikidata(uri[len(WIKIDATA_PREFIX) :])
+            names = []
+            for item in (body or {}).get("entities", {}).values():
+                names += [v["value"] for v in item.get("labels", {}).values()]
+                names += [a["value"] for aliases in item.get("aliases", {}).values() for a in aliases]
+            return names, wikidata_coordinates(body), bool(names)
+        return [], None, True
+
+    def _doubt_links(self, row: dict) -> tuple[list[str], dict[str, list[str]], list[tuple[float, float]]]:
+        """(doubted URIs, trusted authorities, points of the doubted records) of a row by
+        rule:institution-link-doubt.
+
+        Trusted URIs of one kind are ordered by their distance to the
+        institution's own coordinates, so that of several URIs the one agreeing
+        with them gives the place (Palestina: GeoNames 6254930 before 4246560).
+        """
+        coords = _coords(row.get("institutionCoordinates"))
+        labels = [row["name"], *row.get("labels", {}), *row.get("altLabels", [])]
+        doubted, trusted, points = [], {}, []
+        for kind, uris in row["authorities"].items():
+            if kind == "gnd" and row["candidateOnly"]:
+                # A subject concept is a place only if its GND record is typed so; that GND link
+                # decides whether there is a place at all and is no place claim to doubt.
+                trusted[kind] = list(uris)
+                continue
+            ranked = []
+            for uri in uris:
+                names, point, readable = self._authority_facts(uri)
+                reason = link_doubt(labels, coords, names, point, readable)
+                distance = round(km(coords, point), 1) if coords and point else None
+                if reason:
+                    doubted.append(uri)
+                    if point:
+                        points.append(point)
+                    self.doubts.append({"label": row["name"], "uri": uri, "authorityName": names[0] if names else None,
+                                        "reason": reason, "km": distance, "providers": row.get("byProvider", {})})  # fmt: skip
+                else:
+                    ranked.append((distance if distance is not None else 0.0, len(ranked), uri))
+            trusted[kind] = [uri for _, _, uri in sorted(ranked)]
+        return doubted, trusted, points
+
     def resolve(self, row: dict) -> dict:
         """Resolution of one place row: placeId, isPlace, via, and the entity built or extended."""
         key, label = row["key"], row["reconcileLabel"]
         kind, _, local = key.partition(":")
-        authorities = row["authorities"]
+        doubted, authorities, doubted_points = self._doubt_links(row)
+        if kind in ("gnd", "geonames", "wikidata") and any(_local(kind, u) == local for u in doubted):
+            # The key's own link is doubted: the place takes the next trusted link, else its label.
+            trusted = next(((k, u) for k in ("gnd", "geonames", "wikidata") for u in authorities.get(k, [])), None)
+            if trusted is None:
+                result = self._unresolved(row, "institution-link-doubted", 0, doubted_points)
+                for uri in doubted:
+                    _append_same(self.entities[result["placeId"]], uri, "institution", "doubted", DOUBT_RULE)
+                return result
+            kind, local = trusted[0], _local(*trusted)
         via, gid, gnd_origin = None, None, None
         if kind == "gnd":
             gid, gnd_origin, via = local, "institution", "institution-uri"
@@ -981,7 +1309,8 @@ class Reconciler:
                 return self._unresolved(row, f"competing-gnd-candidates ({len(competing) + 1})", hits)
             if gid:
                 gnd_origin = "rule"
-                via = REGION_RULE if region else "rule:vienna-district-gnd" if district else "rule:gnd-exact-unique-label"
+                via = (self.region_decisions[label]["producer"] if region
+                       else "rule:vienna-district-gnd" if district else "rule:gnd-exact-unique-label")  # fmt: skip
             elif row["candidateOnly"]:
                 # A subject concept is a place only if the GND place filter finds it.
                 return {
@@ -1028,14 +1357,20 @@ class Reconciler:
         for uris in authorities.values():
             for uri in uris:
                 _append_same(entity, uri, "institution", "stated-by-source", "kulturpool:edm")
+        for uri in doubted:
+            _append_same(entity, uri, "institution", "doubted", DOUBT_RULE)
         if gid and gnd_origin == "rule":
-            # rule:gnd-exact-unique-label / rule:vienna-district-gnd adopt the GND id and confirm the match.
-            # A rule's own match is a proposal with origin rule (knowledge/data-model.md, Statement).
+            # The label rules adopt the GND id as a proposal with origin rule: a rule never confirms
+            # its own match (knowledge/data-model.md, Statement).
             _append_same(entity, GND_PREFIX + gid, "rule", "proposal", via)
         self._geo(entity, gnd_record, gid, authorities, kind, local)
         if kind == "geonames":
             self._link_wikidata(entity, local)
-        _institution_geo(entity, row)
+            if (geonames_facts(self.fetcher.geonames(local))[2] or "").startswith("A.") and not gnd_record:
+                self.relative_level.add(place_id)
+        if _institution_geo(entity, row, doubted_points):
+            self.echoes.append(row["name"])
+        self.labels.setdefault(place_id, row["name"])
         self.weight[place_id] += row["mentions"]
         if row["granularityGuess"]:
             self.label_guess.setdefault(place_id, row["granularityGuess"])
@@ -1112,15 +1447,24 @@ class Reconciler:
 
         The link lets `merge` join a GeoNames place with the GND place that
         names the same Wikidata item, so "Wien" from Mahler (GeoNames) and from
-        the Wienbibliothek (GND) become one place.
+        the Wienbibliothek (GND) become one place. The item's German or English
+        label must share a word with the GeoNames names (aliases such as "Innere
+        Stadt, Graz" would not tell the district from the city): Wikidata
+        files the city's GeoNames id 2778067 under "Innere Stadt" (Q250880), and
+        adopting it would merge Graz into its inner district.
         """
         if any(s["@id"].startswith(WIKIDATA_PREFIX) for s in entity["schema:sameAs"]):
             return
         hits = (self.fetcher.wikidata_by_geonames(geonames_id) or {}).get("query", {}).get("search", [])
+        body = self.fetcher.wikidata(hits[0]["title"]) if len(hits) == 1 else None
+        labels = [v["value"] for item in (body or {}).get("entities", {}).values()
+                  for v in (item.get("labels", {}).get(lang) for lang in ("de", "en")) if v]  # fmt: skip
+        names = geonames_names(self.fetcher.geonames(geonames_id))
         if (
             len(hits) == 1
             and re.fullmatch(r"Q\d+", hits[0].get("title", ""))
-            and not geonames_stub(self.fetcher.wikidata(hits[0]["title"]))
+            and not geonames_stub(body)
+            and link_doubt(names, None, labels, None) is None
         ):
             _append_same(
                 entity,
@@ -1134,14 +1478,14 @@ class Reconciler:
         """Authority URI -> place id, from every entity's id and sameAs."""
         index: dict[str, str] = {}
         for pid in sorted(self.entities, key=_id_rank):
-            for uri in [_id_uri(pid), *(s["@id"] for s in self.entities[pid]["schema:sameAs"])]:
+            for uri in [_id_uri(pid), *(s["@id"] for s in _trusted(self.entities[pid]))]:
                 if uri and uri.startswith((GND_PREFIX, GEONAMES_PREFIX, WIKIDATA_PREFIX)):
                     index.setdefault(_norm_uri(uri), pid)
         return index
 
     def _authority_parent(self, entity: dict) -> tuple[str, str] | None:
         """(parent URI, URI of the record that states it) by WITHIN_PREFERENCE, or None."""
-        uris = [_id_uri(entity["@id"]), *(s["@id"] for s in entity["schema:sameAs"])]
+        uris = [_id_uri(entity["@id"]), *(s["@id"] for s in _trusted(entity))]
         wikidata = sorted({u for u in uris if u and u.startswith(WIKIDATA_PREFIX)})
         geonames = sorted({_norm_uri(u) for u in uris if u and u.startswith(GEONAMES_PREFIX)})
         gnd = sorted({u for u in uris if u and u.startswith(GND_PREFIX)})
@@ -1174,6 +1518,7 @@ class Reconciler:
     def _materialise(self, uri: str, child_level: str | None, index: dict[str, str]) -> str | None:
         """An enclosing place as entity, with name, granularity and authority coordinates; its id or None."""
         uri = _norm_uri(uri)
+        code = None
         if uri.startswith(WIKIDATA_PREFIX):
             qid = uri[len(WIKIDATA_PREFIX) :]
             body = self.fetcher.wikidata(qid)
@@ -1192,18 +1537,24 @@ class Reconciler:
             record = self.fetcher.gnd(gid)
             name, level = (record or {}).get("preferredName"), granularity(record or {})
             point, place_id = None, f"kp:place/gnd-{gid}"
+            if record:
+                self.gnd_records[place_id] = record  # assign_granularity's Wikidata override reaches it too
             for geometry in (record or {}).get("hasGeometry", []):
                 point = point or next(filter(None, map(parse_wkt_point, geometry.get("asWKT", []))), None)
             others = [s["id"] for s in (record or {}).get("sameAs", []) if s.get("id", "").startswith(WIKIDATA_PREFIX)]
         if not name:
             return None
         for other in others:
-            if _norm_uri(other) in index:
-                existing = index[_norm_uri(other)]
+            existing = index.get(_norm_uri(other))
+            # The two records must share a name word: Wikidata's "Innere Stadt" (Q250880) states the
+            # GeoNames id of the city Graz, and is no second record of Graz.
+            if existing and link_doubt([self.entities[existing]["schema:name"]], None, [name], None) is None:
                 _append_same(self.entities[existing], uri, "authority", "proposal", WITHIN_RULE)
                 return existing
         entity = self.entities.setdefault(place_id, _new_entity(place_id, name))
         _append_same(entity, uri, "authority", "proposal", WITHIN_RULE)
+        # The German name before any comparison of names (the same-name pass-over in hierarchy).
+        entity["schema:name"] = self._german_name(place_id, entity) or entity["schema:name"]
         for known in (_id_uri(place_id), uri):
             if known:
                 index.setdefault(_norm_uri(known), place_id)
@@ -1211,6 +1562,8 @@ class Reconciler:
         # from its child: a district for a street or building, else a region (shortcut,
         # upgrade: extend WIKIDATA_CLASSES from the report's unknown classes).
         entity["kp:granularity"] = level or ("district" if child_level in ("street", "building", "address") else "region")
+        if not level or (uri.startswith(GEONAMES_PREFIX) and (code or "").startswith("A.")):
+            self.relative_level.add(place_id)
         if point:
             entity["schema:geo"] = _geo_node(point, uri)
             self.geo_rule[place_id] = "within-parent"
@@ -1322,18 +1675,41 @@ class Reconciler:
         return links
 
 
-    def merge(self) -> dict[str, str]:
+    def _linked_uris(self, uri: str) -> list[str]:
+        """Authority URIs the record behind a URI states as the same place: a GND record's own
+        GeoNames and Wikidata sameAs, a Wikidata item's GND (P227) and GeoNames (P1566) ids."""
+        if uri.startswith(GND_PREFIX):
+            record = self.fetcher.gnd(uri[len(GND_PREFIX) :]) or {}
+            return [_norm_uri(s["id"]) for s in record.get("sameAs", [])
+                    if s.get("id", "").startswith((GEONAMES_PREFIX.rstrip("/"), WIKIDATA_PREFIX))]  # fmt: skip
+        if uri.startswith(WIKIDATA_PREFIX):
+            body = self.fetcher.wikidata(uri[len(WIKIDATA_PREFIX) :])
+            return [GND_PREFIX + g for g in wikidata_ids(body, "P227")] + [
+                f"{GEONAMES_PREFIX}{g}/" for g in wikidata_ids(body, "P1566")
+            ]
+        return []
+
+    def merge(self, linked: bool = False, pairs: list[tuple[str, str]] = ()) -> dict[str, str]:
         """Join entities that share an authority URI; returns old id -> surviving id.
 
-        Every authority URI in an entity's sameAs (stated by the institution or
-        adopted by a registered rule) counts as identity. The surviving id is the
-        one with the most mentions, then the first by GND, GeoNames, Wikidata
-        and id order, so that a provider's secondary GND id ("Graz" as a
+        Every trusted authority URI in an entity's sameAs (stated by the
+        institution or adopted by a registered rule; a doubted link is no
+        identity) counts as identity. With `linked`, so do the URIs those
+        records state for the same place (`_linked_uris`), so that a GeoNames
+        place materialised for kp:within and the GND place a label resolved to
+        become one entity (Kärnten, Österreich, Linz); such a join needs equal
+        granularity, or none on one side, so a city never joins its Land.
+        `pairs` (unit, settlement) are joined as well (`same_place_units`): the
+        settlement survives and adds the unit's kp:within to its own, so Amsterdam
+        within the Gemeente Amsterdam comes to lie within Noord-Holland. Otherwise
+        the surviving id is the one with the most mentions, then the first by GND,
+        GeoNames, Wikidata and id order, so that a provider's secondary GND id ("Graz" as a
         corporate body) does not replace the place most records name; it keeps its name,
         coordinates and granularity, and takes the others' sameAs entries and,
-        where it has none, their coordinates and granularity.
+        where it has none, their coordinates, granularity and kp:within.
         """
         parent = {pid: pid for pid in self.entities}
+        levels = {pid: {self.entities[pid].get("kp:granularity")} - {None} for pid in self.entities}
 
         def find(pid: str) -> str:
             while parent[pid] != pid:
@@ -1341,24 +1717,36 @@ class Reconciler:
                 pid = parent[pid]
             return pid
 
+        def union(a: str, b: str, guarded: bool) -> None:
+            a, b = find(a), find(b)
+            if a == b or (guarded and len(levels[a] | levels[b]) > 1):
+                return
+            keep, drop = min(a, b, key=_id_rank), max(a, b, key=_id_rank)
+            parent[drop] = keep
+            levels[keep] |= levels[drop]
+
+        for a, b in pairs:
+            union(a, b, False)
         owner: dict[str, str] = {}
-        for pid in sorted(self.entities):
-            for same in self.entities[pid]["schema:sameAs"]:
-                uri = same["@id"]
-                if not uri.startswith((GND_PREFIX, GEONAMES_PREFIX, WIKIDATA_PREFIX)):
-                    continue
-                if uri in owner:
-                    a, b = find(owner[uri]), find(pid)
-                    if a != b:
-                        parent[max(a, b, key=_id_rank)] = min(a, b, key=_id_rank)
-                else:
-                    owner[uri] = pid
+        for guarded in (False, True) if linked else (False,):
+            for pid in sorted(self.entities):
+                own = [_norm_uri(s["@id"]) for s in _trusted(self.entities[pid])
+                       if s["@id"].startswith(AUTHORITY_PREFIXES)]  # fmt: skip
+                if guarded:
+                    own = sorted({u for uri in [_id_uri(pid), *own] if uri for u in self._linked_uris(uri)} - set(own))
+                for uri in own:
+                    if uri in owner:
+                        union(owner[uri], pid, guarded)
+                    else:
+                        owner[uri] = pid
         groups: dict[str, list[str]] = {}
         for pid in sorted(self.entities):
             groups.setdefault(find(pid), []).append(pid)
         remap = {}
+        settlements = {b for _a, b in pairs}
+        units = {a for a, _b in pairs}
         for members in groups.values():
-            survivor = min(members, key=lambda pid: (-self.weight[pid], _id_rank(pid)))
+            survivor = min(members, key=lambda pid: (pid not in settlements, -self.weight[pid], _id_rank(pid)))
             target = self.entities[survivor]
             for pid in sorted(members, key=_id_rank):
                 remap[pid] = survivor
@@ -1376,11 +1764,40 @@ class Reconciler:
                 if "schema:geo" not in target and "schema:geo" in other:
                     target["schema:geo"] = other["schema:geo"]
                     self.geo_rule[survivor] = self.geo_rule.get(pid, "merged")
-                if "schema:geo" not in target and "kp:institutionGeo" not in target and "kp:institutionGeo" in other:
-                    target["kp:institutionGeo"] = other["kp:institutionGeo"]
+                institution = other.get("kp:institutionGeo")
+                if institution and "kp:institutionGeo" not in target and _geo_conflict(
+                    target, (institution["schema:latitude"], institution["schema:longitude"])
+                ):
+                    target["kp:institutionGeo"] = institution
                 if "kp:granularity" not in target and "kp:granularity" in other:
                     target["kp:granularity"] = other["kp:granularity"]
+                if "kp:within" not in target and "kp:within" in other:
+                    target["kp:within"] = other["kp:within"]
+                elif pid in units and survivor in settlements:
+                    for link in other.get("kp:within", []):
+                        if all(w["@id"] != link["@id"] for w in target["kp:within"]):
+                            target["kp:within"].append(link)
+                self.materialised.discard(pid)
+                self.relative_level.discard(pid)
+                if pid in self.gnd_records and survivor not in self.gnd_records:
+                    self.gnd_records[survivor] = self.gnd_records[pid]
+                self.gnd_records.pop(pid, None)
+        self._remap_within(remap)
         return remap
+
+    def _remap_within(self, remap: dict[str, str]) -> None:
+        """Point every kp:within link at the surviving entity; drop links to itself and repeats."""
+        for pid, entity in self.entities.items():
+            links, seen = [], set()
+            for link in entity.get("kp:within", []):
+                target = remap.get(link["@id"], link["@id"])
+                if target != pid and target not in seen and target in self.entities:
+                    seen.add(target)
+                    links.append({**link, "@id": target})
+            if links:
+                entity["kp:within"] = links
+            else:
+                entity.pop("kp:within", None)
 
     def german_names(self) -> int:
         """Give every authority place its German name; the number of names changed.
@@ -1394,30 +1811,172 @@ class Reconciler:
         changed = 0
         for pid in sorted(self.entities):
             entity = self.entities[pid]
-            uris = [_id_uri(pid), *(s["@id"] for s in entity["schema:sameAs"])]
-            name = None
-            for uri in [u for u in uris if u and u.startswith(GND_PREFIX)][:1]:
-                name = (self.fetcher.gnd(uri[len(GND_PREFIX) :]) or {}).get("preferredName")
-            for uri in [u for u in uris if u and u.startswith(WIKIDATA_PREFIX)][:1]:
-                if not name:
-                    body = self.fetcher.wikidata(uri[len(WIKIDATA_PREFIX) :])
-                    for item in (body or {}).get("entities", {}).values():
-                        name = (item.get("labels", {}).get("de") or {}).get("value")
-            for uri in [u for u in uris if u and u.startswith(GEONAMES_PREFIX)][:1]:
-                if not name:
-                    name = geonames_german_name(self.fetcher.geonames(uri[len(GEONAMES_PREFIX) :].strip("/")))
+            name = self._german_name(pid, entity)
             if name and name != entity["schema:name"]:
                 entity["schema:name"] = name
                 changed += 1
         return changed
 
-    def _unresolved(self, row: dict, reason: str, hits: int) -> dict:
+    def _german_name(self, pid: str, entity: dict) -> str | None:
+        """The German display name by the order of `german_names`, or None (doubted links do not name)."""
+        uris = [_id_uri(pid), *(s["@id"] for s in _trusted(entity))]
+        name = None
+        for uri in [u for u in uris if u and u.startswith(GND_PREFIX)][:1]:
+            name = (self.fetcher.gnd(uri[len(GND_PREFIX) :]) or {}).get("preferredName")
+        for uri in [u for u in uris if u and u.startswith(WIKIDATA_PREFIX)][:1]:
+            if not name:
+                body = self.fetcher.wikidata(uri[len(WIKIDATA_PREFIX) :])
+                for item in (body or {}).get("entities", {}).values():
+                    name = (item.get("labels", {}).get("de") or {}).get("value")
+                # Without a German label, the GND or GeoNames record the item states may have one.
+                for gid in wikidata_ids(body, "P227")[:1] if not name else []:
+                    name = (self.fetcher.gnd(gid) or {}).get("preferredName")
+                for gid in wikidata_ids(body, "P1566")[:1] if not name else []:
+                    name = geonames_german_name(self.fetcher.geonames(gid))
+        for uri in [u for u in uris if u and u.startswith(GEONAMES_PREFIX)][:1]:
+            if not name:
+                name = geonames_german_name(self.fetcher.geonames(uri[len(GEONAMES_PREFIX) :].strip("/")))
+        return display_name(name) if name else None
+
+    def _geonames_code(self, entity: dict) -> str | None:
+        """The GeoNames feature code of a place: of its own GeoNames link, else of the GeoNames id its
+        Wikidata link states in P1566 (one id only)."""
+        uris = [_id_uri(entity["@id"]), *(s["@id"] for s in _trusted(entity))]
+        gids = [_norm_uri(u)[len(GEONAMES_PREFIX) :].strip("/") for u in uris if u and u.startswith(GEONAMES_PREFIX)]
+        if not gids:
+            for uri in [u for u in uris if u and u.startswith(WIKIDATA_PREFIX)][:1]:
+                stated = wikidata_ids(self.fetcher.wikidata(uri[len(WIKIDATA_PREFIX) :]), "P1566")
+                gids = stated if len(stated) == 1 else []
+        return geonames_facts(self.fetcher.geonames(gids[0]))[2] if gids else None
+
+    def same_place_units(self) -> list[tuple[str, str]]:
+        """(unit, settlement) pairs that are one place (SAME_PLACE_KM, MUNICIPAL_CODE), for `merge`.
+
+        One lies within the other (kp:within either way, or the unit is a parent
+        in the settlement's GeoNames record), both carry the same name, the unit's
+        GeoNames feature code is A.ADM2 to A.ADM5, and its point lies within
+        SAME_PLACE_KM of the settlement's. GeoNames ADM2 "Wien" 2761333 within the
+        city, the Gemeente Amsterdam around Amsterdam and the commune Paris
+        2988506 around GND Paris (whose GeoNames record 2988507 names it a parent)
+        join their city; Land Salzburg (A.ADM1) and Provinz Antwerpen (32 km) do not.
+        """
+        settlements: dict[str, list[str]] = {}
+        for pid, entity in self.entities.items():
+            if entity.get("kp:granularity") == "settlement" and "schema:geo" in entity:
+                settlements.setdefault(entity["schema:name"], []).append(pid)
+        pairs = []
+        for pid in sorted(self.entities):
+            unit = self.entities[pid]
+            towns = [t for t in settlements.get(unit["schema:name"], []) if t != pid]
+            if not towns or "schema:geo" not in unit:
+                continue
+            inside = [t for t in towns if km(_point(unit), _point(self.entities[t])) <= SAME_PLACE_KM
+                      and self._nested(unit, self.entities[t])]  # fmt: skip
+            if len(inside) == 1 and MUNICIPAL_CODE.match(self._geonames_code(unit) or ""):
+                pairs.append((pid, inside[0]))
+        return pairs
+
+    def _nested(self, unit: dict, town: dict) -> bool:
+        unit_id = unit["@id"]
+        if any(w["@id"] == unit_id for w in town.get("kp:within", [])) or any(
+            w["@id"] == town["@id"] for w in unit.get("kp:within", [])
+        ):
+            return True
+        unit_gid = (_id_uri(unit_id) or "").removeprefix(GEONAMES_PREFIX).strip("/")
+        for uri in [_id_uri(town["@id"]), *(s["@id"] for s in _trusted(town))]:
+            if unit_gid and uri and uri.startswith(GEONAMES_PREFIX):
+                gid = _norm_uri(uri)[len(GEONAMES_PREFIX) :].strip("/")
+                if unit_gid in geonames_parents(self.fetcher.geonames(gid), gid):
+                    return True
+        return False
+
+    def disambiguate_names(self) -> int:
+        """Where several georeferenced places carry one name, a place whose institution label names it
+        with more words gets that label back ("London, Canada" beside London, "Ville de Luxembourg"
+        beside the country Luxemburg); the number of names changed."""
+        named: dict[str, list[str]] = {}
+        for pid, entity in self.entities.items():
+            if "schema:geo" in entity:
+                named.setdefault(entity["schema:name"], []).append(pid)
+        changed = 0
+        for name, pids in sorted(named.items()):
+            for pid in pids if len(pids) > 1 else []:
+                label = self.labels.get(pid)
+                if label and len(name_tokens(label)) > len(name_tokens(name)) and label not in named:
+                    self.entities[pid]["schema:name"] = label
+                    changed += 1
+        return changed
+
+    def consistent_levels(self) -> Counter:
+        """Make no place coarser than the place it lies within.
+
+        A granularity read from a GeoNames administrative code or guessed one
+        level up from the child (`relative_level`) depends on the country: such a
+        unit within a settlement whose own level is explicit is a district
+        (Landstraße, A.ADM3 and so a settlement by its code, within Wien;
+        Steglitz-Zehlendorf within Berlin), unless a settlement lies within it. A link that still
+        makes a child coarser than its parent contradicts the authorities' levels
+        and is dropped (counted).
+        """
+        stats: Counter = Counter()
+        # A unit that a settlement lies in stays as it is (GeoNames "Stadt Wuppertal" holds the city).
+        holds_settlement = {w["@id"] for e in self.entities.values() if e.get("kp:granularity") == "settlement"
+                            for w in e.get("kp:within", [])}  # fmt: skip
+        for pid in sorted(self.entities):
+            entity = self.entities[pid]
+            level = entity.get("kp:granularity")
+            for link in list(entity.get("kp:within", [])):
+                outer = self.entities[link["@id"]].get("kp:granularity")
+                if level not in LEVEL_RANK or outer not in LEVEL_RANK:
+                    continue
+                if (pid in self.relative_level and outer == "settlement" and link["@id"] not in self.relative_level
+                        and LEVEL_RANK[level] >= LEVEL_RANK[outer] and pid not in holds_settlement):
+                    entity["kp:granularity"] = level = "district"
+                    stats["setToDistrict"] += 1
+                    continue
+                if LEVEL_RANK[level] <= LEVEL_RANK[outer]:
+                    continue
+                entity["kp:within"].remove(link)
+                stats["droppedCoarserThanParent"] += 1
+            if "kp:within" in entity and not entity["kp:within"]:
+                del entity["kp:within"]
+        return stats
+
+    def drop_repeated_qualifiers(self) -> int:
+        """Keep a GND qualifier out of the display name where it repeats the enclosing place:
+        "Schmerzhafte Mutter Gottes (Wien)" within Wien is shown as "Schmerzhafte Mutter Gottes"."""
+        changed = 0
+        for entity in self.entities.values():
+            match = QUALIFIED_NAME.match(entity["schema:name"])
+            parents = {self.entities[w["@id"]]["schema:name"] for w in entity.get("kp:within", [])}
+            if match and match["qualifier"] in parents:
+                entity["schema:name"] = match["base"]
+                changed += 1
+        return changed
+
+    def drop_unreferenced(self, resolved: set[str]) -> int:
+        """Remove materialised places that no resolved place reaches through kp:within."""
+        reached, todo = set(), sorted(resolved & set(self.entities))
+        while todo:
+            pid = todo.pop()
+            if pid in reached:
+                continue
+            reached.add(pid)
+            todo.extend(w["@id"] for w in self.entities[pid].get("kp:within", []))
+        stray = [pid for pid in self.entities if pid not in reached and pid in self.materialised]
+        for pid in stray:
+            del self.entities[pid]
+            self.materialised.discard(pid)
+        return len(stray)
+
+    def _unresolved(self, row: dict, reason: str, hits: int, doubted_points: list[tuple[float, float]] = ()) -> dict:
         place_id = f"kp:place/label-{row['slug']}"
         entity = self.entities.setdefault(place_id, _new_entity(place_id, row["name"]))
         for uri in row["institutionIds"]:
             if uri.startswith("urn:"):
                 _append_same(entity, uri, "institution", "stated-by-source", "kulturpool:edm")
-        _institution_geo(entity, row)
+        if _institution_geo(entity, row, doubted_points):
+            self.echoes.append(row["name"])
         self.weight[place_id] += row["mentions"]
         if row["granularityGuess"]:
             self.label_guess.setdefault(place_id, row["granularityGuess"])
@@ -1449,6 +2008,8 @@ class Reconciler:
             return "TerritorialCorporateBodyOrAdministrativeUnit" in types and "Country" not in types
 
         for place_id, record in self.gnd_records.items():
+            if place_id not in self.entities:
+                continue
             superiors = {
                 s["label"] for s in record.get("hierarchicalSuperiorOfPlaceOrGeographicName", []) if s.get("label")
             }
@@ -1461,8 +2022,8 @@ class Reconciler:
                 # place's own Wikidata link is explicit: it wins when it says region or
                 # country, and it turns a district into a settlement unless GND's own name
                 # says district ("Graz- Innere Stadt", "Graz / Bezirk (1)").
-                wikidata = [s["@id"] for s in self.entities[place_id]["schema:sameAs"]
-                            if s["@id"].startswith(WIKIDATA_PREFIX) and s["kp:producer"] != WITHIN_RULE]  # fmt: skip
+                wikidata = [s["@id"] for s in _trusted(self.entities[place_id])
+                            if s["@id"].startswith(WIKIDATA_PREFIX)]  # fmt: skip
                 named = _is_district(record, lambda _gid: False, frozenset(settlement_names | superiors))
                 for uri in wikidata[:1]:
                     stated = wikidata_facts(self.fetcher.wikidata(uri[len(WIKIDATA_PREFIX) :]))[1]
@@ -1478,6 +2039,23 @@ class Reconciler:
                 # GND types a Land ("Oberösterreich") as an administrative unit like a town;
                 # the label table of stage 2 knows it is a region.
                 entity["kp:granularity"] = label_level
+
+
+def _chain(first: dict[str, str], second: dict[str, str]) -> dict[str, str]:
+    """old id -> final id over two merges."""
+    return {old: second.get(new, new) for old, new in first.items()}
+
+
+def _shared_names(entities: list[dict]) -> list[str]:
+    """Names that more than one entity with coordinates carries (one place should be one entity)."""
+    count = Counter(e["schema:name"] for e in entities if "schema:geo" in e)
+    return sorted(name for name, n in count.items() if n > 1)
+
+
+def _local(kind: str, uri: str) -> str:
+    """The local id of an authority URI of a kind: GND id, GeoNames id or Wikidata Q id."""
+    prefix = {"gnd": GND_PREFIX, "geonames": GEONAMES_PREFIX, "wikidata": WIKIDATA_PREFIX}[kind]
+    return uri[len(prefix) :].strip("/") if uri.startswith(prefix) else uri.rstrip("/").rpartition("/")[2]
 
 
 def run(sample: str, offline: bool = False, fetcher: Fetcher | None = None) -> dict:
@@ -1509,7 +2087,10 @@ def run(sample: str, offline: bool = False, fetcher: Fetcher | None = None) -> d
     requests_before = fetcher.stats["fetched"]
     links = reconciler.institution_parents(rows, resolution)
     reconciler.assign_granularity()
-    remap = reconciler.merge()
+    # The linked merge runs before the hierarchy too, so a place GND and GeoNames both name is one
+    # entity when a district asks for its settlement by name (Graz-Geidorf within Graz).
+    remap = _chain(reconciler.merge(), reconciler.merge(linked=True))
+    merged = sum(1 for old, new in remap.items() if old != new)
     for result in resolution.values():
         if result["placeId"]:
             result["placeId"] = remap[result["placeId"]]
@@ -1518,8 +2099,23 @@ def run(sample: str, offline: bool = False, fetcher: Fetcher | None = None) -> d
         child, parent = remap[child], remap[parent]
         if child != parent and child not in reconciler._ancestors(parent):
             within_stats["institution"] += _add_within(reconciler.entities[child], parent, "institution", derived)
-    within_stats.update(reconciler.hierarchy())
+    # German names first: the hierarchy compares names (same-name pass-over).
     renamed = reconciler.german_names()
+    within_stats.update(reconciler.hierarchy())
+    # A place has one entity: materialised parents join the places the records name through the
+    # authorities' own links, a GeoNames unit joins the settlement of its name it lies within.
+    remap = reconciler.merge(linked=True)
+    remap = _chain(remap, reconciler.merge(pairs=reconciler.same_place_units()))
+    merged += sum(1 for old, new in remap.items() if old != new)
+    for result in resolution.values():
+        if result["placeId"]:
+            result["placeId"] = remap.get(result["placeId"], result["placeId"])
+    reconciler.assign_granularity()
+    within_stats.update(reconciler.consistent_levels())
+    renamed += reconciler.german_names() + reconciler.drop_repeated_qualifiers() + reconciler.disambiguate_names()
+    within_stats["unreferencedDropped"] = reconciler.drop_unreferenced(
+        {r["placeId"] for r in resolution.values() if r.get("placeId")}
+    )
     for result in resolution.values():
         if result["placeId"]:
             result["hasGeo"] = "schema:geo" in reconciler.entities[result["placeId"]]
@@ -1537,8 +2133,9 @@ def run(sample: str, offline: bool = False, fetcher: Fetcher | None = None) -> d
         "resolvedVia": dict(via_counts.most_common()),
         "entities": len(entities),
         "entitiesWithGeo": sum(1 for e in entities if "schema:geo" in e),
-        "entitiesMergedBySharedUri": sum(1 for old, new in remap.items() if old != new),
+        "entitiesMergedBySharedUri": merged,
         "entitiesWithInstitutionGeoOnly": sum(1 for e in entities if "kp:institutionGeo" in e),
+        "institutionGeoEchoingDoubtedLink": sorted(reconciler.echoes),
         "institutionGeoOnly": sorted(e["schema:name"] for e in entities if "kp:institutionGeo" in e)[:50],
         "geoFrom": dict(Counter(reconciler.geo_rule.values()).most_common()),
         "byGranularity": dict(Counter(e.get("kp:granularity") or "none" for e in entities).most_common()),
@@ -1548,6 +2145,8 @@ def run(sample: str, offline: bool = False, fetcher: Fetcher | None = None) -> d
         "subjectPlacesByQualifier": sum(1 for r in resolution.values() if r.get("reason") == "subject-place-by-qualifier"),
         "labelsWithCompetingGndCandidates": len(reconciler.homonyms),
         "germanNamesChanged": renamed,
+        "doubtedInstitutionLinks": sorted(reconciler.doubts, key=lambda d: (d["label"], d["uri"])),
+        "namesWithSeveralGeoreferencedEntities": _shared_names(entities),
         "providerRegion": {
             "resolved": sum(1 for d in reconciler.region_decisions.values() if d["pick"]),
             "unresolved": sum(1 for d in reconciler.region_decisions.values() if not d["pick"]),

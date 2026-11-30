@@ -21,6 +21,17 @@ CC-licensed image carries an attribution line. The preview URL is the
 export's `object` thumbnail, else the `isShownBy` URL. Every record carries
 the image rights as `objectRightsUri` and the CC0 metadata licence.
 
+IIIF rule (task IIIF-01): behind the rights gate, the IIIF fields follow the
+probed endpoint table `data/spacetime/iiif/services.json`
+(`pipeline/iiif_probe.py`), read offline. A record keeps `iiifService` with
+`iiifImageApi` only where its provider's probed service works, and
+`iiifManifest` only where the probed manifests loaded. Where the delivered
+service fails but the manifest declares a working service of its own (ÖNB,
+Phaidra, Belvedere), `rule:iiif-manifest-service` keeps the manifest alone.
+Without the table the fields stay as delivered and the report says so.
+`iiifDelivered` keeps the delivered service and manifest of every shown image
+unfiltered; the probe reads it from this stage's output.
+
 Retrieval date: the export's HTTP Last-Modified (`_common.export_date`).
 """
 
@@ -43,6 +54,7 @@ from pipeline._common import (
     slugify,
     write_jsonl,
 )
+from pipeline.iiif_probe import IIIF_OUT, lookup, provider_view
 from pipeline.values import (
     as_list,
     canonical_authority,
@@ -81,6 +93,44 @@ SHOWN_RIGHTS = re.compile(
 CC_LICENCE = re.compile(r"creativecommons\.org/licenses/")
 # Kulturpool publishes the metadata of every record under CC0 (knowledge/plan.md, Material).
 METADATA_RIGHTS = "http://creativecommons.org/publicdomain/zero/1.0/"
+
+
+IIIF_TABLE = IIIF_OUT / "services.json"
+IIIF_MANIFEST_RULE = "rule:iiif-manifest-service"
+
+
+def load_iiif_table(path: Path = IIIF_TABLE) -> dict | None:
+    """The probed IIIF endpoint table, or None where the probe has not run."""
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def iiif_fields(service: str | None, manifest: str | None, provider: str, table: dict | None) -> dict:
+    """IIIF fields of a shown image by the probed endpoint table, and the decision that set them.
+
+    `provider` is the collection id `kp:collection/<slug>`. Without a table the
+    delivered values pass unchanged and no Image API version is claimed.
+    """
+    out = {"iiifService": None, "iiifImageApi": None, "iiifManifest": None, "iiifDecision": None}
+    if table is None:
+        return out | {"iiifService": service, "iiifManifest": manifest, "iiifDecision": "no-table" if service or manifest else None}
+    if service:
+        entry = lookup(table, service)
+        if entry is None:
+            return out | {"iiifDecision": "service-unprobed"}
+        view = provider_view(entry, provider)
+        kept_manifest = manifest if view.get("manifestOk") else None
+        if view["working"]:
+            return out | {"iiifService": service, "iiifImageApi": view["imageApi"], "iiifManifest": kept_manifest,
+                          "iiifDecision": "service-working"}  # fmt: skip
+        if kept_manifest and (view.get("manifestService") or {}).get("working"):
+            return out | {"iiifManifest": kept_manifest, "iiifDecision": IIIF_MANIFEST_RULE}
+        return out | {"iiifDecision": "service-not-working"}
+    if manifest:
+        entry = lookup(table, manifest, "manifestOnly")
+        if entry is not None and provider_view(entry, provider).get("manifestOk"):
+            return out | {"iiifManifest": manifest, "iiifDecision": "manifest-only"}
+        return out | {"iiifDecision": "manifest-not-ok"}
+    return out
 
 
 def canonical_sample(source: str) -> str:
@@ -262,7 +312,7 @@ def _creator_lifespans(cho: dict) -> list[dict]:
     return out
 
 
-def canonical_record(line: dict, retrieved: str) -> tuple[dict, Counter]:
+def canonical_record(line: dict, retrieved: str, iiif_table: dict | None = None) -> tuple[dict, Counter]:
     """One canonical record from an export line, and the value shapes it showed."""
     content = line["content"]
     cho = content.get("aggregatedCHO") or {}
@@ -271,6 +321,12 @@ def canonical_record(line: dict, retrieved: str) -> tuple[dict, Counter]:
     resources = _web_resources(content)
     image_rights = resources["rights"]
     shown = preview_allowed(image_rights)
+    # The rights gate comes first: a hidden image carries no IIIF field at all.
+    iiif = (
+        iiif_fields(resources["iiifService"], resources["iiifManifest"], f"kp:collection/{slugify(provider)}", iiif_table)
+        if shown
+        else iiif_fields(None, None, "", None)
+    )
     dates = {}
     for field in DATE_FIELDS:
         # Only literal strings are date text; Freud's coverage TimeSpan entities and
@@ -294,8 +350,17 @@ def canonical_record(line: dict, retrieved: str) -> tuple[dict, Counter]:
         "exportFile": line.get("_export_file"),
         "url": resource_id(content.get("isShownAt")),
         "preview": resources["preview"] if shown else None,
-        "iiifService": resources["iiifService"] if shown else None,
-        "iiifManifest": resources["iiifManifest"],
+        "iiifService": iiif["iiifService"],
+        "iiifImageApi": iiif["iiifImageApi"],
+        "iiifManifest": iiif["iiifManifest"],
+        "iiifDecision": iiif["iiifDecision"],
+        # The delivered IIIF values of a shown image, before the table filters them: the probe
+        # reads these, so a rerun of the probe on filtered records cannot shrink its own input.
+        "iiifDelivered": (
+            {"service": resources["iiifService"], "manifest": resources["iiifManifest"]}
+            if shown and (resources["iiifService"] or resources["iiifManifest"])
+            else None
+        ),
         # The rights of the image decide what is shown; name and URI describe the same statement.
         "objectRights": rights_name(image_rights),
         "objectRightsUri": image_rights,
@@ -319,10 +384,12 @@ def _literal_text(item: object) -> str | None:
     return None
 
 
-def run(source: str, directory: Path = SAMPLES_DIR, retrieved: str | None = None) -> dict:
+def run(source: str, directory: Path = SAMPLES_DIR, retrieved: str | None = None, iiif_path: Path = IIIF_TABLE) -> dict:
     """Write the canonical records of a sample and return the stage report."""
     sample = canonical_sample(source)
     retrieved = retrieved or export_date()
+    iiif_table = load_iiif_table(iiif_path)
+    iiif_decisions: dict[str, Counter] = {}
     errors, shapes, providers, count = [], Counter(), Counter(), 0
     previews: dict[str, Counter] = {}
 
@@ -330,7 +397,7 @@ def run(source: str, directory: Path = SAMPLES_DIR, retrieved: str | None = None
         nonlocal count
         for line in read_sample(sample, directory):
             try:
-                record, seen = canonical_record(line, retrieved)
+                record, seen = canonical_record(line, retrieved, iiif_table)
             except (KeyError, TypeError, ValueError) as exc:
                 errors.append({"id": line.get("kp_id"), "error": f"{type(exc).__name__}: {exc}"})
                 continue
@@ -339,6 +406,9 @@ def run(source: str, directory: Path = SAMPLES_DIR, retrieved: str | None = None
             shown = "shown" if record["preview"] else ("no-image" if allowed else "hidden")
             previews.setdefault(rights_class(record["objectRightsUri"]), Counter())[shown] += 1
             providers[record["provider"]] += 1
+            if record["iiifDecision"]:
+                key = record["iiifDecision"] + (f" (Image API {record['iiifImageApi']})" if record["iiifImageApi"] else "")
+                iiif_decisions.setdefault(record["provider"], Counter())[key] += 1
             count += 1
             yield record
 
@@ -352,6 +422,13 @@ def run(source: str, directory: Path = SAMPLES_DIR, retrieved: str | None = None
         "providers": dict(sorted(providers.items())),
         "placeValueShapes": dict(sorted(shapes.items())),
         "previewsByRights": {k: dict(sorted(v.items())) for k, v in sorted(previews.items())},
+        "iiif": {
+            # Without the table the delivered IIIF values pass unchecked.
+            "table": display_path(iiif_path) if iiif_table else f"missing: {display_path(iiif_path)}",
+            "tableSha256": sha256_text(canonical_json(iiif_table)) if iiif_table else None,
+            "rules": [IIIF_MANIFEST_RULE],
+            "decisionsByProvider": {k: dict(sorted(v.items())) for k, v in sorted(iiif_decisions.items())},
+        },
         "errors": errors,
         "output": display_path(path),
     }

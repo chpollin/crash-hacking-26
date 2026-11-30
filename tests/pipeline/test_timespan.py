@@ -267,15 +267,26 @@ def test_own_parse_covers_the_data04_forms(value: str, begin: int, end: int, rul
 
 
 def test_spans_are_the_rules_reading() -> None:
-    span, _, _ = field_span("date", ["22003"], 2026)
+    span, _, _ = field_span("date", ["22003"], 2026, serial_day=True)
     assert span["kp:origin"] == "rule" and span["kp:edtf"] == "1960-03-28"
     validate_time_span(span, "kp:record/x")
+
+
+def test_serial_day_only_for_kuenstlerhaus() -> None:
+    # S3 Wienbibliothek "19053" (kp_id 846f8326-b6e7-4a8e-a650-46c4ffc47cab) is no serial day;
+    # read as one it would give 1952-02-29.
+    spans = record_spans({"date": ["19053"]}, 2026)
+    assert spans["creation"] is None and spans["dateGap"] == "unreadable"
+    assert record_spans({"date": ["19053"]}, 2026, serial_day=True)["creation"]["kp:edtf"] == "1952-02-29"
 
 
 def test_bce_century_is_before_christ() -> None:
     # Constructed: no BCE century stands in S0-S2; the era group was read from the wrong index.
     parsed = parse_value("3. Jh. v. Chr.").parsed
     assert (parsed.begin, parsed.end) == (-299, -200)
+    # A part of a BCE century counts forward from its first year: 300-251 BCE.
+    parsed = parse_value("1. Hälfte 3. Jh. v. Chr.").parsed
+    assert (parsed.begin, parsed.end, parsed.rule) == (-299, -250, "rule:date-bce")
 
 
 def test_original_note_gives_a_depicted_span() -> None:

@@ -308,9 +308,13 @@ def test_places_join_only_within_one_role(tmp_path: Path) -> None:
 
 
 def test_rule_register_rejects_unknown_rule() -> None:
-    assert rule("same-place") == "same-place"
+    # Relation rules come from the producer register and are written with their prefix.
+    assert rule("same-place") == "rule:same-place"
+    assert rule("graz-gnd-entity-type") == "graz-gnd-entity-type"
     with pytest.raises(ValueError, match="unregistered rule"):
         rule("same-anything")
+    with pytest.raises(ValueError, match="unregistered rule"):
+        rule("same-period")  # withdrawn
 
 
 def test_build_is_deterministic(tmp_path: Path) -> None:

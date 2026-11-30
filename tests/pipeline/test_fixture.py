@@ -39,6 +39,7 @@ RECORD_KEYS = {
     "kp:placementOrigin",
     "kp:placementLink",
     "kp:iiifService",
+    "kp:iiifImageApi",
     "kp:iiifManifest",
     "kp:dateGap",
 }

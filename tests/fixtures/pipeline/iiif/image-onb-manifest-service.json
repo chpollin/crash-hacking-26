@@ -1,0 +1,13 @@
+{
+ "url": "https://api.onb.ac.at/iiif/image/v3/131E0114/AR9W4bmkT41pQhEvfwt3qs/full/200,/0/default.jpg",
+ "retrieved": "2026-11-30T14:26:16+00:00",
+ "status": 200,
+ "finalUrl": "https://api.onb.ac.at/iiif/image/v3/131E0114/AR9W4bmkT41pQhEvfwt3qs/full/200,/0/default.jpg",
+ "headers": {
+  "content-type": "image/jpeg",
+  "access-control-allow-origin": "https://example.org",
+  "content-length": "12171"
+ },
+ "bytes": 12171,
+ "body": null
+}

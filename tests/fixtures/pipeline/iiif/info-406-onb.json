@@ -1,0 +1,14 @@
+{
+ "url": "https://api.onb.ac.at/iiif/image/v3/131E0114/info.json",
+ "retrieved": "2026-11-30T14:23:59+00:00",
+ "status": 406,
+ "finalUrl": "https://api.onb.ac.at/iiif/image/v3/131E0114/info.json",
+ "headers": {
+  "content-type": "application/json",
+  "access-control-allow-origin": "https://example.org",
+  "content-length": "0"
+ },
+ "bytes": 0,
+ "body": null,
+ "bodyKind": "non-json"
+}

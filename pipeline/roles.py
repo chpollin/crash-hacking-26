@@ -17,8 +17,8 @@ here is data, not code, and changing a provider's role is a one-line edit.
   `rule:kp-subject-place` (Graz Museum names its streets there; a subject is
   depicted or thematised, which the data do not separate).
 
-Providers whose `spatial` is the publication place (Wienbibliothek, decided
-2026-11-30 in knowledge/plan.md) get `kp:publicationPlace`, rule
+Providers whose `spatial` is the publication place (Wienbibliothek and
+Franziskanerkloster Graz, decided 2026-11-30 in knowledge/plan.md) get `kp:publicationPlace`, rule
 `rule:provider-spatial-publication` (SPATIAL_PUBLICATION). Providers whose
 `spatial` evidently states something else again (exhibition venue, concert
 place) get `kp:place`, rule `rule:provider-spatial-unassigned`

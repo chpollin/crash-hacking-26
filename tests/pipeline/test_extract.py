@@ -137,6 +137,16 @@ def test_verify_rejects_value_inside_a_word(record: dict) -> None:
     }
 
 
+def test_verify_drops_a_repeated_proposal(record: dict) -> None:
+    # Two identical answers would give one content id twice, which stage 7 refuses.
+    place = {"verbatim": "Neutorgasse", "field": "description", "role": "depicted", "granularity": "street"}
+    kept, rejected = extract.verify_places(record, [place, dict(place)], "kp:run/test")
+    assert len(kept) == 1 and [r["reason"] for r in rejected] == ["duplicate"]
+    # Another role is another statement and stays.
+    kept, _ = extract.verify_places(record, [place, {**place, "role": "unassigned"}], "kp:run/test")
+    assert len(kept) == 2
+
+
 class FakeClient:
     """Stands in for openai.OpenAI; records the request and returns a fixed answer."""
 

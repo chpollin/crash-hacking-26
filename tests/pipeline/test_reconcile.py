@@ -326,11 +326,11 @@ def test_placed_by_prefers_finest_then_origin() -> None:
         "kp:place/nogeo": {"kp:granularity": "building"},
     }
     statements = [
-        {"@id": "s1", "kp:object": "kp:place/city", "kp:predicate": "kp:depictedPlace", "kp:origin": "institution"},
-        {"@id": "s2", "kp:object": "kp:place/street", "kp:predicate": "kp:place", "kp:origin": "llm-agent"},
-        {"@id": "s3", "kp:object": "kp:place/street", "kp:predicate": "kp:place", "kp:origin": "authority"},
-        {"@id": "s4", "kp:object": "kp:place/museum", "kp:predicate": "kp:currentPlace", "kp:origin": "institution"},
-        {"@id": "s5", "kp:object": "kp:place/nogeo", "kp:predicate": "kp:place", "kp:origin": "institution"},
+        {"@id": "s1", "kp:object": "kp:place/city", "kp:predicate": "kp:depictedPlace", "kp:origin": "institution", "kp:concerns": "object"},
+        {"@id": "s2", "kp:object": "kp:place/street", "kp:predicate": "kp:place", "kp:origin": "llm-agent", "kp:concerns": "object"},
+        {"@id": "s3", "kp:object": "kp:place/street", "kp:predicate": "kp:place", "kp:origin": "authority", "kp:concerns": "object"},
+        {"@id": "s4", "kp:object": "kp:place/museum", "kp:predicate": "kp:currentPlace", "kp:origin": "institution", "kp:concerns": "object"},
+        {"@id": "s5", "kp:object": "kp:place/nogeo", "kp:predicate": "kp:place", "kp:origin": "institution", "kp:concerns": "object"},
     ]
     assert build.placed_by(statements, entities) == "s3"
     assert build.placed_by(statements[3:], entities) is None
@@ -344,7 +344,7 @@ def test_country_never_places_beside_another_place() -> None:
         "kp:place/gnd-4066009-6": {"kp:granularity": "settlement", "schema:geo": {}},
     }
     country = {"@id": "s1", "kp:object": "kp:place/gnd-4043271-3", "kp:predicate": "kp:publicationPlace",
-               "kp:origin": "institution"}  # fmt: skip
+               "kp:origin": "institution", "kp:concerns": "object"}  # fmt: skip
     wien = {**country, "@id": "s2", "kp:object": "kp:place/label-wien"}
     assert build.placed_by([country, wien], entities) is None
     assert build.placed_by([country], entities) == "s1"
@@ -355,11 +355,23 @@ def test_placed_by_tie_break_institution_authority_rule_llm() -> None:
     entities = {"kp:place/gnd-4066009-6": {"kp:granularity": "settlement", "schema:geo": {}}}
     origins = ["llm-agent", "rule", "authority", "institution"]
     statements = [
-        {"@id": f"s{n}", "kp:object": "kp:place/gnd-4066009-6", "kp:predicate": "kp:place", "kp:origin": origin}
+        {"@id": f"s{n}", "kp:object": "kp:place/gnd-4066009-6", "kp:predicate": "kp:place", "kp:origin": origin,
+         "kp:concerns": "object"}
         for n, origin in enumerate(origins)
     ]
     for keep in range(len(origins), 0, -1):
         assert build.placed_by(statements[:keep], entities) == f"s{keep - 1}"
+
+
+def test_only_a_value_about_the_object_places_the_record() -> None:
+    # kp:concerns (knowledge/data-model.md): a person's or provenance place never places;
+    # a depicted object's place places only as kp:depictedPlace.
+    entities = {"kp:place/gnd-4066009-6": {"kp:granularity": "settlement", "schema:geo": {}}}
+    stmt = {"@id": "s1", "kp:object": "kp:place/gnd-4066009-6", "kp:predicate": "kp:place", "kp:origin": "institution"}
+    for concerns, predicate, placed in (("person", "kp:place", None), ("provenance", "kp:place", None),
+                                        ("depicted_object", "kp:place", None),
+                                        ("depicted_object", "kp:depictedPlace", "s1"), ("object", "kp:place", "s1")):
+        assert build.placed_by([{**stmt, "kp:concerns": concerns, "kp:predicate": predicate}], entities) == placed
 
 
 def test_authority_hierarchy_steps() -> None:
@@ -604,7 +616,9 @@ def test_build_with_unprefixed_relation_rules_fails_with_a_clear_message(
         # so "the only candidate in the map extent" is not established.
         ("Galizien", "Volkskundemuseum Wien", None, "map-extent:rejected-position-unknown"),
         # S2 Wienbibliothek: "single settlement" would pass over Monaco for München ("Monaco" variant).
-        ("Monaco", "Wienbibliothek im Rathaus", None, "map-extent+single-settlement:rejected-exact-name-passed-over"),
+        # München competes only as "Monaco (Bayern)": rule:gnd-unqualified-name picks the country.
+        ("Monaco", "Wienbibliothek im Rathaus", "4040031-1",
+         "map-extent+single-settlement:rejected-exact-name-passed-over+unqualified-name"),
         # S2 WIFAR: no tier applies; decide's fallback would pick the Vereinigte Arabische Republik.
         ("Ägypten", "WIFAR - Wiener Filmarchiv der Arbeiterbewegung", None, "single-settlement:rejected-no-tier"),
     ],
@@ -626,3 +640,240 @@ def test_hierarchy_passes_over_a_second_record_of_the_place_itself() -> None:
     parent = reconciler.entities[pid]["kp:within"][0]["@id"]
     assert parent == "kp:place/geonames-2762366" and stats["sameNameSameLevelPassedOver"] == 1
     assert reconciler.entities[parent]["schema:name"] != "Villach" or reconciler.entities[parent]["kp:granularity"] != "settlement"
+
+
+@pytest.mark.parametrize(
+    ("label", "row", "pick", "rule"),
+    [
+        # S2: title "Marterl in Hafning, Steiermark"; GND knows Hafning only in Bavaria and Lower Austria.
+        ("Hafning", {"byProvider": {"Museum Kaumberg": 1}, "textStates": {"Steiermark": 1}}, None,
+         "text-state:no-candidate"),
+        # S2 Wienbibliothek printing place: without the Austria tier Meiningen (Vorarlberg) loses.
+        ("Meiningen", {"byProvider": {"Wienbibliothek im Rathaus": 1}, "byPredicate": {"kp:publicationPlace": 1}},
+         "4038453-6", "map-extent:rejected-position-unknown+unqualified-name"),
+        # S2 Richard Simoncic-Museum: Feldsberg (no point) is Valtice by GND's preceding/succeeding names.
+        ("Feldsberg", {"byProvider": {"Richard Simoncic-Museum": 1}}, "4211306-4", "provider-state+coordinates"),
+        # S2 Wien: the village Penzing (no point) went to Wien-Penzing.
+        ("Penzing", {"byProvider": {"Wien Museum": 1}}, "4108811-6", "provider-state+single-settlement+coordinates"),
+        # S2 Wien: Wien-Mödling belonged to Vienna 1938-1954; its co-referent Mödling lies in Lower Austria.
+        ("Mödling", {"byProvider": {"Wien Museum": 1}}, None, "provider-state:rejected-historic-boundary"),
+        # S2 big cities: every competitor matches only through a qualified name.
+        ("Berlin", {"byProvider": {"Wienbibliothek im Rathaus": 1}}, "4005728-8",
+         "map-extent:still-ambiguous+unqualified-name"),
+        ("Rom", {"byProvider": {"Wienbibliothek im Rathaus": 1}}, "4050471-2",
+         "map-extent:still-ambiguous+unqualified-name"),
+        ("Paris", {"byProvider": {"Wienbibliothek im Rathaus": 1}}, "4044660-8",
+         "map-extent:rejected-position-unknown+unqualified-name"),
+        ("Mailand", {"byProvider": {"Wienbibliothek im Rathaus": 1}}, "4037100-1",
+         "map-extent:rejected-position-unknown+unqualified-name"),
+    ],
+)
+def test_region_rule_tiers_of_fix_round_3(label: str, row: dict, pick: str | None, rule: str) -> None:
+    reconciler = reconcile.Reconciler(Fetcher(cache_root=AUTHORITY, offline=True))
+    assert reconciler.by_region(label, row) == pick
+    decision = reconciler.region_decisions[label]
+    assert decision["rule"] == rule
+    assert decision["producer"] == ("rule:gnd-unqualified-name" if rule.endswith("unqualified-name")
+                                    else "rule:gnd-provider-region")  # fmt: skip
+
+
+def test_text_states_read_the_land_after_the_label() -> None:
+    assert places.text_states("Hafning", ["Marterl in Hafning, Steiermark"]) == {"Steiermark"}
+    assert places.text_states("Lienz", ["Lienz (Tirol), Hauptplatz"]) == {"Tirol"}
+    assert places.text_states("Hafning", ["Hafning und Steiermark"]) == set()
+    assert places.text_states("Lienz", ["Lienz, Tirol"]) == {"Tirol"}
+    # Wien and Salzburg are cities too: after a comma they name a city, not the Land.
+    assert places.text_states("Linz", ["Linz, Wien"]) == set()
+    # S2 Volkskundemuseum titles: the photographer's city after a comma, the Land in brackets.
+    assert places.text_states("Strobl", ['Schmuckkarton, bezeichnet mit "Marianne Strobl, Wien."']) == set()
+    assert places.text_states("Strobl", ["Walter Csonka in Strobl (Salzburg) im Sommer 1919"]) == {"Salzburg"}
+    assert places.text_states("Abtenau", ["Abtenau, Land Salzburg"]) == {"Salzburg"}
+
+
+def test_institution_link_doubt_on_real_rows() -> None:
+    reconciler = reconcile.Reconciler(Fetcher(cache_root=AUTHORITY, offline=True))
+    # S2 Mahler: "Aldeburgh" with GeoNames 3435910, which is Buenos Aires: no shared name.
+    aldeburgh = {"name": "Aldeburgh", "labels": {"Aldeburgh": 2}, "altLabels": [], "candidateOnly": False,
+                 "institutionCoordinates": ["-34.61315", "-58.37723"],
+                 "authorities": {"gnd": [], "geonames": ["https://sws.geonames.org/3435910/"], "wikidata": []}}  # fmt: skip
+    doubted, trusted, points = reconciler._doubt_links(aldeburgh)
+    assert doubted == ["https://sws.geonames.org/3435910/"] and trusted["geonames"] == []
+    assert reconcile.km(points[0], (-34.61315, -58.37723)) < 1  # the institution copied Buenos Aires' point
+    # S2 ACDH: "Palestina" with Palestine, Illinois (10,000 km off) and the State of Palestine.
+    palestina = {"name": "Palestina", "labels": {"Palestina": 1}, "altLabels": ["Palestine", "Palästina"],
+                 "candidateOnly": False, "institutionCoordinates": ["31.92157", "35.20329"],
+                 "authorities": {"gnd": [], "geonames": ["https://sws.geonames.org/4246560/",
+                                                          "https://sws.geonames.org/6254930/"], "wikidata": []}}  # fmt: skip
+    doubted, trusted, _points = reconciler._doubt_links(palestina)
+    assert doubted == ["https://sws.geonames.org/4246560/"]
+    assert trusted["geonames"] == ["https://sws.geonames.org/6254930/"]
+    assert [d["reason"] for d in reconciler.doubts] == ["name", "distance"]
+    assert reconcile.link_doubt(["Bereschany"], None, ["Berezhany"], None) is None  # a transliteration
+
+
+def test_doubted_link_neither_names_nor_places() -> None:
+    reconciler = reconcile.Reconciler(Fetcher(cache_root=AUTHORITY, offline=True))
+    row = {"key": "geonames:3435910", "name": "Aldeburgh", "reconcileLabel": "Aldeburgh", "slug": "aldeburgh",
+           "granularityGuess": None, "labels": {"Aldeburgh": 2}, "mentions": 2, "candidateOnly": False,
+           "byProvider": {"Internationale Gustav Mahler Gesellschaft": 2}, "altLabels": [], "institutionIds": [],
+           "institutionCoordinates": ["-34.61315", "-58.37723"],
+           "authorities": {"gnd": [], "geonames": ["https://sws.geonames.org/3435910/"], "wikidata": []}}  # fmt: skip
+    result = reconciler.resolve(row)
+    entity = reconciler.entities[result["placeId"]]
+    assert result["placeId"] == "kp:place/label-aldeburgh" and result["via"] is None
+    # The institution's pair is the doubted GeoNames point itself, so it is no evidence of its own.
+    assert "schema:geo" not in entity and "kp:institutionGeo" not in entity
+    assert reconciler.echoes == ["Aldeburgh"]
+    assert [(s["kp:status"], s["kp:producer"]) for s in entity["schema:sameAs"]] == [
+        ("doubted", "rule:institution-link-doubt")
+    ]
+    assert reconciler.german_names() == 0 and entity["schema:name"] == "Aldeburgh"
+
+
+def test_materialised_parent_joins_the_place_of_the_records() -> None:
+    # S2: GeoNames Kärnten (2774686), materialised as Villach's parent, and GND Kärnten, whose
+    # Wikidata item Q37985 states GeoNames 2774686 in P1566, are one place.
+    reconciler = reconcile.Reconciler(Fetcher(cache_root=AUTHORITY, offline=True))
+    gnd = {"@id": "kp:place/gnd-4029175-3", "schema:name": "Kärnten", "kp:granularity": "region",
+           "schema:sameAs": [{"@id": "http://www.wikidata.org/entity/Q37985", "kp:origin": "authority",
+                              "kp:status": "proposal", "kp:producer": "rule:gnd-sameas-wikidata"}]}  # fmt: skip
+    geonames = {"@id": "kp:place/geonames-2774686", "schema:name": "Kärnten", "kp:granularity": "region",
+                "schema:sameAs": [{"@id": "https://sws.geonames.org/2774686/", "kp:origin": "authority",
+                                   "kp:status": "proposal", "kp:producer": "rule:authority-within"}]}  # fmt: skip
+    villach = {"@id": "kp:place/geonames-2762372", "schema:name": "Villach", "kp:granularity": "settlement",
+               "schema:sameAs": [], "kp:within": [{"@id": geonames["@id"], "kp:origin": "authority",
+                                                   "prov:wasDerivedFrom": "https://sws.geonames.org/2762372/"}]}  # fmt: skip
+    reconciler.entities = {e["@id"]: e for e in (gnd, geonames, villach)}
+    reconciler.weight[gnd["@id"]] = 3
+    assert reconciler.merge() == {pid: pid for pid in reconciler.entities}  # no shared URI of their own
+    remap = reconciler.merge(linked=True)
+    assert remap[geonames["@id"]] == gnd["@id"] and geonames["@id"] not in reconciler.entities
+    assert reconciler.entities[villach["@id"]]["kp:within"][0]["@id"] == gnd["@id"]
+
+
+def test_admin_unit_of_the_city_joins_it_and_its_districts_are_districts() -> None:
+    # GeoNames ADM2 2761333 ("Vienna", German "Wien") lies within the city Wien; Landstraße
+    # (A.ADM3 2773040) within it is a district of Wien, not a settlement.
+    reconciler = reconcile.Reconciler(Fetcher(cache_root=AUTHORITY, offline=True))
+    wien = {"@id": "kp:place/gnd-4066009-6", "schema:name": "Wien", "kp:granularity": "settlement", "schema:sameAs": [],
+            "schema:geo": reconcile._geo_node((48.208199, 16.37169), "https://d-nb.info/gnd/4066009-6")}
+    reconciler.entities = {wien["@id"]: wien}
+    index = reconciler._uri_index()
+    unit = reconciler._materialise("https://sws.geonames.org/2761333/", "settlement", index)
+    district = reconciler._materialise("https://sws.geonames.org/2773040/", "street", index)
+    assert reconciler.entities[unit]["schema:name"] == "Wien"  # German name before any comparison
+    reconcile._add_within(reconciler.entities[unit], wien["@id"], "authority", "https://sws.geonames.org/2761333/")
+    reconcile._add_within(reconciler.entities[district], unit, "authority", "https://sws.geonames.org/2773040/")
+    reconciler.weight[wien["@id"]] = 5
+    assert reconciler.same_place_units() == [(unit, wien["@id"])]
+    reconciler.merge(pairs=reconciler.same_place_units())
+    assert unit not in reconciler.entities
+    assert reconciler.entities[district]["kp:within"][0]["@id"] == wien["@id"]
+    assert reconciler.consistent_levels()["setToDistrict"] == 1
+    assert reconciler.entities[district]["kp:granularity"] == "district"
+    assert reconciler.entities[district]["schema:name"] == "Landstraße"
+
+
+def _place(pid: str, name: str, level: str, point: tuple[float, float] | None, *, uris=(), within=()) -> dict:
+    entity = {"@id": pid, "@type": "schema:Place", "schema:name": name, "kp:granularity": level,
+              "schema:sameAs": [{"@id": u, "kp:origin": "institution", "kp:status": "stated-by-source",
+                                 "kp:producer": "kulturpool:edm"} for u in uris]}  # fmt: skip
+    if point:
+        entity["schema:geo"] = reconcile._geo_node(point, uris[0] if uris else pid)
+    if within:
+        entity["kp:within"] = [{"@id": w, "kp:origin": "authority", "prov:wasDerivedFrom": "x"} for w in within]
+    return entity
+
+
+def test_municipality_of_a_city_is_the_city_but_a_first_level_division_is_not() -> None:
+    # S2, points from the frozen answers. Freud Museum's GeoNames 2988506 (A.ADM3 "Paris") is the
+    # commune around GND Paris, whose GeoNames record 2988507 names it a parent. Wikidata Q9899
+    # (GeoNames 2759793, A.ADM2 Gemeente Amsterdam) holds Amsterdam. Istanbul province Q534799
+    # (GeoNames 745042, A.ADM1) lies 2.4 km from the city and stays a place of its own, and so does
+    # the Regierungsbezirk Münster (A.ADM2), 13.5 km from the city.
+    reconciler = reconcile.Reconciler(Fetcher(cache_root=AUTHORITY, offline=True))
+    places_ = [
+        _place("kp:place/geonames-2988506", "Paris", "settlement", (48.85339, 2.34864),
+               uris=["https://sws.geonames.org/2988506/"]),
+        _place("kp:place/gnd-4044660-8", "Paris", "settlement", (48.853, 2.349),
+               uris=["https://sws.geonames.org/2988507/"]),
+        _place("kp:place/wikidata-Q9899", "Amsterdam", "region", (52.366667, 4.883333),
+               uris=["http://www.wikidata.org/entity/Q9899"], within=["kp:place/wikidata-Q701"]),
+        _place("kp:place/geonames-2759794", "Amsterdam", "settlement", (52.37403, 4.88969),
+               within=["kp:place/wikidata-Q9899"]),
+        _place("kp:place/wikidata-Q701", "Nordholland", "region", None),
+        _place("kp:place/wikidata-Q534799", "Istanbul", "region", (41.012222, 28.976111),
+               uris=["http://www.wikidata.org/entity/Q534799"]),
+        _place("kp:place/gnd-4027821-9", "Istanbul", "settlement", (41.014, 28.949),
+               within=["kp:place/wikidata-Q534799"]),
+        _place("kp:place/geonames-2867539", "Münster", "region", (51.9666, 7.4333)),
+        _place("kp:place/geonames-2867543", "Münster", "settlement", (51.962, 7.626),
+               within=["kp:place/geonames-2867539"]),
+    ]  # fmt: skip
+    reconciler.entities = {e["@id"]: e for e in places_}
+    reconciler.weight["kp:place/gnd-4044660-8"] = 40
+    pairs = reconciler.same_place_units()
+    assert pairs == [("kp:place/geonames-2988506", "kp:place/gnd-4044660-8"),
+                     ("kp:place/wikidata-Q9899", "kp:place/geonames-2759794")]  # fmt: skip
+    remap = reconciler.merge(pairs=pairs)
+    assert remap["kp:place/wikidata-Q9899"] == "kp:place/geonames-2759794"
+    assert remap["kp:place/geonames-2988506"] == "kp:place/gnd-4044660-8"
+    # The city takes the unit's enclosing place; the link to the unit itself falls away.
+    assert [w["@id"] for w in reconciler.entities["kp:place/geonames-2759794"]["kp:within"]] == ["kp:place/wikidata-Q701"]
+    assert "kp:place/wikidata-Q534799" in reconciler.entities and "kp:place/geonames-2867539" in reconciler.entities
+
+
+def test_district_finds_its_settlement_once_gnd_and_geonames_graz_are_one() -> None:
+    # S2: GND names Graz-Geidorf without a superior; GND Graz and GeoNames Graz 2778067 (which GND
+    # Graz states in sameAs) are two settlements until the linked merge joins them.
+    reconciler = reconcile.Reconciler(Fetcher(cache_root=AUTHORITY, offline=True))
+    graz_gnd = _place("kp:place/gnd-4021912-4", "Graz", "settlement", (47.066666, 15.45))
+    graz_geonames = _place("kp:place/geonames-2778067", "Graz", "settlement", (47.06667, 15.45),
+                           uris=["https://sws.geonames.org/2778067/"])  # fmt: skip
+    geidorf = _place("kp:place/gnd-4464011-0", "Graz-Geidorf", "district", None)
+    reconciler.entities = {e["@id"]: e for e in (graz_gnd, graz_geonames, geidorf)}
+    reconciler.weight[graz_gnd["@id"]] = 9
+    assert reconciler._authority_parent(geidorf) is None  # two Graz settlements: no single parent
+    reconciler.merge(linked=True)
+    assert reconciler._authority_parent(geidorf) == ("https://d-nb.info/gnd/4021912-4", "https://d-nb.info/gnd/4464011-0")
+
+
+def test_unreadable_institution_link_is_doubted_and_generic_words_do_not_match() -> None:
+    reconciler = reconcile.Reconciler(Fetcher(cache_root=AUTHORITY, offline=True))
+    # S2 Belvedere files a GeoNames id under the GND prefix (lobid answers 500); Freud Museum's
+    # GeoNames 3203301 (Brijuni) is gone and no Wikidata item states it.
+    for label, uri, kind in (("Künstlerhaus Wien", "https://d-nb.info/gnd/12504005", "gnd"),
+                             ("Brijuni", "https://sws.geonames.org/3203301/", "geonames")):  # fmt: skip
+        row = {"name": label, "labels": {label: 1}, "altLabels": [], "candidateOnly": False,
+               "institutionCoordinates": None, "authorities": {"gnd": [], "geonames": [], "wikidata": [], kind: [uri]}}  # fmt: skip
+        doubted, trusted, _points = reconciler._doubt_links(row)
+        assert doubted == [uri] and trusted[kind] == []
+    assert [d["reason"] for d in reconciler.doubts] == ["unreadable", "unreadable"]
+    # Shared generic or enclosing words name no place: "Sankt" and "Wien" alone do not tie these.
+    assert reconcile.link_doubt(["Sankt Marx"], None, ["Sankt Pölten"], None) == "name"
+    assert reconcile.link_doubt(["Theater an der Wien"], None, ["Wien (Fluss)"], None) == "name"
+    assert reconcile.link_doubt(["Wien 1."], None, ["Wien-Innere Stadt"], None) is None
+    assert reconcile.link_doubt(["Absam, Basilika Sankt Michael"], None, ["Basilika Sankt Michael (Absam)"], None) is None
+
+
+def test_repeated_qualifier_leaves_the_display_name() -> None:
+    # S2 Wien Museum: GND "Schmerzhafte Mutter Gottes (Wien)" lies within Wien.
+    reconciler = reconcile.Reconciler(Fetcher(cache_root=AUTHORITY, offline=True))
+    wien = _place("kp:place/gnd-4066009-6", "Wien", "settlement", None)
+    church = _place("kp:place/gnd-x", "Schmerzhafte Mutter Gottes (Wien)", "building", None, within=[wien["@id"]])
+    other = _place("kp:place/gnd-y", "Neutorgasse (Graz)", "street", None, within=[wien["@id"]])
+    reconciler.entities = {e["@id"]: e for e in (wien, church, other)}
+    assert reconciler.drop_repeated_qualifiers() == 1
+    assert church["schema:name"] == "Schmerzhafte Mutter Gottes"
+    assert other["schema:name"] == "Neutorgasse (Graz)"
+
+
+def test_shared_name_takes_back_the_more_specific_institution_label() -> None:
+    # S2 Mahler: "London, Canada" (GeoNames 6058560) became "London" beside the British capital.
+    reconciler = reconcile.Reconciler(Fetcher(cache_root=AUTHORITY, offline=True))
+    uk = _place("kp:place/geonames-2643743", "London", "settlement", (51.50853, -0.12574))
+    ca = _place("kp:place/geonames-6058560", "London", "settlement", (42.98339, -81.23304))
+    reconciler.entities = {e["@id"]: e for e in (uk, ca)}
+    reconciler.labels = {uk["@id"]: "London", ca["@id"]: "London, Canada"}
+    assert reconciler.disambiguate_names() == 1
+    assert (uk["schema:name"], ca["schema:name"]) == ("London", "London, Canada")

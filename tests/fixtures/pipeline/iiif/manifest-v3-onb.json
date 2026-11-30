@@ -1,0 +1,367 @@
+{
+ "url": "https://api.onb.ac.at/iiif/presentation/v3/manifest/131E0114",
+ "retrieved": "2026-11-30T14:24:01+00:00",
+ "status": 200,
+ "finalUrl": "https://api.onb.ac.at/iiif/presentation/v3/manifest/131E0114",
+ "headers": {
+  "content-type": "application/json",
+  "access-control-allow-origin": "https://example.org",
+  "content-length": "6825"
+ },
+ "bytes": 6825,
+ "body": {
+  "@context": [
+   "http://iiif.io/api/presentation/3/context.json"
+  ],
+  "id": "https://api.onb.ac.at/iiif/presentation/v3/manifest/131E0114",
+  "type": "Manifest",
+  "label": {
+   "none": [
+    "<<Die>> gute Mutter"
+   ]
+  },
+  "metadata": [
+   {
+    "label": {
+     "de": [
+      "Titel"
+     ],
+     "en": [
+      "Title"
+     ]
+    },
+    "value": {
+     "none": [
+      "&lt;&lt;Die&gt;&gt; gute Mutter"
+     ]
+    }
+   },
+   {
+    "label": {
+     "de": [
+      "Person"
+     ],
+     "en": [
+      "Person"
+     ]
+    },
+    "value": {
+     "none": [
+      "<span>Berger, D., 1744-1824 [StecherIn] -- (GND: <a href=\"https://d-nb.info/gnd/116130709\">116130709</a>)</span>",
+      "<span>Chodowiecki, Daniel, 1726-1801 [ZeichnerIn] -- (GND: <a href=\"https://d-nb.info/gnd/118520512\">118520512</a>)</span>",
+      "<span>Lavater, Johann Caspar, 1741-1801 [SammlerIn] -- (GND: <a href=\"https://d-nb.info/gnd/118570293\">118570293</a>)</span>"
+     ]
+    }
+   },
+   {
+    "label": {
+     "de": [
+      "Jahr/Datierung"
+     ],
+     "en": [
+      "Year/Date"
+     ]
+    },
+    "value": {
+     "de": [
+      "1791"
+     ],
+     "en": [
+      "1791"
+     ]
+    }
+   },
+   {
+    "label": {
+     "de": [
+      "Medientyp"
+     ],
+     "en": [
+      "Mediatype"
+     ]
+    },
+    "value": {
+     "de": [
+      "Grafik"
+     ],
+     "en": [
+      "Graphic"
+     ]
+    }
+   },
+   {
+    "label": {
+     "de": [
+      "Weitere Informationen"
+     ],
+     "en": [
+      "Further Information"
+     ]
+    },
+    "value": {
+     "de": [
+      "Blatt in Original-Montierung; mit der Unterschrift: &quot;Die gute Mutter&quot;; Kupfer zum Physiognomischen Almanach 1792",
+      "Rezeptionshinweis: Die historischen Beschreibungen und Abbildungen k&ouml;nnen rassistische, sexistische oder andere ethisch problematische und verletzende Bewertungen enthalten. Die &Ouml;sterreichische Nationalbibliothek stellt die Inhalte f&uuml;r Forschungszwecke zur Verf&uuml;gung und distanziert sich ausdr&uuml;cklich von diesen."
+     ]
+    }
+   },
+   {
+    "label": {
+     "de": [
+      "Umfang"
+     ],
+     "en": [
+      "Range"
+     ]
+    },
+    "value": {
+     "de": [
+      "1 Druckgrafik"
+     ]
+    }
+   },
+   {
+    "label": {
+     "de": [
+      "Schlagworte"
+     ],
+     "en": [
+      "Keywords"
+     ]
+    },
+    "value": {
+     "de": [
+      "<span>Physiognomik -- (GND: <a href=\"https://d-nb.info/gnd/4076122-8\">4076122-8</a>)</span>",
+      "<span>Grafik -- (GND: <a href=\"https://d-nb.info/gnd/4021845-4\">4021845-4</a>)</span>"
+     ]
+    }
+   },
+   {
+    "label": {
+     "de": [
+      "Signatur"
+     ],
+     "en": [
+      "Shelfmark number"
+     ]
+    },
+    "value": {
+     "none": [
+      "<a href=\"https://data.onb.ac.at/rec/GZ01314738\">LAV 860/5210 POR MAG</a>"
+     ]
+    }
+   },
+   {
+    "label": {
+     "de": [
+      "Barcode"
+     ],
+     "en": [
+      "Barcode"
+     ]
+    },
+    "value": {
+     "none": [
+      "alma1531992"
+     ]
+    }
+   },
+   {
+    "label": {
+     "de": [
+      "IDNR"
+     ],
+     "en": [
+      "IDNR"
+     ]
+    },
+    "value": {
+     "none": [
+      "GZ01314738"
+     ]
+    }
+   }
+  ],
+  "summary": {
+   "de": [
+    "Blatt in Original-Montierung; mit der Unterschrift: \"Die gute Mutter\"; Kupfer zum Physiognomischen Almanach 1792",
+    "Rezeptionshinweis: Die historischen Beschreibungen und Abbildungen können rassistische, sexistische oder andere ethisch problematische und verletzende Bewertungen enthalten. Die Österreichische Nationalbibliothek stellt die Inhalte für Forschungszwecke zur Verfügung und distanziert sich ausdrücklich von diesen."
+   ]
+  },
+  "thumbnail": [
+   {
+    "id": "https://api.onb.ac.at/iiif/image/v3/131E0114/AR9W4bmkT41pQhEvfwt3qs/full/max/0/default.jpg",
+    "type": "Image",
+    "format": "image/jp2",
+    "width": 8250,
+    "height": 11000,
+    "service": [
+     {
+      "id": "https://api.onb.ac.at/iiif/image/v3/131E0114/AR9W4bmkT41pQhEvfwt3qs",
+      "type": "ImageService3",
+      "profile": "level2"
+     }
+    ]
+   }
+  ],
+  "requiredStatement": {
+   "label": {
+    "de": [
+     "Bereitgestellt von"
+    ],
+    "en": [
+     "Attribution"
+    ]
+   },
+   "value": {
+    "de": [
+     "Österreichische Nationalbibliothek"
+    ],
+    "en": [
+     "Austrian National Library"
+    ]
+   }
+  },
+  "provider": [
+   {
+    "id": "https://www.onb.ac.at/sammlungen/bildarchiv-und-grafiksammlung",
+    "type": "Agent",
+    "label": {
+     "de": [
+      "Bildarchiv und Grafiksammlung"
+     ],
+     "en": [
+      "Picture Archives and Graphics Department"
+     ]
+    },
+    "homepage": [
+     {
+      "id": "https://www.onb.ac.at/sammlungen/bildarchiv-und-grafiksammlung",
+      "type": "Text",
+      "label": {
+       "de": [
+        "Bildarchiv und Grafiksammlung"
+       ]
+      },
+      "format": "text/html",
+      "language": [
+       "de"
+      ]
+     },
+     {
+      "id": "https://www.onb.ac.at/en/departments/picture-archives-and-graphics-department",
+      "type": "Text",
+      "label": {
+       "en": [
+        "Picture Archives and Graphics Department"
+       ]
+      },
+      "format": "text/html",
+      "language": [
+       "en"
+      ]
+     }
+    ],
+    "logo": [
+     {
+      "id": "https://api.onb.ac.at/logo.png",
+      "type": "Image",
+      "format": "image/png",
+      "height": 200,
+      "width": 200
+     }
+    ]
+   }
+  ],
+  "seeAlso": [
+   {
+    "id": "https://data.onb.ac.at/rec/GZ01314738",
+    "type": "Catalogue",
+    "label": {
+     "de": [
+      "Zum Katalog"
+     ],
+     "en": [
+      "View in catalogue"
+     ]
+    }
+   },
+   {
+    "id": "https://pdf-service.onb.ac.at/131E0114",
+    "type": "PdfGenerator",
+    "label": {
+     "de": [
+      "PDF-Service"
+     ],
+     "en": [
+      "PDF-Service"
+     ]
+    }
+   }
+  ],
+  "homepage": [
+   {
+    "id": "https://data.onb.ac.at/rep/131E0114",
+    "type": "Text",
+    "label": {
+     "de": [
+      "https://data.onb.ac.at/rep/131E0114"
+     ],
+     "en": [
+      "https://data.onb.ac.at/rep/131E0114"
+     ]
+    },
+    "format": "text/html",
+    "language": [
+     "de",
+     "en"
+    ]
+   }
+  ],
+  "start": {
+   "id": "https://api.onb.ac.at/iiif/presentation/v3/manifest/131E0114/canvas/1",
+   "type": "Canvas"
+  },
+  "items": [
+   {
+    "id": "https://api.onb.ac.at/iiif/presentation/v3/manifest/131E0114/canvas/1",
+    "type": "Canvas",
+    "label": {
+     "none": [
+      "1"
+     ]
+    },
+    "height": 11000,
+    "width": 8250,
+    "items": [
+     {
+      "id": "https://api.onb.ac.at/iiif/presentation/v3/manifest/131E0114/canvas/1/annotation-page-item/AR9W4bmkT41pQhEvfwt3qs",
+      "type": "AnnotationPage",
+      "items": [
+       {
+        "id": "https://api.onb.ac.at/iiif/presentation/v3/manifest/131E0114/annotation-painting/AR9W4bmkT41pQhEvfwt3qs",
+        "type": "Annotation",
+        "motivation": "painting",
+        "body": {
+         "id": "https://api.onb.ac.at/iiif/image/v3/131E0114/AR9W4bmkT41pQhEvfwt3qs/full/max/0/default.jpg",
+         "type": "Image",
+         "format": "image/jp2",
+         "width": 8250,
+         "height": 11000,
+         "service": [
+          {
+           "id": "https://api.onb.ac.at/iiif/image/v3/131E0114/AR9W4bmkT41pQhEvfwt3qs",
+           "type": "ImageService3",
+           "profile": "level2"
+          }
+         ]
+        },
+        "target": "https://api.onb.ac.at/iiif/presentation/v3/manifest/131E0114/canvas/1"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

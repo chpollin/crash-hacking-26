@@ -52,6 +52,7 @@ def institution_stmt(**changes) -> dict:
         "kp:status": "stated-by-source",
         "kp:sourceField": "spatial",
         "kp:verbatim": "Graz",
+        "kp:concerns": "object",
         "kp:humanVerified": False,
     }
     stmt.update(changes)
@@ -325,6 +326,7 @@ def test_time_span_contract() -> None:
         "kp:edtf": "1883/1930",
         "kp:original": "1883 - 1930",
         "kp:producer": "rule:date-range",
+        "kp:concerns": "object",
     }
     validate_time_span(span, "kp:record/x")
     with pytest.raises(ValueError, match="ordered integers"):
@@ -367,14 +369,24 @@ def test_institution_geo_stays_apart_from_authority_geo() -> None:
         "schema:latitude": 38.5,
         "schema:longitude": 33.0,
         "kp:origin": "institution",
-        "prov:wasDerivedFrom": "https://arche.acdh.oeaw.ac.at/api/1",
+        "kp:producer": "kulturpool:edm",
     }
     validate_place(entity)
-    with pytest.raises(ValueError, match="beside authority coordinates"):
-        validate_place({**place(), "kp:institutionGeo": entity["kp:institutionGeo"]})
+    # Beside authority coordinates where they conflict (reconcile keeps it only then).
+    validate_place({**place(), "kp:institutionGeo": entity["kp:institutionGeo"]})
+    with pytest.raises(ValueError, match="institution producer"):
+        validate_place({**entity, "kp:institutionGeo": {**entity["kp:institutionGeo"], "kp:producer": "authority:gnd"}})
     entity["kp:institutionGeo"] = {**entity["kp:institutionGeo"], "kp:origin": "authority"}
     with pytest.raises(ValueError, match="origin institution"):
         validate_place(entity)
+
+
+def test_doubted_institution_link_validates() -> None:
+    # S2 Mahler: "Aldeburgh" with GeoNames 3435910 (Buenos Aires): the link stays, doubted.
+    entity = {**place(), "schema:sameAs": [{"@id": "https://sws.geonames.org/3435910/", "kp:origin": "institution",
+                                           "kp:status": "doubted", "kp:producer": "rule:institution-link-doubt"}]}  # fmt: skip
+    del entity["schema:geo"]
+    validate_place(entity)
 
 
 def test_within_links_need_origin_source_target_and_no_cycle() -> None:
@@ -410,7 +422,7 @@ def _record(**changes: object) -> dict:
         "kp:placedBy": "kp:stmt/f48ea48a-4db3-46d2-85cd-b37c840de105/0a1b2c3d4e5f",
         "kp:placementOrigin": "authority",
         "kp:statements": [{"@id": "kp:stmt/f48ea48a-4db3-46d2-85cd-b37c840de105/0a1b2c3d4e5f",
-                           "kp:origin": "institution"}],
+                           "kp:origin": "institution", "kp:predicate": "kp:place", "kp:concerns": "object"}],
     }  # fmt: skip
     node.update(changes)
     return {k: v for k, v in node.items() if v != "DROP"}
@@ -434,13 +446,28 @@ def test_record_with_cc_image_requires_attribution() -> None:
         validate_record(_record(**{"kp:metadataRights": by_nc}))
 
 
+def test_iiif_image_api_only_beside_a_service() -> None:
+    service = "https://www.digital.wienbibliothek.at/i3f/v20/4252677"
+    validate_record(_record(**{"kp:iiifService": service, "kp:iiifImageApi": "2"}))
+    validate_record(_record(**{"kp:iiifService": service, "kp:iiifImageApi": None}))
+    with pytest.raises(ValueError, match="kp:iiifImageApi"):
+        validate_record(_record(**{"kp:iiifService": None, "kp:iiifImageApi": "3"}))
+    with pytest.raises(ValueError, match="kp:iiifImageApi"):
+        validate_record(_record(**{"kp:iiifService": service, "kp:iiifImageApi": "1"}))
+
+
 def test_placement_rule_kind_only_on_rule_placements() -> None:
     stmt_id = "kp:stmt/f48ea48a-4db3-46d2-85cd-b37c840de105/0a1b2c3d4e5f"
     link = _record(**{"kp:placementOrigin": "rule", "kp:placementRuleKind": "link"})
     validate_record(link)
     text = _record(**{"kp:placementOrigin": "rule", "kp:placementRuleKind": "text",
-                      "kp:statements": [{"@id": stmt_id, "kp:origin": "rule"}]})  # fmt: skip
+                      "kp:statements": [{"@id": stmt_id, "kp:origin": "rule", "kp:predicate": "kp:place",
+                                         "kp:concerns": "object"}]})  # fmt: skip
     validate_record(text)
+    with pytest.raises(ValueError, match="concerns 'person'"):
+        validate_record({**text, "kp:statements": [{**text["kp:statements"][0], "kp:concerns": "person"}]})
+    with pytest.raises(ValueError, match="primary kp:timeSpan"):
+        validate_record(_record(**{"kp:timeSpan": {"kp:concerns": "person"}}))
     with pytest.raises(ValueError, match="does not fit"):
         validate_record({**text, "kp:placementRuleKind": "link"})
     with pytest.raises(ValueError, match="neither text nor link"):
@@ -514,7 +541,7 @@ def test_person_may_confirm_a_same_as() -> None:
 
 def test_time_span_years_are_integers_not_bools_and_name_a_producer() -> None:
     span = {"kp:begin": 1883, "kp:end": 1930, "kp:origin": "rule", "kp:sourceField": "created",
-            "kp:producer": "rule:date-range"}  # fmt: skip
+            "kp:producer": "rule:date-range", "kp:concerns": "object"}  # fmt: skip
     validate_time_span(span, "kp:record/x")
     with pytest.raises(ValueError, match="ordered integers"):
         validate_time_span({**span, "kp:begin": True, "kp:end": True}, "kp:record/x")
@@ -537,3 +564,31 @@ def test_within_cites_an_authority_uri() -> None:
         validate_place(entity)
     entity["kp:within"][0]["prov:wasDerivedFrom"] = "http://www.wikidata.org/entity/Q41358"
     validate_place(entity)
+
+
+def test_correspondence_joins_persons_with_letters_in_the_graph() -> None:
+    # S2 network output: a Wienbibliothek letter edge from writer to addressee, its letter in kp:basis.
+    letter = "kp:record/5f040012-8e90-49c3-aaf7-ccbcea83f6b8"
+    edge = {
+        "@id": "kp:rel/correspondence/af603c9bf1256f5a", "@type": "kp:Relation",
+        "kp:relationType": "kp:correspondence", "kp:source": "kp:person/a-026c57728c67",
+        "kp:target": "kp:person/a-a49f042df53b", "kp:basis": [letter], "kp:letters": 1, "kp:origin": "rule",
+        "kp:rule": "rule:letter-edge", "kp:status": "proposal", "kp:humanVerified": False,
+    }  # fmt: skip
+    validate_relation(edge, {letter})
+    with pytest.raises(ValueError, match="letters outside the graph"):
+        validate_relation(edge, set())
+    # Person ends are admitted for correspondence only.
+    with pytest.raises(ValueError, match="outside the graph"):
+        validate_relation({**SAME_CREATOR, "kp:target": "kp:person/a-a49f042df53b"}, GRAPH)
+
+
+def test_within_rejects_a_child_coarser_than_its_parent() -> None:
+    # S2 before fix round 3: GeoNames "Vienna" (A.ADM2, region) within the settlement Wien.
+    vienna = {**place(), "@id": "kp:place/geonames-2761333", "kp:granularity": "region",
+              "kp:within": [{"@id": "kp:place/gnd-4066009-6", "kp:origin": "authority",
+                             "prov:wasDerivedFrom": "https://sws.geonames.org/2761333/"}]}  # fmt: skip
+    wien = {**place(), "@id": "kp:place/gnd-4066009-6", "kp:granularity": "settlement"}
+    with pytest.raises(ValueError, match="lies within the finer settlement"):
+        validate_within({vienna["@id"]: vienna, wien["@id"]: wien})
+    validate_within({vienna["@id"]: {**vienna, "kp:granularity": "district"}, wien["@id"]: wien})

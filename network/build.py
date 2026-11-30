@@ -29,8 +29,8 @@ Design decisions and their origin:
   showed spurious cross-provider string matches; only an authority URI joins across providers.
 - Placeholder values (survey.PLACEHOLDERS, record_graph.PLACEHOLDER and UNKNOWN_QUALIFIED) make no statement,
   and entity URIs containing "placeholder" (Wien Museum placeholder#p1) are never used as identity.
-- Every rule id the build emits is looked up in RULES; an unknown id fails (closed register, carried over from
-  the producer register in architecture.md).
+- Every rule id the build emits is looked up: relation rules in the producer register of schema/producers.py
+  (written as rule:<id>, which stage 7 validates), adapter rules in ADAPTER_RULES; an unknown id fails.
 - Output is written in a deterministic order (sorted keys and records), so two runs are byte-identical;
   summary.json differs only in its build date.
 - The full pair expansion up to SPECIFIC gave 2.35 million relations (1.2 GB) on the harvest of 2026-11-30;
@@ -56,6 +56,7 @@ from collections.abc import Iterable, Iterator
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # the repository root, for schema/
 from record_graph import (
     AUTHORITY_HOSTS,
     PLACEHOLDER,
@@ -76,6 +77,8 @@ from survey import (
     read_jsonl_gz,
     usable,
 )
+
+from schema.producers import RELATION_RULES
 
 OPEN = Path("data/open")
 GRAZ = Path("data/graz-museum/records")
@@ -101,15 +104,24 @@ DATE_FIELDS = (
 YEAR = re.compile(r"(?<!\d)(\d{4})(?!\d)")
 REFERENCE_FIELDS = ("isRelatedTo", "relation", "isReferencedBy")
 
-RULES = {
-    "same-place": "two records carry a place statement on the same entity or authority URI",
-    "same-creator": "two records carry a person statement from the creator field, or in merged mode the same creator value (kp:sourceValues), on the same entity or authority URI",
-    "same-subject": "two records carry a theme statement, or a person statement from the subject field, or in merged mode the same subject value (kp:sourceValues), on the same entity or authority URI",
-    "part-of": "two records of one provider give the same isPartOf value",
-    "stated-reference": "a record names another record of the input in isRelatedTo, relation or isReferencedBy (its isShownAt or Kulturpool URI)",
-    "same-digital-object": "two records give the same isShownBy URL",
-    "same-collecting-event": "two Preserved Specimen records of one provider name the same collector and the same dateMin",
-    "letter-edge": "a letter's creator is the sender and a name-like subject the addressee, kept only when the addressee's surname stands in the title (survey.letter_edges)",
+# Relation rules: the ids and the relation type each produces come from the producer register
+# (schema/producers.py RELATION_RULES), which stage 7 validates kp:rule against; this table only
+# describes them, and an id missing from the register fails at import.
+RELATION_RULE_NOTES = {
+    "rule:same-place": "two records carry a place statement on the same entity or authority URI",
+    "rule:same-creator": "two records carry a person statement from the creator field, or in merged mode the same creator value (kp:sourceValues), on the same entity or authority URI",
+    "rule:same-subject": "two records carry a theme statement, or a person statement from the subject field, or in merged mode the same subject value (kp:sourceValues), on the same entity or authority URI",
+    "rule:part-of": "two records of one provider give the same isPartOf value",
+    "rule:stated-reference": "a record names another record of the input in isRelatedTo, relation or isReferencedBy (its isShownAt or Kulturpool URI)",
+    "rule:same-digital-object": "two records give the same isShownBy URL",
+    "rule:same-collecting-event": "two Preserved Specimen records of one provider name the same collector and the same dateMin",
+    "rule:letter-edge": "a letter's creator is the sender and a name-like subject the addressee, kept only when the addressee's surname stands in the title (survey.letter_edges)",
+}
+if set(RELATION_RULE_NOTES) != set(RELATION_RULES):
+    raise ImportError(f"relation rules differ from schema/producers.py: {sorted(set(RELATION_RULE_NOTES) ^ set(RELATION_RULES))}")
+# Adapter rules classify the subject and spatial values of the interim adapters before any relation
+# exists; they label no node of the graph and are only counted in summary.json.
+ADAPTER_RULES = {
     "graz-gnd-entity-type": "a Graz Museum subject concept with a GND exactMatch is a person when its GND entity type is Person, a place when it is PlaceOrGeographicName, otherwise a theme (lobid record from the spacetime cache)",
     "graz-place-subject": "a Graz Museum subject concept without a GND entity type is a place when survey.place_like(label) holds, otherwise a theme",
     "letter-subject-person": "in a letter of a provider in LETTER_PROVIDERS, a name-like subject (Surname, Forename) is a person; other subjects are themes",
@@ -118,6 +130,7 @@ RULES = {
     "decade-bin": "a period statement for the decade of dateMin when dateMax - dateMin is at most 10 years",
     "decade-bin-created": "a period statement for the decade of the earliest four-digit year of the first date field when its years lie at most 10 apart",
 }
+RULES = {**RELATION_RULE_NOTES, **ADAPTER_RULES}
 # Relation type of a statement by (predicate, source field); None as field matches every field.
 STATEMENT_RELATION = {
     ("kp:place", None): ("kp:samePlace", "same-place"),
@@ -175,10 +188,14 @@ JSON = {"ensure_ascii": False, "separators": (",", ":")}
 
 
 def rule(rule_id: str) -> str:
-    """Return a registered rule id; an unknown id is a contract violation and fails the build."""
-    if rule_id not in RULES:
+    """The id a registered rule is written with: "rule:<id>" for a relation rule of the producer
+    register, the plain id for an adapter rule; an unknown id is a contract violation and fails."""
+    if f"rule:{rule_id}" in RELATION_RULES:
+        return f"rule:{rule_id}"
+    if rule_id not in ADAPTER_RULES:
         raise ValueError(
-            f"unregistered rule id {rule_id!r}; register it in network/build.py RULES"
+            f"unregistered rule id {rule_id!r}; register a relation rule in schema/producers.py RELATION_RULES, "
+            "an adapter rule in network/build.py ADAPTER_RULES"
         )
     return rule_id
 
@@ -1362,8 +1379,8 @@ def project(
         ),
         "entities": len(ents.nodes),
         "relation_set": {
-            "status": "the recommendation of knowledge/relations.md applies by default (principle 6 of "
-            "knowledge/plan.md) until the human operator confirms the set",
+            "status": "decided: the relation set is the recommendation of knowledge/relations.md "
+            "(knowledge/plan.md, Decisions, 2026-11-30, Relations and persons)",
             "written": "all candidates" if candidates else "recommended only",
             "recommendation": RECOMMENDED,
             "emitted": dict(

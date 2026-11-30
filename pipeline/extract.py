@@ -359,8 +359,13 @@ def parse_answer(raw: str) -> dict:
 
 
 def verify_places(record: dict, places: list, run: str) -> tuple[list[dict], list[dict]]:
-    """Keep model values that occur verbatim in their field; span by code."""
-    kept, rejected = [], []
+    """Keep model values that occur verbatim in their field; span by code.
+
+    A repeated value (same role, field and verbatim) is dropped as `duplicate`:
+    its span and statement id would be the same, and stage 7 refuses a
+    statement id twice.
+    """
+    kept, rejected, seen = [], [], set()
     for place in places if isinstance(places, list) else []:
         reason = None
         if not isinstance(place, dict):
@@ -388,9 +393,12 @@ def verify_places(record: dict, places: list, run: str) -> tuple[list[dict], lis
                     reason = "only-in-boilerplate"
                 else:
                     reason = "not-token-bounded"
+        if reason is None and (place["role"], field, verbatim) in seen:
+            reason = "duplicate"
         if reason:
             rejected.append({"recordId": record["id"], "value": place, "reason": reason, "run": run})
             continue
+        seen.add((place["role"], field, verbatim))
         guess = place.get("granularity")
         kept.append(
             {
@@ -576,12 +584,16 @@ def gazetteer_names(sample: str) -> tuple[dict[str, tuple[str, str | None, str]]
         names.setdefault(name, set()).add((place_id, qualifier))
 
     skipped["coarseOrUnknownGranularity"] = len(with_geo) - len(usable)
+    rows = [row for row in read_jsonl(out / "places.jsonl")
+            if (resolution.get(row["key"]) or {}).get("placeId") in usable and not row["candidateOnly"]]  # fmt: skip
+    # Stage 4 drops a qualifier that repeats the enclosing place from the display name
+    # ("Herrengasse" within Graz); a label the records qualify keeps its qualifier here.
+    qualified = {(resolution[row["key"]]["placeId"], m["base"]) for row in rows if (m := QUALIFIED.match(row["name"]))}
     for pid in sorted(usable):
-        add(entities[pid]["schema:name"], pid)
-    for row in read_jsonl(out / "places.jsonl"):
-        resolved = resolution.get(row["key"]) or {}
-        if resolved.get("placeId") in usable and not row["candidateOnly"]:
-            add(row["name"], resolved["placeId"])
+        if (pid, entities[pid]["schema:name"]) not in qualified:
+            add(entities[pid]["schema:name"], pid)
+    for row in rows:
+        add(row["name"], resolution[row["key"]]["placeId"])
     result = {}
     for name, targets in sorted(names.items()):
         places = sorted({pid for pid, _ in targets})

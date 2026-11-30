@@ -1,0 +1,329 @@
+{
+  "source": "data/graph/S2/records-0000.jsonld",
+  "rule": "A record's kp:iiifService maps to the entry whose pattern is its longest prefix (pipeline.iiif_probe.lookup); working means every probed info.json answered 200 with Image API 2 or 3 and the probed derivative answered 200 with an image content type. The table describes endpoints only; whether an image may be shown follows knowledge/plan.md.",
+  "note": "Trimmed from data/spacetime/iiif/services.json of 2026-11-30: five patterns, groups without probes and failures.",
+  "services": {
+    "https://www.digital.wienbibliothek.at/i3f/v20/": {
+      "pattern": "https://www.digital.wienbibliothek.at/i3f/v20/",
+      "providers": [
+        "kp:collection/wienbibliothek-im-rathaus"
+      ],
+      "records": 300,
+      "imageApi": "2",
+      "working": true,
+      "level": 2,
+      "maxWidth": null,
+      "cors": "*",
+      "manifestVersion": "2",
+      "manifestOk": true,
+      "manifestService": null,
+      "date": "2026-11-30",
+      "groups": [
+        {
+          "provider": "kp:collection/wienbibliothek-im-rathaus",
+          "pattern": "https://www.digital.wienbibliothek.at/i3f/v20/",
+          "records": 300,
+          "recordsWithManifest": 299,
+          "imageApi": "2",
+          "working": true,
+          "infoOk": "3/3",
+          "level": 2,
+          "maxWidth": null,
+          "maxHeight": null,
+          "maxArea": null,
+          "sizes": true,
+          "tiles": true,
+          "infoIdMatches": true,
+          "cors": "*",
+          "image": {
+            "url": "https://www.digital.wienbibliothek.at/i3f/v20/4252677/full/200,/0/default.jpg",
+            "status": 200,
+            "contentType": "image/jpeg",
+            "ok": true
+          },
+          "manifestVersion": "2",
+          "manifestOk": true,
+          "manifestLoaded": "3/3",
+          "manifestReferencesService": true,
+          "manifestService": null,
+          "date": "2026-11-30"
+        }
+      ]
+    },
+    "https://api.onb.ac.at/iiif/image/v3/": {
+      "pattern": "https://api.onb.ac.at/iiif/image/v3/",
+      "providers": [
+        "kp:collection/oesterreichische-nationalbibliothek"
+      ],
+      "records": 300,
+      "imageApi": null,
+      "working": false,
+      "level": null,
+      "maxWidth": null,
+      "cors": null,
+      "manifestVersion": "3",
+      "manifestOk": true,
+      "manifestService": {
+        "service": "https://api.onb.ac.at/iiif/image/v3/131E0114/AR9W4bmkT41pQhEvfwt3qs",
+        "imageApi": "3",
+        "working": true,
+        "level": 2,
+        "cors": "https://example.org"
+      },
+      "date": "2026-11-30",
+      "groups": [
+        {
+          "provider": "kp:collection/oesterreichische-nationalbibliothek",
+          "pattern": "https://api.onb.ac.at/iiif/image/v3/",
+          "records": 300,
+          "recordsWithManifest": 300,
+          "imageApi": null,
+          "working": false,
+          "infoOk": "0/3",
+          "level": null,
+          "maxWidth": null,
+          "maxHeight": null,
+          "maxArea": null,
+          "sizes": null,
+          "tiles": null,
+          "infoIdMatches": null,
+          "cors": null,
+          "image": {
+            "url": "https://api.onb.ac.at/iiif/image/v3/131E0114/full/200,/0/default.jpg",
+            "status": 404,
+            "contentType": "image/jpeg",
+            "ok": false
+          },
+          "manifestVersion": "3",
+          "manifestOk": true,
+          "manifestLoaded": "3/3",
+          "manifestReferencesService": false,
+          "manifestService": {
+            "service": "https://api.onb.ac.at/iiif/image/v3/131E0114/AR9W4bmkT41pQhEvfwt3qs",
+            "imageApi": "3",
+            "working": true,
+            "level": 2,
+            "cors": "https://example.org"
+          },
+          "date": "2026-11-30"
+        }
+      ]
+    },
+    "https://sammlungenonline.albertina.at/apis/iiif/image/v2/": {
+      "pattern": "https://sammlungenonline.albertina.at/apis/iiif/image/v2/",
+      "providers": [
+        "kp:collection/albertina"
+      ],
+      "records": 300,
+      "imageApi": null,
+      "working": false,
+      "level": null,
+      "maxWidth": null,
+      "cors": null,
+      "manifestVersion": null,
+      "manifestOk": false,
+      "manifestService": null,
+      "date": "2026-11-30",
+      "groups": [
+        {
+          "provider": "kp:collection/albertina",
+          "pattern": "https://sammlungenonline.albertina.at/apis/iiif/image/v2/",
+          "records": 300,
+          "recordsWithManifest": 300,
+          "imageApi": null,
+          "working": false,
+          "infoOk": "0/3",
+          "level": null,
+          "maxWidth": null,
+          "maxHeight": null,
+          "maxArea": null,
+          "sizes": null,
+          "tiles": null,
+          "infoIdMatches": null,
+          "cors": null,
+          "image": {
+            "url": "https://sammlungenonline.albertina.at/apis/iiif/image/v2/12304/full/200,/0/default.jpg",
+            "status": 502,
+            "contentType": "text/html; charset=iso-8859-1",
+            "ok": false
+          },
+          "manifestVersion": null,
+          "manifestOk": false,
+          "manifestLoaded": "0/3",
+          "manifestReferencesService": null,
+          "manifestService": null,
+          "date": "2026-11-30"
+        }
+      ]
+    },
+    "https://loris.acdh.oeaw.ac.at/": {
+      "pattern": "https://loris.acdh.oeaw.ac.at/",
+      "providers": [
+        "kp:collection/austrian-centre-for-digital-humanities",
+        "kp:collection/franziskanerkloster-graz",
+        "kp:collection/internationale-gustav-mahler-gesellschaft"
+      ],
+      "records": 360,
+      "imageApi": "3",
+      "working": true,
+      "level": 2,
+      "maxWidth": 5000,
+      "cors": "*",
+      "manifestVersion": "2",
+      "manifestOk": false,
+      "manifestService": {
+        "service": "https://arche-iiifimage.acdh.oeaw.ac.at/https://arche.acdh.oeaw.ac.at/api/1272682",
+        "imageApi": "3",
+        "working": true,
+        "level": 2,
+        "cors": "*"
+      },
+      "date": "2026-11-30",
+      "groups": [
+        {
+          "provider": "kp:collection/austrian-centre-for-digital-humanities",
+          "pattern": "https://loris.acdh.oeaw.ac.at/",
+          "records": 5,
+          "recordsWithManifest": 5,
+          "imageApi": "3",
+          "working": true,
+          "infoOk": "3/3",
+          "level": 2,
+          "maxWidth": 5000,
+          "maxHeight": 5000,
+          "maxArea": 25000000,
+          "sizes": false,
+          "tiles": false,
+          "infoIdMatches": false,
+          "cors": "*",
+          "image": {
+            "url": "https://loris.acdh.oeaw.ac.at/20584/full/200,/0/default.jpg",
+            "status": 200,
+            "contentType": "image/jpg",
+            "ok": true
+          },
+          "manifestVersion": null,
+          "manifestOk": false,
+          "manifestLoaded": "0/3",
+          "manifestReferencesService": null,
+          "manifestService": null,
+          "date": "2026-11-30"
+        },
+        {
+          "provider": "kp:collection/franziskanerkloster-graz",
+          "pattern": "https://loris.acdh.oeaw.ac.at/",
+          "records": 56,
+          "recordsWithManifest": 56,
+          "imageApi": "3",
+          "working": true,
+          "infoOk": "3/3",
+          "level": 2,
+          "maxWidth": 5000,
+          "maxHeight": 5000,
+          "maxArea": 25000000,
+          "sizes": false,
+          "tiles": false,
+          "infoIdMatches": false,
+          "cors": "*",
+          "image": {
+            "url": "https://loris.acdh.oeaw.ac.at/1272682/full/200,/0/default.jpg",
+            "status": 200,
+            "contentType": "image/jpg",
+            "ok": true
+          },
+          "manifestVersion": "2",
+          "manifestOk": false,
+          "manifestLoaded": "2/3",
+          "manifestReferencesService": false,
+          "manifestService": {
+            "service": "https://arche-iiifimage.acdh.oeaw.ac.at/https://arche.acdh.oeaw.ac.at/api/1272682",
+            "imageApi": "3",
+            "working": true,
+            "level": 2,
+            "cors": "*"
+          },
+          "date": "2026-11-30"
+        },
+        {
+          "provider": "kp:collection/internationale-gustav-mahler-gesellschaft",
+          "pattern": "https://loris.acdh.oeaw.ac.at/",
+          "records": 299,
+          "recordsWithManifest": 299,
+          "imageApi": "3",
+          "working": true,
+          "infoOk": "3/3",
+          "level": 2,
+          "maxWidth": 5000,
+          "maxHeight": 5000,
+          "maxArea": 25000000,
+          "sizes": false,
+          "tiles": false,
+          "infoIdMatches": false,
+          "cors": "*",
+          "image": {
+            "url": "https://loris.acdh.oeaw.ac.at/2231602/full/200,/0/default.jpg",
+            "status": 200,
+            "contentType": "image/jpg",
+            "ok": true
+          },
+          "manifestVersion": "2",
+          "manifestOk": true,
+          "manifestLoaded": "3/3",
+          "manifestReferencesService": false,
+          "manifestService": {
+            "service": "https://arche-iiifimage.acdh.oeaw.ac.at/https://arche.acdh.oeaw.ac.at/api/2231602",
+            "imageApi": "3",
+            "working": true,
+            "level": 2,
+            "cors": "*"
+          },
+          "date": "2026-11-30"
+        }
+      ]
+    }
+  },
+  "manifestOnly": {
+    "https://www.wifar.at/context/AT-WFR-PIC-GL1S491/": {
+      "pattern": "https://www.wifar.at/context/AT-WFR-PIC-GL1S491/",
+      "providers": [
+        "kp:collection/wifar-wiener-filmarchiv-der-arbeiterbewegung"
+      ],
+      "records": 300,
+      "imageApi": null,
+      "working": null,
+      "level": null,
+      "maxWidth": null,
+      "cors": null,
+      "manifestVersion": null,
+      "manifestOk": false,
+      "manifestService": null,
+      "date": "2026-11-30",
+      "groups": [
+        {
+          "provider": "kp:collection/wifar-wiener-filmarchiv-der-arbeiterbewegung",
+          "pattern": "https://www.wifar.at/context/AT-WFR-PIC-GL1S491/",
+          "records": 300,
+          "recordsWithManifest": 300,
+          "imageApi": null,
+          "working": null,
+          "infoOk": "0/0",
+          "level": null,
+          "maxWidth": null,
+          "maxHeight": null,
+          "maxArea": null,
+          "sizes": null,
+          "tiles": null,
+          "infoIdMatches": null,
+          "cors": null,
+          "image": null,
+          "manifestVersion": null,
+          "manifestOk": false,
+          "manifestLoaded": "0/3",
+          "manifestReferencesService": null,
+          "manifestService": null,
+          "date": "2026-11-30"
+        }
+      ]
+    }
+  }
+}

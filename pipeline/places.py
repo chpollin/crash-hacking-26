@@ -49,6 +49,17 @@ from pipeline.timespan import parse_value
 from pipeline.values import canonical_authority
 
 AUTHORITY_ORDER = ("gnd", "geonames", "wikidata")
+# An Austrian Land the record text names right after the label ("Marterl in Hafning, Steiermark",
+# "Hafning (Steiermark)"): stage 4 decides a homonym by it before the provider's Land.
+TEXT_STATES = ("Burgenland", "Kärnten", "Niederösterreich", "Oberösterreich", "Salzburg", "Steiermark", "Tirol",
+               "Vorarlberg", "Wien")  # fmt: skip
+# Wien and Salzburg are cities as well as Länder: "Linz, Wien" lists two cities, and "Marianne
+# Strobl, Wien" names a photographer's city. Those two count only in brackets ("Strobl
+# (Salzburg)") or with the word Land ("Abtenau, Land Salzburg").
+CITY_STATES = frozenset({"Wien", "Salzburg"})
+LAND_AFTER = re.compile(
+    rf"\s*(?:,\s*|\(\s*)(?P<land>(?:Bundes)?[Ll]and\s+)?(?P<state>{'|'.join(TEXT_STATES)})(?!\w)"
+)
 # Providers whose subject concepts without GND link are looked up by label:
 # the Graz Museum names depicted streets and buildings as subjects
 # ("Herrengasse (Graz)"), and the GND place filter in stage 4 decides.
@@ -415,6 +426,7 @@ def _add_place(places: dict[str, dict], key: str, mention: dict, record: dict) -
             "institutionCoordinates": None,
             "mentions": 0,
             "candidateOnly": True,
+            "textStates": Counter(),
         }
     place["labels"][mention["verbatim"]] += 1
     place["cleaned"][cleaned.cleaned] += 1
@@ -431,6 +443,24 @@ def _add_place(places: dict[str, dict], key: str, mention: dict, record: dict) -
     place["institutionCoordinates"] = place["institutionCoordinates"] or mention["institutionCoordinates"]
     place["mentions"] += 1
     place["candidateOnly"] = place["candidateOnly"] and mention["candidate"]
+    place["textStates"].update(text_states(cleaned.cleaned, [*record["title"], *record["description"]]))
+
+
+def text_states(label: str, texts: list[str]) -> set[str]:
+    """The Länder the texts name right after the label: "<label>, <Land>" or "<label> (<Land>)";
+    a Land that is also a city (CITY_STATES) only in brackets or with the word Land."""
+    if not label:
+        return set()
+    found = set()
+    for text in texts:
+        for hit in re.finditer(rf"(?<!\w){re.escape(label)}", text):
+            match = LAND_AFTER.match(text, hit.end())
+            if not match or match["state"] == label:
+                continue
+            bracketed = match.group(0).lstrip().startswith("(")
+            if match["state"] not in CITY_STATES or bracketed or match["land"]:
+                found.add(match["state"])
+    return found
 
 
 def _finish(place: dict) -> dict:
@@ -452,6 +482,7 @@ def _finish(place: dict) -> dict:
         "authorities": {kind: sorted(uris) for kind, uris in place["authorities"].items()},
         "institutionIds": sorted(place["institutionIds"]),
         "altLabels": sorted(place["altLabels"]),
+        "textStates": dict(sorted(place["textStates"].items())),
         # Delivered by the institution (ARCHE, MAK); kept for comparison only,
         # never used as coordinates (coordinates come from an authority record).
         "institutionCoordinates": place["institutionCoordinates"],

@@ -1,0 +1,142 @@
+{
+ "url": "https://www.digital.wienbibliothek.at/i3f/v20/4252676/manifest",
+ "retrieved": "2026-11-30T14:24:24+00:00",
+ "status": 200,
+ "finalUrl": "https://www.digital.wienbibliothek.at/i3f/v20/4252676/manifest",
+ "headers": {
+  "content-type": "application/ld+json; charset=utf-8",
+  "access-control-allow-origin": "*",
+  "content-length": "3007"
+ },
+ "bytes": 3007,
+ "body": {
+  "viewingHint": "paged",
+  "service": [],
+  "structures": [],
+  "sequences": [
+   {
+    "canvases": [
+     {
+      "height": 3714,
+      "width": 2381,
+      "images": [
+       {
+        "resource": {
+         "service": {
+          "profile": "http://iiif.io/api/image/2/level2.json",
+          "@context": "http://iiif.io/api/image/2/context.json",
+          "@id": "https://www.digital.wienbibliothek.at/i3f/v20/4252677"
+         },
+         "format": "image/jpeg",
+         "height": 1559,
+         "width": 1000,
+         "@id": "https://www.digital.wienbibliothek.at/download/webcache/1000/4252677",
+         "@type": "dctypes:Image"
+        },
+        "on": "https://www.digital.wienbibliothek.at/i3f/v20/4252676/canvas/4252677",
+        "motivation": "sc:painting",
+        "@id": "https://www.digital.wienbibliothek.at/i3f/v20/4252676/annotation/4252677",
+        "@type": "oa:Annotation"
+       }
+      ],
+      "label": "[1]",
+      "@id": "https://www.digital.wienbibliothek.at/i3f/v20/4252676/canvas/4252677",
+      "@type": "sc:Canvas"
+     },
+     {
+      "height": 3714,
+      "width": 2381,
+      "images": [
+       {
+        "resource": {
+         "service": {
+          "profile": "http://iiif.io/api/image/2/level2.json",
+          "@context": "http://iiif.io/api/image/2/context.json",
+          "@id": "https://www.digital.wienbibliothek.at/i3f/v20/4252678"
+         },
+         "format": "image/jpeg",
+         "height": 1559,
+         "width": 1000,
+         "@id": "https://www.digital.wienbibliothek.at/download/webcache/1000/4252678",
+         "@type": "dctypes:Image"
+        },
+        "on": "https://www.digital.wienbibliothek.at/i3f/v20/4252676/canvas/4252678",
+        "motivation": "sc:painting",
+        "@id": "https://www.digital.wienbibliothek.at/i3f/v20/4252676/annotation/4252678",
+        "@type": "oa:Annotation"
+       }
+      ],
+      "label": "[2]",
+      "@id": "https://www.digital.wienbibliothek.at/i3f/v20/4252676/canvas/4252678",
+      "@type": "sc:Canvas"
+     }
+    ],
+    "viewingHint": "paged",
+    "startCanvas": "https://www.digital.wienbibliothek.at/i3f/v20/4252676/canvas/4252677",
+    "viewingDirection": "left-to-right",
+    "label": "Current Page Order",
+    "@context": "http://iiif.io/api/presentation/2/context.json",
+    "@id": "https://www.digital.wienbibliothek.at/i3f/v20/4252676/sequence/normal",
+    "@type": "sc:Sequence"
+   }
+  ],
+  "label": "Brief an Johannes Brahms",
+  "thumbnail": {
+   "width": 304,
+   "height": 474,
+   "@id": "https://www.digital.wienbibliothek.at/i3f/v21/4252677/full/304/0/default.jpg",
+   "@type": "dctypes:Image",
+   "format": "image/jpeg"
+  },
+  "logo": {
+   "@id": "https://www.digital.wienbibliothek.at/domainresource/static/graphics/connectors/viewerLogo.gif",
+   "service": {
+    "profile": "http://iiif.io/api/image/2/level2.json",
+    "@context": "http://iiif.io/api/image/2/context.json",
+    "@id": ""
+   }
+  },
+  "@context": "http://iiif.io/api/presentation/2/context.json",
+  "seeAlso": {
+   "format": "application/xml",
+   "@id": "https://www.digital.wienbibliothek.at/oai?verb=GetRecord&metadataPrefix=mets&identifier=4252676",
+   "label": "METS"
+  },
+  "@id": "https://www.digital.wienbibliothek.at/i3f/v20/4252676/manifest",
+  "@type": "sc:Manifest",
+  "metadata": [
+   {
+    "value": "Brief an Johannes Brahms",
+    "label": "Titel"
+   },
+   {
+    "value": "Hanslick, Eduard",
+    "label": "Verfasser*in"
+   },
+   {
+    "value": "Brahms, Johannes",
+    "label": "Adressat*in"
+   },
+   {
+    "value": "o.O., o.D.",
+    "label": "Entstehung"
+   },
+   {
+    "value": "1 Bl., eh., 8° (Oktav)",
+    "label": "Umfang"
+   },
+   {
+    "value": "Incipit: Ich danke Dir für den",
+    "label": "Anmerkung"
+   },
+   {
+    "value": "Ankauf Heck / ZPH 69",
+    "label": "Serie"
+   },
+   {
+    "value": "urn:nbn:at:AT-WBR-739584",
+    "label": "URN"
+   }
+  ]
+ }
+}

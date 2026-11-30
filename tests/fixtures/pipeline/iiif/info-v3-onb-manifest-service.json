@@ -1,0 +1,98 @@
+{
+ "url": "https://api.onb.ac.at/iiif/image/v3/131E0114/AR9W4bmkT41pQhEvfwt3qs/info.json",
+ "retrieved": "2026-11-30T14:26:15+00:00",
+ "status": 200,
+ "finalUrl": "https://api.onb.ac.at/iiif/image/v3/131E0114/AR9W4bmkT41pQhEvfwt3qs/info.json",
+ "headers": {
+  "content-type": "application/json;charset=UTF-8",
+  "access-control-allow-origin": "https://example.org",
+  "content-length": "1140"
+ },
+ "bytes": 1140,
+ "body": {
+  "@context": "http://iiif.io/api/image/3/context.json",
+  "type": "ImageService3",
+  "protocol": "http://iiif.io/api/image",
+  "profile": "level2",
+  "width": 8250,
+  "height": 11000,
+  "sizes": [
+   {
+    "width": 64,
+    "height": 86
+   },
+   {
+    "width": 129,
+    "height": 172
+   },
+   {
+    "width": 258,
+    "height": 344
+   },
+   {
+    "width": 516,
+    "height": 688
+   },
+   {
+    "width": 1031,
+    "height": 1375
+   },
+   {
+    "width": 2063,
+    "height": 2750
+   },
+   {
+    "width": 4125,
+    "height": 5500
+   },
+   {
+    "width": 8250,
+    "height": 11000
+   }
+  ],
+  "tiles": [
+   {
+    "scaleFactors": [
+     1,
+     2,
+     4,
+     8,
+     16,
+     32,
+     64,
+     128
+    ],
+    "width": 1024,
+    "height": 1024
+   }
+  ],
+  "extraQualities": [
+   "bitonal",
+   "color",
+   "gray"
+  ],
+  "extraFeatures": [
+   "baseUriRedirect",
+   "canonicalLinkHeader",
+   "cors",
+   "jsonldMediaType",
+   "mirroring",
+   "profileLinkHeader",
+   "regionByPct",
+   "regionByPx",
+   "regionSquare",
+   "rotationArbitrary",
+   "rotationBy90s",
+   "sizeByConfinedWh",
+   "sizeByH",
+   "sizeByPct",
+   "sizeByW",
+   "sizeByWh"
+  ],
+  "id": "https://api.onb.ac.at/iiif/image/v3/131E0114/AR9W4bmkT41pQhEvfwt3qs",
+  "extraFormats": [
+   "tif",
+   "gif"
+  ]
+ }
+}

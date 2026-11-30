@@ -194,12 +194,13 @@ TIME_FIX_COUNTS = {
     "bracketed": "rule:date-bracketed",
     "bce": "rule:date-bce",
 }
-# Unparsed values of a documented class, counted in the report instead of the unknown shapes.
-UNKNOWN_CLASSES: dict[str, tuple[re.Pattern, str]] = {}
 # Spreadsheet serial day numbers (1900 date system, day 0 = 1899-12-30): Künstlerhaus-Archiv
 # writes "22003" for 28 March 1960 (knowledge/data.md, Records without a date). Five digits
-# read as a serial day give 1927 to 2173; the export-year check rejects a future one.
+# read as a serial day give 1927 to 2173; the export-year check rejects a future one. Only
+# Künstlerhaus-Archiv writes serial days: elsewhere five digits are no date (Wienbibliothek
+# "19053" would read as 1952-02-29), so the rule applies to SERIAL_DAY_PROVIDERS only.
 SERIAL_DAY = re.compile(r"^\d{5}$")
+SERIAL_DAY_PROVIDERS = frozenset({"kuenstlerhaus-archiv-wien"})
 SERIAL_EPOCH = date(1899, 12, 30)
 ROMAN = re.compile(r"^M{1,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})$")
 ROMAN_VALUES = {"M": 1000, "D": 500, "C": 100, "L": 50, "X": 10, "V": 5, "I": 1}
@@ -211,6 +212,9 @@ ORIGINAL_NOTE = re.compile(r"\(\s*Vorlage\s*\)", re.IGNORECASE)
 # creation date field at all. Inventory numbers are never read, so their years never date.
 DATE_GAPS = ("undated-by-institution", "unreadable", "depicted-only", "no-date-given")
 LIFESPAN_RULE = "rule:creator-lifespan"
+# kp:concerns of a span (knowledge/data-model.md, Statement): a value from an institution field
+# concerns the object, a depicted time the depicted object, a creator's life span the person.
+CONCERNS_BY_ROLE = {"depicted": "depicted_object", "lifetime": "person"}
 DAY_RANGE = re.compile(r"^(\d{1,2})\.(?:(\d{1,2})\.)?\s*[-\u2013]\s*(\d{1,2})\.(\d{1,2})\.\s?(\d{4})$")
 PERIOD_NAME = re.compile(r"^[A-ZÄÖÜ][^\d]{2,60}$")
 
@@ -241,10 +245,9 @@ def _era_year(number: str, era: str | None) -> int:
 
 def _century_span(century: int, part: str | None, bce: bool) -> tuple[int, int, str] | None:
     """(begin, end, rule) of a century, optionally narrowed by a part phrase."""
-    if bce:
-        begin, end = 1 - century * 100, 1 - (century - 1) * 100 - 1
-        return (begin, end, "rule:date-century") if part is None else None
-    first, last = (century - 1) * 100 + 1, century * 100
+    # Astronomical years: the 3rd century BCE is -299 to -200, so its parts count forward from
+    # -299 like those of a CE century ("1. Hälfte 3. Jh. v. Chr." is -299 to -250).
+    first, last = (1 - century * 100, -(century - 1) * 100) if bce else ((century - 1) * 100 + 1, century * 100)
     if part is None:
         return first, last, "rule:date-century"
     text = re.sub(r"\s+des$", "", part.strip().lower())
@@ -502,7 +505,7 @@ def parse_value(value: str) -> ValueResult:
 
 
 def field_span(
-    field: str, values: list[str], export_year: int, time_role: str = "creation"
+    field: str, values: list[str], export_year: int, time_role: str = "creation", serial_day: bool = False
 ) -> tuple[dict | None, str | None, list[str]]:
     """(span, reason, unknown values) for one field's values.
 
@@ -510,9 +513,13 @@ def field_span(
     it is `rule:date-coverage-period` (MAK states its dates only there), with
     the form rule kept in kp:qualifiers. `kp:timeRole` says what the time is:
     creation, publication (issued), collecting (DATE_SEMANTICS providers) or depicted (temporal).
+    `serial_day` admits rule:date-serial-day (SERIAL_DAY_PROVIDERS); otherwise five digits are unknown.
     """
     parsed, unknown, quals = [], [], set()
     for value in values:
+        if not serial_day and SERIAL_DAY.match(value.strip()):
+            unknown.append(value)
+            continue
         result = parse_value(value)
         if result.placeholder:
             continue
@@ -551,6 +558,7 @@ def field_span(
         "kp:producer": producer,
         "kp:qualifiers": sorted(quals),
         "kp:timeRole": time_role,
+        "kp:concerns": CONCERNS_BY_ROLE.get(time_role, "object"),
     }
     return span, None, []
 
@@ -590,6 +598,7 @@ def creator_lifespan(creator: dict) -> dict | None:
         "kp:producer": LIFESPAN_RULE,
         "kp:qualifiers": [],
         "kp:timeRole": "lifetime",
+        "kp:concerns": "person",
     }
 
 
@@ -617,6 +626,7 @@ def record_spans(
     title: str = "",
     duplicate_is_depicted: bool = False,
     creators: list[dict] | None = None,
+    serial_day: bool = False,
 ) -> dict:
     """Every span of a record with its role, and the primary span for the cube's time axis.
 
@@ -635,7 +645,7 @@ def record_spans(
     with a "(Vorlage)" note gives a depicted span (ORIGINAL_NOTE). Each creator
     life span of `creators` (stage 1 `creatorLifespans`) is listed with role
     lifetime and never becomes the primary span. `dateGap` says why a record has
-    no primary span (DATE_GAPS).
+    no primary span (DATE_GAPS). `serial_day` passes on to `field_span`.
     """
     found, reasons, unknown, depicted = [], [], {}, []
     temporal = sorted(v.strip() for v in dates.get(SUBJECT_FIELD) or [])
@@ -651,13 +661,13 @@ def record_spans(
         originals = [v for v in values if ORIGINAL_NOTE.search(v)]
         if originals:
             values = [v for v in values if v not in originals]
-            original, _, _ = field_span(field, originals, export_year, "depicted")
+            original, _, _ = field_span(field, originals, export_year, "depicted", serial_day)
             if original:
                 depicted.append({**original, "kp:qualifiers": sorted({*original["kp:qualifiers"], "rule:date-original-note"})})
             if not values:
                 continue
         role = "publication" if field == "issued" and time_role == "creation" else time_role
-        span, reason, bad = field_span(field, values, export_year, role)
+        span, reason, bad = field_span(field, values, export_year, role, serial_day)
         if span:
             found.append(_copy_or_wide(span, title))
             continue
@@ -672,7 +682,9 @@ def record_spans(
     creation = found[0] if found else None
     subject, subject_reason, subject_bad = None, None, []
     if dates.get(SUBJECT_FIELD):
-        subject, subject_reason, subject_bad = field_span(SUBJECT_FIELD, dates[SUBJECT_FIELD], export_year, "depicted")
+        subject, subject_reason, subject_bad = field_span(
+            SUBJECT_FIELD, dates[SUBJECT_FIELD], export_year, "depicted", serial_day
+        )
         if subject and equal_to_temporal:
             subject["kp:qualifiers"] = sorted({*subject["kp:qualifiers"], "rule:date-created-equals-temporal"})
         if subject_bad:
@@ -699,7 +711,6 @@ def run(sample: str) -> dict:
     rules, classes, subject_rules, roles_ = Counter(), Counter(), Counter(), Counter()
     unknown_examples: dict[str, Counter] = {}
     period_names: Counter = Counter()
-    unknown_classes: Counter = Counter()
     fixes: Counter = Counter()
     providers: dict[str, Counter] = {}
     provider_rules: dict[str, Counter] = {}
@@ -709,6 +720,7 @@ def run(sample: str) -> dict:
         spans = record_spans(
             record["dates"], export_year, role, " ".join(record["title"]),
             record["providerSlug"] in TEMPORAL_DUPLICATE_DEPICTED, record.get("creatorLifespans", []),
+            record["providerSlug"] in SERIAL_DAY_PROVIDERS,
         )  # fmt: skip
         rows.append({"id": record["id"], **spans})
         stats = providers.setdefault(record["provider"], Counter())
@@ -744,10 +756,6 @@ def run(sample: str) -> dict:
                 if parse_value(value).period_name:
                     period_names[value] += 1
                     continue
-                known = next((k for k, (pattern, _) in UNKNOWN_CLASSES.items() if pattern.match(value.strip())), None)
-                if known:
-                    unknown_classes[(known, record["provider"])] += 1
-                    continue
                 shape = f"{field}: {date_shape(value)}"
                 unknown_shapes[shape] += 1
                 unknown_examples.setdefault(shape, Counter())[value] += 1
@@ -772,10 +780,6 @@ def run(sample: str) -> dict:
         "periodNamesCounted": {"values": sum(period_names.values()), "top": dict(period_names.most_common(15))},
         "periodNamesNote": "period names are counted only; a period gazetteer (PeriodO) is not approved",
         "openEndedAndRangeRules": dict(sorted(fixes.items())),
-        "unknownClasses": [
-            {"class": name, "provider": provider, "values": n, "note": UNKNOWN_CLASSES[name][1]}
-            for (name, provider), n in sorted(unknown_classes.items())
-        ],
         "unknownFormats": [
             {"shape": shape, "count": n, "examples": [v for v, _ in unknown_examples[shape].most_common(3)]}
             for shape, n in unknown_shapes.most_common(40)

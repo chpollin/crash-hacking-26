@@ -44,7 +44,7 @@ outside the graph or a cycle, on a verbatim that is not in the raw export line
 (`raw_fields`), and on a relation whose evidence or basis does not resolve.
 
 Additions beyond the contract, all pending data-model proposals:
-`kp:iiifService` and `kp:iiifManifest` on records; `@type: kp:Statement` on
+`kp:iiifService`, `kp:iiifImageApi` and `kp:iiifManifest` on records; `@type: kp:Statement` on
 statements; `kp:edtf`, `kp:original`, `kp:producer`, `kp:qualifiers` on time
 spans; `kp:producer` on sameAs entries; `kp:sourceField` values
 `currentLocation` and `coverage`; `kp:institutionGeo` on places; run nodes for
@@ -80,6 +80,7 @@ from schema.producers import (
     STMT_HASH_LENGTH,
     check_relation_rule,
     initial_status,
+    may_place,
     origin_of,
     validate_place,
     validate_record,
@@ -110,6 +111,10 @@ PLACEMENT_GRANULARITY = (
 )
 PLACEMENT_ORIGIN = ("institution", "authority", "rule", "llm-agent")
 GAZETTEER_RULE = "rule:gazetteer-text"
+# "Values from institution fields default to object" (knowledge/data-model.md, Statement):
+# every place statement quotes a field of the institution's record, structured or free text,
+# so each takes the default until a reading of the value (benchmark, person) says otherwise.
+INSTITUTION_FIELD_CONCERNS = "object"
 LLM_PRODUCER = "llm:dhinfra"
 
 
@@ -185,6 +190,7 @@ def _statements(
                 "kp:sourceField": mention["field"],
                 "kp:verbatim": verbatim,
                 "kp:producer": producer,
+                "kp:concerns": INSTITUTION_FIELD_CONCERNS,
                 "kp:humanVerified": False,
             },
             producer,
@@ -201,6 +207,7 @@ def _statements(
                 "kp:span": match["span"],
                 "kp:run": match["run"],
                 "kp:producer": GAZETTEER_RULE,
+                "kp:concerns": INSTITUTION_FIELD_CONCERNS,
                 "kp:humanVerified": False,
             },
             GAZETTEER_RULE,
@@ -217,6 +224,7 @@ def _statements(
                 "kp:span": proposal["span"],
                 "kp:run": proposal["run"],
                 "kp:producer": LLM_PRODUCER,
+                "kp:concerns": INSTITUTION_FIELD_CONCERNS,
                 "kp:humanVerified": False,
             },
             LLM_PRODUCER,
@@ -227,11 +235,13 @@ def _statements(
 def placed_by(statements: list[dict], entities: dict[str, dict]) -> str | None:
     """Id of the statement that positions the record (`kp:placedBy`, contract proposal), or None.
 
-    A country never positions a record that has any other place statement: a
+    Only a statement that concerns the object (or the depicted object of a
+    kp:depictedPlace) may position it (`may_place`). A country never positions
+    a record that has any other place statement: a
     country heading ("Österreich" as GND subject in the Wienbibliothek spatial)
     would otherwise stand for a finer place that only lacks coordinates.
     """
-    located = [s for s in statements if s["kp:predicate"] != "kp:currentPlace"]
+    located = [s for s in statements if s["kp:predicate"] != "kp:currentPlace" and may_place(s)]
     finer = any(entities.get(s["kp:object"], {}).get("kp:granularity") != "country" for s in located)
     candidates = [
         (
@@ -318,6 +328,9 @@ def record_node(record: dict, spans: dict, statements: list[dict], placed: str |
         "schema:url": record["url"],
         "kp:preview": record["preview"],
         "kp:iiifService": record["iiifService"],
+        # Image API version of the probed service (pipeline/normalise.py, IIIF rule); contract proposal.
+        # Records of a stage-1 output written before the rule carry none.
+        "kp:iiifImageApi": record.get("iiifImageApi"),
         "kp:iiifManifest": record["iiifManifest"],
         "kp:objectRights": record["objectRights"],
         "kp:objectRightsUri": record["objectRightsUri"],
@@ -384,6 +397,9 @@ def _relations(
     for group in groups:
         check_relation_rule(group)
     relations = list(read_jsonl(path))
+    # kp:correspondence edges join persons (knowledge/data-model.md, Relation); network writes them apart.
+    if (directory / "correspondence.jsonl").exists():
+        relations += list(read_jsonl(directory / "correspondence.jsonl"))
     statements = statements or {}
     stale = []
     for relation in relations:
@@ -426,8 +442,9 @@ def _relations(
 
 
 class _Shards:
-    """Record shards written as the build goes, into a temporary directory that replaces the old shards only
-    when the whole build validates, so a failed build leaves the previous graph intact."""
+    """Record shards written as the build goes, and the entity, run, relation and summary files written
+    after validation, all into a temporary directory that replaces the old graph files only when the
+    whole build validates, so a failed build leaves the previous graph intact."""
 
     def __init__(self, graph: Path) -> None:
         self.graph = graph
@@ -451,13 +468,18 @@ class _Shards:
             self.handle = None
 
     def commit(self) -> None:
+        """Swap the new files in: each replaces its namesake atomically, then shards of an earlier,
+        larger build are removed, so no moment leaves the graph without its records."""
         self._close()
         if self.count == 0:
             (self.tmp / "records-0000.jsonld").write_text("", encoding="utf-8")
+        new = sorted(self.tmp.glob("records-*.jsonld"))
+        names = {shard.name for shard in new}
+        for path in sorted(self.tmp.iterdir()):
+            path.replace(self.graph / path.name)
         for old in self.graph.glob("records-*.jsonld"):
-            old.unlink()  # stale shards of an earlier, larger build
-        for shard in sorted(self.tmp.glob("records-*.jsonld")):
-            shard.replace(self.graph / shard.name)
+            if old.name not in names:
+                old.unlink()
         self.tmp.rmdir()
 
     def discard(self) -> None:
@@ -488,12 +510,7 @@ def run(sample: str, with_relations: bool = True) -> dict:
         if path.exists() and (path.parent == out or proposals):
             runs.extend(read_jsonl(path))
     run_ids = {r["@id"] for r in runs}
-    statement_ids: dict[str, dict] = {}
-    record_ids: set[str] = set()
-
-    violations, used = [], set()
     raw = _raw_by_record(sample)
-    collections: dict[str, str] = {}
     graph = GRAPH_OUT / sample
     shards = _Shards(graph)
     summary = _Summary(entities)
@@ -505,21 +522,30 @@ def run(sample: str, with_relations: bool = True) -> dict:
         strict=True,
     )
     try:
-        for record, mention_row, span_row in rows:
-            if not record["id"] == mention_row["id"] == span_row["id"]:
-                raise SystemExit(f"FEHLER stage outputs out of record order at {record['id']!r}; rerun stages 2 and 3.")
-            node = _record(record, mention_row["mentions"], span_row, resolution, gazetteer, proposals, entities,
-                           run_ids, raw, statement_ids, used, violations)  # fmt: skip
-            if node is None:
-                raw = _raw_by_record(sample)
-                continue
-            record_ids.add(node["@id"])
-            collections[record["providerSlug"]] = record["provider"]
-            summary.add(node)
-            shards.write(node)
+        return _merge(sample, with_relations, rows, resolution, gazetteer, proposals, entities, runs, run_ids, raw,
+                      shards, summary, graph)  # fmt: skip
     except BaseException:
-        shards.discard()
+        shards.discard()  # any failure leaves the previous graph and no temporary shards
         raise
+
+
+def _merge(sample: str, with_relations: bool, rows: Iterator, resolution: dict, gazetteer: dict, proposals: dict,
+           entities: dict, runs: list[dict], run_ids: set[str], raw: Iterator, shards: _Shards, summary: _Summary,
+           graph: Path) -> dict:  # fmt: skip
+    """The streaming body of run(): records, places, relations, then the files and the shard swap."""
+    statement_ids: dict[str, dict] = {}
+    record_ids: set[str] = set()
+    violations, used = [], set()
+    collections: dict[str, str] = {}
+    for record, mention_row, span_row in rows:
+        if not record["id"] == mention_row["id"] == span_row["id"]:
+            raise SystemExit(f"FEHLER stage outputs out of record order at {record['id']!r}; rerun stages 2 and 3.")
+        node = _record(record, mention_row["mentions"], span_row, resolution, gazetteer, proposals, entities,
+                       run_ids, raw, statement_ids, used, violations)  # fmt: skip
+        record_ids.add(node["@id"])
+        collections[record["providerSlug"]] = record["provider"]
+        summary.add(node)
+        shards.write(node)
 
     # The enclosing places of every referenced place enter the graph with it (kp:within).
     todo = sorted(used)
@@ -547,10 +573,8 @@ def run(sample: str, with_relations: bool = True) -> dict:
         violations.append(str(exc))
         relations, groups, relation_report = [], [], {}
     if violations:
-        shards.discard()
         raise SystemExit(f"FEHLER {len(violations)} contract violations:\n" + "\n".join(violations[:50]))
 
-    shards.commit()
     collection_nodes = [
         {
             "@id": f"kp:collection/{slug}",
@@ -559,20 +583,22 @@ def run(sample: str, with_relations: bool = True) -> dict:
         }
         for slug, name in sorted(collections.items())
     ]
-    write_jsonl(graph / "entities.jsonld", [*places, *collection_nodes])
-    write_jsonl(graph / "runs.jsonld", runs)
-    write_jsonl(graph / "relations.jsonld", [*relations, *groups])
+    write_jsonl(shards.tmp / "entities.jsonld", [*places, *collection_nodes])
+    write_jsonl(shards.tmp / "runs.jsonld", runs)
+    write_jsonl(shards.tmp / "relations.jsonld", [*relations, *groups])
     result = summary.result(sample, places, relation_report)
-    write_json(graph / "summary.json", result)
+    write_json(shards.tmp / "summary.json", result)
+    shards.commit()
     return result
 
 
 def _record(record: dict, mentions: list[dict], spans: dict, resolution: dict, gazetteer: dict, proposals: dict,
             entities: dict, run_ids: set[str], raw: Iterator, statement_ids: dict, used: set[str],
-            violations: list[str]) -> dict | None:  # fmt: skip
+            violations: list[str]) -> dict:  # fmt: skip
     """The validated node of one record; its statements enter `statement_ids` and its places `used`.
 
-    None when the record is not in the raw export sample (the caller restarts the raw iterator).
+    A record missing from the raw export sample stops the build at once: the raw iterator has
+    then run to its end, and restarting it per record would cost O(n^2) at S3.
     """
     pairs = _statements(
         record, mentions, resolution, gazetteer.get(record["id"], []), proposals.get(record["id"], [])
@@ -580,8 +606,7 @@ def _record(record: dict, mentions: list[dict], spans: dict, resolution: dict, g
     fields = record_fields(record)
     raw_record = _raw_for(raw, record["id"])
     if raw_record is None:
-        violations.append(f"Record not in the raw export sample: {record['id']!r}")
-        return None
+        raise SystemExit(f"FEHLER record not in the raw export sample: {record['id']!r}; rerun stage 1.")
     for stmt, producer in pairs:
         try:
             validate_statement(stmt, fields, producer)
@@ -619,7 +644,7 @@ def _record(record: dict, mentions: list[dict], spans: dict, resolution: dict, g
         validate_record(node)
     except ValueError as exc:
         violations.append(str(exc))
-    for key in ("schema:url", "kp:preview", "kp:iiifService", "kp:iiifManifest", "kp:attribution"):
+    for key in ("schema:url", "kp:preview", "kp:iiifService", "kp:iiifImageApi", "kp:iiifManifest", "kp:attribution"):
         if node[key] is not None and not isinstance(node[key], str):
             violations.append(f"{key} is neither a string nor null: {node['@id']!r}")
     for span in [node["kp:timeSpan"], *node["kp:timeSpans"]]:
