@@ -80,32 +80,38 @@ Proposal: kp:placedBy on Record (the statement that positions the record); kp:ed
 ### Report
 
 ```
-Lane ID: network, Relations and Knowledge Layer (NETWORK-02)
+Lane ID: network, Relations and Knowledge Layer (NETWORK-02, includes A5)
 State: RUN
-Result: every candidate relation type is measured as a Metadata Record Graph on S2 and S3, with place roles split, one
-  table per type, one real example each and a recommendation in knowledge/relations.md ("Measures per relation type").
-  REL-IDS fixed: `python network/build.py --graph data/graph/<S> --source <S>` builds the relations of S0, S1 and S2 on
-  the stage-7 graph. kp:evidence names only graph statements (place statements, the only kind the graph carries), place
-  bases are graph entities, records.jsonl equals the graph records, and persons, themes, periods (from kp:timeSpan) and
-  isPartOf/isShownBy links are cited in kp:sourceValues (record, source field, verbatim) instead of minted statement ids.
-  S2: 13,952 relations, 200 groups, 204 correspondence edges, no errors.
-Evidence: commits 4206193, ad27f58, a4b6344; network/build.py (merged_records), tests/network/test_build.py
-  test_merged_relations_resolve_in_the_graph on fixtures/graph-mini and S-graph.jsonl; pytest tests/network 16 passed;
-  ruff clean; data/network/S0..S2/ (unversioned).
-Verification: geprüft by a fresh-context subagent on 2026-11-30 against data/graph/S2: all 3,537 evidence ids resolve to
-  place statements of the relation's own records with matching basis and placeRole, all place bases are graph entities,
-  18,184 source values stand in the raw fields, records.jsonl is identical to the graph, origin and status follow the
-  weakest input. Its one finding (partOf without per-record source values) was fixed and is now covered by the test.
-Deviation: persons, themes and periods keep network ids (kp:person/..., kp:theme/..., kp:period/decade-NNNN), and 316
-  sameSubject relations keep a GND URI as basis where it joins several theme entities, because the graph has no such
-  entities yet.
-Next action: rebuild the vault from data/network/<S>/ of the merged mode once the relation set is decided.
-Attention: reden, the human operator decides the relation set; spacetime decides whether to emit person, theme and
-  period statements.
-Blocker: none
-Proposal: spacetime emits kp:person (creator, letter addressee), kp:theme (subject) and kp:period statements and their
-  entities in data/graph/<S>/, so that network can cite statement ids for every relation instead of kp:sourceValues;
-  kp:sourceValues ({kp:record, kp:sourceField, kp:verbatim}) as a relation field until then.
+Result:
+  - Measures: every candidate relation type measured as a Metadata Record Graph on S2 and S3, place roles split, one
+    table per type with a real example, and a recommendation: knowledge/relations.md, "Measures per relation type".
+  - Relations on the graph (REL-IDS fixed): network/build.py --graph data/graph/<S> --source <S> builds relations whose
+    kp:evidence ids and place bases resolve in the stage-7 graph; persons, themes, periods and isPartOf/isShownBy links
+    are cited in kp:sourceValues (admitted as interim in data-model.md) and written per record to cited.jsonl.
+  - Vault (A5): network/build_vault.py --network data/network/<S> builds from that output, shows cited values as
+    statement rows, and embeds the data operator's figures from knowledge/figures/index.json (FIGURES-01, keyed by the
+    graph's kp:collection ids): overview 01/02/04/05/08 in HOME, time/completeness/places per collection note, copied to
+    vault/figures/ (unversioned). Trial on S2: 35 collection notes, 95 collection figures, none missing.
+  - network/check_relations.py runs the merged-relations conditions streamed at any sample size.
+Evidence: commits 4206193 (measures), a4b6344 (REL-IDS), 17d10cf, 73950bd, 87632e2 (vault and figures), 6eb8853 and
+  8efecc0 (relations.md review fixes, page-checked citation); pytest tests/network 17 passed; ruff clean;
+  check_relations.py on S0, S1, S2: no failures.
+Verification: geprüft by fresh-context subagents on 2026-11-30: per-type measures (all table rows, S2 re-implemented, S3
+  place graphs recomputed, 18 examples traced) and the REL-IDS output on data/graph/S2 (3,537 evidence ids, 18,184
+  source values, records.jsonl identical to the graph). behauptet: the vault built from merged output and the figure
+  embedding (own test and S2 trial only).
+Deviation: persons, themes and periods keep network ids, 316 sameSubject relations keep a GND URI as basis, because the
+  graph has no such entities yet.
+Next action: when spacetime announces data/graph/S3, run for S2 and S3
+  python network/build.py --graph data/graph/<S> --source <S> --out data/network/<S>
+  python network/check_relations.py --graph data/graph/<S> --network data/network/<S>
+  then python network/build_vault.py --network data/network/S3; have a fresh-context subagent check the vault; report.
+Attention: reden, the human operator decides the relation set (recommendation in relations.md) and whether spacetime
+  emits person, theme and period statements (plan.md, Open).
+Blocker: data/graph/S3 does not exist yet
+Proposal: spacetime emits kp:person, kp:theme and kp:period statements and entities; then kp:sourceValues falls away.
+  pipeline.md Running: relations read the merged graph and the merge takes the relations, so merge, relations, merge
+  again, vault (or the merge reads data/network/<S>/ if stage 1 to 5 records carry the same statement ids).
 ```
 
 ## CUBE-02
