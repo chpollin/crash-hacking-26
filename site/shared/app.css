@@ -81,7 +81,6 @@
     align-items: center;
     gap: var(--space-3) var(--space-5);
     padding: var(--space-2) var(--space-4);
-    border-block-end: 1px solid var(--hairline);
   }
   .brand {
     font-size: var(--step-1);
@@ -321,7 +320,6 @@
     border-color: transparent;
   }
   .facet {
-    border-block-start: 1px solid var(--hairline);
     padding-block-start: var(--space-2);
     margin-block-start: var(--space-2);
   }
@@ -575,7 +573,7 @@
     display: flex;
     justify-content: space-between;
     gap: var(--space-2);
-    border-block-end: 1px solid var(--hairline);
+    padding-block: var(--space-1);
   }
   .place-list .num {
     color: var(--muted);
@@ -692,7 +690,6 @@
   .tile-sketch {
     inline-size: 100%;
     block-size: 3.6rem;
-    border-block-end: 1px solid var(--hairline);
   }
   .tile-name {
     display: inline-flex;

@@ -95,9 +95,12 @@
   .marks td {
     text-align: start;
     padding: 0.25rem 0.5rem 0.25rem 0;
-    border-block-end: 1px solid var(--hairline);
+  }
+  .marks tbody tr + tr {
+    border-block-start: 1px solid var(--floor);
   }
   .marks th {
+    border-block-end: 1px solid var(--hairline);
     color: var(--muted);
     font-weight: 500;
     font-size: var(--step--1);

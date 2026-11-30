@@ -531,15 +531,16 @@ export function createCube(options) {
 
     // The box of the time axis, only while time has height on screen.
     if (t < 1) {
-      ctx.globalAlpha = 1 - t;
+      ctx.globalAlpha = 0.55 * (1 - t);
       const step = frameStep();
       ctx.strokeStyle = c.hairline;
       ctx.lineWidth = 1;
-      for (let y = Math.ceil(first / step) * step; y <= last + 1; y += step) {
+      for (let y = Math.ceil(first / step) * step; y < last + 1; y += step) {
         if (y === first) continue;
         poly(P, proj.floor, toY(y));
         ctx.stroke();
       }
+      ctx.globalAlpha = 1 - t;
       poly(P, proj.floor, toY(last + 1));
       ctx.stroke();
       for (const [x, z] of proj.floor) line([P(x, yF, z), P(x, toY(last + 1), z)]);
