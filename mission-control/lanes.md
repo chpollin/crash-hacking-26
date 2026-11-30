@@ -168,3 +168,47 @@ Decisions for the human operator:
 1. Time roles and the z value. Date strings and fields carry distinct times of one object (design, photograph, edition, sketchbook span, depicted period, publication, collecting). Decide whether the cube draws only the creation time, or shows the other roles too, and accept or change the proposed role list.
 2. Reproductions. At the Wien Museum `created` is the date of the print or reproduction and `date` the depicted or original state ("Anno 1529" against 1869), and Vorlage dates at the Volkskundemuseum name the reproduced original. Decide which of the two times places such an object on the time axis.
 3. Places from titles. A gazetteer match of titles and subjects against the holding's own places would place about 6 % of the unplaced records correctly at 69 % precision (OÖ excluded). Decide whether such proposals appear in the cube marked as rule proposals, or only after LLM or human review.
+
+### Handoff of the data session, 2026-11-30
+
+State of everything the `data` operator did after DATA-03, so that a compacted session can continue from files.
+
+```
+Lane ID: data operator, DATA-04, FIGURES-01/02, CURATE-01, REVIEW-01/02
+State: RUN (DATA-04 independent check pending), everything else DONE
+Result:
+- DATA-04 undated records: analysis/undated.py; data.md › Time › Records without a date; figure 12-undated.svg.
+  235,115 OPEN records without dateMin = 103,288 with a date Kulturpool did not derive + 19,279 placeholder only
+  + 2,180 period name only + 110,368 no date field; 131,827 truly undated, 42,875 (33 %) with a route to a date
+  other than the inventory number, mostly via the creator.
+- FIGURES-02: analysis/figures.py renders 14 overview SVGs plus 108 collection folders into knowledge/figures/
+  with index.json (network reads it; keys kp:collection/<slug> from pipeline/_common.py slugify, plus "provider").
+  Material: data/samples_licensed (1,538,719 OPEN + CC BY/BY-SA/BY-NC/BY-NC-SA records, 108 collections), analysis
+  names L3 (data/analysis/eda_L3.json, detail_L3.json). German slide PNGs 1920x1080 in
+  C:\Users\chris\Downloads\crash-figures\slides\ (00-bestand-je-institution-nach-lizenz.png ... 12-undatierte-datensaetze.png).
+  Colour semantics fixed in site/DESIGN.md by cube (f8ad169).
+- REVIEW-02: v2 search counts 770,192 OPEN (36 providers), legacy search, harvest and export 770,175 (35); the 17
+  records (10 Mahler, 7 UNESCO-Kommission) have several rights statements whose first is not open. Explained in
+  data.md › Holding overview and api.md › Facet counts.
+- CURATE-01 and REVIEW-01 done (field syntax in api.md, legacy sections merged, image rule marked as recommendation).
+Evidence: commits 414e0fb (DATA-04), d5e021a (REVIEW-02), 910714a/20e8f86/eebd5cf/4b33058 (FIGURES-01),
+  0112a24 (FIGURES-02), 87e9606 (REVIEW-01), 2df1245 (CURATE-01); tests/data (69 tests green, ruff clean with
+  analysis/ruff.toml).
+Verification: DATA-01 and DATA-03 independently checked (see their reports). DATA-04: a fresh-context subagent was
+  started to re-run analysis/undated.py on S2, recount groups and routes on S3 and judge 40 route hits; its result
+  is not yet integrated. FIGURES-02: rendered and inspected by eye (slides 00, 01, 08); not independently checked.
+Deviation: figures cover the licensed material, data.md text counts the OPEN records (stated in data.md header);
+  12-undated.svg stays OPEN because the licensed records have no dateMin. In L3, licence_class counts 770,196 OPEN
+  against 770,175 in data/samples (21 records, not yet explained).
+Next action: integrate the DATA-04 check (or re-run it: same brief, analysis/undated.py, data.md › Records without a
+  date), correct data.md where it finds discrepancies, commit with pathspec, set this report to DONE.
+Attention: Richtung, decisions below.
+Blocker: none
+Proposal: none new
+```
+
+Decisions waiting on the human operator from DATA-04:
+
+1. Time from our own parse. Should `pipeline/timespan.py` parse the date fields instead of relying on Kulturpool's dateMin? This dates the 103,288 OPEN records whose date Kulturpool did not derive (MAK coverage, "16. - 17. Jahrhundert", "01.01.1900 - 31.12.1900").
+2. Creator life spans. Should a creator's lifetime (18,535 records with life dates in the record, 36,995 with an authority id) appear as a coarse, visibly wide time proposal, or should these records stay in the undated view?
+3. Stated and unknown undated. Should "undated by the institution" (placeholder, 19,279) be shown apart from "no date given" (110,368) in the undated view, and should inventory-number years (5,096, mostly acquisition) stay out?
