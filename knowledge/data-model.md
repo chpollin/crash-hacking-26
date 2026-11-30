@@ -15,6 +15,8 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
   "schema:provider": "kp:collection/<provider-slug>",
   "schema:url": "<isShownAt>",
   "kp:preview": "<previewImage or null>",
+  "kp:iiifService": "<IIIF Image API service URL or null>",
+  "kp:iiifManifest": "<IIIF Presentation manifest URL or null>",
   "kp:objectRights": "<edmRightsName>",
   "kp:contentHash": "<hash of the normalised text fields>",
   "kp:retrieved": "<ISO date of the export or API retrieval>",
