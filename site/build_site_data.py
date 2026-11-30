@@ -1,0 +1,396 @@
+"""Build the cube's export site/data/ from graph JSONL, per the export contract in site/DESIGN.md.
+
+    python -X utf8 site/build_site_data.py [GRAPH] [--out site/data] [--bin-years 10]
+
+GRAPH is a .jsonl file or a directory of .jsonl/.jsonld shards (one JSON-LD node per line);
+default is the stub tests/site/fixtures/graph-stub.jsonl. The input is read twice: pass one keeps
+the small nodes (places, collections, stub marker), pass two streams the records. Bin records are
+spooled to disk in batches, so memory holds the bin dict and one batch, not the holding.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+from collections import defaultdict
+from collections.abc import Iterator
+from datetime import UTC, datetime
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+DEFAULT_INPUT = REPO / "tests" / "site" / "fixtures" / "graph-stub.jsonl"
+DEFAULT_OUT = REPO / "site" / "data"
+
+ACKNOWLEDGEMENT = (
+    "The computational results have been achieved using the Digital Humanities "
+    "Infrastructure Austria (DHinfra.at)."
+)
+ATTRIBUTION = "Metadaten: Kulturpool (CC0) und die besitzenden Institutionen"
+KP_OBJECT = "https://kulturpool.at/objekte/"
+
+GRANULARITY = [
+    "country",
+    "region",
+    "settlement",
+    "district",
+    "street",
+    "building",
+    "address",
+]
+ORIGINS = ["institution", "authority", "llm-agent"]  # tie order and order of `o`
+ROLES = [
+    "kp:depictedPlace",
+    "kp:creationPlace",
+    "kp:currentPlace",
+    "kp:place",
+]  # order of `r`
+SPOOL_BATCH = 50_000
+
+_PREVIEW_OPEN = {"cc0", "public domain", "public domain mark", "pdm"}
+_PREVIEW_BY = re.compile(r"^cc by(-sa)?( \d\.\d)?$")
+
+
+def preview_allowed(rights: str | None) -> bool:
+    """Project rule: show an image only for OPEN rights without conditions (Public Domain, CC0) and
+    for CC BY / CC BY-SA. NC, ND, in-copyright and unevaluated rights get no image."""
+    r = (rights or "").strip().lower()
+    return r in _PREVIEW_OPEN or bool(_PREVIEW_BY.match(r))
+
+
+class Refused(Exception):
+    """Input violates the data model at the trust boundary; the build stops."""
+
+
+def input_files(path: Path) -> list[Path]:
+    if path.is_dir():
+        files = sorted(p for p in path.iterdir() if p.suffix in (".jsonl", ".jsonld"))
+        if not files:
+            raise Refused(f"no .jsonl/.jsonld shards in {path}")
+        return files
+    if not path.is_file():
+        raise Refused(f"input not found: {path}")
+    return [path]
+
+
+def nodes(files: list[Path]) -> Iterator[dict]:
+    for f in files:
+        with f.open(encoding="utf-8") as fh:
+            for n, line in enumerate(fh, 1):
+                if line.strip():
+                    try:
+                        yield json.loads(line)
+                    except json.JSONDecodeError as e:
+                        raise Refused(f"{f}:{n}: not JSON ({e})") from None
+
+
+def types(node: dict) -> set[str]:
+    t = node.get("@type", [])
+    return {t} if isinstance(t, str) else set(t)
+
+
+def key_of(place_id: str) -> str:
+    """Filesystem-safe place key from kp:place/<id>."""
+    return re.sub(r"[^A-Za-z0-9_-]", "_", place_id.removeprefix("kp:place/"))
+
+
+def bin_id(place_key: str, y0: int) -> str:
+    return f"{place_key}-{y0}" if y0 >= 0 else f"{place_key}-m{-y0}"
+
+
+def load_context(files: list[Path]) -> tuple[dict, dict, bool]:
+    places: dict[str, dict] = {}
+    collections: dict[str, str] = {}
+    stub = False
+    for node in nodes(files):
+        t = types(node)
+        if "schema:Place" in t:
+            geo = node.get("schema:geo")
+            if geo is not None:
+                if geo.get("kp:origin") != "authority":
+                    raise Refused(
+                        f"place {node.get('@id')}: schema:geo origin is "
+                        f"{geo.get('kp:origin')!r}, must be 'authority'"
+                    )
+                if (
+                    geo.get("schema:latitude") is None
+                    or geo.get("schema:longitude") is None
+                ):
+                    geo = None
+            gran = node.get("kp:granularity")
+            if gran not in GRANULARITY:
+                raise Refused(f"place {node.get('@id')}: unknown granularity {gran!r}")
+            same = node.get("schema:sameAs") or []
+            same_uri = next(
+                (s["@id"] for s in same if s.get("kp:origin") == "authority"),
+                same[0]["@id"] if same else None,
+            )
+            places[node["@id"]] = {
+                "name": node.get("schema:name"),
+                "granularity": gran,
+                "lat": geo["schema:latitude"] if geo else None,
+                "lon": geo["schema:longitude"] if geo else None,
+                "sameAs": same_uri,
+                "geoFrom": geo.get("prov:wasDerivedFrom") if geo else None,
+            }
+        elif "schema:Collection" in t:
+            collections[node["@id"]] = node.get("schema:name")
+        elif "kp:StubMarker" in t:
+            stub = True
+    return places, collections, stub
+
+
+def place_statements(record: dict) -> Iterator[dict]:
+    for s in record.get("kp:statements", []):
+        if not isinstance(s, dict):
+            raise Refused(
+                f"{record.get('@id')}: statements must be embedded objects, got {s!r}"
+            )
+        if s.get("kp:predicate") not in ROLES:
+            continue
+        if s.get("kp:origin") not in ORIGINS:
+            raise Refused(f"{s.get('@id')}: unknown origin {s.get('kp:origin')!r}")
+        if s["kp:origin"] == "llm-agent" and (
+            not s.get("kp:span") or not s.get("kp:run")
+        ):
+            raise Refused(
+                f"{s.get('@id')}: llm-agent place statement without kp:span and kp:run"
+            )
+        yield s
+
+
+def placement(record: dict, places: dict) -> dict | None:
+    """Finest granularity among statements whose place has authority coordinates; ties go
+    institution, authority, agent, then statement order."""
+    best, best_rank = None, None
+    for i, s in enumerate(place_statements(record)):
+        p = places.get(s.get("kp:object"))
+        if p is None or p["lat"] is None:
+            continue
+        rank = (-GRANULARITY.index(p["granularity"]), ORIGINS.index(s["kp:origin"]), i)
+        if best_rank is None or rank < best_rank:
+            best, best_rank = s, rank
+    return best
+
+
+def build(graph: Path, out: Path, bin_years: int) -> dict:
+    files = input_files(graph)
+    places, collections, stub = load_context(files)
+
+    bins: dict[str, dict] = {}
+    providers: dict[str, dict] = {}
+    unplaced_by: dict[str, dict] = {}
+    origins = [0, 0, 0]
+    roles = [0, 0, 0, 0]
+    total = placed = undated = 0
+    years: list[int] = []
+
+    spool_dir = Path(tempfile.mkdtemp(prefix="cube-spool-"))
+    buffer: dict[str, list[str]] = defaultdict(list)
+    buffered = 0
+
+    def flush() -> None:
+        nonlocal buffered
+        for bid, lines in buffer.items():
+            with (spool_dir / f"{bid}.jsonl").open("a", encoding="utf-8") as fh:
+                fh.write("".join(lines))
+        buffer.clear()
+        buffered = 0
+
+    try:
+        for node in nodes(files):
+            if "schema:CreativeWork" not in types(node):
+                continue
+            total += 1
+            uuid = node["schema:identifier"]
+            coll = node.get("schema:provider", "")
+            slug = coll.removeprefix("kp:collection/") or "unknown"
+            prov = providers.setdefault(
+                slug, {"name": collections.get(coll) or slug, "records": 0, "placed": 0}
+            )
+            prov["records"] += 1
+
+            stmt = placement(
+                node, places
+            )  # validates every place statement, placed or not
+            span = node.get("kp:timeSpan") or {}
+            y = span.get("kp:begin")
+            if y is None:
+                undated += 1
+            if stmt is None or y is None:
+                ub = unplaced_by.setdefault(slug, {"n": 0, "years": {}})
+                ub["n"] += 1
+                if y is not None:
+                    ub["years"][str(y)] = ub["years"].get(str(y), 0) + 1
+                continue
+
+            placed += 1
+            prov["placed"] += 1
+            years.append(y)
+            pkey = key_of(stmt["kp:object"])
+            y0 = (y // bin_years) * bin_years
+            bid = bin_id(pkey, y0)
+            b = bins.setdefault(
+                bid,
+                {
+                    "id": bid,
+                    "place": pkey,
+                    "y0": y0,
+                    "y1": y0 + bin_years - 1,
+                    "n": 0,
+                    "o": [0, 0, 0],
+                    "r": [0, 0, 0, 0],
+                    "prov": {},
+                    "_pid": stmt["kp:object"],
+                },
+            )
+            oi = ORIGINS.index(stmt["kp:origin"])
+            ri = ROLES.index(stmt["kp:predicate"])
+            b["n"] += 1
+            b["o"][oi] += 1
+            b["r"][ri] += 1
+            b["prov"][slug] = b["prov"].get(slug, 0) + 1
+            origins[oi] += 1
+            roles[ri] += 1
+
+            rights = node.get("kp:objectRights")
+            rec = {
+                "id": uuid,
+                "title": node.get("schema:name"),
+                "provider": slug,
+                "providerName": prov["name"],
+                "url": node.get("schema:url"),
+                "kp": KP_OBJECT + uuid,
+                "preview": node.get("kp:preview") if preview_allowed(rights) else None,
+                "rights": rights,
+                "retrieved": node.get("kp:retrieved"),
+                "begin": span.get("kp:begin"),
+                "end": span.get("kp:end"),
+                "timeOrigin": span.get("kp:origin"),
+                "timeField": span.get("kp:sourceField"),
+                "y": y,
+                "placement": {
+                    "place": pkey,
+                    "predicate": stmt["kp:predicate"],
+                    "origin": stmt["kp:origin"],
+                    "status": stmt.get("kp:status"),
+                    "sourceField": stmt.get("kp:sourceField"),
+                    "verbatim": stmt.get("kp:verbatim"),
+                    "span": stmt.get("kp:span"),
+                    "run": stmt.get("kp:run"),
+                    "humanVerified": bool(stmt.get("kp:humanVerified")),
+                },
+            }
+            buffer[bid].append(
+                json.dumps(
+                    rec, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+                )
+                + "\n"
+            )
+            buffered += 1
+            if buffered >= SPOOL_BATCH:
+                flush()
+        flush()
+
+        out.mkdir(parents=True, exist_ok=True)
+        bins_dir = out / "bins"
+        if bins_dir.exists():
+            for old in bins_dir.glob("*.json"):  # stale bins of an earlier build
+                old.unlink()
+        bins_dir.mkdir(exist_ok=True)
+        for bid in sorted(bins):
+            recs = [
+                json.loads(line)
+                for line in (spool_dir / f"{bid}.jsonl").open(encoding="utf-8")
+            ]
+            recs.sort(key=lambda r: (r["y"], r["id"]))
+            (bins_dir / f"{bid}.json").write_text(
+                json.dumps(
+                    {"bin": bid, "records": recs},
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                ),
+                encoding="utf-8",
+            )
+    finally:
+        shutil.rmtree(spool_dir, ignore_errors=True)
+
+    used = {b["_pid"] for b in bins.values()}
+    epoch = os.environ.get("SOURCE_DATE_EPOCH")
+    generated = (
+        datetime.fromtimestamp(int(epoch), UTC) if epoch else datetime.now(UTC)
+    ).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        source = graph.resolve().relative_to(REPO).as_posix()
+    except ValueError:
+        source = graph.as_posix()
+    result = {
+        "meta": {
+            "generated": generated,
+            "source": source,
+            "stub": stub,
+            "binYears": bin_years,
+            "records": total,
+            "placed": placed,
+            "unplaced": total - placed,
+            "undated": undated,
+            "years": [min(years), max(years)] if years else None,
+            "origins": {
+                "institution": origins[0],
+                "authority": origins[1],
+                "agent": origins[2],
+            },
+            "roles": roles,
+            "roleOrder": ["depicted", "creation", "current", "unassigned"],
+            "providers": providers,
+            "unplacedBy": unplaced_by,
+            "acknowledgement": ACKNOWLEDGEMENT,
+            "attribution": ATTRIBUTION,
+        },
+        "places": {
+            key_of(pid): {
+                k: places[pid][k]
+                for k in ("name", "granularity", "lat", "lon", "sameAs", "geoFrom")
+            }
+            for pid in sorted(used)
+        },
+        "bins": [
+            {k: v for k, v in bins[bid].items() if k != "_pid"} for bid in sorted(bins)
+        ],
+    }
+    (out / "bins.json").write_text(
+        json.dumps(result, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
+        encoding="utf-8",
+    )
+    return result
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("graph", nargs="?", type=Path, default=DEFAULT_INPUT)
+    ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    ap.add_argument("--bin-years", type=int, default=10)
+    args = ap.parse_args(argv)
+    if args.bin_years < 1:
+        ap.error("--bin-years must be at least 1")
+    try:
+        result = build(args.graph, args.out, args.bin_years)
+    except Refused as e:
+        print(f"refused: {e}", file=sys.stderr)
+        return 2
+    m = result["meta"]
+    print(
+        f"{m['records']} records, {m['placed']} placed, {m['unplaced']} unplaced ({m['undated']} undated), "
+        f"{len(result['bins'])} bins at {len(result['places'])} places; origins {m['origins']}; "
+        f"roles {m['roles']}; stub={m['stub']}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

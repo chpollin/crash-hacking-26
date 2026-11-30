@@ -1,0 +1,331 @@
+{
+ "note": "Frozen Wikidata answers for the cube stub. Coordinates come only from P625 here.",
+ "endpoint": "https://query.wikidata.org/sparql",
+ "retrieved": "2026-11-30T09:29:49Z",
+ "gnd": {
+  "ids": [
+   "1075599776",
+   "1096233002",
+   "11869510X",
+   "11907835X",
+   "11912825X",
+   "4002466-0",
+   "4002851-3",
+   "4004913-9",
+   "4004942-5",
+   "4006138-3",
+   "4008408-5",
+   "4008491-7",
+   "4010843-0",
+   "4011453-3",
+   "4016320-9",
+   "4016397-0",
+   "4016507-3",
+   "4018202-2",
+   "4018801-2",
+   "4019286-6",
+   "4020160-0",
+   "4020754-7",
+   "4023693-6",
+   "4024055-1",
+   "4025922-5",
+   "4026181-5",
+   "4029194-7",
+   "4030550-8",
+   "4030967-8",
+   "4031225-2",
+   "4032844-2",
+   "4033991-9",
+   "4036283-8",
+   "4037363-0",
+   "4037621-7",
+   "4039305-7",
+   "4044394-2",
+   "4044673-6",
+   "4045503-8",
+   "4046326-6",
+   "4046828-8",
+   "4049396-9",
+   "4049450-0",
+   "4052753-0",
+   "4056237-2",
+   "4059706-4",
+   "4061751-8",
+   "4061778-6",
+   "4063532-6",
+   "4064240-9",
+   "4065541-6",
+   "4066326-7",
+   "4071600-4",
+   "4071628-4",
+   "4072821-3",
+   "4073436-5",
+   "4112560-5",
+   "4112591-5",
+   "4119874-8",
+   "4123598-8",
+   "4126301-7",
+   "4129665-5",
+   "4130693-4",
+   "4131972-2",
+   "4133862-5",
+   "4136701-7",
+   "4137815-5",
+   "4139372-7",
+   "4139373-9",
+   "4139919-5",
+   "4144375-5",
+   "4146403-5",
+   "4159383-2",
+   "4163010-5",
+   "4163208-4",
+   "4176999-5",
+   "4184221-2",
+   "4186666-6",
+   "4190772-3",
+   "4210286-8",
+   "4216380-8",
+   "4219060-5",
+   "4238299-3",
+   "4262083-1",
+   "4263571-8",
+   "4264167-6",
+   "4265854-8",
+   "4325211-4",
+   "4368446-4",
+   "4373440-6",
+   "4391549-8",
+   "4438910-3",
+   "4464011-0",
+   "4469674-7",
+   "4476811-4",
+   "4514224-5",
+   "4550688-7",
+   "4739583-7",
+   "4804080-0",
+   "4810069-9",
+   "7564359-5",
+   "7691637-6"
+  ],
+  "query": "SELECT ?gnd ?item ?coord ?itemLabel WHERE { VALUES ?gnd { \"1075599776\" \"1096233002\" \"11869510X\" \"11907835X\" \"11912825X\" \"4002466-0\" \"4002851-3\" \"4004913-9\" \"4004942-5\" \"4006138-3\" \"4008408-5\" \"4008491-7\" \"4010843-0\" \"4011453-3\" \"4016320-9\" \"4016397-0\" \"4016507-3\" \"4018202-2\" \"4018801-2\" \"4019286-6\" \"4020160-0\" \"4020754-7\" \"4023693-6\" \"4024055-1\" \"4025922-5\" \"4026181-5\" \"4029194-7\" \"4030550-8\" \"4030967-8\" \"4031225-2\" \"4032844-2\" \"4033991-9\" \"4036283-8\" \"4037363-0\" \"4037621-7\" \"4039305-7\" \"4044394-2\" \"4044673-6\" \"4045503-8\" \"4046326-6\" \"4046828-8\" \"4049396-9\" \"4049450-0\" \"4052753-0\" \"4056237-2\" \"4059706-4\" \"4061751-8\" \"4061778-6\" \"4063532-6\" \"4064240-9\" \"4065541-6\" \"4066326-7\" \"4071600-4\" \"4071628-4\" \"4072821-3\" \"4073436-5\" \"4112560-5\" \"4112591-5\" \"4119874-8\" \"4123598-8\" \"4126301-7\" \"4129665-5\" \"4130693-4\" \"4131972-2\" \"4133862-5\" \"4136701-7\" \"4137815-5\" \"4139372-7\" \"4139373-9\" \"4139919-5\" \"4144375-5\" \"4146403-5\" \"4159383-2\" \"4163010-5\" \"4163208-4\" \"4176999-5\" \"4184221-2\" \"4186666-6\" \"4190772-3\" \"4210286-8\" \"4216380-8\" \"4219060-5\" \"4238299-3\" \"4262083-1\" \"4263571-8\" \"4264167-6\" \"4265854-8\" \"4325211-4\" \"4368446-4\" \"4373440-6\" \"4391549-8\" \"4438910-3\" \"4464011-0\" \"4469674-7\" \"4476811-4\" \"4514224-5\" \"4550688-7\" \"4739583-7\" \"4804080-0\" \"4810069-9\" \"7564359-5\" \"7691637-6\" } ?item wdt:P227 ?gnd . ?item wdt:P625 ?coord . SERVICE wikibase:label { bd:serviceParam wikibase:language \"de\". } }",
+  "bindings": [
+   {
+    "gnd": {
+     "type": "literal",
+     "value": "4210286-8"
+    },
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q204040"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(13.3469 47.13)"
+    },
+    "itemLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Mur"
+    }
+   },
+   {
+    "gnd": {
+     "type": "literal",
+     "value": "4210286-8"
+    },
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q204040"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(16.8858 46.2983)"
+    },
+    "itemLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Mur"
+    }
+   },
+   {
+    "gnd": {
+     "type": "literal",
+     "value": "4469674-7"
+    },
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q250880"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.4408 47.0719)"
+    },
+    "itemLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Innere Stadt"
+    }
+   },
+   {
+    "gnd": {
+     "type": "literal",
+     "value": "4514224-5"
+    },
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q262563"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.442222222 47.071944444)"
+    },
+    "itemLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Grazer Dom"
+    }
+   },
+   {
+    "gnd": {
+     "type": "literal",
+     "value": "1075599776"
+    },
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q613954"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.4403 47.06967)"
+    },
+    "itemLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Herrengasse"
+    }
+   },
+   {
+    "gnd": {
+     "type": "literal",
+     "value": "7691637-6"
+    },
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q624710"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.4383 47.0709)"
+    },
+    "itemLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Hauptplatz"
+    }
+   },
+   {
+    "gnd": {
+     "type": "literal",
+     "value": "4325211-4"
+    },
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1604327"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.4475 47.0556)"
+    },
+    "itemLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Jakomini"
+    }
+   },
+   {
+    "gnd": {
+     "type": "literal",
+     "value": "4238299-3"
+    },
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1817435"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.4258 47.0781)"
+    },
+    "itemLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Lend"
+    }
+   },
+   {
+    "gnd": {
+     "type": "literal",
+     "value": "4810069-9"
+    },
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q2799136"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.43631 47.07269)"
+    },
+    "itemLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Sackstraße"
+    }
+   }
+  ]
+ },
+ "graz": {
+  "query": "SELECT ?item ?coord ?itemLabel WHERE { ?item rdfs:label \"Graz\"@de ; wdt:P17 wd:Q40 ; wdt:P625 ?coord ; wdt:P31/wdt:P279* wd:Q515 . SERVICE wikibase:label { bd:serviceParam wikibase:language \"de\". } }",
+  "bindings": [
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "itemLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13298"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(15.438611111 47.070833333)"
+    },
+    "itemLabel": {
+     "xml:lang": "de",
+     "type": "literal",
+     "value": "Graz"
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,217 @@
+"""Checks of the cube export built from the stub graph. Runs under pytest or plain python."""
+
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "site"))
+import build_site_data as bsd  # noqa: E402
+
+STUB = REPO / "tests" / "site" / "fixtures" / "graph-stub.jsonl"
+
+
+def _build(graph: Path) -> tuple[dict, Path]:
+    out = Path(tempfile.mkdtemp(prefix="cube-test-"))
+    return bsd.build(graph, out, 10), out
+
+
+def _stub_nodes() -> list[dict]:
+    return [
+        json.loads(line)
+        for line in STUB.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+
+
+def _write(nodes: list[dict]) -> Path:
+    path = Path(tempfile.mkdtemp(prefix="cube-graph-")) / "g.jsonl"
+    path.write_text(
+        "".join(json.dumps(n, ensure_ascii=False) + "\n" for n in nodes),
+        encoding="utf-8",
+    )
+    return path
+
+
+def _bin_records(out: Path) -> list[dict]:
+    return [
+        r
+        for f in sorted((out / "bins").glob("*.json"))
+        for r in json.loads(f.read_text(encoding="utf-8"))["records"]
+    ]
+
+
+def test_stub_marker_first_line() -> None:
+    first = _stub_nodes()[0]
+    assert (
+        first["@id"] == "kp:stub"
+        and first["@type"] == "kp:StubMarker"
+        and first["kp:note"]
+    )
+
+
+def test_counts_are_consistent() -> None:
+    res, out = _build(STUB)
+    m, bins = res["meta"], res["bins"]
+    assert m["stub"] is True
+    assert m["records"] == m["placed"] + m["unplaced"]
+    assert sum(b["n"] for b in bins) == m["placed"]
+    for b in bins:
+        assert sum(b["o"]) == b["n"], b
+        assert sum(b["r"]) == b["n"], b
+        assert sum(b["prov"].values()) == b["n"], b
+        assert (out / "bins" / f"{b['id']}.json").exists()
+        assert b["place"] in res["places"]
+    totals = [sum(b["o"][i] for b in bins) for i in range(3)]
+    assert totals == [
+        m["origins"]["institution"],
+        m["origins"]["authority"],
+        m["origins"]["agent"],
+    ]
+    assert [sum(b["r"][i] for b in bins) for i in range(4)] == m["roles"]
+    assert sum(m["roles"]) == m["placed"]
+    assert m["acknowledgement"] == bsd.ACKNOWLEDGEMENT
+    assert len(_bin_records(out)) == m["placed"]
+    for p in res["places"].values():
+        assert p["lat"] is not None and p["geoFrom"].startswith(
+            "http://www.wikidata.org/entity/Q"
+        )
+
+
+def test_every_record_links_to_kulturpool() -> None:
+    _, out = _build(STUB)
+    for r in _bin_records(out):
+        assert r["kp"] == "https://kulturpool.at/objekte/" + r["id"]
+        assert (
+            len(r["id"]) == 36
+            and r["provider"] == "graz-museum"
+            and r["providerName"] == "Graz Museum"
+        )
+        assert r["retrieved"] and r["rights"]
+
+
+def test_agent_verbatim_stands_at_span() -> None:
+    records = {
+        n["schema:identifier"]: n
+        for n in _stub_nodes()
+        if n.get("@type") == "schema:CreativeWork"
+    }
+    fields = {}
+    harvest = REPO / "data" / "graz-museum" / "records"
+    for f in harvest.glob("*.json"):  # source text for the description field
+        s = json.loads(f.read_text(encoding="utf-8"))["search"]
+        fields[s["id"]] = {"title": s["title"][0], "description": s["description"][0]}
+    checked = 0
+    for uuid, rec in records.items():
+        for s in rec["kp:statements"]:
+            if s["kp:origin"] != "llm-agent":
+                continue
+            a, b = s["kp:span"]
+            if s["kp:sourceField"] == "title":
+                assert rec["schema:name"][a:b] == s["kp:verbatim"], s
+            if uuid in fields:
+                assert fields[uuid][s["kp:sourceField"]][a:b] == s["kp:verbatim"], s
+            assert (
+                s["kp:run"]
+                and s["kp:status"] == "proposal"
+                and s["kp:humanVerified"] is False
+            )
+            checked += 1
+    assert checked > 0
+
+
+def test_preview_null_when_rights_disallow() -> None:
+    nodes = _stub_nodes()
+    rec = next(n for n in nodes if n.get("@type") == "schema:CreativeWork")
+    rec = json.loads(json.dumps(rec))
+    rec["kp:objectRights"] = "Copyright not evaluated"
+    assert rec[
+        "kp:preview"
+    ]  # the stub record carries a preview URL; the builder must drop it
+    _, out = _build(
+        _write([n for n in nodes if n.get("@type") != "schema:CreativeWork"] + [rec])
+    )
+    [r] = _bin_records(out)
+    assert r["preview"] is None and r["rights"] == "Copyright not evaluated"
+    assert bsd.preview_allowed("CC BY-SA 4.0") and not bsd.preview_allowed(
+        "CC BY-NC 4.0"
+    )
+
+
+def test_agent_placement_without_span_is_refused() -> None:
+    nodes = json.loads(json.dumps(_stub_nodes()))
+    rec = next(
+        n
+        for n in nodes
+        if n.get("@type") == "schema:CreativeWork"
+        and any(s["kp:origin"] == "llm-agent" for s in n["kp:statements"])
+    )
+    stmt = next(s for s in rec["kp:statements"] if s["kp:origin"] == "llm-agent")
+    del stmt["kp:span"]
+    try:
+        _build(_write(nodes))
+    except bsd.Refused as e:
+        assert "kp:span" in str(e)
+    else:
+        raise AssertionError("agent placement without span was accepted")
+    assert bsd.main([str(_write(nodes)), "--out", tempfile.mkdtemp()]) != 0
+
+
+def test_non_authority_geo_is_refused() -> None:
+    nodes = json.loads(json.dumps(_stub_nodes()))
+    place = next(n for n in nodes if n.get("@type") == "schema:Place")
+    place["schema:geo"]["kp:origin"] = "llm-agent"
+    try:
+        _build(_write(nodes))
+    except bsd.Refused as e:
+        assert "authority" in str(e)
+    else:
+        raise AssertionError("model-made coordinates were accepted")
+
+
+def test_unplaced_by_provider() -> None:
+    nodes = json.loads(json.dumps(_stub_nodes()))
+    recs = [n for n in nodes if n.get("@type") == "schema:CreativeWork"]
+    recs[0][
+        "kp:statements"
+    ] = []  # no place: must not fall back to the institution's seat
+    begin = recs[0]["kp:timeSpan"]["kp:begin"]
+    del recs[1]["kp:timeSpan"]  # undated: counts in n, not in years
+    res, _ = _build(_write(nodes))
+    m = res["meta"]
+    assert m["unplaced"] == 2 and m["undated"] == 1 and m["placed"] == len(recs) - 2
+    ub = m["unplacedBy"]["graz-museum"]
+    assert ub["n"] == 2 and ub["years"] == {str(begin): 1}
+    assert sum(b["n"] for b in res["bins"]) == m["placed"]
+
+
+def test_output_is_deterministic() -> None:
+    import os
+
+    os.environ["SOURCE_DATE_EPOCH"] = "0"
+    try:
+        _, a = _build(STUB)
+        _, b = _build(STUB)
+    finally:
+        del os.environ["SOURCE_DATE_EPOCH"]
+    files = sorted(p.relative_to(a) for p in a.rglob("*.json"))
+    assert files == sorted(p.relative_to(b) for p in b.rglob("*.json"))
+    for f in files:
+        ta, tb = (
+            (a / f).read_text(encoding="utf-8"),
+            (b / f).read_text(encoding="utf-8"),
+        )
+        if f.name == "bins.json":
+            ta = ta.replace(str(a), "").replace(str(b), "")
+            tb = tb.replace(str(a), "").replace(str(b), "")
+        assert ta == tb, f
+
+
+if __name__ == "__main__":
+    for name, fn in sorted(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            fn()
+            print("ok", name)
