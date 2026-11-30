@@ -64,7 +64,7 @@
 
   .rec-toggle {
     display: grid;
-    grid-template-columns: minmax(4.8rem, max-content) minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(4.8rem, max-content) minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-2);
     inline-size: 100%;
@@ -76,6 +76,9 @@
     font: inherit;
     text-align: start;
     cursor: pointer;
+  }
+  .rec-toggle.has-thumb {
+    grid-template-columns: minmax(4.8rem, max-content) minmax(0, 1fr) auto auto;
   }
 
   .rec-toggle:hover .rec-title {

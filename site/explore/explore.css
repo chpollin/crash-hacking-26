@@ -1,3 +1,5 @@
+@import url("./atlas.css");
+
 @layer components {
   .explore {
     position: absolute;
@@ -77,12 +79,6 @@
     font-weight: 400;
     font-variant-numeric: tabular-nums;
   }
-  .explore-bar {
-    grid-column: 1 / -1;
-    inline-size: var(--group-share);
-    block-size: 0.2rem;
-    background: var(--accent-text);
-  }
   .explore-records li {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
@@ -110,5 +106,265 @@
   }
   .explore .marks td {
     overflow-wrap: anywhere;
+  }
+  .compare-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-block-end: var(--space-3);
+  }
+  .compare-picker {
+    display: grid;
+    flex: 1 1 11rem;
+    min-inline-size: 0;
+    gap: var(--space-1);
+    font-size: var(--step--1);
+  }
+  .compare-controls select {
+    inline-size: 100%;
+    min-block-size: 2.25rem;
+    padding-inline: var(--space-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    background: var(--ground);
+    color: var(--ink);
+    font: inherit;
+    font-size: 1rem;
+  }
+  .compare-units {
+    flex: 1 1 11rem;
+    display: inline-flex;
+    align-self: end;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: 2.25rem;
+    cursor: pointer;
+  }
+  .compare-units input {
+    accent-color: var(--accent);
+  }
+  .explore > .comparison {
+    max-inline-size: 72rem;
+  }
+  .compare-figure {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 0.5fr);
+    gap: var(--space-5);
+    align-items: start;
+    margin-block: var(--space-4);
+  }
+  .compare-timeline {
+    min-inline-size: 0;
+    --axis-gutter: 2.5rem;
+  }
+  .compare-series strong {
+    display: block;
+    margin-block-end: var(--space-2);
+    font-weight: 600;
+  }
+  .compare-plot-area {
+    position: relative;
+    margin-inline-start: var(--axis-gutter);
+  }
+  .compare-plot-max,
+  .compare-plot-area::after {
+    position: absolute;
+    inset-inline-end: 100%;
+    padding-inline-end: var(--space-2);
+    color: var(--muted);
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+  }
+  .compare-plot-max {
+    inset-block-start: 0;
+    transform: translateY(-50%);
+  }
+  .compare-plot-area::after {
+    content: "0";
+    inset-block-end: 0;
+    transform: translateY(50%);
+  }
+  .compare-plot {
+    position: relative;
+    display: block;
+    inline-size: 100%;
+    block-size: clamp(4rem, 12vw, 8.5rem);
+    padding: 0;
+    border: 0;
+    border-block: 1px solid var(--hairline);
+    background: transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .compare-mark {
+    position: absolute;
+    inset-inline-start: var(--x);
+    inset-block-end: 0;
+    inline-size: clamp(2px, calc(var(--period-width) * 0.72), 1rem);
+    block-size: var(--height);
+    min-block-size: 2px;
+    background: var(--heat-max);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .compare-mark[data-active] {
+    background: var(--accent-text);
+    outline: 1px solid var(--accent-text);
+  }
+  .compare-readout {
+    display: block;
+    min-block-size: 1.25rem;
+    margin-block: var(--space-1);
+    margin-inline-start: var(--axis-gutter);
+    color: var(--muted);
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+  }
+  .compare-axis {
+    position: relative;
+    block-size: 1.25rem;
+    margin-inline-start: var(--axis-gutter);
+  }
+  .compare-tick {
+    position: absolute;
+    inset-inline-start: var(--x);
+    transform: translateX(-50%);
+    font-size: var(--step--1);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .compare-tick[data-edge="start"] {
+    transform: none;
+  }
+  .compare-tick[data-edge="end"] {
+    transform: translateX(-100%);
+  }
+  .compare-availability {
+    border-inline-start: 1px solid var(--hairline);
+    padding-inline-start: var(--space-3);
+  }
+  .compare-availability-title {
+    margin: 0 0 var(--space-2);
+    font-weight: 600;
+  }
+  .compare-coverage-grid {
+    inline-size: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+  }
+  .compare-coverage-grid :is(th, td) {
+    padding: var(--space-1) var(--space-2) var(--space-1) 0;
+    text-align: start;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+  .compare-coverage-grid thead td {
+    inline-size: 42%;
+  }
+  .compare-coverage-grid tbody th {
+    font-weight: 500;
+  }
+  .compare-muted {
+    margin: 0;
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  .compare-data summary {
+    cursor: pointer;
+    inline-size: fit-content;
+    min-block-size: 2.25rem;
+    color: var(--accent-text);
+  }
+  .compare-scale,
+  .compare-note {
+    margin-block: var(--space-2);
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+  .compare-table {
+    inline-size: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: var(--step-0);
+    font-variant-numeric: tabular-nums;
+  }
+  .compare-table th,
+  .compare-table td {
+    padding: var(--space-1) var(--space-2);
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+  .compare-table thead th {
+    position: sticky;
+    z-index: 1;
+    inset-block-start: calc(-1 * var(--space-4));
+    background: var(--ground);
+    border-block-end: 1px solid var(--hairline);
+  }
+  .compare-table thead th:first-child {
+    inline-size: 29%;
+  }
+  .compare-section-start > * {
+    border-block-start: 1px solid var(--hairline);
+  }
+  .compare-table th[scope="row"] {
+    font-weight: 500;
+  }
+  .compare-period th {
+    white-space: nowrap;
+  }
+  .compare-table th[scope="rowgroup"] {
+    padding-block-start: var(--space-4);
+  }
+  .compare-value {
+    display: grid;
+    align-content: center;
+    gap: var(--space-1);
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    padding-block: var(--space-1);
+    padding-inline: 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent-text);
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+  .compare-value:hover {
+    text-decoration: underline;
+  }
+  .compare-coverage-grid .compare-value {
+    inline-size: auto;
+    min-block-size: 1.5rem;
+    padding: 0;
+    text-decoration: underline;
+  }
+  @media (max-width: 37.5rem) {
+    .compare-controls {
+      gap: var(--space-2);
+    }
+    .compare-picker {
+      flex-basis: 45%;
+    }
+    .compare-units {
+      flex-basis: 100%;
+    }
+    .compare-figure {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-3);
+    }
+    .compare-timeline {
+      margin-inline-end: var(--space-2);
+    }
+    .compare-availability {
+      border-inline-start: 0;
+      border-block-start: 1px solid var(--hairline);
+      padding-inline-start: 0;
+      padding-block-start: var(--space-2);
+    }
+    .compare-table thead th:first-child {
+      inline-size: 32%;
+    }
   }
 }

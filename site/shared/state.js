@@ -7,7 +7,8 @@
  * part, absent = all), origin and role (comma-separated codes), from and to (years), provider
  * (provider slugs, absent = all), specimens=1 (show natural history specimens), place (filter),
  * open (opened unit), decade (first year of its cube cell), bin (opened place-year bin),
- * year (single year of that bin), record (record id),
+ * year (single year of that bin), record (record id), explore=compare (comparison mode),
+ * compare (two provider slugs), units=percent (count by default), compare-part (return scope),
  * window (lon0,lat0,lon1,lat1, absent = Europe). Read older German query keys as aliases.
  */
 
@@ -170,15 +171,29 @@ export function readState(data, ctx) {
   const decade = get("decade");
   const origins = flags(get("origin"), ORIGINS, originDefault());
   const modelList = !!(data.meta.modelRecords && view === "explore" && (get("evidence") === "model" || get("list") === "model") && origins[OI.agent]);
-  const exploreCollection = view === "explore" && !modelList && known.includes(get("collection")) ? get("collection") : null;
+  const explore = view === "explore" && !modelList;
+  const compareMode = explore && known.length >= 2 && get("explore") === "compare";
+  const pair = explore ? (get("compare") ?? "").split(",") : [];
+  const comparePair = pair.length === 2 && pair[0] !== pair[1] && pair.every((slug) => known.includes(slug))
+    ? pair : compareMode ? known.slice(0, 2) : null;
+  const comparePart = fromSlug(PART_SLUGS, get("compare-part"));
+  const exploreCollection = explore && !compareMode && known.includes(get("collection")) ? get("collection") : null;
+  const interval = exploreCollection ? get("interval") : null;
+  const intervalBounds = /^(\d{4,6})-(\d{4,6})$/.exec(interval ?? "");
+  const exploreInterval = interval === "before-1400" || (intervalBounds && Number(intervalBounds[2]) >= Number(intervalBounds[1]))
+    ? interval : null;
   const period = exploreCollection ? get("period") : null;
   const exploreDecade = period === "undated" ? period : /^-?\d+$/.test(period ?? "") && Number(period) % 10 === 0 ? Number(period) : null;
   const cluster = get("cluster");
   return {
     view: ctx.views.includes(view) ? view : ctx.views[0],
     modelList,
+    compareMode,
+    comparePair,
+    compareUnits: explore && get("units") === "percent" ? "percent" : "count",
+    compareReturnPart: comparePair && !compareMode && (comparePart === "all" || PARTS.some(p => p.code === comparePart)) ? comparePart : null,
     cubeAllYears: get("early") === "1",
-    exploreCollection, exploreDecade,
+    exploreCollection, exploreInterval, exploreDecade,
     explorePlace: exploreDecade !== null && (cluster === "unplaced" || Object.hasOwn(data.places, cluster ?? "")) ? cluster : null,
     teil: PARTS.some((p) => p.code === teil) ? teil : null,
     origins,
@@ -191,11 +206,11 @@ export function readState(data, ctx) {
     naturkunde: get("specimens") === "1",
     place: Object.hasOwn(data.places, place ?? "") ? place : null,
     // The opened unit of a view: a place key, or `in:<place>` for "somewhere in" (geographic view).
-    openPlace: modelList ? null : openPlace,
-    openDecade: !modelList && openPlace && /^-?\d+$/.test(decade) && data.bins.some((b) => b.y0 === Number(decade)) ? Number(decade) : null,
-    bin: !modelList && binIds.has(bin ?? "") && !open ? bin : null,
-    year: openedYear !== null && Number.isInteger(Number(openedYear)) ? Number(openedYear) : null,
-    rec: get("record") || null,
+    openPlace: modelList || compareMode ? null : openPlace,
+    openDecade: !modelList && !compareMode && openPlace && /^-?\d+$/.test(decade) && data.bins.some((b) => b.y0 === Number(decade)) ? Number(decade) : null,
+    bin: !modelList && !compareMode && binIds.has(bin ?? "") && !open ? bin : null,
+    year: !compareMode && openedYear !== null && Number.isInteger(Number(openedYear)) ? Number(openedYear) : null,
+    rec: compareMode ? null : get("record") || null,
     window: readWindow(get("window")),
   };
 }
@@ -209,13 +224,20 @@ let pendingWrite = 0;
 export function writeState(state) {
   clearTimeout(pendingWrite);
   pendingWrite = setTimeout(() => {
+    const explore = state.view === "explore" && !state.modelList;
+    const comparing = explore && state.compareMode;
     const p = {
       view: toSlug(VIEW_SLUGS, state.view),
       evidence: state.modelList ? "model" : null,
       early: state.cubeAllYears ? 1 : null,
-      collection: state.view === "explore" && !state.modelList ? state.exploreCollection : null,
-      period: state.view === "explore" && !state.modelList && state.exploreCollection ? state.exploreDecade : null,
-      cluster: state.view === "explore" && !state.modelList && state.exploreDecade != null ? state.explorePlace : null,
+      collection: explore && !comparing ? state.exploreCollection : null,
+      interval: explore && !comparing && state.exploreCollection ? state.exploreInterval : null,
+      period: explore && !comparing && state.exploreCollection ? state.exploreDecade : null,
+      cluster: explore && !comparing && state.exploreDecade != null ? state.explorePlace : null,
+      explore: comparing ? "compare" : null,
+      compare: explore && state.comparePair ? state.comparePair.join(",") : null,
+      units: explore && state.compareUnits === "percent" ? "percent" : null,
+      "compare-part": explore && !comparing && state.comparePair ? toSlug(PART_SLUGS, state.compareReturnPart) : null,
       part: toSlug(PART_SLUGS, state.teil),
       origin: codes(state.origins, ORIGINS, originDefault()),
       role: codes(state.roles, state.roleList, state.roleDefault),

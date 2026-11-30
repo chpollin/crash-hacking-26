@@ -17,6 +17,23 @@
     inline-size: 100%;
     block-size: 100%;
   }
+  .time-inspector {
+    position: absolute;
+    inset: 1rem 26px 20px;
+    cursor: crosshair;
+  }
+  .time-inspector:focus-visible {
+    outline-offset: -2px;
+  }
+  .time-reading {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    color: var(--muted);
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
   .time-handle {
     position: absolute;
     inline-size: 24px;

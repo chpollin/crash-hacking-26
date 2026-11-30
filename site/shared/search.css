@@ -22,6 +22,7 @@
     border: 1px solid var(--hairline);
     border-radius: var(--radius);
     background: var(--ground);
+    font-size: max(1rem, var(--step-0));
   }
   .autocomplete-options {
     display: grid;
@@ -36,7 +37,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-1) var(--space-2);
+    padding: 0.2rem var(--space-2);
     min-block-size: 2rem;
     cursor: pointer;
   }
@@ -48,6 +49,7 @@
     display: grid;
     flex: 1;
     min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
   .autocomplete-context,
   .autocomplete-count,

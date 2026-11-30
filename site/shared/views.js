@@ -1,7 +1,7 @@
 /**
  * View registry: the page has one figure area, and a view is a module that draws its figure
  * there and calls back into the shared selection. Shared parts (sidebar, filter chips,
- * composition bar, time band, drawer, URL state) stay the same whichever view is shown.
+ * time histogram, drawer, URL state) stay the same whichever view is shown.
  *
  *   registerView({
  *     id,                          // Internal view ID (the first registered view is the default)

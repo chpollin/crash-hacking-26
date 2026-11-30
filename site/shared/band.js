@@ -1,6 +1,6 @@
 /** Dated record counts on the horizontal scale shared with the collection matrix. */
-import { fitCanvas, h, num, token, updateTip } from "./dom.js";
-import { BREAK, EARLY, NB, axisLabels, bucketOf, layout } from "./timescale.js";
+import { fitCanvas, h, nRecords, num, token, updateTip } from "./dom.js";
+import { BREAK, EARLY, NB, axisLabels, bucketOf, bucketYears, layout } from "./timescale.js";
 
 export function createBand({ domain, getRange, onChange, onPart }) {
   const [lo, hi] = domain;
@@ -9,7 +9,12 @@ export function createBand({ domain, getRange, onChange, onPart }) {
     h("button", { type: "button", class: `time-handle time-handle-${side}`, role: "slider", "aria-label": name });
   const hFrom = handle("from", "Start year");
   const hTo = handle("to", "End year");
-  const plot = h("div", { class: "time-plot" }, canvas, hFrom, hTo);
+  const inspector = h("div", {
+    class: "time-inspector", tabindex: 0, role: "slider",
+    "aria-label": "Inspect dated record counts by decade", "aria-valuemin": 0, "aria-valuemax": NB - 1,
+  });
+  const reading = h("span", { class: "time-reading", "aria-hidden": "true", hidden: true });
+  const plot = h("div", { class: "time-plot" }, canvas, inspector, hFrom, hTo, reading);
   const element = h("div", {
     class: "time-chart",
     role: "group",
@@ -27,10 +32,23 @@ export function createBand({ domain, getRange, onChange, onPart }) {
   let approx = false;
   let openYear = null;
   let scale = null;
+  let inspected = 0;
+  let hovering = false;
 
   const clamp = (v) => Math.min(hi, Math.max(lo, Math.round(v)));
   const readRange = () => ({ from, to } = getRange());
   const bound = (v, edge) => String(v ?? edge);
+
+  function readBucket() {
+    if (!counts) return;
+    const [first, last] = bucketYears(inspected);
+    const period = first === null ? `Before ${EARLY}` : `${first}–${last}`;
+    const label = `${period}, ${nRecords(counts[inspected], approx)}`;
+    inspector.setAttribute("aria-valuenow", String(inspected));
+    inspector.setAttribute("aria-valuetext", label);
+    reading.textContent = label;
+    reading.hidden = !hovering && document.activeElement !== inspector;
+  }
 
   function draw() {
     const width = plot.clientWidth;
@@ -51,8 +69,6 @@ export function createBand({ domain, getRange, onChange, onPart }) {
     const accent = token("--accent");
 
     if (peak > 0) {
-      ctx.fillStyle = token("--hairline");
-      ctx.fillRect(left, top, right - left, 1);
       ctx.fillStyle = muted;
       for (let i = 0; i < NB; i++) {
         const bucketWidth = scale.bw(i);
@@ -75,6 +91,12 @@ export function createBand({ domain, getRange, onChange, onPart }) {
       ctx.strokeStyle = accent;
       ctx.lineWidth = 1.5;
       ctx.strokeRect(scale.bx(bucket), top, scale.bw(bucket), available);
+    }
+    readBucket();
+    if (!reading.hidden) {
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(scale.bx(inspected), top, scale.bw(inspected), available);
     }
     for (const [el, x, value, min, max] of [
       [hFrom, start, from, lo, to ?? hi],
@@ -99,8 +121,7 @@ export function createBand({ domain, getRange, onChange, onPart }) {
     ctx.font = '500 11px "Inter", system-ui, sans-serif';
     ctx.textAlign = "left";
     ctx.fillStyle = muted;
-    const scaleLabel = peak > 0 ? `Tallest bar: ${approx ? "about " : ""}${num(peak)} records` : "No dated records";
-    ctx.fillText(scaleLabel, left, 11);
+    if (!(peak > 0) && reading.hidden) ctx.fillText("No dated records", left, 11);
     ctx.textAlign = "center";
     const labelY = height - 3;
     const labels = axisLabels(ctx, width, 3);
@@ -123,6 +144,37 @@ export function createBand({ domain, getRange, onChange, onPart }) {
       ctx.stroke();
     }
   }
+
+  function inspectAt(event) {
+    if (!scale) return;
+    const x = event.clientX - plot.getBoundingClientRect().left;
+    const bucket = counts.findLastIndex((_, index) => x >= scale.bx(index));
+    if (bucket < 0) return;
+    if (bucket === inspected && hovering) return;
+    inspected = bucket;
+    hovering = true;
+    draw();
+  }
+  inspector.addEventListener("pointermove", inspectAt);
+  inspector.addEventListener("pointerdown", (event) => {
+    inspectAt(event);
+    inspector.focus({ preventScroll: true });
+  });
+  inspector.addEventListener("pointerleave", () => {
+    hovering = false;
+    draw();
+  });
+  inspector.addEventListener("focus", draw);
+  inspector.addEventListener("blur", draw);
+  inspector.addEventListener("keydown", (event) => {
+    const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10 }[event.key];
+    if (step !== undefined) inspected = Math.max(0, Math.min(NB - 1, inspected + step));
+    else if (event.key === "Home") inspected = 0;
+    else if (event.key === "End") inspected = NB - 1;
+    else return;
+    event.preventDefault();
+    draw();
+  });
 
   const commit = () => onChange(from, to);
   function set(which, year) {

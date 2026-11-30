@@ -1,6 +1,7 @@
 // Offline browser regression for the five real DeepSeek S2 pilot records.
 // Run against a promoted site export with Playwright and CHROMIUM_EXECUTABLE_PATH.
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
 
@@ -53,7 +54,12 @@ async function checkPilot(browser, viewport) {
     const list = page.getByRole("region", { name: "Records with model suggestions" });
     const rows = list.locator("tbody tr");
     await rows.first().waitFor();
-    assert.equal(await rows.count(), examples.length);
+    const expectedIds = ["deepseek-s2-pilot", "deepseek-s2-extension"].flatMap(archive => {
+      const sampleFile = path.resolve(__dirname, "../../pipeline/frozen", archive, "sample.jsonl");
+      return fs.readFileSync(sampleFile, "utf8").trim().split(/\r?\n/).map(line => JSON.parse(line).record);
+    });
+    const keys = await list.locator("button[data-key]").evaluateAll(buttons => buttons.map(button => button.dataset.key));
+    assert.deepEqual(keys.sort(), expectedIds.map(id => "model-" + id).sort());
     for (const sample of examples) {
       const button = list.locator('[data-key="model-' + sample.id + '"]');
       if (sample.catalogueDate) {

@@ -11,7 +11,7 @@
  *
  * Every change goes through `set(patch)` (the store), never by writing into the state.
  */
-import { fold, glyph, h, icon, num, replaceKeepingFocus } from "./dom.js";
+import { fold, h, icon, num, replaceKeepingFocus } from "./dom.js";
 import { NATURKUNDE_SLUG, OI, ORIGINS, PARTS, filterDefaults, originDefault } from "./state.js";
 import { EARLY } from "./timescale.js";
 
@@ -21,6 +21,7 @@ const STORE_KEY = "kulturpool-cube-auswahl";
 const ENGLISH_PLACE_NAMES = {
   "gnd-4066009-6": "Vienna",
 };
+const PLACE_KIND = { building: "Building", settlement: "Settlement", region: "Region", country: "Country" };
 
 const stripAccents = (value) => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const searchKeys = (value) => [...new Set([fold(value), stripAccents(value)])];
@@ -178,19 +179,20 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
   };
 
   const originIdx = ORIGINS.map((o, i) => i).filter((i) => ORIGINS[i].chip !== false);
-  // Keep both rule types together in the key, independent of the export's column order.
+  // Keep both rule types together, independent of the export's column order.
   originIdx.sort((a, b) => Number(ORIGINS[a].key === "agent") - Number(ORIGINS[b].key === "agent"));
   const originOpts = originIdx.map((i) => {
     const source = ORIGINS[i];
-    const row = option(source.label, glyph(source.glyph), (box) => flip("origins", i, box, (j) => ORIGINS[j].chip !== false));
+    const row = option(source.label, null, (box) => flip("origins", i, box, (j) => ORIGINS[j].chip !== false));
     if (source.title) row.box.setAttribute("aria-description", source.title);
     return row;
   });
   const browseModels = h("button", { type: "button", class: "text-btn", hidden: true, text: "View model records", onclick: onModelRecords });
+  const markReading = h("p", { class: "mark-reading", text: "Larger marks show more records." });
   const originOptions = h("div", { class: "opt-list", role: "group", "aria-label": "Place source" },
     originOpts.map((row) => row.label),
     browseModels,
-    h("p", { class: "mark-reading", text: "Larger marks show more records." }),
+    markReading,
   );
 
   const providers = Object.entries(meta.providers ?? {}).map(([id, p]) => {
@@ -375,7 +377,7 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
     const list = [];
     if (state.view === "wuerfel" && state.cubeAllYears) list.push(chip("early", null, `Before ${EARLY}`, icon("zeit", 12), () => ({ cubeAllYears: false })));
     for (const i of originIdx)
-      if (state.origins[i] !== odef[i]) list.push(chip(`o${i}`, signOf(state.origins[i]), ORIGINS[i].label, glyph(ORIGINS[i].glyph, 12), () => ({ origins: state.origins.map((v, j) => (j === i ? odef[i] : v)) }), odef[i] && ORIGINS[i].chip !== false ? UNPLACED_NOTE : ""));
+      if (state.origins[i] !== odef[i]) list.push(chip(`o${i}`, signOf(state.origins[i]), ORIGINS[i].label, null, () => ({ origins: state.origins.map((v, j) => (j === i ? odef[i] : v)) }), odef[i] && ORIGINS[i].chip !== false ? UNPLACED_NOTE : ""));
     for (const i of roleIdx)
       if (state.roles[i] !== state.roleDefault[i]) list.push(chip(`r${i}`, signOf(state.roles[i]), roles[i].label, icon("rolle", 12), () => ({ roles: state.roles.map((v, j) => (j === i ? state.roleDefault[i] : v)) }), state.roleDefault[i] ? UNPLACED_NOTE : ""));
     if (state.naturkunde) list.push(chip("natur", "+", "Natural history specimens", icon("naturkunde", 12), () => specimenPatch(false)));
@@ -424,20 +426,26 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
     }
   }
   const placeIndex = Object.entries(places).map(([id, p]) => {
-    const parents = [...new Set((p.within ?? []).map((parent) => places[parent]?.name))]
+    const parentPlaces = (p.within ?? []).map((parent) => places[parent]).filter(Boolean);
+    const parents = [...new Set(parentPlaces.map(parent => parent.name))]
       .filter((name) => name && name !== p.name);
-    const context = parents.length > 2 ? [parents[0], parents.at(-1)].join(", ") : parents.join(", ");
     const aliases = Array.isArray(p.aliases) ? p.aliases.filter((s) => typeof s === "string") : [];
     const names = [p.name, ...aliases, ENGLISH_PLACE_NAMES[id]].filter(Boolean);
     return {
       id,
       name: p.name,
-      context,
+      context: parents.length > 2 ? [parents[0], parents.at(-1)].join(", ") : parents.join(", "),
+      kind: PLACE_KIND[p.granularity],
       keys: names.flatMap(searchKeys),
       contextKeys: searchKeys([p.name, ...parents].join(" ")),
       total: totalsWithDescendants.get(id) ?? 0,
     };
   });
+  const nameFrequency = new Map();
+  for (const p of placeIndex) {
+    const name = fold(p.name);
+    nameFrequency.set(name, (nameFrequency.get(name) ?? 0) + 1);
+  }
   const searchOverlay = h("div", { class: "place-search-overlay", id: "place-search-overlay", hidden: true });
   const searchToggle = h("button", {
     type: "button", class: "icon-btn search-toggle", "aria-label": "Search places", "data-tip": "Search places",
@@ -456,6 +464,7 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
         .slice(0, SEARCH_HITS)
         .map((p) => ({
           ...p,
+          context: [nameFrequency.get(fold(p.name)) > 1 ? p.kind : null, p.context].filter(Boolean).join(", "),
           count: p.total > 0 ? num(p.total) : null,
           countLabel: p.total > 0 ? `${num(p.total)} dated records at or within this place before filtering` : null,
         }));
@@ -510,6 +519,7 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
       earlierCheck.disabled = !state.cubeAllYears && v.filter.axisFrom < EARLY;
       originIdx.forEach((i, k) => originOpts[k].set(state.origins[i], v.originCounts[i], v.originApprox[i]));
       browseModels.hidden = !meta.modelRecords || !state.origins[OI.agent] || state.modelList;
+      markReading.hidden = state.view === "explore";
       roleIdx.forEach((i, k) => roleOpts[k].set(state.roles[i], v.roleCounts[i], v.roleApprox[i]));
       counts = v.providerCounts;
       estimates = v.providerApprox;

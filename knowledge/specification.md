@@ -31,7 +31,7 @@ What the artefact is to do for the people who explore the Kulturpool holding wit
 - **FR-03 Relations.** Relations carry type, basis, evidence and the weakest origin of their evidence and of the rule that matched the key; every evidence id resolves in the graph.
 - **FR-04 Map and cube.** The whole of Europe as map and cube floor, places outside Europe as edge markers, time on the vertical axis on one compressed scale shared with the time band; a record stands at its finest place with coordinates and at the begin year of its span, the span as a vertical line (plan.md › Europe map, Time scale, Time axis).
 - **FR-05 Provenance in the interface.** Placements made by a rule or an LLM are visibly marked as proposals, and selecting a record shows how its place and date were made and links the Kulturpool record.
-- **FR-06 Counts and gaps.** One total "N of M" names what the filters show and, in a tooltip, what they hide; part counts stand where their part is (band halves with and without place, undated block, facets); records without place have their own view (plan.md › Counts, Records without place).
+- **FR-06 Counts and gaps.** Filters shows the number of matching records and the total. Expand the count to inspect exclusions. Explore exposes records without dates or places by collection and retains links to their source records.
 - **FR-07 Filters and layers.** Collection, origin, object type (from `kp:edmType` and `kp:dcType`), place role (publication places as a layer of their own) and time range; specimens of OÖ Landes-Kultur are off by default. The state of selection and filters lives in the URL, so that it survives switching views.
 - **FR-08 Semantic zooming.** Zooming in changes the unit from countries over cities and districts to streets and single records; a record never appears finer than its own place.
 - **FR-09 Knowledge layer.** `vault/` holds one generated note per place, person, theme, period and collection, each listing the statements it rests on; collection notes carry their figures.
@@ -70,7 +70,7 @@ Personas:
 
 *As a collection historian, I want to see at a glance how many records exist per collection, where and when they lie and how many lack place or date, so that I can judge what the holding can answer.*
 
-Acceptance criterion: in the main view, the time band with its upper half (with place) and lower half (without place) and the undated block are visible without any interaction, and their counts match `data/graph/<sample>/summary.json`.
+Acceptance criterion: the time histogram and Undated action in Filters account for the dated and undated parts of the export. Explore exposes the object records behind those counts.
 
 Status: proposal (agent, 2026-11-30)
 
@@ -171,7 +171,7 @@ Derivation: FR-03, [relations.md](relations.md) (correspondence).
 | Start page (`site/index.html`, `site/shared/start.js`) | entry into the views of the whole holding, without a demo cube (plan.md › No demo) | site export | built |
 | Map with time band (`site/geo/`) | places over time, semantic zooming, list of a selection | `data/graph/<sample>/` via the site export | built; Europe map and shared time scale in UI-02 |
 | Cube view | the same selection with time as vertical axis | site export | the Space-time cube view (`site/geo/cube.js`); the start-page cube was removed with the demo |
-| Records without place (`site/ohne-ort/`) | the share without place, by collection and time | site export | built, as counts until TILES-01 delivers record files |
+| Explore (`site/explore/`) | collection, decade and place groups including undated and unplaced records, with source details on demand | aggregate export, bin files and optional per-collection files | built |
 | Detail panel | provenance, source and licence of a record | record, statements | built; relations not yet shown |
 | LLM Lab | benchmark runs, single cases and the judges' verdicts | run and judgement files of [benchmark.md](benchmark.md#run-files) | planned (LAB-01) |
 | Categorial cube | all records by category over time | collection, `dcType`, subject | proposed |

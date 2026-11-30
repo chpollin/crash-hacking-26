@@ -1,8 +1,6 @@
 /**
- * The shared shell of the page: loads data/bins.json, keeps the state, and ties sidebar, the
- * chip line (active filters, the count), time band and drawer to the registered views (views.js), of
- * which one draws the figure at a time. The bare address shows the start page (start.js). The
- * page reads only data/bins.json and data/bins/<id>.json relative to itself, plus its own assets.
+ * Connect the current view with Filters, the time histogram, record details and URL state.
+ * Read the static index on entry and load record and evidence files when needed.
  *
  * Every write of the state goes through store.set(patch), which redraws once per frame.
  */
@@ -25,6 +23,14 @@ const switchEl = document.getElementById("views");
 const skip = document.querySelector(".skip");
 const phone = window.matchMedia("(max-width: 45rem)");
 const PART_VIEW = "explore";
+
+function collectionOverview() {
+  return {
+    compareMode: false, comparePair: null, compareReturnPart: null,
+    exploreCollection: null, exploreInterval: null, exploreDecade: null, explorePlace: null,
+    openPlace: null, openDecade: null, bin: null, year: null, rec: null,
+  };
+}
 
 function fail() {
   viewEl.replaceChildren(h("div", { class: "stage-note" }, h("p", { text: "Could not load data/bins.json." })));
@@ -66,15 +72,15 @@ export async function start() {
     .sort((a, b) => a.localeCompare(b, "en"));
   for (const el of document.querySelectorAll(".js-providers")) el.textContent = provNames.join(", ") || "None listed";
 
+  const domain = model.yearDomain();
+  const state = readState(data, { roles, years: domain, views: views.map((v) => v.id) });
   if (isStart) {
     skip.href = "#start";
     skip.textContent = "Skip to content";
-    renderStart(model, views);
+    renderStart(model, views, state);
     return;
   }
 
-  const domain = model.yearDomain();
-  const state = readState(data, { roles, years: domain, views: views.map((v) => v.id) });
   let modelRecords = null;
   let modelLoad = null;
   let modelError = false;
@@ -126,7 +132,7 @@ export async function start() {
     open: (o) => open(o),
     retryModelRecords: loadModelRecords,
     refresh: schedule,
-    show: (id, patch = {}) => setView(id, patch, true),
+    show: (id, patch = {}) => setView(id, id === PART_VIEW ? { ...collectionOverview(), ...patch } : patch, true),
     setOutsideSummary(summary) {
       outsideCount.hidden = !summary;
       outsideCount.textContent = summary ? `Records outside this map: ${summary}` : "";
@@ -139,7 +145,7 @@ export async function start() {
     const teil = state.teil === code ? null : code;
     if (teil && teil !== "karte" && viewById(PART_VIEW)) {
       bar.closeOnPhone();
-      setView(PART_VIEW, { teil, exploreCollection: null, exploreDecade: null, explorePlace: null, openPlace: null, openDecade: null, bin: null, year: null, rec: null }, true);
+      setView(PART_VIEW, { teil, ...collectionOverview() }, true);
     } else store.set({ teil });
   };
   const countLine = h("span", { class: "count-line", "aria-live": "polite" });
@@ -168,14 +174,14 @@ export async function start() {
     phone,
     onModelRecords: () => {
       bar.closeOnPhone();
-      setView("explore", { modelList: true, exploreCollection: null, exploreDecade: null, explorePlace: null, openPlace: null, openDecade: null, bin: null, year: null, rec: null }, true);
+      setView("explore", { modelList: true, ...collectionOverview() }, true);
     },
     set: (patch) => store.set(patch),
     onPickPlace: (id) => {
       zoomToPlace(id);
       return store.set({ place: id, openPlace: null, openDecade: null, bin: null, year: null, rec: null });
     },
-    // A removed chip leaves no focus behind: it goes to the next chip, else to the figure.
+    // Keep keyboard focus in Filters after removing a chip.
     onRemoved: (done) => done.then(() => (bar.chips.querySelector("button") ?? filterSummary.querySelector("summary")).focus()),
   });
   app.prepend(bar.sidebar);

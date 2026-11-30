@@ -40,6 +40,7 @@ const PRODUCER = {
   "gnd-exact-unique-label": "Rule: the only GND entry with this exact name",
   "gnd-unqualified-name": "Rule: GND entry with this name and no qualifier",
   "gnd-provider-region": "Rule: GND entry with this name in the institution’s region",
+  "qualified-place-label": "Rule: the institution’s qualified place name matches the authority entry",
   "vienna-district-gnd": "Rule: district number → GND entry for the Vienna district",
   "gnd-sameas-wikidata": "via Wikidata, which links to this entry",
   "geonames-wikidata-p1566": "via Wikidata, which links to this entry",
@@ -72,7 +73,7 @@ function dateLine(rec) {
 }
 
 /** How the place came about, as an ordered chain of short steps (the disclosure of a card). */
-function chain(rec, places) {
+export function placementEvidence(rec, places) {
   const pl = rec.placement ?? {};
   const k = placementIndex(pl);
   const steps = [];
@@ -220,17 +221,18 @@ function row(rec, places, selected, onSelect, observePreview) {
   const src = safeUrl(rec.preview);
   const credit = String(rec.attribution ?? "").trim();
   const shared = rec.sharedImage > 1 ? "This image is shared by " + rec.sharedImage + " records." : null;
-  const showFigure = selected && (credit || shared);
+  const showFigure = selected;
   if (src && (selected || !credit)) observePreview(item, () => {
     const img = h("img", { class: showFigure ? "rec-image" : "rec-thumb", alt: "", decoding: "async" });
     img.addEventListener("load", () => {
       if (!item.isConnected || !img.naturalWidth) return;
       if (showFigure) {
-        body.append(h("figure", { class: "rec-figure" }, img, h("figcaption", {},
+        body.prepend(h("figure", { class: "rec-figure" }, img, credit || shared ? h("figcaption", {},
           credit ? h("p", { text: credit }) : null,
           shared ? h("p", { text: shared }) : null,
-        )));
+        ) : null));
       } else {
+        toggle.classList.add("has-thumb");
         toggle.append(img);
       }
     }, { once: true });
@@ -260,7 +262,7 @@ function evidence(rec, places, title, date) {
       h("span", { text: [ownPlace, k >= 0 ? ORIGINS[k].label : "Unknown place source"].filter(Boolean).join(", ") }),
       status ? h("span", { class: "tag", text: status }) : null,
     ),
-    chain(rec, places),
+    placementEvidence(rec, places),
   ];
   return h(
     "div",

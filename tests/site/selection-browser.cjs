@@ -159,14 +159,32 @@ async function checkExplore(page, expected) {
   page.on("request", track);
   try {
     await page.goto(origin + "/?view=explore");
-    const groups = page.locator(".explore-groups button");
+    const groups = page.locator(".explore-groups button[data-key]");
     const records = page.locator(".explore-records button");
     const next = page.locator(".explore-pages:visible").getByRole("button", { name: "Next" });
     await groups.first().waitFor();
-    assert.ok(await groups.count() <= 12);
+    assert.ok(await groups.count() > 12, "The collection timeline includes the full filtered overview");
+    assert.equal(await page.locator(".atlas-grid button[tabindex='0']").count(), 1);
     assert.equal(await records.count(), 0);
     const source = await readJson("data/bins/gnd-4800774-2-1900.json");
     const collection = source.records[0].provider;
+    const row = page.locator(`.atlas-grid tr:has(button[data-key="${collection}"])`);
+    const cell = row.locator('button[data-interval^="1900-"]');
+    const interval = await cell.getAttribute("data-interval");
+    const label = await cell.getAttribute("aria-label");
+    await shot(page, "explore-overview");
+    await row.locator(".atlas-collection").press("ArrowRight");
+    assert.equal(await page.locator(".atlas-grid button:focus").getAttribute("data-interval"), "before-1400");
+    await cell.click();
+    await page.waitForURL(url => url.searchParams.get("interval") === interval);
+    assert.equal(new URL(page.url()).searchParams.get("period"), null);
+    await page.reload();
+    await groups.filter({ hasText: "1900–1909" }).waitFor();
+    assert.ok((await page.locator(".explore-status:visible").first().textContent()).endsWith(label.split(", ").at(-1)));
+    await shot(page, "explore-interval");
+    await page.getByRole("button", { name: "Collections", exact: true }).click();
+    await page.waitForURL(url => !url.searchParams.has("collection"));
+    assert.equal(await page.locator(".atlas-grid button:focus").getAttribute("data-interval"), interval);
     async function selectGroup(key, parameter) {
       const button = groups.and(page.locator('[data-key="' + key + '"]'));
       while (!(await button.count())) {
@@ -229,15 +247,24 @@ async function checkCoincidentCubeRecords(page, expected) {
   // Locate the actual painted mark so the test can exercise mouse and touch picking.
   await page.addInitScript(() => {
     const prototype = CanvasRenderingContext2D.prototype;
-    const { arc, clearRect } = prototype;
+    const { arc, beginPath, clearRect, fill } = prototype;
     prototype.clearRect = function (...args) {
       if (this.canvas.parentElement?.matches(".scene")) window.cubeMarkCenters = [];
       return clearRect.apply(this, args);
     };
+    prototype.beginPath = function (...args) {
+      this.testCircle = null;
+      return beginPath.apply(this, args);
+    };
     prototype.arc = function (x, y, radius, ...args) {
-      const centers = window.cubeMarkCenters;
-      if (radius === 18 && this.canvas.parentElement?.matches(".scene") && centers && !centers.some(p => p.x === x && p.y === y)) centers.push({ x, y });
+      this.testCircle = { x, y, radius };
       return arc.call(this, x, y, radius, ...args);
+    };
+    prototype.fill = function (...args) {
+      const centers = window.cubeMarkCenters;
+      if (this.testCircle && this.fillStyle === getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()
+          && this.canvas.parentElement?.matches(".scene") && centers) centers.push(this.testCircle);
+      return fill.apply(this, args);
     };
   });
   await openMark(page, query, label, async () => {
@@ -270,7 +297,8 @@ async function checkCoincidentCubeRecords(page, expected) {
   await shot(page, "cube-melk");
   const centers = await page.evaluate(() => {
     const { left, top } = document.querySelector(".scene canvas").getBoundingClientRect();
-    return window.cubeMarkCenters.map(({ x, y }) => ({ x: left + x, y: top + y }));
+    const largest = Math.max(...window.cubeMarkCenters.map(mark => mark.radius));
+    return window.cubeMarkCenters.filter(mark => mark.radius === largest).map(({ x, y }) => ({ x: left + x, y: top + y }));
   });
   assert.equal(centers.length, 1, "The largest circle should be the shared place and year for the 292 records");
   const [{ x, y }] = centers;
@@ -345,22 +373,17 @@ async function checkSearch(page) {
   const checks = () => boxes.evaluateAll(items => items.map(el => el.checked));
   const initialChecks = await checks();
   const initialUrl = page.url();
-  const rows = [
-    ["Authority link", "auth"],
-    ["Matched by name", "ruleLink"],
-    ["Found in text", "rule"],
-    ["Model suggestion", "llm"],
-  ];
+  const rows = ["Authority link", "Matched by name", "Found in text", "Model suggestion"];
   assert.equal(await boxes.count(), rows.length);
   assert.deepEqual(initialChecks, [true, true, false, false]);
   assert.deepEqual(await source.locator("p:visible").allTextContents(), ["Larger marks show more records."]);
   assert.equal(await filters.getByRole("button", { name: "How to read the marks" }).count(), 0);
-  await shot(page, "legend");
-  for (const [i, [name, shape]] of rows.entries()) {
+  await shot(page, "source-filters");
+  for (const [i, name] of rows.entries()) {
     const row = source.locator("label").nth(i);
     const box = boxes.nth(i);
     assert.equal(await row.locator(".opt-name").textContent(), name);
-    assert.ok(await row.locator(`svg.glyph-${shape}`).isVisible());
+    assert.equal(await row.locator("svg.glyph").count(), 0, "Source filters use neutral labels and counts");
     assert.ok(await box.getAttribute("aria-description"));
     assert.match(await row.locator(".n").textContent(), /\d/);
     const activate = () => page.viewportSize().width < 500 ? row.tap() : box.press("Space");
