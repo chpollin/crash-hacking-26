@@ -207,9 +207,9 @@ Proposal: kp:timeRole on time spans with the closed list creation, design, repro
 
 Decisions for the human operator:
 
-1. Time roles and the z value. Date strings and fields carry distinct times of one object (design, photograph, edition, sketchbook span, depicted period, publication, collecting). Decide whether the cube draws only the creation time, or shows the other roles too, and accept or change the proposed role list.
-2. Reproductions. At the Wien Museum `created` is the date of the print or reproduction and `date` the depicted or original state ("Anno 1529" against 1869), and Vorlage dates at the Volkskundemuseum name the reproduced original. Decide which of the two times places such an object on the time axis.
-3. Places from titles. A gazetteer match of titles and subjects against the holding's own places would place about 6 % of the unplaced records correctly at 69 % precision (OÖ excluded). Decide whether such proposals appear in the cube marked as rule proposals, or only after LLM or human review.
+1. Answered: the time axis is the creation time, other times appear in the detail view (answered by the human operator's principles (plan.md › Principles, journal.md 2026-11-30)). Time roles and the z value. Date strings and fields carry distinct times of one object (design, photograph, edition, sketchbook span, depicted period, publication, collecting). Decide whether the cube draws only the creation time, or shows the other roles too, and accept or change the proposed role list.
+2. Still with the human operator (print date proposed by default, plan.md). Reproductions. At the Wien Museum `created` is the date of the print or reproduction and `date` the depicted or original state ("Anno 1529" against 1869), and Vorlage dates at the Volkskundemuseum name the reproduced original. Decide which of the two times places such an object on the time axis.
+3. Answered: gazetteer places from titles and subjects appear as rule proposals, off by default (answered by the human operator's principles (plan.md › Principles, journal.md 2026-11-30)). Places from titles. A gazetteer match of titles and subjects against the holding's own places would place about 6 % of the unplaced records correctly at 69 % precision (OÖ excluded). Decide whether such proposals appear in the cube marked as rule proposals, or only after LLM or human review.
 
 ### Handoff of the data session, 2026-11-30
 
@@ -243,14 +243,14 @@ Verification: DATA-01 and DATA-03 independently checked (see their reports). DAT
 Deviation: figures cover the licensed material, data.md text counts the OPEN records (stated in data.md header);
   12-undated.svg stays OPEN because the licensed records have no dateMin. In L3, licence_class counts 770,196 OPEN
   against 770,175 in data/samples (21 records, not yet explained).
-Next action: none in this lane; the human operator's decisions below. Open: the 21-record OPEN difference in L3.
-Attention: Richtung, decisions below.
+Next action: none in this lane. Open: the 21-record OPEN difference in L3; figure colours wait on the human operator.
+Attention: none; DATA-04 and DATA-03 questions 1 and 3 answered by plan.md › Principles, reproductions and the place role table stay with the human operator.
 Blocker: none
 Proposal: none new
 ```
 
-Decisions waiting on the human operator from DATA-04:
+Decisions from DATA-04, all answered by the human operator's principles (plan.md › Principles, journal.md 2026-11-30):
 
-1. Time from our own parse. Should `pipeline/timespan.py` parse the date fields instead of relying on Kulturpool's dateMin? This dates the 103,288 OPEN records whose date Kulturpool did not derive (MAK coverage, "16. - 17. Jahrhundert", "01.01.1900 - 31.12.1900").
-2. Creator life spans. Should a creator's lifetime (18,535 records with life dates in the record, 36,995 with an authority id) appear as a coarse, visibly wide time proposal, or should these records stay in the undated view?
-3. Stated and unknown undated. Should "undated by the institution" (placeholder, 19,279) be shown apart from "no date given" (110,368) in the undated view, and should inventory-number years (5,096, mostly acquisition) stay out?
+1. Answered: own parse yes, origin rule. Time from our own parse. Should `pipeline/timespan.py` parse the date fields instead of relying on Kulturpool's dateMin? This dates the 103,288 OPEN records whose date Kulturpool did not derive (MAK coverage, "16. - 17. Jahrhundert", "01.01.1900 - 31.12.1900").
+2. Answered: life spans as wide rule spans, off by default. Creator life spans. Should a creator's lifetime (18,535 records with life dates in the record, 36,995 with an authority id) appear as a coarse, visibly wide time proposal, or should these records stay in the undated view?
+3. Answered: undated split into stated and unknown, inventory years out. Stated and unknown undated. Should "undated by the institution" (placeholder, 19,279) be shown apart from "no date given" (110,368) in the undated view, and should inventory-number years (5,096, mostly acquisition) stay out?
