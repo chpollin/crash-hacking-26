@@ -116,8 +116,8 @@ Not started.
 - Abnahme: inhaltlich
 - Inputs: `chpollin/regesta-assertive-edition` (clone read-only into the scratchpad with `gh repo clone`; code MIT), its `knowledge/` folder, `index.html`, `js/`, `css/`, the build scripts, `knowledge/design.md`, `knowledge/architecture.md`, `ui-feedback.md`; this repository's `knowledge/architecture.md`, `knowledge/data-model.md`, `knowledge/pipeline.md`, `site/DESIGN.md`.
 - Goal: a reference analysis of technology and architecture: stack, module structure, data contract, projection and camera, rendering, interaction, filters and selection, provenance display, design system, accessibility, build and deploy; measured limits (render a synthetic dataset of growing size and time frames and hit-testing); what to adopt as is, what to adapt, what to replace, with concrete options for scale (aggregation, canvas or WebGL instancing, spatial index, typed arrays, level of detail) and for improvements the operator's feedback in `ui-feedback.md` names.
-- Outputs: `knowledge/cube-reference.md` in this repository; measurement scripts and results under `analysis/cube-reference/`.
-- Constraints: read-only towards the regesta repository; write only `knowledge/cube-reference.md`, `analysis/cube-reference/`, your board row and your report block.
+- Outputs: `knowledge/cube-reference.md` in this repository; measurement scripts and results under `reference/cube/`.
+- Constraints: read-only towards the regesta repository; write only `knowledge/cube-reference.md`, `reference/cube/`, your board row and your report block.
 - Verification: every claim about the regesta code cites file and function; measurements reproducible by the script; a fresh-context subagent checks a sample of claims against the code.
 - Next action: clone the repository and read its knowledge folder and `js/itinerary.js`.
 
