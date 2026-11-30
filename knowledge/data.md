@@ -74,7 +74,7 @@ Kulturpool's guide to EDM (wissen.kulturpool.at, book "Europeana Data Model (EDM
 | `dc:coverage` | contextual, temporal or spatial description, discouraged in favour of the specific fields | period as year range for MAK, places and `TimeSpan` entities for the Freud Museum |
 | `dcterms:created` | date or period of creation | creation date for most providers, with role prefixes at the Akademie |
 | `dcterms:issued` | date of publication | publication year for Wienbibliothek and Belvedere, a further date for Wien Museum (2,018 values, such as "um 1900") and the Volkskundemuseum (167) |
-| `dc:date` | another date significant for the object | creation date for Wien Museum, Salzburg Museum, Keltenmuseum, Künstlerhaus-Archiv and the Freud Museum, collecting date of OÖ specimens |
+| `dc:date` | another date significant for the object | creation date for Wien Museum (where `created` is also filled, the depicted or original state, see Conflicts between date fields), Salzburg Museum, Keltenmuseum, Künstlerhaus-Archiv and the Freud Museum, collecting date of OÖ specimens |
 
 By this definition, the Wienbibliothek, Belvedere, Künstlerhaus and Mahler use of `spatial` departs from Kulturpool's guide. A place statement from these fields therefore keeps the field and the provider, and the role is assigned per provider from this table.
 
@@ -144,6 +144,34 @@ The search document has no coordinates and no entity identifiers.
 
 Smaller classes cover German months ("04.1937"), month names ("26. Juni 1898"), century ranges ("16. - 17. Jahrhundert"), uncertain years ("1553?"), abbreviated ranges ("1858-63"), decades ("1790er Jahre"), BCE ("ca 800 v. Chr.", "100 v. Chr. - 200 n. Chr."), day ranges ("16.-27.1.1928") and 156 values the patterns do not cover, mostly typos ("16. Jahrundert") and two-digit years ("16.12.37"). Role prefixes stand before 7,606 Akademie dates, each written in both languages ("Entwurf"/"draft", "Aufnahme"/"photograph", "Original", "Drucklegung"/"printing", "Kopie"/"copy"), and before 1,247 Albertina sketchbook dates ("Skizzenbuch: 14.3.1877 - 14.7.1877").
 
+### Roles inside date strings
+
+Three providers write the role of a date into the date string itself, as a prefix or as a note in parentheses (`analysis/time_place_detail.py`, `data/analysis/detail_S3.md`, item 2). Values are counted per term. The Akademie writes every role in German and English, so each count appears twice in its values.
+
+| Provider | Role terms (values) | Examples |
+|---|---|---|
+| Kunstsammlungen der Akademie | Entwurf/draft 5,328, Aufnahme/photograph 1,980, Original 146, Drucklegung/printing 105, Kopie/copy 47 | "Entwurf: 1817 - 1818", "Aufnahme: vor 1883" |
+| Volkskundemuseum Wien | Aufnahmedatum 7,486, datiert 1,242, Herstellungszeit 1,129, Vorlage 578, Druckplatte 109, combinations such as "Aufnahmedatum, datiert" 549 | "vor 1908 (Aufnahmedatum)", "um 1911 (Vorlage)", "1888 (datiert)" |
+| Albertina | Skizzenbuch 2,433, Erstausgabe 152, Ausgabe or Ausgaben 89, Auflage or Neuauflage 70, Abzug 26 | "Skizzenbuch: 1818 - 1820", "1796 (Erstausgabe 1526)" |
+| Internationale Gustav Mahler Gesellschaft | a few dozen event notes (Voraufführung, Konzert, Liederabend, Copyright, Eintragungen) | "08.07.1960, 07.07.1960 (Voraufführung)" |
+
+The terms fall into a small set of time roles, which the time statements could carry as a closed list:
+
+| Proposed role | Terms |
+|---|---|
+| creation | Herstellungszeit, Original, datiert, plain dates without a term |
+| design | Entwurf, draft |
+| photograph or reproduction | Aufnahme, Aufnahmedatum, photograph, Kopie, copy |
+| original of a reproduction | Vorlage (the date of the work a photograph or print reproduces) |
+| printing or edition | Drucklegung, printing, Druckplatte, Erstausgabe, Ausgabe, Auflage, Abzug |
+| container | Skizzenbuch (the span of the sketchbook, not of the sheet) |
+| event | Voraufführung, Konzert, Liederabend, Ausstellung |
+| publication | `issued` |
+| depicted | `temporal`, where it does not repeat `date` |
+| collecting | OÖ Landes-Kultur `date` |
+
+Recommendation: `pipeline/timespan.py` splits the role term from the date before parsing and stores it as the role of the time span, so that a cube or a filter can prefer creation dates and show a photograph date or a sketchbook span as what it is.
+
 ### What `dateMin` and `dateMax` mean
 
 `dateMin` and `dateMax` are Unix epoch seconds in UTC, derived by Kulturpool from the institution's date text. `dateMin` is 1 January 00:00 of the first year. `dateMax` is 31 December 00:00 of the last year, the start of the last day of the end year, in 406,480 of the 535,060 dated records. The others are day-precise, with `dateMin` equal to `dateMax` in 118,012 records, or sub-year ranges. The year of either bound is the UTC year of the decoded value. Python's `datetime` cannot decode values before year 1 and fails for negative values on Windows, so the scripts decode with integer arithmetic (`civil_from_epoch` in `analysis/profile_fields.py`, tested in `tests/data/`). An independent recount confirmed the convention for every record of 19 providers whose first date value is a plain year or year range.
@@ -160,6 +188,38 @@ In 523,233 of the 526,572 dated records that also have a year in `created`, `dat
 - With no creation date, Kulturpool falls back to `temporal`, which names a depicted period.
 
 Century expressions become their first year, which produces the Albertina peak in the 1400s decade (121 records against 5 in the 1410s). The Nationalbibliothek's "[1770-1801]" (12,061 values in its Lavater collection) produces the peak at 1770 (plots `decades.png`, `provider_decade.png`). A time statement built from these fields keeps the source string and the field, and treats `dateMin`/`dateMax` as a derived reading.
+
+### Conflicts between date fields
+
+19,005 records carry years in two or more of `created`, `date`, `temporal` and `issued` (`data/analysis/detail_S3.md`, item 1). In 18,246 of them the years of the fields overlap, in 759 they do not: 515 with a gap of up to ten years, 185 of 11 to 50 years and 59 of more than 50 years. Salzburg Museum, Keltenmuseum, READ-COOP and Mahler never conflict, because their second field repeats the first.
+
+| Provider | Records with 2+ date fields | Conflicting | Conflicting pair | Example |
+|---|---|---|---|---|
+| Wien Museum | 646 | 567 | `created`/`date` 324, `date`/`issued` 243 | "Contrafactur, wie der Türck Wien belagert, Anno 1529": `created` 1869, `date` 1529 |
+| Wienbibliothek im Rathaus | 2,817 | 109 | `issued`/`temporal` 108 | "Rede, gehalten am Richtplatze …": `temporal` "Geschichte 1817", `issued` 1819 |
+| WIFAR | 3,181 | 54 | `created`/`temporal` 53, `created`/`date` 50 | "Stephansdom - Riesentor": `created` 1880, `date` and `temporal` 1800. "Capistran-Kanzel am Wiener Stephansdom": `created` 1912, `temporal` "ca 1430" |
+| Volkskundemuseum Wien | 471 | 29 | `created`/`temporal` 25 | "Die Teufellitteratur des XVI. Jahrhunderts": `temporal` "Geschichte 1500-1600", `issued` 1893 |
+
+The conflicts are two times of one object, and the examples suggest which. At the Wien Museum `created` is the date of the print or reproduction and `date` the date of the depicted or original state. At Wienbibliothek, the Volkskundemuseum and WIFAR `temporal` is the time the work is about and `created` or `issued` the time it was made. Kulturpool's `dateMin` lies outside the years of all date fields in only 447 of 526,536 compared records, so the aggregator follows the fields closely and inherits their roles.
+
+Recommendation: keep each date field as its own time statement with the role from the table above, and let the z-axis use the creation statement, falling back to the others in a documented order.
+
+### Dates in descriptions
+
+`analysis/time_place_detail.py` looks for a day, a month or a season with a year in the description (item 3). 2,359 records have such a date inside the span of their date fields, which refines it, 1,142 have one outside, and 403 have one while no date field is filled.
+
+| Provider | Records | Inside the field span | Outside | Example |
+|---|---|---|---|---|
+| Graz Museum | 315 | 270 | 12 | `created` "1888 - 1907", description "Die Aufnahme entstand im Dezember 1888 oder März 1889" |
+| Volkskundemuseum Wien | 19,126 | 1,039 | 279 | `created` "1914 (datiert)", description "aus dem Sommer des Jahres 1914" |
+| WIFAR | 3,770 | 240 | 46 | `created` 1835, description "Am siebten Dezember 1835 wurde die erste deutsche Eisenbahnstrecke eröffnet" |
+| Österreichische Galerie Belvedere | 545 | 157 | 9 | `issued` 1909-11-20, description "unter Leitung Alfred Wawras im Künstlerhause am 10. Dezember 1909" |
+| Internationale Gustav Mahler Gesellschaft | 1,752 | 162 | 520 | `temporal` 07.12.1987, description names the composition "Sommer 1908–1909" |
+| Jüdisches Museum Wien | 2,882 | 165 | 248 | `created` "um 1927", description "dem ersten Jüdischen Museum im Juni 1927 … geschenkt" |
+
+A date in a description is often a different event. Mahler descriptions date the performed works, Belvedere descriptions the auction or opening, Jüdisches Museum descriptions the donation, and WIFAR descriptions the depicted event. Only the Graz Museum uses one fixed sentence for the creation ("Die Aufnahme entstand im …"), and 12 of its descriptions contradict the `created` range, for example "Oktober 1875" against 1888–1907.
+
+Recommendation: refine a time span from the description only where a provider's sentence names the creation, as the Graz Museum's does, with its own rule id. Every other description date is an event of its own and enters as a proposal with its role, not as a correction of the date field.
 
 ### Records without a date
 
@@ -185,6 +245,29 @@ Century expressions become their first year, which produces the Albertina peak i
 
 Settlements carry most place values, and the Vienna districts of the Wien Museum are the only finer level with volume. The class is an upper bound. In an independent sample of 60 distinct labels, 10 were classed wrongly, almost all of them regions or buildings without a listed name or German suffix that fell into the settlement class ("Sudetenland", "Maria am Gestade"), and one French phrase from a letter ("Ce lundi"). The date classes were wrong for 2 of 60 sampled strings. Labels in square brackets were supplied by the cataloguer (4,396 at Wienbibliothek, 1,364 at the Volkskundemuseum). Of 266,022 `spatial` values, 13,267 carry an authority URI, and 4,306 Freud Museum `coverage` places carry GeoNames ids.
 
+### Cleaning place labels
+
+The 10,448 distinct usable place labels (placeholders and dates set aside) shrink to 9,654 when role prefixes, cataloguer brackets and question marks are stripped and case is folded (`data/analysis/detail_S3.md`, item 4).
+
+| Pattern | Distinct labels | Values | Examples |
+|---|---|---|---|
+| role prefix | 849 | 5,544 | "Herstellungsort: Frankfurt am Main", "place of manufacture: Basel", "depicted site: Alexandria" |
+| cataloguer brackets | 293 | 5,906 | "[Göttingen]", "[Frankfurt, Main]", "Praha [u.a.]" |
+| question mark | 153 | 1,514 | "[Halle?]", "[Wien?]", "[Wien 1., Wipplingerstraße 34?]" |
+| comma hierarchy | 2,482 | 55,547 | see the shapes below |
+
+| Comma hierarchy shape | Values | Examples |
+|---|---|---|
+| district, city | 42,175 | "1. Bezirk: Innere Stadt, Wien" (Wien Museum) |
+| place, region, country | 6,308 | "Gemeinde Sulz, Vorarlberg, Österreich" (READ-COOP) |
+| city, then a building or venue | 4,319 | "Wien, Künstlerhaus", "Berlin, Landesausstellungspark" |
+| place, then a qualifier | 2,433 | "Rochester, NY", "London, Canada", "Snape Maltings, Suffolk" |
+| region or town, then a part | about 300 | "Baden, Hotel zum grünen Baum", "Schloss Ambras, Innsbruck" |
+
+Historical names occur for 44 of the 49 listed former German or Italian names of places now in other states, with 3,937 values in total, led by Brünn (599), Breslau (513), Karlsbad (360), Czernowitz (256, and 60 more as "Czernowitza"), Görz (201) and Lemberg (192). The list is short, so these counts are a lower bound. Language variants of one place are rare as labels: "Wien" stands against 130 "Vienna" and 55 "Vienne", "Prag" (2,343) against "Praha" (268) and "Prague" (16), "Rom" (869) against "Rome" (186). Most language variance sits in the entities, whose `prefLabel` carries several languages for all 42,175 Wien Museum place entities and 765 Mahler place entities, and in the Akademie's bilingual role prefixes (2,670 records).
+
+Recommendation: `pipeline/places.py` strips the role prefix into the place role, keeps cataloguer brackets and question marks as an "inferred by the cataloguer" flag, splits comma hierarchies into the finest part plus its parents for reconciliation, and resolves historical names and language variants through the authority's alternative names, keeping the label as written.
+
 ### Place roles per provider
 
 What a label means differs per provider, and only the Akademie states it (1,577 "Dargestellter Ort" and 1,195 "Herstellungsort", each also written in English as "depicted site" and "place of manufacture").
@@ -204,6 +287,25 @@ What a label means differs per provider, and only the Akademie states it (1,577 
 | Richard Simoncic-Museum, Otto Berger Heimatmuseum, Ofenkachelmanufaktur Erndt and other local museums | the museum's own village in most records | not stated, likely find or holding place |
 
 Four of the five largest providers deliver no usable place. OÖ Landes-Kultur has neither place field nor a locality in description or EDM, only a ZOBODAT link, so its 184,713 specimens cannot be placed from Kulturpool data. Albertina has neither `spatial` nor description, so its places stand in titles alone ("Wien, Krieau, Trabrennanlage, …"). MAK states only its building. Wien Museum places 40 % of its records by district.
+
+### Places named in title or subject
+
+561,838 records have no usable place field. `analysis/time_place_detail.py` looks up word sequences of their titles and subjects in a gazetteer of 3,704 cleaned labels that occur at least three times in the holding's own place fields (item 5). It finds a place in the title of 43,795 of them, in the subject only of 4,300 and in both of 3,979.
+
+| Provider | Without place | In title | In subject only | In both | Example |
+|---|---|---|---|---|---|
+| Albertina | 137,747 | 18,261 | 0 | 0 | "Beschrifteter Grundriss vom Marsfeld in Paris" |
+| MAK | 82,077 | 10,937 | 762 | 95 | "Fotografie des Interieurs eines Pavillions auf der Weltausstellung in Paris 1867" |
+| Wien Museum | 63,748 | 7,275 | 3,089 | 2,404 | "Josef Kainz (1858-1910) als 'Alceste' in 'Der Misanthrope' von Molière (vermutlich Berlin, …)" |
+| Salzburg Museum | 6,724 | 2,559 | 0 | 0 | "Stempel, Städtische Leihhaus-Direktion Salzburg" |
+| Volkskundemuseum Wien | 2,951 | 579 | 127 | 1,352 | "Die volkskundlichen Sammlungen von Prag" |
+| Wienbibliothek im Rathaus | 38,584 | 1,325 | 85 | 108 | "Adolph Lehmann's allgemeiner Wohnungs-Anzeiger …", match Wien |
+| Jüdisches Museum Wien | 2,863 | 678 | 40 | 14 | "Fotografie des jüdischen Friedhofs in Teplitz (Böhmen)" |
+| OÖ Landes-Kultur | 184,713 | 532 | 0 | 0 | "Ditrichum crispatissimum (Müll.Hal.) Paris", a false hit |
+
+The matches include homonyms. "Paris" is a botanical author abbreviation in the OÖ taxa, "Leiden" stands in "Leiden Christi", "Horn", "Hagen" and "Fulda" are surnames, "Quelle" a common noun. The counts therefore estimate how far the institutions' own vocabulary reaches into the titles. The share that names a place in the intended sense is measured by the independent check below, and names outside the vocabulary are not found at all.
+
+Recommendation: a gazetteer match of title and subject against the reconciled places of the holding gives proposals for about a tenth of the unplaced records, mostly Albertina, MAK and Wien Museum. It needs a homonym stop list per provider, and the LLM step should see only records the match leaves without a place.
 
 ### Places in the EDM records
 
@@ -294,6 +396,7 @@ python analysis/profile_fields.py                  # data/analysis/field_profile
 python analysis/eda.py --stage S3                  # data/analysis/eda_S3.{json,md}, plots/S3/
 python analysis/profile_edm.py --export data/samples/S3/<file>.jsonl.gz ... --name S3
 python analysis/profile_edm.py --slice data/graz-museum
+python analysis/time_place_detail.py --stage S3      # data/analysis/detail_S3.{json,md}
 python analysis/probe_api.py                       # data/analysis/api_probe.json
 python -m pytest tests/data
 ```
