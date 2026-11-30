@@ -65,6 +65,8 @@ export function createBand({ domain, onChange }) {
       faint: color("--faint"),
       hairline: color("--hairline"),
       llm: color("--llm"),
+      auth: color("--auth"),
+      rule: color("--rule"),
       fill: color("--noplace-fill"),
       line: color("--noplace-line"),
       accent: color("--accent"),
@@ -105,9 +107,13 @@ export function createBand({ domain, onChange }) {
       const conf = at("institution") + at("authority");
       ctx.globalAlpha = fade("karte");
       if (conf > 0) {
+        // Institution in ink at the base, authority in blue above it.
         const hc = Math.max(1, conf * kTop);
+        const hi = hc * (at("institution") / conf);
         ctx.fillStyle = c.ink;
-        ctx.fillRect(bx + pad, base - hc, bw - 2 * pad, hc);
+        if (hi > 0) ctx.fillRect(bx + pad, base - hi, bw - 2 * pad, hi);
+        ctx.fillStyle = c.auth;
+        if (hc - hi > 0) ctx.fillRect(bx + pad, base - hc, bw - 2 * pad, hc - hi);
       }
       if (agent > 0) {
         const hc = conf * kTop;
@@ -118,11 +124,11 @@ export function createBand({ domain, onChange }) {
         ctx.strokeRect(bx + pad + 0.6, base - hc - ha + 0.6, Math.max(0.5, bw - 2 * pad - 1.2), ha - 1.2);
         ctx.setLineDash([]);
       }
-      // Places a text rule found: a dotted ink outline on top, unchecked like the LLM's.
+      // Places a text rule found: a dotted outline in the rule colour on top, unchecked like the LLM's.
       if (rule > 0) {
         const below = (conf + agent) * kTop + (agent > 0 ? 2 : 0);
         const hr = Math.max(2, rule * kTop);
-        ctx.strokeStyle = c.ink;
+        ctx.strokeStyle = c.rule;
         ctx.lineWidth = 1.2;
         ctx.setLineDash([1, 1.5]);
         ctx.strokeRect(bx + pad + 0.6, base - below - hr + 0.6, Math.max(0.5, bw - 2 * pad - 1.2), hr - 1.2);

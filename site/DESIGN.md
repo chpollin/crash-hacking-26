@@ -42,22 +42,30 @@ Source: [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions), and the 
 
 ## Colour semantics (cube, figures, slides)
 
-Approved by the human operator (FIGURES-02, 2026-11-30, relayed by `data`). One system for the cube, the knowledge figures (`analysis/figures.py`) and slides; every consumer reads the colours from `site/shared/tokens.css` and adds none of its own. A renamed token is announced to `data`.
+Decided by the human operator ([plan.md › Decisions, Colours](../knowledge/plan.md#decisions), 2026-11-30); supersedes the grey scheme of FIGURES-02. One system for the cube, the knowledge figures (`analysis/figures.py`) and slides; every consumer reads the colours from `site/shared/tokens.css` by token name and adds none of its own. A renamed token is announced to `data`.
 
-| Meaning | Token | Area (bars, figures) | Point mark (cube) |
-|---|---|---|---|
-| Institution | `--ink` | fill | filled disc |
-| Normdatei (authority) | `--muted` | fill | disc with ring |
-| Regel (rule) | `--noplace-line` on `--ground` | 45° hatching | hollow dotted ring |
-| LLM | `--llm`, the only hue | fill | hollow dashed ring |
-| ohne Ort | `--noplace-fill` with `--noplace-line` outline | fill with outline | outlined block |
+| Meaning | Token (light) | Token (dark ground) | Area (bars, figures) | Point mark (cube) |
+|---|---|---|---|---|
+| Institution | `--inst` = `--ink` #1d232b | `--dark-inst` #e6e9ed | fill | filled disc |
+| Normdatei (authority) | `--auth` #2a78d6 | `--dark-auth` #4d8fe0 | fill | filled disc with ring |
+| Regel (rule) | `--rule` #1baf7a | `--dark-rule` #3fd39b | 45° hatching | hollow dotted ring |
+| LLM | `--llm` #eb6834 | `--dark-llm` #f2804f | fill; proposal as dashed outline | hollow dashed ring, filled once confirmed |
+| ohne Ort | `--noplace-fill` with `--noplace-line` outline | `--dark-noplace-line` | fill with outline | outlined block |
 
 - Legend order and terms: Institution · Normdatei · Regel · LLM · ohne Ort; in English knowledge figures Institution · Authority · Rule · LLM · No place.
-- Quantities and ordered classes (counts, granularity from fine to coarse, date precision) use the single-hue ramp `--heat-min` to `--heat-max`: darker means more, finer or more precise.
-- Licence classes use the same ramp: OPEN darkest, then CC BY (with BY-SA), then CC BY-NC (with BY-NC-SA). No new hues.
-- `--accent` marks the selection only and never encodes data.
-- Text is `--ink` or `--muted`, never below 11 px at slide size.
-- Meaning never rests on colour alone: the point marks differ in shape, and `--noplace-fill` is below 3:1 against the ground, so it always carries its outline. Validator result (by `data`): colour-blind and normal-vision separation pass; the categorical lightness and chroma checks fail by design, because only the LLM has a hue.
+- A mark holding several origins is a disc of sectors clockwise from the top (institution, authority, confirmed LLM), with the authority ring and the unchecked rings around it; the band stacks institution below authority.
+- Licence classes are steps of one green: `--lic-open` #1e6b3c (OPEN), `--lic-by` #3e9a5f (CC BY with BY-SA), `--lic-nc` #8fca9f (CC BY-NC with BY-NC-SA, below 3:1, so always outlined).
+- Quantities and ordered classes (counts, granularity, date precision) use the ink ramp `--heat-min` to `--heat-max`: darker means more, finer or more precise. Time and collections carry no hue.
+- `--accent` marks the selection only and never encodes data. Text is `--ink` or `--muted`, never below 11 px at slide size.
+- The site stays light; the `--dark-*` tokens serve slides and figures on the dark ground `--dark-ground` #15191e.
+- Meaning never rests on colour alone: the point marks differ in shape, `--rule` (2.8:1 on white) never stands without its dotted or hatched form or a label, and `--noplace-fill` always carries its outline.
+- Check (script `cvd/check.py` in the cube session scratchpad, WCAG contrast and pairwise CIEDE2000 after Machado 2009 simulation at severity 1, over institution, authority, rule, LLM and no-place line):
+
+  | Set | Contrast on its ground | min ΔE normal | protan | deutan | tritan |
+  |---|---|---|---|---|---|
+  | light, white | ink 15.8, auth 4.4, rule 2.8, llm 3.2, no-place line 3.7 | 15.9 | 14.7 | 16.7 | 13.8 |
+  | dark, #15191e | inst 14.5, auth 5.3, rule 9.3, llm 6.7, no-place line 5.9 | 14.9 | 16.3 | 15.6 | 15.0 |
+  | licence greens, white | 6.5, 3.5, 1.9 | 16.5 | 15.5 | 16.6 | 16.5 |
 
 ## Semantic zoom (ZOOM-01, approved by the human operator 2026-11-30)
 

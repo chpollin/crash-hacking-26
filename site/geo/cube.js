@@ -317,6 +317,8 @@ export function createCube(options) {
       line: color("--map-line"),
       river: color("--map-river"),
       llm: color("--llm"),
+      auth: color("--auth"),
+      rule: color("--rule"),
       grey: color("--noplace-line"),
     };
   }
@@ -480,7 +482,8 @@ export function createCube(options) {
         anchors.set(s.g.place, a);
         if (Math.hypot(s.ox, s.oy) > 1) line([a, s]);
       }
-      ctx.fillStyle = c.ink;
+      // Grey, not ink: under a translucent disc an ink dot would read as an institution mark.
+      ctx.fillStyle = c.grey;
       for (const a of anchors.values()) {
         ctx.beginPath();
         ctx.arc(a.x, a.y, 1.8, 0, 2 * Math.PI);
@@ -497,7 +500,7 @@ export function createCube(options) {
       for (const i of order) {
         const s = screen[i];
         for (const [b0, b1, k] of s.g.spans ?? []) {
-          ctx.strokeStyle = k === OI.agent ? c.llm : c.ink;
+          ctx.strokeStyle = k === OI.agent ? c.llm : k === OI.authority ? c.auth : k === OI.rule ? c.rule : c.ink;
           line([P(s.fx, toY(b0), s.fz), P(s.fx, toY(Math.min(b1, last) + 0.999), s.fz)]);
         }
       }
@@ -697,10 +700,11 @@ export function createCube(options) {
     const hh = ar >= 1 ? size : size / ar;
     ctx.drawImage(img, s.x - w / 2, s.y - hh / 2, w, hh);
     ctx.restore();
-    // The frame keeps the origin encoding: ink for stated, dashed LLM colour, dotted ink for a rule.
+    // The frame keeps the origin encoding: ink for the institution, double blue for an authority,
+    // dashed in the LLM colour, dotted in the rule colour.
     const proposal = k === OI.agent && !s.g.ok;
     ctx.lineWidth = 1.6;
-    ctx.strokeStyle = proposal ? c.llm : c.ink;
+    ctx.strokeStyle = k === OI.agent ? c.llm : k === OI.authority ? c.auth : k === OI.rule ? c.rule : c.ink;
     ctx.setLineDash(proposal ? [3, 2] : k === OI.rule ? [0.1, 2.6] : []);
     ctx.lineCap = k === OI.rule ? "round" : "butt";
     ctx.strokeRect(s.x - s.r, s.y - s.r, size, size);
@@ -725,9 +729,10 @@ export function createCube(options) {
   const by = (g, key) => (OI[key] >= 0 ? (g.o[OI[key]] ?? 0) : 0);
 
   /**
-   * The disc of a mark: filled for stated or confirmed placements (a ring around it when an
-   * authority file placed some), and outer hollow rings for what is unchecked: dashed in the LLM
-   * colour for LLM proposals, dotted in ink for places a text rule found.
+   * The disc of a mark: filled for stated or confirmed placements, as sectors in the origin hues
+   * (institution ink, authority blue with a ring around the disc, confirmed LLM orange), and
+   * outer hollow rings for what is unchecked: dashed in the LLM colour for LLM proposals, dotted
+   * in the rule colour for places a text rule found.
    */
   function mark(s, c) {
     const { x, y, r, g } = s;
@@ -756,7 +761,7 @@ export function createCube(options) {
       ctx.arc(x, y, prop > 0 ? Math.max(2, r - 2.6) : r, 0, 2 * Math.PI);
       ctx.setLineDash([0.1, 2.6]);
       ctx.lineCap = "round";
-      ctx.strokeStyle = c.ink;
+      ctx.strokeStyle = c.rule;
       ctx.lineWidth = 1.8;
       ctx.stroke();
       ctx.setLineDash([]);
@@ -767,26 +772,31 @@ export function createCube(options) {
       const rc = hollow > 0 ? Math.max(1.8, r * Math.sqrt(conf / n) - inset) : r;
       const auth = by(g, "authority") > 0;
       const rf = auth ? Math.max(1.5, rc - 2.6) : rc;
-      const inkN = by(g, "institution") + by(g, "authority");
-      const okN = g.ok ?? 0;
-      if (okN > 0 && inkN > 0) {
-        const a1 = -Math.PI / 2 + (2 * Math.PI * inkN) / (inkN + okN);
+      // Sectors clockwise from the top: institution, authority, confirmed LLM.
+      const parts = [
+        [by(g, "institution"), c.ink],
+        [by(g, "authority"), c.auth],
+        [g.ok ?? 0, c.llm],
+      ].filter(([v]) => v > 0);
+      const sum = parts.reduce((acc, [v]) => acc + v, 0);
+      if (parts.length > 1) {
+        let a0 = -Math.PI / 2;
+        for (const [v, fill] of parts) {
+          const a1 = a0 + (2 * Math.PI * v) / sum;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.arc(x, y, rf, a0, a1);
+          ctx.closePath();
+          ctx.fillStyle = fill;
+          ctx.fill();
+          a0 = a1;
+        }
         ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.arc(x, y, rf, -Math.PI / 2, a1);
-        ctx.closePath();
-        ctx.fillStyle = c.ink;
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.arc(x, y, rf, a1, 1.5 * Math.PI);
-        ctx.closePath();
-        ctx.fillStyle = c.llm;
-        ctx.fill();
+        ctx.arc(x, y, rf, 0, 2 * Math.PI);
       } else {
         ctx.beginPath();
         ctx.arc(x, y, rf, 0, 2 * Math.PI);
-        ctx.fillStyle = okN > 0 ? c.llm : c.ink;
+        ctx.fillStyle = parts[0]?.[1] ?? c.ink;
         ctx.fill();
       }
       if (hollow === 0 && !auth) {
@@ -797,7 +807,7 @@ export function createCube(options) {
       if (auth) {
         ctx.beginPath();
         ctx.arc(x, y, rc, 0, 2 * Math.PI);
-        ctx.strokeStyle = c.ink;
+        ctx.strokeStyle = c.auth;
         ctx.lineWidth = 1.2;
         ctx.stroke();
       }

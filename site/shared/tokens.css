@@ -1,8 +1,11 @@
 /* Design tokens, the only file with raw colour values; components and the canvases read var()
    only (js/cube.js, js/band.js and js/matrix.js read the custom properties at draw time).
-   Palette of the accepted design variant B "Karte und Zeitband" (decision CUBE-02): white
-   ground, cool ink, one accent for selection only, one colour for everything an LLM made.
-   Text tokens reach 4.5:1 on white; mark tokens reach 3:1 as graphics. */
+   Palette of the accepted design variant B "Karte und Zeitband" (decision CUBE-02) with the
+   origin hues the human operator chose (plan.md › Decisions, Colours, 2026-11-30): white
+   ground, cool ink, one accent for selection only, one hue per placement origin. Text tokens
+   reach 4.5:1 on white; mark tokens reach 3:1 as graphics except --rule (2.8:1), which never
+   stands without its shape cue (dotted ring, hatching) or a label. analysis/figures.py reads
+   these values by name. */
 @layer reset, base, tokens, layout, components, utilities;
 
 @font-face {
@@ -29,9 +32,15 @@
     --accent: #0e7c86;
     --accent-text: #0b6870;
     --focus: #0b6870;
-    /* Everything an LLM made: hollow dashed rings for proposals, a filled disc once a person
-       confirmed it. */
-    --llm: #b86a00;
+    /* Placement origins (site/DESIGN.md › Colour semantics). Institution is ink; authority
+       blue; rule aqua, always with its dotted or hatched form; everything an LLM made orange,
+       hollow dashed for proposals, filled once a person confirmed it. CVD check, CIEDE2000
+       minimum over all pairs with --ink and --noplace-line: normal 15.9, protan 14.7, deutan
+       16.7, tritan 13.8 (Machado 2009, severity 1). */
+    --inst: var(--ink);
+    --auth: #2a78d6;
+    --rule: #1baf7a;
+    --llm: #eb6834;
     /* Records without a place: light fill with an outline of 3:1. */
     --noplace-fill: #d5dbe2;
     --noplace-line: #7b8794;
@@ -43,6 +52,21 @@
     /* Sequential single-hue ramp of the matrix (log scale), light to ink. */
     --heat-min: #e3e8ed;
     --heat-max: #1d232b;
+    /* Licence classes, steps of one green: OPEN darkest, then CC BY (with BY-SA), then CC BY-NC
+       (with BY-NC-SA); the lightest step carries an outline in figures. */
+    --lic-open: #1e6b3c;
+    --lic-by: #3e9a5f;
+    --lic-nc: #8fca9f;
+
+    /* Dark surfaces (slides, figures on dark ground #15191e); the site itself stays light.
+       Each reaches 4.9:1 or more on that ground; CVD minimum CIEDE2000: normal 14.9, protan
+       16.3, deutan 15.6, tritan 15.0. */
+    --dark-ground: #15191e;
+    --dark-inst: #e6e9ed;
+    --dark-auth: #4d8fe0;
+    --dark-rule: #3fd39b;
+    --dark-llm: #f2804f;
+    --dark-noplace-line: #8a96a3;
     --veil: rgb(255 255 255 / 0.72);
 
     --step--1: 0.75rem;
