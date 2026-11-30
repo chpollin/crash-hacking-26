@@ -5,16 +5,18 @@
  * The figure aggregates the shared model's bins into display units under semantic zoom
  * (units.js, zoom.js).
  */
-import { h } from "../shared/dom.js";
+import { h, icon, num } from "../shared/dom.js";
 import { HOME_WINDOW, resetFilters } from "../shared/state.js";
 import { registerView } from "../shared/views.js";
 import { createCube } from "./cube.js";
 import { createList } from "./listview.js";
 import { windowAround } from "./projection.js";
 import { binsOfUnit, geoMarks } from "./units.js";
-import { LEVELS, RECORD_LEVEL, levelOf, unitMapper, unitPlace } from "./zoom.js";
+import { levelOf, unitMapper, unitPlace } from "./zoom.js";
 
 let fig = null;
+/** The zoom level as a breadcrumb, coarse to fine: what one mark counts. */
+const CRUMBS = ["Land", "Stadt", "Stadtteil", "Straße"];
 
 function createGeoFigure(ctx) {
   const { model, store } = ctx;
@@ -29,25 +31,24 @@ function createGeoFigure(ctx) {
     onWindow: (win) => setWindow(win),
     onHome: () => home(),
   });
-  const note = h(
-    "div",
-    { class: "stage-note", hidden: true },
-    h("p", { text: "Keine Datensätze für diese Auswahl." }),
-    h("button", { type: "button", class: "text-btn", text: "Filter zurücksetzen", onclick: () => (resetFilters(state), ctx.refresh()) }),
-  );
+  // An empty map says whether the selection has records elsewhere (without place) and leads there.
+  const noteText = h("p");
+  const toList = h("button", { type: "button", class: "text-btn", text: "nach Bestand und Zeit zeigen", onclick: () => ctx.show("ohne-ort") });
+  const reset = h("button", { type: "button", class: "text-btn", text: "Filter zurücksetzen", onclick: () => (resetFilters(state), ctx.refresh()) });
+  const note = h("div", { class: "stage-note", hidden: true }, h("div", { class: "note-line" }, noteText, toList, reset));
   const stage = h("div", { class: "stage" }, cube.element, note);
   const list = createList({ model, onOpen: (g, el) => openMark(g, el) });
   const listWrap = h("div", { class: "list-wrap", hidden: true }, list.element);
-  const level = h("span", { class: "level-name", "aria-live": "polite", title: "Was eine Marke zählt" });
+  const level = h("p", { class: "level-path", "aria-live": "polite" });
+  const tool = (name, label, onclick, cls = null) => h("button", { type: "button", class: `icon-btn ${cls ?? ""}`, "aria-label": label, "data-tip": label, onclick }, icon(name));
   const tools = h(
     "div",
     { class: "map-tools" },
-    level,
-    h("button", { type: "button", "aria-label": "Hineinzoomen", title: "Hineinzoomen", text: "+", onclick: () => cube.zoomBy(0.7) }),
-    h("button", { type: "button", "aria-label": "Herauszoomen", title: "Herauszoomen", text: "−", onclick: () => cube.zoomBy(1 / 0.7) }),
-    h("button", { type: "button", title: "Zurück zu Mitteleuropa", text: "Mitteleuropa", onclick: () => home() }),
+    tool("plus", "Hineinzoomen", () => cube.zoomBy(0.7), "zoom-btn"),
+    tool("minus", "Herauszoomen", () => cube.zoomBy(1 / 0.7), "zoom-btn"),
+    tool("home", "Zurück zu Mitteleuropa", () => home()),
   );
-  const element = h("div", { class: "geo" }, stage, listWrap, tools);
+  const element = h("div", { class: "geo" }, stage, listWrap, level, tools);
   cube.setWindow(state.window);
 
   function setWindow(win) {
@@ -98,7 +99,8 @@ function createGeoFigure(ctx) {
       container.replaceChildren(element);
       const isList = view === "liste";
       stage.hidden = isList;
-      tools.classList.toggle("is-list", isList);
+      tools.hidden = isList;
+      level.hidden = isList;
       listWrap.hidden = !isList;
       if (!isList) cube.snapTo(view);
     },
@@ -115,9 +117,19 @@ function createGeoFigure(ctx) {
           ctx.refresh();
         });
       }
-      level.textContent = marks.recordLevel ? RECORD_LEVEL.label : LEVELS[marks.level].label;
+      const path = CRUMBS.slice(0, marks.level + 1).concat(marks.recordLevel ? ["Datensätze"] : []);
+      level.replaceChildren(
+        h("span", { class: "visually-hidden", text: "Zoomstufe, was eine Marke zählt: " }),
+        ...path.map((t, i) => h("span", { class: i === path.length - 1 ? "is-current" : null, text: t })),
+      );
       const empty = !marks.units.length && !marks.records.length && !marks.rings.length;
       note.hidden = !empty || mode === "liste";
+      if (empty) {
+        const elsewhere = v.composition.dateOnly + v.composition.neither;
+        noteText.textContent = elsewhere > 0 ? `${num(elsewhere)} Treffer ohne Ort ·` : "Keine Datensätze für diese Auswahl.";
+        toList.hidden = !(elsewhere > 0);
+        reset.hidden = elsewhere > 0;
+      }
       if (mode === "liste") list.update([...marks.records, ...marks.units, ...marks.rings], st);
       else
         cube.setData({

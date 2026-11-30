@@ -15,8 +15,6 @@ export const LEVELS = [
   { key: "stadtteil", label: "Stadtteil", minWidth: 0.12, minRank: 3, maxRank: 3 },
   { key: "strasse", label: "Straße und Gebäude", minWidth: 0, minRank: 4, maxRank: 5 },
 ];
-/** Shown instead of the level once the window holds few enough records to draw each one. */
-export const RECORD_LEVEL = { key: "datensatz", label: "Datensätze" };
 /** At most this many records in the window, and the map draws single records. */
 export const RECORD_MAX = 300;
 

@@ -1,33 +1,34 @@
 /**
- * The shared shell of the page: loads data/bins.json, keeps the state, and ties composition
- * bar, filter row, matrix, time band and drawer to the registered views (views.js), of
- * which one draws the figure at a time. The page reads only data/bins.json and
- * data/bins/<id>.json relative to itself, plus its own assets.
+ * The shared shell of the page: loads data/bins.json, keeps the state, and ties sidebar, filter
+ * chips, composition summary, time band and drawer to the registered views (views.js), of
+ * which one draws the figure at a time. The bare address shows the start page (start.js). The
+ * page reads only data/bins.json and data/bins/<id>.json relative to itself, plus its own assets.
  */
 import { createBand } from "./band.js";
 import { createComposition } from "./composition.js";
-import { h } from "./dom.js";
+import { h, icon, installTips } from "./dom.js";
 import { createFilterBar } from "./filterbar.js";
-import { createMatrix } from "./matrix.js";
 import { createModel } from "./model.js";
 import { createPanel } from "./panel.js";
-import { NATURKUNDE_SLUG, configureOrigins, readState, resetFilters, rolesOf, writeState } from "./state.js";
-import { UNDATED_COL, colYears } from "./timescale.js";
+import { renderStart } from "./start.js";
+import { configureOrigins, readState, rolesOf, writeState } from "./state.js";
 import { listViews, viewById } from "./views.js";
 
 const app = document.getElementById("main");
+const head = document.querySelector(".site-head");
 const compEl = document.getElementById("comp");
+const chipsEl = document.getElementById("chips");
 const stageWrap = document.getElementById("stage-wrap");
 const viewEl = document.getElementById("view");
-const matrixEl = document.getElementById("matrix");
 const drawerEl = document.getElementById("drawer");
 const bandEl = document.getElementById("band");
-const filtersEl = document.getElementById("filters");
 const switchEl = document.getElementById("views");
 const phone = window.matchMedia("(max-width: 45rem)");
+/** The views the start page enters; the Ohne Ort view is reached from the main view. */
+const ENTRIES = ["karte", "wuerfel", "liste"];
 
 function fail() {
-  compEl.replaceChildren(h("p", { class: "comp-head" }, h("span", { class: "count-line", text: "Daten nicht geladen" })));
+  compEl.replaceChildren(h("span", { class: "count-line", text: "Daten nicht geladen" }));
   viewEl.replaceChildren(h("div", { class: "stage-note" }, h("p", { text: "Die Datei data/bins.json konnte nicht geladen werden." })));
 }
 
@@ -37,7 +38,11 @@ function valid(d) {
 }
 
 export async function start() {
+  installTips();
   const views = listViews();
+  const isStart = !location.search;
+  head.hidden = isStart;
+  app.hidden = isStart;
   let data;
   try {
     if (!views.length) throw new Error("no view registered");
@@ -46,6 +51,8 @@ export async function start() {
     data = await r.json();
     if (!valid(data)) throw new Error("shape");
   } catch {
+    head.hidden = false;
+    app.hidden = false;
     fail();
     return;
   }
@@ -54,19 +61,30 @@ export async function start() {
   configureOrigins(data.meta);
   const roles = rolesOf(data.meta);
   const model = createModel(data, roles);
+
+  const provNames = Object.values(data.meta.providers ?? {})
+    .map((p) => p.name)
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, "de"));
+  for (const el of document.querySelectorAll(".js-providers")) el.textContent = provNames.join(", ") || "keine Angabe";
+
+  if (isStart) {
+    const skip = document.querySelector(".skip");
+    skip.href = "#start";
+    skip.textContent = "Zum Inhalt";
+    renderStart(model, views.filter((v) => ENTRIES.includes(v.id)));
+    return;
+  }
+
   const domain = model.yearDomain();
   const state = readState(data, { roles, years: domain, views: views.map((v) => v.id) });
   let opener = null;
   let current = null;
 
   document.getElementById("stub-tag").hidden = !data.meta.stub;
-  const provNames = Object.values(data.meta.providers ?? {})
-    .map((p) => p.name)
-    .filter(Boolean)
-    .sort((a, b) => a.localeCompare(b, "de"));
-  document.getElementById("info-providers").textContent = provNames.join(", ") || "keine Angabe";
   const info = document.getElementById("info");
   const infoBtn = document.getElementById("info-btn");
+  infoBtn.append(icon("info"));
   infoBtn.addEventListener("click", () => info.showModal());
   document.getElementById("info-close").addEventListener("click", () => info.close());
   // Native dialog: Escape closes it; focus returns to the button that opened it.
@@ -94,58 +112,40 @@ export async function start() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => refresh());
     },
+    show: (id) => setView(id),
   };
   const zoomToPlace = (id) => current?.zoomToPlace?.(id);
 
+  // A part of the composition filters the band; the parts without a map place open the Ohne Ort view.
   const comp = createComposition({
     total: data.meta.records,
     state,
-    onPart: (code) => store.set({ teil: code }),
-    onReset: () => {
-      resetFilters(state);
-      refresh();
+    onPart: (code) => {
+      state.teil = state.teil === code ? null : code;
+      if (state.teil && state.teil !== "karte" && viewById("ohne-ort")) setView("ohne-ort");
+      else refresh();
     },
   });
   compEl.replaceWith(comp.element);
-  comp.element.id = "comp";
 
   const bar = createFilterBar({
     model,
     state,
+    domain,
+    phone,
     onChange: () => refresh(),
     onPickPlace: (id) => {
       state.place = id;
       if (id) zoomToPlace(id);
       refresh();
     },
+    // A removed chip leaves no focus behind: it goes to the next chip, else to the figure.
+    onRemoved: () => requestAnimationFrame(() => (bar.chips.querySelector("button") ?? current?.focusTarget?.())?.focus()),
   });
-  filtersEl.replaceWith(bar.element);
-  // The place search belongs to the figure: in the filter row on wide screens, under the figure on a phone.
-  const placeSearch = () => {
-    if (phone.matches) stageWrap.after(bar.searchElement);
-    else bar.element.append(bar.searchElement);
-  };
-  phone.addEventListener("change", placeSearch);
-  placeSearch();
-
-  const matrix = createMatrix({
-    onCell: (slugs, col) => {
-      const all = Object.keys(data.meta.providers ?? {}).filter((s) => state.naturkunde || s !== NATURKUNDE_SLUG);
-      state.providers = slugs.length >= all.length ? null : new Set(slugs);
-      if (col === UNDATED_COL) {
-        state.from = null;
-        state.to = null;
-        state.teil = "weder";
-      } else {
-        const [a, b] = colYears(col);
-        state.from = a;
-        state.to = b;
-        if (state.teil === "weder" || state.teil === "ort") state.teil = null;
-      }
-      refresh();
-    },
-  });
-  matrixEl.replaceChildren(matrix.element);
+  app.prepend(bar.sidebar);
+  chipsEl.replaceWith(bar.chips);
+  head.querySelector(".brand").after(bar.headToggle);
+  switchEl.after(bar.searchElement);
 
   const band = createBand({ domain, onChange: (from, to) => store.set({ from, to }) });
   bandEl.replaceWith(band.element);
@@ -159,8 +159,8 @@ export async function start() {
     canZoom: () => !!current?.zoomToPlace,
   });
 
-  // The view switch lists the registered views.
-  const viewButtons = views.map((v) => h("button", { type: "button", "data-view": v.id, "aria-pressed": "false", text: v.label, onclick: () => setView(v.id) }));
+  // The view switch lists the registered views, each with its icon and short label.
+  const viewButtons = views.map((v) => h("button", { type: "button", "data-view": v.id, "aria-pressed": "false", onclick: () => setView(v.id) }, icon(v.id), h("span", { text: v.label })));
   switchEl.replaceChildren(...viewButtons);
 
   function setView(id) {
@@ -169,6 +169,8 @@ export async function start() {
     for (const b of viewButtons) b.setAttribute("aria-pressed", String(b.dataset.view === next.id));
     stageWrap.setAttribute("aria-label", next.label);
     if (current !== next) {
+      // A view without marks to open (Ohne Ort) closes the drawer.
+      if (!next.resolveOpen) Object.assign(state, { openPlace: null, bin: null, year: null, rec: null });
       current?.unmount();
       current = next;
       current.mount(viewEl, ctx);
@@ -191,12 +193,9 @@ export async function start() {
     comp.update(v.composition);
     bar.update(v);
     band.update(v.band, state, state.bin ? (state.year ?? model.binById.get(state.bin)?.y0 ?? null) : null);
-    matrix.update(v.matrix, state);
     current?.update(state, v);
     for (const fn of subscribers) fn(state, v);
-    const opened = !!(state.bin || state.openPlace);
-    app.classList.toggle("is-open", opened);
-    matrixEl.hidden = opened;
+    app.classList.toggle("is-open", !!(state.bin || state.openPlace));
     writeState(state);
     if (state.openPlace) {
       const set = current?.resolveOpen?.(state.openPlace, state);
@@ -226,7 +225,7 @@ export async function start() {
     opener = null;
   }
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && (state.bin || state.openPlace)) {
+    if (e.key === "Escape" && (state.bin || state.openPlace) && !info.open) {
       e.preventDefault();
       close();
     }

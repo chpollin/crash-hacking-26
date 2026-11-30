@@ -13,35 +13,53 @@
     <script type="module" src="main.js"></script>
   </head>
   <body>
-    <a class="skip" href="#main">Zum Inhalt</a>
-    <header class="site-head">
-      <div class="brand">
-        <h1>Kulturpool im Raum-Zeit-Würfel</h1>
+    <a class="skip" href="#stage-wrap">Zur Karte</a>
+    <!-- Start page: the bare address. Every address of the main view carries ansicht=, so deep
+         links (?ansicht=…&offen=…) open the main view directly. Figures and the example come
+         from data/bins.json at runtime. -->
+    <main class="start" id="start" tabindex="-1" hidden>
+      <div class="start-first">
+      <h1>Kulturpool im Raum-Zeit-Würfel</h1>
+      <p>Offen lizenzierte Objekte aus Kulturpool auf einer Karte mit Zeitachse.</p>
+      <div class="figures" id="start-figures"></div>
+      <p>Jeder Punkt führt zu seinem Datensatz, seiner Quelle, seiner Lizenz und dazu, wie sein Ort entstand.</p>
+      <nav class="entry" id="start-entry" aria-label="Ansicht wählen"></nav>
+      <section class="example" id="start-example" aria-label="Beispiel vom Punkt zur Quelle" hidden></section>
       </div>
-      <span class="stub-tag" id="stub-tag" hidden title="Testdaten: echte Datensätze des Graz Museum, Koordinaten aus Wikidata. Die LLM-Vorschläge sind ein Wortabgleich ohne Modell, nicht die Ausgabe der Pipeline.">Stub-Daten</span>
+      <footer class="start-foot">
+        <p>Metadaten: <a href="https://kulturpool.at">Kulturpool</a> (CC0) und die besitzenden Institutionen: <span class="js-providers">…</span>.</p>
+        <p lang="en">The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).</p>
+        <p lang="en">GPU cluster: Atzenhofer-Baumgartner et al. (2026), Design and Operation of a Federated GPU Cluster for Digital Humanities within DHinfra.at, <a href="https://doi.org/10.48550/arXiv.2609.10552">arXiv:2609.10552</a>.</p>
+        <p><a href="https://github.com/chpollin/crash-hacking-26/tree/main/knowledge">Methode und Wissensbasis im Repository</a></p>
+      </footer>
+    </main>
+    <header class="site-head">
+      <h1 class="brand"><a href="./" data-tip="Zur Startseite">Kulturpool im Raum-Zeit-Würfel</a></h1>
+      <span class="stub-tag" id="stub-tag" hidden tabindex="0" data-tip="Testdaten: echte Datensätze des Graz Museum, Koordinaten aus Wikidata. Die LLM-Vorschläge sind ein Wortabgleich ohne Modell, nicht die Ausgabe der Pipeline.">Stub-Daten</span>
       <div class="views" id="views" role="group" aria-label="Ansicht"></div>
-      <button type="button" class="info-btn" id="info-btn" aria-haspopup="dialog" aria-controls="info" aria-label="Quellen und Danksagung" title="Quellen und Danksagung">i</button>
+      <button type="button" class="icon-btn info-btn" id="info-btn" aria-haspopup="dialog" aria-controls="info" aria-label="Quellen und Danksagung" data-tip="Quellen und Danksagung"></button>
     </header>
     <main class="app" id="main" tabindex="-1">
-      <section class="comp" id="comp" aria-label="Zusammensetzung aller Datensätze"></section>
-      <div class="filters" id="filters"></div>
-      <section class="stage-wrap" id="stage-wrap" aria-label="Karte">
-        <div class="view" id="view"></div>
-      </section>
-      <aside class="side" id="matrix" aria-label="Bestand und Zeit"></aside>
+      <div class="center">
+        <div class="active-filters" id="chips" hidden></div>
+        <div class="comp" id="comp"></div>
+        <section class="stage-wrap" id="stage-wrap" aria-label="Karte" tabindex="-1">
+          <div class="view" id="view"></div>
+        </section>
+        <section class="band" id="band"></section>
+      </div>
       <aside class="drawer" id="drawer" aria-labelledby="records-title" hidden></aside>
-      <section class="band" id="band"></section>
     </main>
     <!-- Credits (CLAUDE.md): Kulturpool, the holding institutions and the DHinfra.at
          acknowledgement, opened from the info button instead of a footer (human operator). -->
     <dialog class="info" id="info" aria-labelledby="info-title">
       <header class="info-head">
         <h2 id="info-title">Quellen und Danksagung</h2>
-        <button type="button" class="close" id="info-close" aria-label="Schließen" title="Schließen (Esc)">×</button>
+        <button type="button" class="close" id="info-close" aria-label="Schließen">×</button>
       </header>
       <p>Metadaten: <a href="https://kulturpool.at">Kulturpool</a> (CC0) und die besitzenden Institutionen.</p>
       <p lang="en">The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).</p>
-      <p class="info-providers"><span class="info-label">Institutionen:</span> <span id="info-providers">…</span></p>
+      <p class="info-providers"><span class="info-label">Institutionen:</span> <span class="js-providers">…</span></p>
     </dialog>
   </body>
 </html>

@@ -2,9 +2,10 @@
  * Provider × time matrix of the chosen part (design variant B), by default the records without
  * place: one row per provider by count, the rest in a final row, one column per slot of the
  * shared time scale (früher, the centuries 1400–1799, the decades from 1800), the undated
- * column set apart. Single-hue sequential cells on a log scale; a zero cell stays empty. A
- * click or Enter on a cell sets provider and time filter; the matrix itself ignores those two
- * filters and marks them instead, so it keeps showing where the rest lies.
+ * column set apart. Single-hue sequential cells on a log scale; a zero cell stays empty. It is
+ * the figure of the Ohne Ort view (site/ohne-ort/); filtering by Bestand and Zeit is the
+ * sidebar's job, so a cell only reads out (pointer tooltip, arrow keys with a live line). The
+ * matrix ignores those two filters and marks them instead, so it keeps showing where the rest lies.
  */
 import { h, num, years } from "./dom.js";
 import { NCOL, UNDATED_COL, colYears, layout } from "./timescale.js";
@@ -23,10 +24,7 @@ const TITLES = {
   weder: "Weder Ort noch Datum nach Bestand",
 };
 
-/**
- * @param {{onCell: (slugs: string[], col: number) => void}} options
- */
-export function createMatrix({ onCell }) {
+export function createMatrix() {
   const title = h("h2", { id: "matrix-title" });
   const keyLo = h("span", { class: "num", text: "1" });
   const keyHi = h("span", { class: "num" });
@@ -166,7 +164,7 @@ export function createMatrix({ onCell }) {
     lines = fitRows();
     empty.hidden = lines.length > 0;
     body.hidden = lines.length === 0;
-    rowsEl.replaceChildren(...lines.map((l) => h("li", { title: l.label, class: l.rest ? "rest" : null, text: l.label })));
+    rowsEl.replaceChildren(...lines.map((l) => h("li", { "data-tip": l.label, class: l.rest ? "rest" : null, text: l.label })));
     if (cursor && !lines[cursor[0]]) cursor = null;
     // A cell announced before the data changed may no longer hold that count.
     live.textContent = cursor && document.activeElement === canvas ? cellText(cursor[0], cursor[1]) : "";
@@ -197,11 +195,6 @@ export function createMatrix({ onCell }) {
     tip.hidden = true;
     if (document.activeElement !== canvas) live.textContent = "";
   });
-  canvas.addEventListener("click", (e) => {
-    const p = pick(e);
-    if (p) cursor = p;
-    if (p && lines[p[0]].cells[p[1]]) onCell(lines[p[0]].slugs, p[1]);
-  });
   canvas.addEventListener("focus", () => {
     if (!cursor && lines.length) cursor = [0, lines[0].cells.findIndex((v) => v > 0)];
     if (cursor && cursor[1] < 0) cursor[1] = 0;
@@ -219,9 +212,6 @@ export function createMatrix({ onCell }) {
       cursor = [Math.min(lines.length - 1, Math.max(0, cursor[0] + d[0])), Math.min(NCOL - 1, Math.max(0, cursor[1] + d[1]))];
       live.textContent = cellText(cursor[0], cursor[1]);
       draw();
-      e.preventDefault();
-    } else if (e.key === "Enter" || e.key === " ") {
-      if (lines[cursor[0]].cells[cursor[1]]) onCell(lines[cursor[0]].slugs, cursor[1]);
       e.preventDefault();
     }
   });

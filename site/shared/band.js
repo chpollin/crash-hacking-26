@@ -2,15 +2,15 @@
  * The time band, full width at the foot (design variant B): a mirrored histogram on the shared
  * time scale of timescale.js. Records on the map stand above the baseline (ink, LLM
  * placements hollow in the LLM colour), records without place below it (light fill with an
- * outline); after a gap the undated pair, drawn with the same area per record as the decade
- * bars. Each half has its own scale, named by its largest value at the left edge, because the
+ * outline); after a gap the undated pair as one slim bar with its count (capped at the half's
+ * height). Each half has its own scale, named by its largest value at the left edge, because the
  * map holds a few hundred records and the rest several hundred thousand.
  *
  * Two handles set the range (veil outside it); arrows move a handle by a year, PageUp and
- * PageDown by ten. The two number inputs are the text equivalent. The bars follow every filter
- * but the band's own range.
+ * PageDown by ten; a handle's year is its tooltip. The text equivalent is the Zeit facet of the
+ * sidebar (filterbar.js). The bars follow every filter but the band's own range.
  */
-import { h, num } from "./dom.js";
+import { h, num, updateTip } from "./dom.js";
 import { OI } from "./state.js";
 import { EARLY, NB, bucketYears, layout } from "./timescale.js";
 
@@ -28,11 +28,7 @@ export function createBand({ domain, onChange }) {
   const hFrom = handle("Zeitraum von");
   const hTo = handle("Zeitraum bis");
   const plot = h("div", { class: "band-plot" }, canvas, hFrom, hTo);
-  const input = (id) => h("input", { type: "number", id, min: lo, max: hi, step: 1, inputmode: "numeric" });
-  const inFrom = input("von");
-  const inTo = input("bis");
-  const inputs = h("div", { class: "band-inputs" }, h("label", {}, "von", inFrom), h("label", {}, "bis", inTo));
-  const element = h("section", { class: "band", "aria-label": "Zeitband" }, inputs, plot);
+  const element = h("section", { class: "band", "aria-label": "Zeitband" }, plot);
 
   let from = null;
   let to = null;
@@ -72,6 +68,7 @@ export function createBand({ domain, onChange }) {
       accent: color("--accent"),
       veil: color("--veil"),
       ground: color("--ground"),
+      heat: color("--heat-min"),
     };
     const phone = w < 520;
     const left = phone ? 44 : 60;
@@ -83,14 +80,10 @@ export function createBand({ domain, onChange }) {
     const sum = (a) => a.reduce((x, y) => x + y, 0);
     const maxTop = Math.max(1, ...data.placed.map(sum));
     const maxBot = Math.max(1, ...data.unplaced);
-    const ratio = Math.max(data.placedUndated / maxTop, data.unplacedUndated / maxBot);
-    const uUnits = Math.min(6, Math.max(1, Math.ceil(ratio)));
-    const gap = phone ? 10 : 18;
-    const unitGuess = (w - left - right - gap - 4) / (36 + uUnits);
-    const xu = w - right - uUnits * unitGuess;
+    const gap = phone ? 10 : 16;
+    const wu = 8;
+    const xu = w - right - wu;
     L = layout(left, xu - gap);
-    const unit = L.unit;
-    const wu = w - right - xu;
     const kTop = half / maxTop;
     const kBot = half / maxBot;
     const fade = (part) => (teil && teil !== part ? 0.25 : 1);
@@ -152,15 +145,20 @@ export function createBand({ domain, onChange }) {
         }
       }
     }
-    // Undated pair: the same area per record as the decade bars.
+    // Undated pair: one slim bar on each half's scale, capped at the half; the count names it.
     ctx.globalAlpha = fade("ort");
-    const hup = (data.placedUndated * kTop * unit) / wu;
+    const hup = Math.min(half, data.placedUndated * kTop);
     if (hup > 0) {
-      ctx.fillStyle = c.ink;
+      // Placed but undated (Nur Ort): the grey of its composition part, outlined, not the
+      // institution's ink.
+      ctx.fillStyle = c.heat;
       ctx.fillRect(xu, base - Math.max(1, hup), wu, Math.max(1, hup));
+      ctx.strokeStyle = c.line;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(xu + 0.5, base - Math.max(1, hup) + 0.5, wu - 1, Math.max(0, hup - 1));
     }
     ctx.globalAlpha = fade("weder");
-    const hun = Math.min(half, (data.unplacedUndated * kBot * unit) / wu);
+    const hun = Math.min(half, data.unplacedUndated * kBot);
     if (hun > 0) {
       ctx.fillStyle = c.fill;
       ctx.fillRect(xu, base + 1, wu, hun);
@@ -257,7 +255,12 @@ export function createBand({ domain, onChange }) {
       ctx.fillStyle = c.faint;
       ctx.fillText(text, x, ly);
     };
-    yearLabel("o. J.", xu + wu / 2);
+    ctx.textAlign = "right";
+    const und = `o. J. ${num(data.placedUndated + data.unplacedUndated)}`;
+    ctx.fillStyle = c.faint;
+    ctx.fillText(und, w - right + 2, ly);
+    taken.push([w - right - ctx.measureText(und).width - 4, w]);
+    ctx.textAlign = "center";
     yearLabel("früher", L.bx(0) + L.bw(0) / 2);
     for (const y of [1800, 1900, 2000, 1850, 1950, EARLY, 1600]) yearLabel(String(y), L.xOf(y, "from"));
     ctx.textBaseline = "alphabetic";
@@ -272,10 +275,10 @@ export function createBand({ domain, onChange }) {
     hTo.setAttribute("aria-valuenow", String(to ?? hi));
     hFrom.setAttribute("aria-valuetext", from === null ? "von Anfang an" : `von ${from}`);
     hTo.setAttribute("aria-valuetext", to === null ? "bis heute" : `bis ${to}`);
-    if (document.activeElement !== inFrom) inFrom.value = from === null ? "" : String(from);
-    if (document.activeElement !== inTo) inTo.value = to === null ? "" : String(to);
-    inFrom.placeholder = String(lo);
-    inTo.placeholder = String(hi);
+    hFrom.dataset.tip = from === null ? `von Anfang an (${lo})` : `von ${from}`;
+    hTo.dataset.tip = to === null ? `bis heute (${hi})` : `bis ${to}`;
+    updateTip(hFrom);
+    updateTip(hTo);
   }
 
   const commit = () => onChange(from, to);
@@ -322,15 +325,6 @@ export function createBand({ domain, onChange }) {
       el.addEventListener("pointermove", move);
       el.addEventListener("pointerup", up);
       el.addEventListener("pointercancel", up);
-    });
-  }
-  for (const [el, which] of [
-    [inFrom, "from"],
-    [inTo, "to"],
-  ]) {
-    el.addEventListener("change", () => {
-      const v = Number(el.value);
-      set(which, el.value === "" || !Number.isFinite(v) ? null : v);
     });
   }
   new ResizeObserver(draw).observe(plot);

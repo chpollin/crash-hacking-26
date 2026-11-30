@@ -97,3 +97,84 @@ export function glyph(kind, size = 14) {
   else el.append(svg("circle", { cx: c, cy: c, r: c - 1.4, fill: "none", stroke: "var(--llm)", "stroke-width": 1.6, "stroke-dasharray": "2.4 1.8" }));
   return el;
 }
+
+/** Line icons of the interface (24-unit grid, stroked in the text colour), one meaning each. */
+const ICONS = {
+  karte: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14",
+  wuerfel: "M12 3 4 7.5v9L12 21l8-4.5v-9L12 3z M4 7.5 12 12l8-4.5 M12 12v9",
+  liste: "M8 6h13 M8 12h13 M8 18h13 M3.5 6h.01 M3.5 12h.01 M3.5 18h.01",
+  "ohne-ort": "M3 4h18v16H3z M3 9.3h18 M3 14.6h18 M9 4v16 M15 4v16",
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M20 20l-4-4",
+  sidebar: "M3 4h18v16H3z M9 4v16",
+  funnel: "M3 5h18l-7 8v6l-4 2v-8L3 5z",
+  info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 11v6 M12 7.5h.01",
+  plus: "M12 5v14 M5 12h14",
+  minus: "M5 12h14",
+  home: "M4 11 12 4l8 7 M6 10v10h12V10",
+  close: "M6 6l12 12 M18 6 6 18",
+  bestand: "M4 21h16 M6 21V8l6-4 6 4v13 M10 21v-5h4v5",
+  zeit: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2",
+  rolle: "M12 21s-6-6.3-6-11a6 6 0 0 1 12 0c0 4.7-6 11-6 11z M12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
+  naturkunde: "M5 19c0-8 5-14 15-14 0 10-6 15-14 15 M5 19l7-7",
+};
+
+/** An interface icon by name; decorative, the control around it carries the accessible name. */
+export function icon(name, size = 16) {
+  const el = svg("svg", { class: `icon icon-${name}`, width: size, height: size, viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" });
+  if (ICONS[name]) el.append(svg("path", { d: ICONS[name], fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+  return el;
+}
+
+/**
+ * Tooltips for every element with data-tip: shown on pointer hover, on keyboard focus and on a
+ * tap (touch fires pointerover), hidden on leave, blur and Escape. A title attribute would reach
+ * neither keyboard nor touch, so the interface uses this one instead.
+ */
+let tipEl = null;
+let tipFor = null;
+function placeTip() {
+  const r = tipFor.getBoundingClientRect();
+  const w = tipEl.offsetWidth;
+  const hh = tipEl.offsetHeight;
+  const below = r.bottom + 6 + hh < innerHeight;
+  tipEl.style.left = `${Math.max(4, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 4))}px`;
+  tipEl.style.top = `${below ? r.bottom + 6 : Math.max(4, r.top - hh - 6)}px`;
+}
+function showTip(el) {
+  if (!el.dataset.tip) return hideTip();
+  tipFor = el;
+  tipEl.textContent = el.dataset.tip;
+  tipEl.hidden = false;
+  el.setAttribute("aria-describedby", "ui-tip");
+  placeTip();
+}
+function hideTip() {
+  if (!tipEl || tipEl.hidden) return;
+  tipEl.hidden = true;
+  tipFor?.removeAttribute("aria-describedby");
+  tipFor = null;
+}
+/** Refresh an open tooltip after its element's data-tip changed (a dragged handle). */
+export function updateTip(el) {
+  if (tipFor === el) showTip(el);
+}
+export function installTips() {
+  if (tipEl) return;
+  tipEl = h("div", { class: "tip ui-tip", role: "tooltip", id: "ui-tip", hidden: true });
+  document.body.append(tipEl);
+  const near = (e) => (e.target instanceof Element ? e.target.closest("[data-tip]") : null);
+  document.addEventListener("pointerover", (e) => {
+    const el = near(e);
+    if (el) showTip(el);
+    else if (tipFor && tipFor !== document.activeElement) hideTip();
+  });
+  document.addEventListener("focusin", (e) => {
+    const el = near(e);
+    if (el) showTip(el);
+    else hideTip();
+  });
+  document.addEventListener("focusout", hideTip);
+  document.addEventListener("keydown", (e) => e.key === "Escape" && hideTip());
+  // Only a scroll that moves the element away hides its tooltip.
+  addEventListener("scroll", (e) => tipFor && (e.target === document || e.target.contains?.(tipFor)) && hideTip(), true);
+}

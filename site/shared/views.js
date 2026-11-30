@@ -1,11 +1,11 @@
 /**
  * View registry: the page has one figure area, and a view is a module that draws its figure
- * there and calls back into the shared selection. Shared parts (composition bar, filter row,
- * time band, matrix, drawer, URL state) stay the same whichever view is shown.
+ * there and calls back into the shared selection. Shared parts (sidebar, filter chips,
+ * composition bar, time band, drawer, URL state) stay the same whichever view is shown.
  *
  *   registerView({
  *     id,                          // URL value of `ansicht` (the first registered view is the default)
- *     label,                       // word on the view switch
+ *     label,                       // word on the view switch (beside the icon named like the id in dom.js)
  *     mount(container, ctx),       // draw into container; ctx is below
  *     unmount(),                   // leave the container to the next view
  *     update(state, v),            // redraw for the state and model.compute(state)
@@ -19,6 +19,7 @@
  *     store: {state, set(patch), subscribe(fn)},   // set() merges, writes the URL and refreshes
  *     open({offen?, bin?, year?, rec?, opener?}), // open records in the drawer
  *     refresh(),                   // recompute and redraw everything (coalesced per frame)
+ *     show(id),                    // switch to another registered view (e.g. from the empty-map note)
  *   }
  *
  * Views register on import, before the page starts (site/main.js imports them).

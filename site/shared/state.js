@@ -3,7 +3,8 @@
  * entry (history.replaceState), so a link reproduces the view, including an opened mark and
  * record, and the back button leaves the page instead of stepping through its settings.
  *
- * Address: ansicht (a registered view id, absent = the first one), teil (karte|datum|ort|weder: the
+ * Address: ansicht (a registered view id; always written, because the bare address is the start
+ * page; unknown = the first view), teil (karte|datum|ort|weder: the
  * chosen part of the composition bar, absent = all), herkunft (i,a,l,t,x; absent = the default:
  * Normdatei and Link durch Regel), rolle
  * (role codes; absent = every role but the publication place), von, bis (years), bestand
@@ -161,7 +162,6 @@ export function readState(data, ctx) {
     year: q.get("jahr") !== null && Number.isInteger(jahr) ? jahr : null,
     rec: q.get("rec") || null,
     window: readWindow(q.get("fenster")),
-    defaultView: ctx.views[0],
   };
 }
 
@@ -175,7 +175,7 @@ export function writeState(state) {
   clearTimeout(pendingWrite);
   pendingWrite = setTimeout(() => {
     const p = {
-      ansicht: state.view === state.defaultView ? null : state.view,
+      ansicht: state.view,
       teil: state.teil,
       herkunft: codes(state.origins, ORIGINS, originDefault()),
       rolle: codes(state.roles, state.roleList, state.roleDefault),
@@ -199,20 +199,10 @@ export function writeState(state) {
   }, 120);
 }
 
-/** Whether any filter narrows the result (view, window, part and opened mark are not filters). */
-export function anyFilter(s) {
-  return (
-    !s.origins.every((v, i) => v === originDefault()[i]) ||
-    !s.roles.every((v, i) => v === s.roleDefault[i]) ||
-    s.from !== null ||
-    s.to !== null ||
-    !!s.providers ||
-    !!s.place
-  );
-}
-
-/** Reset the filters, keeping view, window, part, the specimen chip and nothing opened. */
+/** Reset every removable filter (the chips above the map), keeping view, window and nothing opened. */
 export function resetFilters(s) {
+  s.teil = null;
+  s.naturkunde = false;
   s.origins = originDefault();
   s.roles = s.roleDefault.slice();
   s.from = null;

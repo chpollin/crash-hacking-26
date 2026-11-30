@@ -5,23 +5,24 @@
  * proposal line where one exists; links to Kulturpool and the institution. A preview image
  * only where the export filled it (the object rights allow it), with its attribution.
  */
-import { glyph, h, num, safeUrl, years } from "./dom.js";
+import { glyph, h, icon, num, safeUrl, years } from "./dom.js";
 import { OI, ORIGINS, hiddenSlugs, originIndex, placementIndex } from "./state.js";
 
 const GRANULARITY = { country: "Staat", region: "Region", settlement: "Stadt", district: "Stadtteil", street: "Straße", building: "Gebäude", address: "Adresse" };
 const FIELD = { spatial: "Feld Ort", subject: "Schlagwort", description: "Beschreibung", title: "Titel", creator: "Urheber" };
-const fieldWord = (f) => FIELD[String(f ?? "").replace(/^.*[:/]/, "")] ?? f;
+export const fieldWord = (f) => FIELD[String(f ?? "").replace(/^.*[:/]/, "")] ?? f;
 // Rights names as the graph gives them, spelled out where they are abbreviations.
 const RIGHTS = { PDM: "Public Domain", CC0: "CC0" };
+export const rightsWord = (r) => RIGHTS[r] ?? r;
 const local = (s) => String(s ?? "").replace(/^kp:/, "").replace(/^.*\//, "");
 
-function originWord(pl) {
+export function originWord(pl) {
   const k = placementIndex(pl);
   const checked = pl.humanVerified ? "geprüft" : "ungeprüft";
   if (k === OI.agent || k === OI.ruleLink || k === OI.ruleText) return `${ORIGINS[k].label}, ${checked}`;
   return k >= 0 ? ORIGINS[k].label : "Herkunft unbekannt";
 }
-const glyphOf = (pl) => {
+export const glyphOf = (pl) => {
   const k = placementIndex(pl);
   if (k === OI.agent) return pl.humanVerified ? "llmOk" : "llm";
   return k >= 0 ? ORIGINS[k].glyph : null;
@@ -102,7 +103,7 @@ function entry(rec, places, target, onRec, showProvider) {
     url ? h("a", { href: url, text: "Institution" }) : null,
     showProvider ? h("span", { text: rec.providerName ?? rec.provider ?? "" }) : null,
     metaRights ? h("a", { href: metaRights, title: "Lizenz der Metadaten", text: "Metadaten CC0" }) : null,
-    rec.rights ? (rightsUri ? h("a", { href: rightsUri, title: "Rechte am Objekt", text: `Rechte: ${RIGHTS[rec.rights] ?? rec.rights}` }) : h("span", { text: `Rechte: ${RIGHTS[rec.rights] ?? rec.rights}` })) : null,
+    rec.rights ? (rightsUri ? h("a", { href: rightsUri, title: "Rechte am Objekt", text: `Rechte: ${rightsWord(rec.rights)}` }) : h("span", { text: `Rechte: ${rightsWord(rec.rights)}` })) : null,
   );
   const title = rec.title || "ohne Titel";
   const li = h(
@@ -154,7 +155,7 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
       { class: "rec-head" },
       // "Irgendwo in": the unit holds only records placed at this coarse place, no finer one.
       h("h2", { id: "records-title" }, somewhere ? "irgendwo in " : null, name),
-      h("button", { type: "button", class: "close", "aria-label": "Datensätze schließen", title: "Schließen (Esc)", text: "×", onclick: onClose }),
+      h("button", { type: "button", class: "icon-btn close", "aria-label": "Datensätze schließen", "data-tip": "Schließen (Esc)", onclick: onClose }, icon("close")),
       h(
         "p",
         { class: "rec-meta" },

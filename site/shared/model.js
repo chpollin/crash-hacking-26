@@ -281,6 +281,33 @@ export function createModel(data, roles) {
     for (const c of placeOnlyCells) if (placeOnlyOk(c, f, provOn)) placeOnlyAll += c.n;
     const placeOnly = timeSet ? 0 : placeOnlyAll;
 
+    // Records per provider under every filter but the provider choice (the Bestand facet): on the
+    // map from records where loaded, else the bin's provider shares; then the records without
+    // place and the placed undated ones, as in the composition.
+    const providerCounts = {};
+    let providerApprox = false;
+    const addP = (s, n) => {
+      if (n > 0 && !f.hidden.has(s)) providerCounts[s] = (providerCounts[s] ?? 0) + n;
+    };
+    for (const b of bins) {
+      const recs = recordsOf(b.id);
+      if (recs) {
+        for (const rec of recs) if (passes(rec, b, f, "provider")) addP(slugOf(rec.provider), 1);
+        continue;
+      }
+      const v = vector(b, f, "provider");
+      if (!v.n) continue;
+      const entries = Object.entries(b.prov ?? {}).map(([s, x]) => [s, Array.isArray(x) ? sum(x) : x]);
+      const tot = sum(entries.filter(([s]) => !f.hidden.has(s)).map(([, x]) => x)) || 1;
+      for (const [s, x] of entries) addP(s, (x / tot) * v.n);
+      providerApprox ||= v.approx || entries.length > 1;
+    }
+    for (const u of unplaced) {
+      for (const [y, c] of u.years) if (timeOk(y, f)) addP(u.slug, c);
+      if (!timeSet) addP(u.slug, u.undated);
+    }
+    if (!timeSet) for (const c of placeOnlyCells) if (placeOnlyOk(c, f, () => true)) addP(c.slug, c.n);
+
     const composition = { placeDate: shown, dateOnly, placeOnly, neither, approx };
     const matrix = matrixFor(f, C, exactC);
 
@@ -294,6 +321,8 @@ export function createModel(data, roles) {
       originApprox,
       roleCounts,
       roleApprox,
+      providerCounts,
+      providerApprox,
       band: { placed: placedHist, unplaced: unplacedHist, placedUndated: placeOnlyAll, unplacedUndated, approx: bandApprox },
       composition,
       matrix,
