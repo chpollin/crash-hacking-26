@@ -17,10 +17,9 @@ A fifth part follows from the vault: every connection carries its origin, and th
 
 ## Limits to show
 
-A plausible but wrong connection drawn by the agent, on which the search builds a convincing answer. Sparse records, where the obligation to cite prevents almost every answer.
+A plausible but wrong connection drawn by the agent, on which the search builds a convincing answer. Sparse records, where the obligation to cite prevents almost every answer. In the Graz Museum records two concrete cases are already visible: the boilerplate opening sentence shared by all descriptions, and the disagreement in precision between the `created` range and the date named in the description.
 
 ## Open decisions
 
-- Focus collection, after the exploration in [data.md](data.md).
 - How the two templates are combined in the working vault.
 - Size of the question set and who judges it.

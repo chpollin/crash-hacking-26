@@ -10,7 +10,7 @@ The project is built at CRASH 2026, the Cultural Heritage Advanced Search Hackat
 
 ## Material
 
-Records from the Kulturpool API with `edmRightsReusePolicy:=OPEN`. Which collection becomes the focus follows from the exploration in [data.md](data.md). The event also provides a Kulturpool sample with ready-made image and text vectors, usable for comparison.
+Records from the Kulturpool API with `edmRightsReusePolicy:=OPEN`. The focus collection is the Graz Museum: Leopold Bude's photographs of the Graz townscape from the late nineteenth century, every record with creator, description and subjects, small enough to harvest and model completely. The reasons are in [data.md](data.md). A second collection, such as the Wiener Filmarchiv der Arbeiterbewegung or the Volkskundemuseum Wien, can serve to show that the pipeline transfers. The event also provides a Kulturpool sample with ready-made image and text vectors, usable for comparison.
 
 ## Method
 

@@ -4,6 +4,16 @@
 
 Kulturpool search API, `https://api.kulturpool.at/search/`, Typesense syntax. `filter_by=edmRightsReusePolicy:=OPEN` selects the records this project may use. `per_page` accepts 1 to 250. Each hit carries `id`, `title`, `creator`, `description`, `subject`, `medium`, `dcType` (all arrays), `dataProvider`, `edmType`, `edmRightsName`, `dateMin`/`dateMax`, `isShownAt`, `isShownBy` and `previewImage`.
 
+## Focus collection: Graz Museum
+
+All OPEN records of the Graz Museum are harvested with `python scripts/harvest.py "Graz Museum" graz-museum` into `data/graz-museum/`, one file per record holding the search document, the EDM object record from `/object/` and the retrieval time, plus `manifest.json`. Harvested on 2026-11-30: 315 records, all CC0, each with its object record.
+
+- **Content.** Photographs of the Graz townscape by Leopold Bude, a few with a studio or publisher as manufacturer. The descriptions date most photographs to the late 1880s and 1890s and often add what happened to the place later, including demolitions in the 1900s.
+- **Object record.** The EDM record adds what the search document lacks: creator, place and every subject as an entity with its own identifier (`urn:GrazMuseum5:agent:…`, `…:place:…`, `…:concept:…`), and about half of the distinct subjects with an `exactMatch` to the GND. These identifiers are the backbone for entity notes in the vault.
+- **Subjects.** Roughly two hundred distinct subjects. About ninety name streets, squares, buildings or addresses in Graz, the rest are districts, building types and depicted content. A large share recur in five or more records, which gives the vault hubs with real density.
+- **Descriptions.** Every description opens with the same sentence about Bude documenting the changing townscape; the record-specific content follows after it. Statements must be cited from the specific part, and a search that quotes the opening sentence proves nothing about the record.
+- **Dates.** The `created` field gives wide ranges such as 1888–1913, while the description usually names month and year of the shot. The two disagree in precision, and a Trust check has to say which one an answer rests on.
+
 ## Rights
 
 In Kulturpool, OPEN coincides with Public Domain and CC0. CC BY and CC BY-SA records are classed RESTRICTED by the API; they would require attribution in every note and are left out. NC, ND and in-copyright records are excluded.
