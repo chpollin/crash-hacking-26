@@ -99,6 +99,14 @@ from pipeline._common import (
     write_json,
     write_jsonl,
 )
+from pipeline.recontest import (
+    GND_AREA,
+    PROVIDER_STATE,
+    decide,
+    gnd_granularity,
+    gnd_in_austria,
+    gnd_in_state,
+)
 
 USER_AGENT = "crash-hacking-26-pipeline/0.1"
 GND_PREFIX = "https://d-nb.info/gnd/"
@@ -164,6 +172,11 @@ WIKIDATA_CLASSES = {
     "Q23413": "building", "Q207694": "building", "Q1060829": "building",
     "Q79007": "street", "Q174782": "street",
     "Q82794": "region", "Q5107": "region", "Q107425": "region", "Q4022": "region", "Q165": "region",
+    # First-level divisions a GND record types like a town (fix round 2: Bretagne, Graubünden,
+    # Latium, Südtirol, Sizilien), historical and cultural regions, islands, an Austrian Bezirk.
+    "Q36784": "region", "Q23058": "region", "Q16110": "region", "Q15089": "region", "Q1710033": "region",
+    "Q3502482": "region", "Q1620908": "region", "Q23442": "region", "Q871419": "region",
+    "Q262882": "settlement", "Q925381": "settlement", "Q13539802": "settlement",
 }  # fmt: skip
 # rule:gnd-exact-unique-label: the label query is paged LABEL_PAGE_SIZE at a time.
 LABEL_PAGE_SIZE = 100
@@ -178,6 +191,14 @@ COMPETITOR_TYPES = frozenset(
     }
 )
 CONTAINER_TYPES = frozenset({"AdministrativeUnit", "MemberState", "Country", "ReligiousTerritory"})
+# Types that say nothing about the kind of place: a record typed only so may be a settlement.
+GENERIC_TYPES = frozenset({"PlaceOrGeographicName", "AuthorityResource"})
+# A qualifier that names a locality ("Tirol (Ort)") marks a settlement homonym, never a part of a state.
+LOCALITY_QUALIFIER = re.compile(r"^(?:Ort|Dorf|Gemeinde|Stadt|Markt|Weiler)\b")
+SUPERIOR_KEYS = ("hierarchicalSuperiorOfPlaceOrGeographicName", "broaderTermPartitive")
+# A label with GND homonyms resolves by the provider's region (fix round 2, approved by the
+# orchestrator as a registered rule): the tiers of pipeline/recontest.py `decide`.
+REGION_RULE = "rule:gnd-provider-region"
 NON_COMPETING_QUALIFIER = re.compile(
     r"Region|Sektor|Bezirk|Kreis|Fluss|^Gau$|^(?:Nord|Süd|Ost|West|Mitte|Zentrum)(?:ost|west)?$", re.IGNORECASE
 )
@@ -185,6 +206,7 @@ NON_COMPETING_QUALIFIER = re.compile(
 # the GeoNames parentADM chain, then the GND superior relations; WITHIN_RULE names
 # the step in the sameAs entry of each enclosing place it materialises.
 WITHIN_RULE = "rule:authority-within"
+AUTHORITY_PREFIXES = (GND_PREFIX, GEONAMES_PREFIX, WIKIDATA_PREFIX)
 WITHIN_MAX_DEPTH = 8
 GN = "{http://www.geonames.org/ontology#}"
 WGS = "{http://www.w3.org/2003/01/geo/wgs84_pos#}"
@@ -237,8 +259,10 @@ def granularity(
     if "NameOfSmallGeographicUnitLyingWithinAnotherGeographicUnit" in types:
         found.add("street" if _has_street_word(name) else "district")
     if "Country" in types:
-        found.add("country")
-    elif "TerritorialCorporateBodyOrAdministrativeUnit" in types:
+        return "country"  # explicit, also beside NaturalGeographicUnit ("Irland")
+    if "TerritorialCorporateBodyOrAdministrativeUnit" in types and "NaturalGeographicUnit" in types:
+        return "region"  # "Iberische Halbinsel": the town heuristic does not apply to a natural unit
+    if "TerritorialCorporateBodyOrAdministrativeUnit" in types:
         found.add("district" if _is_district(record, superior_is_settlement, settlement_names) else "settlement")
     if "NaturalGeographicUnit" in types:
         found.add("region")
@@ -310,11 +334,9 @@ class Fetcher:
     def _fetch(self, url: str, as_json: bool) -> tuple[int | None, object | None]:
         accept = "application/json" if as_json else "application/rdf+xml"
         request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
-        # The Wikidata API answered 429 at five requests per second during the S2
-        # run, so it gets one request per second and honours Retry-After.
-        interval = max(self.min_interval, 1.0) if "wikidata.org/w/api.php" in url else self.min_interval
+        # One request per second for every host (CLAUDE.md); Retry-After is honoured below.
         for attempt in range(ATTEMPTS):
-            wait = interval - (time.monotonic() - self._last)
+            wait = self.min_interval - (time.monotonic() - self._last)
             if wait > 0:
                 time.sleep(wait)
             self._last = time.monotonic()
@@ -428,50 +450,71 @@ def _nfc(text: str) -> str:
 
 
 def _outside_extent(member: dict) -> bool:
-    """Whether a GND record's own point lies outside the map extent (knowledge/plan.md, Map)."""
+    """Whether a GND record lies outside the map extent (knowledge/plan.md, Map).
+
+    Its own point decides; without one, GND area codes that all name America
+    (XD) or Oceania (XE) do ("Berlin (Ontario)", XD-CA), because no part of
+    those continents lies in the extent.
+    """
     for geometry in member.get("hasGeometry", []):
         for wkt in geometry.get("asWKT", []):
             if point := parse_wkt_point(wkt):
                 return not (EXTENT["lat"][0] <= point[0] <= EXTENT["lat"][1] and EXTENT["lon"][0] <= point[1] <= EXTENT["lon"][1])
-    return False
+    areas = _area_codes(member)
+    return bool(areas) and all(a.startswith(("XD-", "XE-")) for a in areas)
 
 
 def competing_candidates(members: list[dict], label: str, exact_id: str) -> list[str]:
     """GND ids, other than the exact preferredName hit, that the label could equally name.
 
-    A competitor is a settlement-like GND record (COMPETITOR_TYPES, and none of
+    A competitor is a GND record that may be a settlement (COMPETITOR_TYPES, or
+    no specific type at all: "Bernhardsthal (Neuhaus am Rennweg)"; none of
     CONTAINER_TYPES) whose preferred or variant name is the label itself or
     the label with a qualifier, "Zimpel (Breslau)" against "Zimpel". Not
     competing: GND's region and direction constructs of the same place ("Wien
     (Region, Nordost)", "Berlin (Ost)"), qualifiers with digits (periods and
     district numbers, "Graz (9. Bezirk)"), districts of the place named
-    "<label>-<part>" ("Hamburg-Altstadt"), natural units ("Wien (Fluss)") and
-    administrative containers named after the place ("Landkreis Salzburg"),
-    places whose own GND point lies outside the map extent ("Paris (Ontario)":
-    the map decision of knowledge/plan.md bounds what a label can mean), and,
-    when the exact hit is a state (GND type Country or MemberState: Wien,
-    Berlin, Deutschland), its qualified forms, which GND uses for historical
-    and partial territories of that state ("Deutschland (Östliche Länder)").
+    "<label>-<Part>" that GND types as a small unit or places under the exact
+    hit ("Hamburg-Altstadt", not "Marseille-en-Beauvaisis"), natural units
+    ("Wien (Fluss)") and administrative containers named after the place
+    ("Landkreis Salzburg"), places whose own GND point lies outside the map
+    extent ("Paris (Ontario)": the map decision of knowledge/plan.md bounds what
+    a label can mean), and, when the exact hit is a state (GND type Country or
+    MemberState: Wien, Berlin, Deutschland), its qualified forms for historical
+    and partial territories of that state ("Deutschland (Östliche Länder)"):
+    those whose qualifier names no locality and that share a GND area code with
+    the state, or any such form of a Country. "Berlin (Seedorf, Segeberg)"
+    (XA-DE-SH against XA-DE-BE) and "Tirol (Ort)" compete.
     """
     wanted = _nfc(label)
     exact = next((m for m in members if m.get("id") == exact_id), {})
-    state = bool({"Country", "MemberState"} & set(exact.get("type", [])))
+    exact_types = set(exact.get("type", []))
+    state = bool({"Country", "MemberState"} & exact_types)
+    exact_areas = _area_codes(exact)
     found = []
     for member in members:
         if _outside_extent(member):
             continue
-        if state and QUALIFIED_NAME.match(_nfc(member.get("preferredName", ""))):
-            continue
         if member.get("id") == exact_id or member.get("id") in found:
             continue
         types = set(member.get("type", []))
-        if not types & COMPETITOR_TYPES or types & CONTAINER_TYPES:
+        specific = types - GENERIC_TYPES
+        if types & CONTAINER_TYPES or (specific and not specific & COMPETITOR_TYPES):
             continue
         preferred = _nfc(member.get("preferredName", ""))
         own = QUALIFIED_NAME.match(preferred)
         if own and own["base"] == wanted and not _competing_qualifier(own["qualifier"]):
             continue  # a part or period of the place itself
-        if re.match(rf"{re.escape(wanted)}-\s?\S", preferred):
+        if (
+            state
+            and own
+            and not LOCALITY_QUALIFIER.match(own["qualifier"])
+            and ("Country" in exact_types or _area_codes(member) & exact_areas)
+        ):
+            continue  # a historical or partial territory of the state
+        part_of = exact_id in {s.get("id") for key in SUPERIOR_KEYS for s in member.get(key, [])}
+        district = "NameOfSmallGeographicUnitLyingWithinAnotherGeographicUnit" in types or part_of
+        if re.match(rf"{re.escape(wanted)}-\s?[A-ZÄÖÜ]", preferred) and district:
             continue  # "Hamburg-Altstadt": a district of the place itself
         for name in [member.get("preferredName", ""), *member.get("variantName", [])]:
             name = _nfc(name)
@@ -480,6 +523,49 @@ def competing_candidates(members: list[dict], label: str, exact_id: str) -> list
                 found.append(member["id"])
                 break
     return found
+
+
+def _area_codes(member: dict) -> set[str]:
+    return {a.get("id", "").removeprefix(GND_AREA) for a in member.get("geographicAreaCode", [])}
+
+
+def region_candidate(member: dict) -> dict:
+    """A GND record in the shape `recontest.decide` reads: id, area codes, point, granularity."""
+    point = next(
+        (pt for g in member.get("hasGeometry", []) for wkt in g.get("asWKT", []) if (pt := parse_wkt_point(wkt))),
+        None,
+    )
+    return {
+        "id": gnd_id(member.get("id", "")),
+        "areaCodes": sorted(_area_codes(member)),
+        "coords": list(point) if point else None,
+        "granularity": gnd_granularity(member),
+    }
+
+
+def _region_doubt(decision: dict, candidates: list[dict], exact: set[str]) -> str | None:
+    """Why a pick of `recontest.decide` does not meet the approved rule, or None.
+
+    The rule has three tiers (provider's Land, Austria, the only candidate in the
+    map extent); `decide` reads a missing point as outside the extent and adds a
+    tier-less fallback. A pick is dropped when it rests on the fallback
+    ("Ägypten" -> Vereinigte Arabische Republik), when the map-extent tier
+    counted a candidate without a point whose area codes may lie in Europe
+    ("Galizien" -> Galicien in Spain, while the crown land has no point), or when
+    "single settlement" passed over the candidate named exactly the label
+    ("Monaco" -> München by its variant name "Monaco").
+    """
+    rule = decision["rule"]
+    if not rule.startswith(("provider-state", "austria", "map-extent")):
+        return "no-tier"
+    if rule.startswith("map-extent") and any(
+        c["id"] != decision["pick"] and not c["coords"] and (not c["areaCodes"] or any(a.startswith("XA") for a in c["areaCodes"]))
+        for c in candidates
+    ):
+        return "position-unknown"
+    if rule.endswith("single-settlement") and exact and decision["pick"] not in exact:
+        return "exact-name-passed-over"
+    return None
 
 
 def _competing_qualifier(qualifier: str) -> bool:
@@ -651,8 +737,8 @@ def _id_uri(place_id: str) -> str | None:
 def _add_within(entity: dict, parent: str, origin: str, derived: str) -> bool:
     """Add one kp:within link once; whether it was new."""
     links = entity.setdefault("kp:within", [])
-    if any(w["@id"] == parent and w["kp:origin"] == origin for w in links):
-        return False
+    if any(w["@id"] == parent for w in links):
+        return False  # one link per enclosing place; the institution's is added first
     links.append({"@id": parent, "kp:origin": origin, "prov:wasDerivedFrom": derived})
     links.sort(key=lambda w: (w["kp:origin"] != "institution", w["@id"]))
     return True
@@ -672,8 +758,10 @@ def wikidata_ids(body: dict | None, prop: str) -> list[str]:
 def wikidata_parent(body: dict | None) -> str | None:
     """The Q id a Wikidata item is located in (P131), else its country (P17); None for a country.
 
-    Among several P131 values the preferred rank wins, then the first value
-    without an end time (P582), in the order Wikidata lists them.
+    Values with an end time (P582) count only when no current one exists. A
+    single preferred-rank value wins; otherwise the current values must name one
+    item, or the property gives no parent: GND Tirol's item Q153809 lists Austria
+    and Italy in P17 at equal rank, and picking the first would be arbitrary.
     """
     for entity in (body or {}).get("entities", {}).values():
         claims = entity.get("claims", {})
@@ -684,11 +772,45 @@ def wikidata_parent(body: dict | None) -> str | None:
         for prop in ("P131", "P17"):
             ranked = [c for c in claims.get(prop, []) if c.get("rank") != "deprecated"]
             current = [c for c in ranked if "P582" not in c.get("qualifiers", {})] or ranked
-            current.sort(key=lambda c: c.get("rank") != "preferred")
-            for claim in current:
-                qid = (claim.get("mainsnak", {}).get("datavalue", {}).get("value") or {}).get("id")
-                if qid and qid != own:
-                    return qid
+            preferred = [c for c in current if c.get("rank") == "preferred"]
+            for group in (preferred, current):
+                found = _claim_items(group, own)
+                if len(found) == 1:
+                    return found[0]
+                if found:
+                    break  # several items at the deciding rank: ambiguous
+    return None
+
+
+def _claim_items(claims: list[dict], own: str | None) -> list[str]:
+    """The distinct Q ids the claims name, without the item itself."""
+    ids = [(c.get("mainsnak", {}).get("datavalue", {}).get("value") or {}).get("id") for c in claims]
+    return sorted({q for q in ids if q and q != own})
+
+
+def geonames_stub(body: dict | None) -> bool:
+    """Whether a Wikidata item is a GeoNames import stub: sitelinks to the Cebuano or Swedish
+    bot wikis only (Q21863743 "Villach", a second item for the city). Such an item duplicates
+    the real one, so rule:geonames-wikidata-p1566 does not adopt it."""
+    for entity in (body or {}).get("entities", {}).values():
+        return set(entity.get("sitelinks", {})) <= {"cebwiki", "svwiki"}
+    return False
+
+
+def geonames_german_name(rdf: str | None) -> str | None:
+    """The German name of a GeoNames about.rdf document: its officialName with xml:lang "de",
+    else its first alternateName with xml:lang "de" (GeoNames states "Wien" as officialName)."""
+    if not rdf:
+        return None
+    try:
+        root = ET.fromstring(rdf)
+    except ET.ParseError:
+        return None
+    feature = root.find(f"{GN}Feature")
+    for tag in ("officialName", "alternateName"):
+        for node in feature.findall(f"{GN}{tag}") if feature is not None else []:
+            if node.get("{http://www.w3.org/XML/1998/namespace}lang") == "de" and (node.text or "").strip():
+                return node.text.strip()
     return None
 
 
@@ -736,6 +858,7 @@ def _parent_row(label: str) -> dict:
         "institutionIds": [],
         "mentions": 0,
         "byField": {},
+        "byProvider": {},  # a parent label no provider states: the Austria tier decides homonyms
         "institutionCoordinates": None,
     }
 
@@ -751,6 +874,7 @@ class Reconciler:
         self.weight: Counter = Counter()
         self.label_guess: dict[str, str] = {}
         self.homonyms: dict[str, list[str]] = {}
+        self.region_decisions: dict[str, dict] = {}
         self.materialised: set[str] = set()
 
     def _geonames_point(self, gid: str) -> tuple[tuple[float, float] | None, str | None, str | None, str]:
@@ -777,6 +901,36 @@ class Reconciler:
         members = self.fetcher.gnd_label_candidates(label) or []
         exact = sorted({m["id"] for m in members if _nfc(m.get("preferredName", "")) == _nfc(label)})
         return (gnd_id(exact[0]), 1) if len(exact) == 1 else (None, len(exact))
+
+    def by_region(self, label: str, row: dict) -> str | None:
+        """rule:gnd-provider-region: the GND id `recontest.decide` picks among the label's homonyms, or None.
+
+        The homonyms are the exact preferredName hits and their competitors
+        (competing_candidates). The tiers are the provider's Bundesland
+        (PROVIDER_STATE; only when every provider of the label sits in the same
+        one), then Austria, then the map extent, each settled by co-location or
+        a single settlement. The decision is kept for the report.
+        """
+        members = self.fetcher.gnd_label_candidates(label)
+        if not members:
+            return None
+        exact = sorted({m["id"] for m in members if _nfc(m.get("preferredName", "")) == _nfc(label)})
+        ids = set(exact)
+        for exact_id in exact:
+            ids.update(competing_candidates(members, label, exact_id))
+        candidates, seen = [], set()
+        for member in members:
+            if member.get("id") in ids and member["id"] not in seen:
+                seen.add(member["id"])
+                candidates.append(region_candidate(member))
+        candidates.sort(key=lambda c: c["id"])
+        states = {PROVIDER_STATE.get(provider) for provider in row.get("byProvider", {})}
+        state = next(iter(states)) if len(states) == 1 else None
+        decision = decide(candidates, state, gnd_in_state, gnd_in_austria)
+        if decision["pick"] and (reason := _region_doubt(decision, candidates, {gnd_id(e) for e in exact})):
+            decision = {"rule": f"{decision['rule']}:rejected-{reason}", "pick": None}
+        self.region_decisions[label] = {**decision, "state": state, "candidates": [c["id"] for c in candidates]}
+        return decision["pick"] if decision["rule"] != "unique" else None
 
     def _competitors(self, label: str, gid: str) -> list[str] | None:
         """Competing GND ids for a label whose exact preferredName hit is gid; None if unknown."""
@@ -813,12 +967,21 @@ class Reconciler:
                     break
             if gid and competing is None:
                 return self._unresolved(row, "gnd-label-candidates-unavailable", hits)
-            if gid and competing:
+            region = None
+            if (competing or (not gid and hits > 1)) and not district:
+                if competing:
+                    self.homonyms[label] = competing
+                region = self.by_region(label, row)
+                if region is None:
+                    n = len(competing) + 1 if competing else hits
+                    return self._unresolved(row, f"competing-gnd-candidates ({n})", hits)
+                gid = region
+            elif gid and competing:
                 self.homonyms[label] = competing
                 return self._unresolved(row, f"competing-gnd-candidates ({len(competing) + 1})", hits)
             if gid:
                 gnd_origin = "rule"
-                via = "rule:vienna-district-gnd" if district else "rule:gnd-exact-unique-label"
+                via = REGION_RULE if region else "rule:vienna-district-gnd" if district else "rule:gnd-exact-unique-label"
             elif row["candidateOnly"]:
                 # A subject concept is a place only if the GND place filter finds it.
                 return {
@@ -954,7 +1117,11 @@ class Reconciler:
         if any(s["@id"].startswith(WIKIDATA_PREFIX) for s in entity["schema:sameAs"]):
             return
         hits = (self.fetcher.wikidata_by_geonames(geonames_id) or {}).get("query", {}).get("search", [])
-        if len(hits) == 1 and re.fullmatch(r"Q\d+", hits[0].get("title", "")):
+        if (
+            len(hits) == 1
+            and re.fullmatch(r"Q\d+", hits[0].get("title", ""))
+            and not geonames_stub(self.fetcher.wikidata(hits[0]["title"]))
+        ):
             _append_same(
                 entity,
                 WIKIDATA_PREFIX + hits[0]["title"],
@@ -990,13 +1157,21 @@ class Reconciler:
                 return f"{GEONAMES_PREFIX}{parents[0]}/", uri
         for uri in gnd[:1]:
             record = self.fetcher.gnd(uri[len(GND_PREFIX) :])
-            for key in ("hierarchicalSuperiorOfPlaceOrGeographicName", "broaderTermPartitive"):
+            for key in SUPERIOR_KEYS:
                 for superior in (record or {}).get(key, []):
                     if str(superior.get("id", "")).startswith(GND_PREFIX):
                         return superior["id"], uri
+            # GND names Graz-Geidorf without a superior; its name "<Settlement>-<X>", which
+            # made it a district (rule:gnd-type-granularity), names the settlement it lies in.
+            prefix = re.match(r"^(.+?)-\s?\S", (record or {}).get("preferredName", ""))
+            if prefix and entity.get("kp:granularity") == "district":
+                towns = [pid for pid, e in self.entities.items()
+                         if e.get("kp:granularity") == "settlement" and e["schema:name"] == prefix[1]]  # fmt: skip
+                if len(towns) == 1 and (parent := _id_uri(towns[0])):
+                    return parent, uri
         return None
 
-    def _materialise(self, uri: str, child_level: str | None) -> str | None:
+    def _materialise(self, uri: str, child_level: str | None, index: dict[str, str]) -> str | None:
         """An enclosing place as entity, with name, granularity and authority coordinates; its id or None."""
         uri = _norm_uri(uri)
         if uri.startswith(WIKIDATA_PREFIX):
@@ -1022,7 +1197,6 @@ class Reconciler:
             others = [s["id"] for s in (record or {}).get("sameAs", []) if s.get("id", "").startswith(WIKIDATA_PREFIX)]
         if not name:
             return None
-        index = self._uri_index()
         for other in others:
             if _norm_uri(other) in index:
                 existing = index[_norm_uri(other)]
@@ -1030,6 +1204,9 @@ class Reconciler:
                 return existing
         entity = self.entities.setdefault(place_id, _new_entity(place_id, name))
         _append_same(entity, uri, "authority", "proposal", WITHIN_RULE)
+        for known in (_id_uri(place_id), uri):
+            if known:
+                index.setdefault(_norm_uri(known), place_id)
         # An enclosing unit of a class the tables do not know is counted one level up
         # from its child: a district for a street or building, else a region (shortcut,
         # upgrade: extend WIKIDATA_CLASSES from the report's unknown classes).
@@ -1045,9 +1222,12 @@ class Reconciler:
 
         Every entity, including each enclosing place materialised on the way,
         asks its authority for its direct parent (WITHIN_PREFERENCE). A link
-        that would close a cycle or exceed WITHIN_MAX_DEPTH is not added.
+        that would close a cycle or exceed WITHIN_MAX_DEPTH is not added, nor
+        one to a place of the same name and granularity (Villach within a
+        second "Villach" item).
         """
         stats: Counter = Counter()
+        index = self._uri_index()
         queue = sorted(self.entities, key=_id_rank)
         depth = dict.fromkeys(queue, 0)
         seen: set[str] = set()
@@ -1063,9 +1243,25 @@ class Reconciler:
             if not found:
                 continue
             parent_uri, derived = found
-            parent = self._uri_index().get(_norm_uri(parent_uri)) or self._materialise(
-                parent_uri, entity.get("kp:granularity")
+            parent = index.get(_norm_uri(parent_uri)) or self._materialise(
+                parent_uri, entity.get("kp:granularity"), index
             )
+            # A parent of the same name and granularity is a second record of the place
+            # itself (Villach within a GeoNames-import "Villach"): the link goes one step
+            # further up, to what that record names as its parent.
+            for _ in range(WITHIN_MAX_DEPTH):
+                other = self.entities.get(parent or "", {})
+                if (other.get("schema:name"), other.get("kp:granularity")) != (
+                    entity["schema:name"], entity.get("kp:granularity")
+                ) or parent == pid:
+                    break
+                stats["sameNameSameLevelPassedOver"] += 1
+                found = self._authority_parent(other)
+                if not found:
+                    parent = None
+                    break
+                parent_uri, derived = found
+                parent = index.get(_norm_uri(parent_uri)) or self._materialise(parent_uri, other.get("kp:granularity"), index)
             if parent is None or parent == pid or pid in self._ancestors(parent):
                 stats["skippedCycleOrUnnamed"] += 1
                 continue
@@ -1116,8 +1312,13 @@ class Reconciler:
                 if not row["candidateOnly"]:
                     continue
                 result.update(self._unresolved(row, "subject-place-by-qualifier", 0))
-            derived = next((u for u in row["institutionIds"] if u), None) or next(iter(row["byField"]), "spatial")
-            links.append((result["placeId"], parent, derived))
+            # The link cites the authority URI that justifies it: the child's own, else the
+            # parent's (knowledge/data-model.md, Entities); without one it is dropped.
+            child_uris = [u for uris in row["authorities"].values() for u in uris]
+            parent_uris = [_id_uri(parent), *(s["@id"] for s in self.entities[parent]["schema:sameAs"])]
+            derived = next((u for u in [*child_uris, *parent_uris] if u and u.startswith(AUTHORITY_PREFIXES)), None)
+            if derived:
+                links.append((result["placeId"], parent, derived))
         return links
 
 
@@ -1181,6 +1382,35 @@ class Reconciler:
                     target["kp:granularity"] = other["kp:granularity"]
         return remap
 
+    def german_names(self) -> int:
+        """Give every authority place its German name; the number of names changed.
+
+        Order: the GND preferredName (the entity's own GND id first, then its
+        sameAs order), else the Wikidata "de" label, else the GeoNames
+        alternateName with xml:lang "de", else the current name. Answers come
+        through the Fetcher (cached, or fetched at one request per second); no
+        name is translated by the pipeline. Label entities keep the institution's label.
+        """
+        changed = 0
+        for pid in sorted(self.entities):
+            entity = self.entities[pid]
+            uris = [_id_uri(pid), *(s["@id"] for s in entity["schema:sameAs"])]
+            name = None
+            for uri in [u for u in uris if u and u.startswith(GND_PREFIX)][:1]:
+                name = (self.fetcher.gnd(uri[len(GND_PREFIX) :]) or {}).get("preferredName")
+            for uri in [u for u in uris if u and u.startswith(WIKIDATA_PREFIX)][:1]:
+                if not name:
+                    body = self.fetcher.wikidata(uri[len(WIKIDATA_PREFIX) :])
+                    for item in (body or {}).get("entities", {}).values():
+                        name = (item.get("labels", {}).get("de") or {}).get("value")
+            for uri in [u for u in uris if u and u.startswith(GEONAMES_PREFIX)][:1]:
+                if not name:
+                    name = geonames_german_name(self.fetcher.geonames(uri[len(GEONAMES_PREFIX) :].strip("/")))
+            if name and name != entity["schema:name"]:
+                entity["schema:name"] = name
+                changed += 1
+        return changed
+
     def _unresolved(self, row: dict, reason: str, hits: int) -> dict:
         place_id = f"kp:place/label-{row['slug']}"
         entity = self.entities.setdefault(place_id, _new_entity(place_id, row["name"]))
@@ -1223,6 +1453,21 @@ class Reconciler:
                 s["label"] for s in record.get("hierarchicalSuperiorOfPlaceOrGeographicName", []) if s.get("label")
             }
             level = granularity(record, superior_is_settlement, frozenset(settlement_names | superiors))
+            types = record.get("type", [])
+            if "TerritorialCorporateBodyOrAdministrativeUnit" in types and "Country" not in types:
+                # GND types a region of France or a canton like a town, and its district test
+                # counts any administrative superior as a settlement (Rzeszów under its
+                # voivodeship). A Wikidata class (rule:wikidata-class-granularity) of the
+                # place's own Wikidata link is explicit: it wins when it says region or
+                # country, and it turns a district into a settlement unless GND's own name
+                # says district ("Graz- Innere Stadt", "Graz / Bezirk (1)").
+                wikidata = [s["@id"] for s in self.entities[place_id]["schema:sameAs"]
+                            if s["@id"].startswith(WIKIDATA_PREFIX) and s["kp:producer"] != WITHIN_RULE]  # fmt: skip
+                named = _is_district(record, lambda _gid: False, frozenset(settlement_names | superiors))
+                for uri in wikidata[:1]:
+                    stated = wikidata_facts(self.fetcher.wikidata(uri[len(WIKIDATA_PREFIX) :]))[1]
+                    if stated in ("region", "country") or (stated == "settlement" and level == "district" and not named):
+                        level = stated
             if level:
                 self.entities[place_id]["kp:granularity"] = level
         for place_id, entity in self.entities.items():
@@ -1274,6 +1519,7 @@ def run(sample: str, offline: bool = False, fetcher: Fetcher | None = None) -> d
         if child != parent and child not in reconciler._ancestors(parent):
             within_stats["institution"] += _add_within(reconciler.entities[child], parent, "institution", derived)
     within_stats.update(reconciler.hierarchy())
+    renamed = reconciler.german_names()
     for result in resolution.values():
         if result["placeId"]:
             result["hasGeo"] = "schema:geo" in reconciler.entities[result["placeId"]]
@@ -1301,6 +1547,13 @@ def run(sample: str, offline: bool = False, fetcher: Fetcher | None = None) -> d
         ),
         "subjectPlacesByQualifier": sum(1 for r in resolution.values() if r.get("reason") == "subject-place-by-qualifier"),
         "labelsWithCompetingGndCandidates": len(reconciler.homonyms),
+        "germanNamesChanged": renamed,
+        "providerRegion": {
+            "resolved": sum(1 for d in reconciler.region_decisions.values() if d["pick"]),
+            "unresolved": sum(1 for d in reconciler.region_decisions.values() if not d["pick"]),
+            "byRule": dict(Counter(d["rule"] for d in reconciler.region_decisions.values()).most_common()),
+            "decisions": dict(sorted(reconciler.region_decisions.items())),
+        },
         "competingGndCandidates": dict(sorted(reconciler.homonyms.items())),
         "within": {
             "linksAdded": dict(sorted(within_stats.items())),
@@ -1331,7 +1584,10 @@ def run(sample: str, offline: bool = False, fetcher: Fetcher | None = None) -> d
         {
             "@id": f"kp:run/{sample}-reconcile-{digest[:12]}",
             "@type": "prov:Activity",
-            "kp:producer": sorted({r["via"] for r in resolution.values() if r.get("via")}),
+            # "institution-uri" is the institution's own link, made by the export's producer.
+            "kp:producer": sorted(
+                {"kulturpool:edm" if r["via"] == "institution-uri" else r["via"] for r in resolution.values() if r.get("via")}
+            ),
             "kp:model": None,
             "kp:resolutionSha256": digest,
             "prov:startedAtTime": None,

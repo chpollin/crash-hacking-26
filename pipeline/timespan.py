@@ -74,6 +74,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from dataclasses import dataclass
+from datetime import date, timedelta
 
 from pipeline._common import read_jsonl, sample_out, write_json, write_jsonl
 from pipeline.roles import DATE_SEMANTICS, TEMPORAL_DUPLICATE_DEPICTED
@@ -117,8 +118,9 @@ ISO_MONTH = re.compile(r"^(\d{4})-(\d{2})$")
 DE_DAY = re.compile(r"^(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})$")
 DE_MONTH = re.compile(r"^(\d{1,2})\.(\d{4})$")
 DE_DAY_NAMED = re.compile(rf"^(?:(\d{{1,2}})\.\s*)?({MONTH})\s+(\d{{4}})$", re.IGNORECASE)
-DECADE = re.compile(r"^(\d{3})0er(?:[\s-]*Jahre)?$", re.IGNORECASE)
-CENTURY_WORD = r"(?:Jahrhunderts?|Jhdts?\.?|Jhd\.?|Jh\.?)"
+DECADE = re.compile(r"^(\d{3})0(?:er|iger)(?:[\s-]*Jahre)?$", re.IGNORECASE)
+# Misspelled forms count too ("16. Jahrundert", "20. Jahrhundet", "16. Jahrhundter"; DATA-04).
+CENTURY_WORD = r"(?:Jahr?h?und\w*\.?|Jhdts?\.?|Jhd\.?|Jh\.?)"
 CENTURY = re.compile(rf"^(?:(?P<part>.+?)\s+)?(?P<c>\d{{1,2}})\.?\s*{CENTURY_WORD}{ERA}$", re.IGNORECASE)
 ORDINALS = {
     "erste": 1,
@@ -135,7 +137,7 @@ ORDINALS = {
 }
 # "letzte/letztes" names the last part, whose number depends on the part size.
 LAST_WORDS = frozenset({"letzte", "letztes", "letzten"})
-APPROX = re.compile(r"^(?:um|ca\.?|circa|gegen|etwa)\s+", re.IGNORECASE)
+APPROX = re.compile(r"^(?:um|ca\.?|circa|gegen|etwa|~)\s*(?=\S)", re.IGNORECASE)
 BETWEEN = re.compile(r"^zwischen\s+(.+?)\s+(?:und|-|\u2013)\s+(.+)$|^zwischen\s+(.+)$", re.IGNORECASE)
 BEFORE = re.compile(r"^(?:vor|bis)\s+", re.IGNORECASE)
 AFTER = re.compile(r"^(?:nach|ab|seit)\s+", re.IGNORECASE)
@@ -143,7 +145,8 @@ ROLE_PREFIX = re.compile(r"^([A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß \-]{1,4
 TRAILING_NOTE = re.compile(r"\s*\(([^()]*)\)\s*$")
 UNCERTAIN_WORD = re.compile(r"\s*(?:\?|fraglich|vermutlich)\s*$", re.IGNORECASE)
 # Hyphen, en dash (\u2013) and em dash (\u2014), spaced before unspaced, then "bis", "und", "/".
-RANGE_SEPARATORS = (" - ", " \u2013 ", " \u2014 ", " bis ", " und ", "\u2013", "\u2014", "/", "-")
+# " oder " joins two alternatives ("10. oder 11. Jahrhundert"); their union is the span.
+RANGE_SEPARATORS = (" - ", " \u2013 ", " \u2014 ", " bis ", " und ", " oder ", "\u2013", "\u2014", "/", "-")
 
 # Rule precedence for a span made of several forms: the most interpretive
 # form names the span (its kp:producer), so a century range is a century rule.
@@ -166,6 +169,8 @@ RULE_RANK = (
     "rule:date-month-name",
     "rule:date-iso-day",
     "rule:date-iso-month",
+    "rule:date-serial-day",
+    "rule:date-roman",
     "rule:date-year",
 )
 # Classes that change no year but say how the string was written; they are
@@ -190,15 +195,22 @@ TIME_FIX_COUNTS = {
     "bce": "rule:date-bce",
 }
 # Unparsed values of a documented class, counted in the report instead of the unknown shapes.
-UNKNOWN_CLASSES = {
-    "five-digit-number": (
-        re.compile(r"^\d{5}$"),
-        (
-            "Künstlerhaus-Archiv date values such as '19158': no documented reading (day+month+year "
-            "or a year with a suffix digit), left unparsed"
-        ),
-    ),
-}
+UNKNOWN_CLASSES: dict[str, tuple[re.Pattern, str]] = {}
+# Spreadsheet serial day numbers (1900 date system, day 0 = 1899-12-30): Künstlerhaus-Archiv
+# writes "22003" for 28 March 1960 (knowledge/data.md, Records without a date). Five digits
+# read as a serial day give 1927 to 2173; the export-year check rejects a future one.
+SERIAL_DAY = re.compile(r"^\d{5}$")
+SERIAL_EPOCH = date(1899, 12, 30)
+ROMAN = re.compile(r"^M{1,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})$")
+ROMAN_VALUES = {"M": 1000, "D": 500, "C": 100, "L": 50, "X": 10, "V": 5, "I": 1}
+# A "(Vorlage)" note dates the original a reproduction copies (Volkskundemuseum "um 1800
+# (Vorlage)" on a photograph of a devotional picture): the depicted time, not the creation.
+ORIGINAL_NOTE = re.compile(r"\(\s*Vorlage\s*\)", re.IGNORECASE)
+# Why a record has no primary span (kp:dateGap, a proposed contract field): every creation
+# date value a placeholder ("undatiert"), a value no rule reads, only a depicted span, or no
+# creation date field at all. Inventory numbers are never read, so their years never date.
+DATE_GAPS = ("undated-by-institution", "unreadable", "depicted-only", "no-date-given")
+LIFESPAN_RULE = "rule:creator-lifespan"
 DAY_RANGE = re.compile(r"^(\d{1,2})\.(?:(\d{1,2})\.)?\s*[-\u2013]\s*(\d{1,2})\.(\d{1,2})\.\s?(\d{4})$")
 PERIOD_NAME = re.compile(r"^[A-ZÄÖÜ][^\d]{2,60}$")
 
@@ -287,6 +299,13 @@ def _single(core: str) -> Parsed | None:
         year, month = int(match[3]), MONTHS[match[2].lower()]
         edtf = f"{year:04d}-{month:02d}" + (f"-{int(match[1]):02d}" if match[1] else "")
         return Parsed(year, year, edtf, "rule:date-month-name")
+    if SERIAL_DAY.match(core):
+        day = SERIAL_EPOCH + timedelta(days=int(core))
+        return Parsed(day.year, day.year, day.isoformat(), "rule:date-serial-day")
+    if ROMAN.match(core):
+        values = [ROMAN_VALUES[c] for c in core]
+        year = sum(-v if i + 1 < len(values) and v < values[i + 1] else v for i, v in enumerate(values))
+        return Parsed(year, year, _y(year), "rule:date-roman")
     if match := YEAR.match(core):
         year = _era_year(match[1], match[2])
         if match[1].startswith("-") and not match[2]:
@@ -299,7 +318,7 @@ def _single(core: str) -> Parsed | None:
         start = int(match[1]) * 10
         return Parsed(start, start + 9, f"{match[1]}X", "rule:date-decade")
     if match := CENTURY.match(core):
-        era = match.group(4) if match.lastindex and match.lastindex >= 4 else None
+        era = match.group(match.re.groups)  # ERA's group is the last one
         bce = bool(era) and _is_bce(era)
         span = _century_span(int(match["c"]), match["part"], bce)
         if span and 1 <= int(match["c"]) <= 21:
@@ -369,6 +388,9 @@ def _expression(core: str) -> Parsed | None:
             f"{inner.edtf.split('/')[0]}/..",
             "rule:date-after",
         )
+    if re.fullmatch(r"/\d{3,4}", core):  # "/1791": open start
+        inner = _single(core[1:])
+        return Parsed(inner.end, inner.end, f"../{inner.edtf}", "rule:date-before") if inner else None
     if core.endswith("-") and not core.endswith(" -"):  # "1899-": open end
         inner = _single(core[:-1])
         return Parsed(inner.begin, inner.begin, f"{inner.edtf}/..", "rule:date-after") if inner else None
@@ -406,6 +428,7 @@ def parse_value(value: str) -> ValueResult:
     has its rule id and its count in the report.
     """
     text = " ".join(value.split())
+    text = re.sub(r"(\d\.\s?H\.)(?=\d)", r"\1 ", text)  # "2.H.20.Jhd." -> "2.H. 20.Jhd."
     uncertain, quals = False, set()
     if match := ROLE_PREFIX.match(text):
         text = text[match.end() :]
@@ -521,7 +544,7 @@ def field_span(
     span = {
         "kp:begin": begin,
         "kp:end": end,
-        "kp:origin": "institution",
+        "kp:origin": "rule",
         "kp:sourceField": field,
         "kp:edtf": distinct[0] if len(distinct) == 1 else "{" + ",".join(distinct) + "}",
         "kp:original": " | ".join(dict.fromkeys(v for v, _ in parsed)),
@@ -530,6 +553,44 @@ def field_span(
         "kp:timeRole": time_role,
     }
     return span, None, []
+
+
+def date_gap(reasons: list[str], depicted: list[dict]) -> str:
+    """kp:dateGap of a record without a primary span, by DATE_GAPS (most telling first)."""
+    if any(r.startswith(("unknown-format", "begin-after-end", "after-export")) for r in reasons):
+        return "unreadable"
+    if any(r.startswith("placeholder") for r in reasons):
+        return "undated-by-institution"
+    if depicted:
+        return "depicted-only"
+    return "no-date-given"
+
+
+def creator_lifespan(creator: dict) -> dict | None:
+    """A creator's life span (rule:creator-lifespan, role lifetime) from the years the record states.
+
+    The first year is the begin, the last the end: "Wien 1858 - 1940 Wien"
+    (Albertina), begin 1843 and end 1918 (Wien Museum), "1726-1801"
+    (Nationalbibliothek). A life span is a rule's claim about the creator, not
+    a date of the object, so it is listed but never primary (shortcut: years
+    only, "um" and "?" are kept in kp:original; upgrade: parse the qualifiers).
+    """
+    years = [int(y) for y in re.findall(r"(?<!\d)\d{3,4}(?!\d)", " ".join(creator["values"]))]
+    # More than 120 years is no lifetime (a firm's or a corporate body's dates); left out.
+    if not years or max(years) - min(years) > 120:
+        return None
+    begin, end = min(years), max(years)
+    return {
+        "kp:begin": begin,
+        "kp:end": end,
+        "kp:origin": "rule",
+        "kp:sourceField": "creator",
+        "kp:edtf": f"{_y(begin)}/{_y(end)}",
+        "kp:original": f"{creator['label']}: {' - '.join(creator['values'])}",
+        "kp:producer": LIFESPAN_RULE,
+        "kp:qualifiers": [],
+        "kp:timeRole": "lifetime",
+    }
 
 
 def _copy_or_wide(span: dict, title: str) -> dict:
@@ -555,6 +616,7 @@ def record_spans(
     time_role: str = "creation",
     title: str = "",
     duplicate_is_depicted: bool = False,
+    creators: list[dict] | None = None,
 ) -> dict:
     """Every span of a record with its role, and the primary span for the cube's time axis.
 
@@ -565,23 +627,35 @@ def record_spans(
     chosen by role, creation > publication > collecting, within a role by
     CREATION_FIELDS order, and is never the depicted span. `spans` lists every
     span, primary first (kp:timeSpans). A date field whose values equal
-    `temporal` exactly gives no span when `duplicate_is_depicted` (providers
+    `temporal` (each value is one of temporal's) gives no span when `duplicate_is_depicted` (providers
     in roles.TEMPORAL_DUPLICATE_DEPICTED: WIFAR states a still's depicted time
     "100 v. Chr. - 200 n. Chr." in both), reason
     `created-equals-temporal:<field>`; the depicted span then carries the rule
-    `rule:date-created-equals-temporal`. `title` feeds the copy rule.
+    `rule:date-created-equals-temporal`. `title` feeds the copy rule. A value
+    with a "(Vorlage)" note gives a depicted span (ORIGINAL_NOTE). Each creator
+    life span of `creators` (stage 1 `creatorLifespans`) is listed with role
+    lifetime and never becomes the primary span. `dateGap` says why a record has
+    no primary span (DATE_GAPS).
     """
-    found, reasons, unknown = [], [], {}
+    found, reasons, unknown, depicted = [], [], {}, []
     temporal = sorted(v.strip() for v in dates.get(SUBJECT_FIELD) or [])
     equal_to_temporal = False
     for field in CREATION_FIELDS:
         values = dates.get(field) or []
         if not values:
             continue
-        if duplicate_is_depicted and temporal and sorted(v.strip() for v in values) == temporal:
+        if duplicate_is_depicted and temporal and {v.strip() for v in values} <= set(temporal):
             reasons.append(f"created-equals-temporal:{field}")
             equal_to_temporal = True
             continue
+        originals = [v for v in values if ORIGINAL_NOTE.search(v)]
+        if originals:
+            values = [v for v in values if v not in originals]
+            original, _, _ = field_span(field, originals, export_year, "depicted")
+            if original:
+                depicted.append({**original, "kp:qualifiers": sorted({*original["kp:qualifiers"], "rule:date-original-note"})})
+            if not values:
+                continue
         role = "publication" if field == "issued" and time_role == "creation" else time_role
         span, reason, bad = field_span(field, values, export_year, role)
         if span:
@@ -603,9 +677,13 @@ def record_spans(
             subject["kp:qualifiers"] = sorted({*subject["kp:qualifiers"], "rule:date-created-equals-temporal"})
         if subject_bad:
             unknown[SUBJECT_FIELD] = subject_bad
+    lifespans = [creator_lifespan(c) for c in creators or []]
+    lifespans = [s for n, s in enumerate(lifespans) if s and s not in lifespans[:n]]
+    depicted += [subject] if subject else []
     return {
         "creation": creation,
-        "spans": [*found, *([subject] if subject else [])],
+        "spans": [*found, *depicted, *lifespans],
+        "dateGap": None if creation else date_gap(reasons, depicted),
         "creationReasons": reasons if not creation else [],
         "skippedReasons": reasons if creation else [],
         "subject": subject,
@@ -630,7 +708,7 @@ def run(sample: str) -> dict:
         role = "collecting" if record["providerSlug"] in DATE_SEMANTICS else "creation"
         spans = record_spans(
             record["dates"], export_year, role, " ".join(record["title"]),
-            record["providerSlug"] in TEMPORAL_DUPLICATE_DEPICTED,
+            record["providerSlug"] in TEMPORAL_DUPLICATE_DEPICTED, record.get("creatorLifespans", []),
         )  # fmt: skip
         rows.append({"id": record["id"], **spans})
         stats = providers.setdefault(record["provider"], Counter())
@@ -660,7 +738,7 @@ def run(sample: str) -> dict:
             subject_rules[spans["subject"]["kp:producer"]] += 1
             stats["subject"] += 1
             if not spans["creation"]:
-                stats["subjectOnly"] += 1
+                stats["depictedOnly"] += 1
         for field, values in spans["unknown"].items():
             for value in values:
                 if parse_value(value).period_name:
@@ -679,8 +757,13 @@ def run(sample: str) -> dict:
         "records": len(rows),
         "withTimeSpan": sum(1 for r in rows if r["creation"]),
         "timeSpanByRole": dict(roles_.most_common()),
-        "withSubjectSpan": sum(1 for r in rows if r["subject"]),
-        "subjectSpanOnly": sum(1 for r in rows if r["subject"] and not r["creation"]),
+        "withDepictedSpan": sum(1 for r in rows if any(s["kp:timeRole"] == "depicted" for s in r["spans"])),
+        "dateGaps": dict(Counter(r["dateGap"] for r in rows if r["dateGap"]).most_common()),
+        "withLifespan": sum(1 for r in rows if any(s["kp:timeRole"] == "lifetime" for s in r["spans"])),
+        "depictedFromOriginalNote": sum(
+            1 for r in rows if any("rule:date-original-note" in s["kp:qualifiers"] for s in r["spans"])
+        ),
+        "depictedSpanOnly": sum(1 for r in rows if r["dateGap"] == "depicted-only"),
         "timeSpanByField": dict(fields.most_common()),
         "timeSpanByProducer": dict(rules.most_common()),
         "timeSpanByRuleClass": dict(classes.most_common()),

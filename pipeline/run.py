@@ -15,12 +15,14 @@ tests/fixtures/pipeline/graph-sample.jsonl from the built S0 graph and is
 never part of `all`. Stage reports go to stdout as JSON; the exit code is 1
 when a stage collected errors.
 
-Run order with the network step (knowledge/pipeline.md, Running):
+Run order with the network step (knowledge/pipeline.md, Running): the first
+merge runs without relations, because stage 7 fails on relations whose
+evidence cites statements of an earlier graph.
     python -m pipeline.run --source S1 --stage normalise,places,time,reconcile,extract
+    python -m pipeline.run --source S1 --stage build --without-relations
     python network/build.py --graph data/graph/S1 --source S1 --out data/network/S1
+    python network/check_relations.py --graph data/graph/S1 --network data/network/S1
     python -m pipeline.run --source S1 --stage build,report
-Stage 7 fails when relations cite statements of an earlier graph; build with
-`--without-relations` first when the network step needs a fresh graph.
 """
 
 from __future__ import annotations

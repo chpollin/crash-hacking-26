@@ -48,11 +48,29 @@ Time spans parse every date field with documented rules, keep the original strin
 These figures describe the graph of commit c79dccd, before the stricter label and gazetteer rules; current figures stand in `data/spacetime/<sample>/report.md` and `data/graph/<sample>/summary.json`. From `data/spacetime/<sample>/report.md` (commit c79dccd) and a fresh-context agentic review (fresh-context agent, not a person) of `data/graph/S2`. The samples take the smallest hashes per provider and are dominated by easier providers, so the error rates are probably optimistic for MAK, WIFAR, Volkskundemuseum and Wien Museum.
 
 - Before any LLM, the rule stages place about 40 % of records with coordinates (S1 374 of 924, S2 3,237 of 7,892): an institution URI about 11–13 %, a resolved place label about 24 %, the gazetteer about 4–6 %.
-- The gazetteer finds a place in 6.8 % (S1) and 9.4 % (S2) of the records without a structured place; its precision before tightening was 81 % (20 false of 106: imprints, provenance, "aus X", holding institutions, homonyms). The tightening removed those 20, but a fresh-context agentic review of 42 further S2 matches outside that sample again found 34 correct (81 %, Wilson 95 % 67–90 %): the rules fit the judged sample, and imprints, provenance phrases and a Land in brackets after a multi-word place still slip through.
+- The gazetteer finds a place in 6.8 % (S1) and 9.4 % (S2) of the records without a structured place; its precision before tightening was 81 % (20 false of 106: imprints, provenance, "aus X", holding institutions, homonyms). The tightening removed those 20, but a fresh-context agentic review of 42 further S2 matches outside that sample again found 34 correct (81 %, Wilson 95 % 67–90 %): the rules fit the judged sample, and imprints, provenance phrases and a Land in brackets after a multi-word place still slip through. A second round generalised these classes (imprint with year, printer words across separators, holding words inside compounds, offices held at a place); a fresh-context review then judged 50 random S2 matches as 45 correct (90 %, Wilson 95 % 78.6–95.7 %; 42 of 50, 84 %, when matches picked from long place lists count as wrong). The remaining errors are reference places ("zwischen Wien und …", "nächst Klagenfurt"), surnames, use and provenance phrases.
 - About 59 % of records remain without a place for the LLM step. Their texts are short (about 214 characters), about 466 requests per 10,000 records at ten records per request.
 - `currentLocation` holds mostly shelfmarks and never places a record.
 - Agentic review (fresh-context agent, not a person) on S2: time spans 0 of 100 wrong, 6 imprecise; placements 4 of 100 wrong, 2 uncertain homonyms, 8 coarse.
 - In S3, 82 % of records get a time span (spacetime's stage report on S3 time spans; the S3 graph is not yet built); 18 % of these are OÖ collecting dates. MAK's `coverage` periods are the largest single gain.
+
+## Reconciliation test of frequent place labels, 2026-11-30
+
+`pipeline/recontest.py` resolved the 929 spatial labels that cover 90 % of the non-placeholder spatial values of the whole export (plus frequent `coverage` labels) against lobid-GND and Wikidata, with GeoNames read by id through Wikidata P1566. All answers are frozen in `data/spacetime/recontest/cache/`; results in `data/spacetime/recontest/summary.json`, `report.md` and `labels.jsonl`. Shares are of tested values.
+
+| | GND | Wikidata | Either |
+|---|---|---|---|
+| Unique candidate with coordinates | 38.8 % | 5.7 % | 41.9 % |
+| One candidate after the region rules | 81.1 % | 82.5 % | 88.4 % |
+| More than one candidate | 53.4 % | 87.0 % | – |
+
+- The region rules decide a homonym by the provider's Land, then Austria, then the only candidate inside the map extent. In GND they settle most ambiguous values; "Wien" against "Wien (Fluss)" alone accounts for most of them. Berlin, München and Weimar stay ambiguous in GND; Wikidata resolves Berlin but not München, Weimar or Marburg.
+- Wikidata holds most Austrian places twice (municipality and cadastral community), so it needs a co-location step that GND does not.
+- Where both services pick a place, they agree for 390 of 472 labels, mostly through a GND sameAs or P227 link. GeoNames points lie a median 0.55 km from Wikidata's.
+- Labels that join several places with commas (READ-COOP, Künstlerhaus-Archiv) resolve in neither service; splitting them is the open upgrade.
+- Marburg in Viennese letters may mean Maribor; no rule can decide that case.
+
+Consequence for stage 4: lobid-GND first, because its qualifiers and state codes make the region rule direct and it covers every Vienna district; Wikidata second, for coordinates GND lacks, for labels GND leaves ambiguous, and as an agreement check.
 
 ## Merge and validation
 

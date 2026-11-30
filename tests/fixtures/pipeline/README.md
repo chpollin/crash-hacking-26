@@ -9,12 +9,13 @@ Fifty real Graz Museum records (sample S0) as built by the Place-and-Time pipeli
 3. the collection node (`schema:Collection`) named by `schema:provider`;
 4. run nodes (`prov:Activity`) of the deterministic reconcile and gazetteer runs and of the dry LLM plan; no LLM was called.
 
-Every statement carries `@type: kp:Statement` and `kp:producer` (the role rule that made it). Records carry `kp:retrieved` (the export's Last-Modified date) and `kp:attribution` from the contract, and the pending proposals `kp:subjectTimeSpan`, `kp:placedBy`, `kp:iiifService` and `kp:iiifManifest`; time spans add `kp:edtf`, `kp:original`, `kp:producer`, `kp:qualifiers` and `kp:timeRole`. Records are chosen deterministically (sorted by inventory number, picked to cover every distinct place, including places without coordinates).
+Every statement carries `@type: kp:Statement`, a content-stable id `kp:stmt/<uuid>/<hash>` and `kp:producer` (the role rule that made it). Records carry from the contract `schema:url`, `schema:provider`, `kp:objectRights` with `kp:objectRightsUri` (the image's rights), `kp:metadataRights` (CC0), `kp:retrieved` (the export's Last-Modified date), `kp:attribution`, `kp:timeSpan` and `kp:timeSpans`, `kp:placedBy`, `kp:placementOrigin`, `kp:placementLink` and, on a rule placement, `kp:placementRuleKind`; and the pending proposals `kp:dateGap`, `kp:iiifService` and `kp:iiifManifest`. Time spans carry `kp:producer` (origin rule: the pipeline parses the date strings itself) and add `kp:edtf`, `kp:original`, `kp:qualifiers` and `kp:timeRole`. Records are chosen deterministically (sorted by inventory number, picked to cover every distinct place, including places without coordinates).
 
 Produced with:
 
 ```
-python -m pipeline.run --source S0 --stage all --dry-run
+python -m pipeline.run --source S0 --stage normalise,places,time,reconcile,extract --dry-run
+python -m pipeline.run --source S0 --stage build,report --without-relations
 python -m pipeline.run --source S0 --stage fixture
 ```
 
@@ -26,7 +27,7 @@ Real lines of the nightly export in sample form (`{kp_id, src_id, content, insti
 
 ## authority/
 
-Frozen lobid GND, GeoNames and Wikidata responses that the offline tests use, in the pipeline's cache layout (`lobid/<gnd-id>.json`, `lobid-search/<sha1 of url>.json`, `geonames/<id>.json`, `wikidata/<Q>.json`, `wikidata-p1566/<geonames-id>.json`), each wrapped with url, status and retrieval time.
+Frozen lobid GND, GeoNames and Wikidata responses that the offline tests use, in the pipeline's cache layout (`lobid/<gnd-id>.json`, `lobid-search/<sha1 of url>.json`, `lobid-label/<sha1 of url>.json`, `geonames/<id>.json`, `wikidata/<Q>.json`, `wikidata-p1566/<geonames-id>.json`), each wrapped with url, status and retrieval time.
 
 ## Attribution
 

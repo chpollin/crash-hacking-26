@@ -56,6 +56,7 @@ reruns stay identical); collection nodes `kp:collection/<slug>`.
 from __future__ import annotations
 
 import json
+import shutil
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
@@ -63,9 +64,11 @@ from pathlib import Path
 from pipeline._common import (
     GRAPH_OUT,
     REPO,
+    canonical_json,
     display_path,
     read_jsonl,
     sample_out,
+    sha256_text,
     slugify,
     write_json,
     write_jsonl,
@@ -74,10 +77,14 @@ from pipeline.extract import ROLE_PREDICATE
 from pipeline.normalise import SAMPLES_DIR, raw_fields, read_sample
 from pipeline.roles import SPATIAL_PRINTER_MIXED
 from schema.producers import (
+    STMT_HASH_LENGTH,
+    check_relation_rule,
     initial_status,
     origin_of,
     validate_place,
+    validate_record,
     validate_relation,
+    validate_span_original,
     validate_statement,
     validate_time_span,
     validate_within,
@@ -131,6 +138,18 @@ def record_fields(record: dict) -> dict:
     }
 
 
+def statement_id(record_id: str, stmt: dict, producer: str) -> str:
+    """`kp:stmt/<uuid>/<hash>`, a hash of what the statement says within its record.
+
+    A positional id would let a relation built on an older graph cite whatever
+    statement now stands at that position; a content id changes whenever the
+    predicate, place, field, producer or wording changes, so stage 7 catches
+    stale evidence.
+    """
+    key = [stmt["kp:predicate"], stmt["kp:object"], stmt["kp:sourceField"], producer, stmt["kp:verbatim"]]
+    return f"kp:stmt/{record_id}/{sha256_text(canonical_json(key))[:STMT_HASH_LENGTH]}"
+
+
 def _statements(
     record: dict,
     mentions: list[dict],
@@ -143,17 +162,7 @@ def _statements(
     uuid = record["id"]
 
     def add(stmt: dict, producer: str) -> None:
-        # Stable id: statements are made in mention order, then gazetteer, then LLM order.
-        pairs.append(
-            (
-                {
-                    "@id": f"kp:stmt/{uuid}/{len(pairs) + 1}",
-                    "@type": "kp:Statement",
-                    **stmt,
-                },
-                producer,
-            )
-        )
+        pairs.append(({"@id": statement_id(uuid, stmt, producer), "@type": "kp:Statement", **stmt}, producer))
 
     for mention in mentions:
         if not mention["placeKey"]:
@@ -239,9 +248,9 @@ def placed_by(statements: list[dict], entities: dict[str, dict]) -> str | None:
     return min(candidates)[3] if candidates else None
 
 
-# Pending decision of the human operator: whether the coordinate itself (always
-# from an authority) counts in the weakest-origin chain. True makes a placement
-# by an institution URI count as authority; provisional.
+# Decided by the human operator (knowledge/plan.md, Decisions, "Placement origin"):
+# the coordinate itself, always from an authority, counts in the weakest-origin
+# chain, so a placement by an institution URI counts as authority.
 COORDINATE_IN_CHAIN = True
 # Origins from strongest to weakest; a placement is as weak as its weakest step.
 ORIGIN_STRENGTH = ("institution", "authority", "rule", "llm-agent")
@@ -265,8 +274,8 @@ def placement(statement: dict | None, entity: dict | None) -> tuple[str | None, 
     (`rule:gnd-sameas-wikidata`, `rule:geonames-wikidata-p1566`), the
     entity's identity link (its strongest underived authority sameAs entry)
     also enters the chain, since the label reached the coordinate through it.
-    Whether the coordinate's own authority origin counts in the chain is a
-    pending decision of the human operator (COORDINATE_IN_CHAIN).
+    The coordinate's own authority origin counts in the chain, as the human
+    operator decided (COORDINATE_IN_CHAIN).
     """
     if statement is None or entity is None:
         return None, None
@@ -289,9 +298,18 @@ def time_spans(spans: dict) -> list[dict]:
     return spans.get("spans") or [span for span in (spans.get("creation"), spans.get("subject")) if span]
 
 
+def rule_kind(statement: dict | None, origin: str | None) -> str | None:
+    """kp:placementRuleKind: "text" when a rule found the place in free text, "link" when a
+    rule linked the institution's place label to the authority record; None unless the
+    placement origin is rule (knowledge/data-model.md, Record)."""
+    if origin != "rule" or statement is None:
+        return None
+    return "text" if statement["kp:origin"] == "rule" else "link"
+
+
 def record_node(record: dict, spans: dict, statements: list[dict], placed: str | None = None,
-                origin: str | None = None, link: str | None = None) -> dict:  # fmt: skip
-    return {
+                origin: str | None = None, link: str | None = None, kind: str | None = None) -> dict:  # fmt: skip
+    node = {
         "@id": f"kp:record/{record['id']}",
         "@type": "schema:CreativeWork",
         "schema:identifier": record["id"],
@@ -302,16 +320,23 @@ def record_node(record: dict, spans: dict, statements: list[dict], placed: str |
         "kp:iiifService": record["iiifService"],
         "kp:iiifManifest": record["iiifManifest"],
         "kp:objectRights": record["objectRights"],
+        "kp:objectRightsUri": record["objectRightsUri"],
+        "kp:metadataRights": record["metadataRights"],
         "kp:contentHash": record["contentHash"],
         "kp:retrieved": record["retrieved"],
         "kp:attribution": record["attribution"],
         "kp:timeSpan": spans.get("creation"),
         "kp:timeSpans": time_spans(spans),
+        # Why a record has no primary span (pipeline/timespan.py DATE_GAPS); contract proposal.
+        "kp:dateGap": spans.get("dateGap") if not spans.get("creation") else None,
         "kp:placedBy": placed,
         "kp:placementOrigin": origin,
         "kp:placementLink": link,
-        "kp:statements": statements,
     }
+    if kind:
+        node["kp:placementRuleKind"] = kind
+    node["kp:statements"] = statements
+    return node
 
 
 def _by_record(path: Path) -> dict[str, list[dict]]:
@@ -325,16 +350,19 @@ def _by_record(path: Path) -> dict[str, list[dict]]:
 def _relations(
     sample: str,
     node_ids: set[str],
-    statement_ids: set[str] = frozenset(),
+    statements: dict[str, dict] | None = None,
     entity_ids: set[str] = frozenset(),
     merge: bool = True,
 ) -> tuple[list[dict], list[dict], dict]:
     """Relations and group nodes of stage 6 for this sample, validated against the graph.
 
-    Every `kp:evidence` statement id and every `kp:basis` that names a graph
-    entity (kp:place/, kp:collection/) must resolve in this graph, or the
-    build fails: a relation built on an earlier graph is stale and stage 6
-    must run again (knowledge/pipeline.md, Running). Without a relations
+    `statements` maps each statement id of the graph to its statement. Every
+    `kp:evidence` statement id and every `kp:basis` that names a graph entity
+    (kp:place/, kp:collection/) must resolve in this graph, and the evidence of
+    a kp:samePlace relation must state the relation's basis place (in its
+    kp:placeRole, when given), or the build fails: a relation built on an
+    earlier graph is stale and stage 6 must run again (knowledge/pipeline.md,
+    Running). Without a relations
     file, or with `merge` False (the first merge of the run order), the graph
     is built without relations.
     """
@@ -353,14 +381,25 @@ def _relations(
         )
     groups = list(read_jsonl(directory / "groups.jsonl")) if (directory / "groups.jsonl").exists() else []
     ids = node_ids | {g["@id"] for g in groups}
+    for group in groups:
+        check_relation_rule(group)
     relations = list(read_jsonl(path))
+    statements = statements or {}
     stale = []
     for relation in relations:
         validate_relation(relation, ids)
-        missing = [e for e in relation.get("kp:evidence", []) if e not in statement_ids]
+        missing = [e for e in relation.get("kp:evidence", []) if e not in statements]
         basis = relation.get("kp:basis")
         if isinstance(basis, str) and basis.startswith(("kp:place/", "kp:collection/")) and basis not in entity_ids:
             missing.append(basis)
+        if relation["kp:relationType"] == "kp:samePlace":
+            role = relation.get("kp:placeRole")
+            missing += [
+                f"{e} states {statements[e]['kp:object']} as {statements[e]['kp:predicate']}"
+                for e in relation.get("kp:evidence", [])
+                if e in statements
+                and (statements[e]["kp:object"] != basis or (role and statements[e]["kp:predicate"] != role))
+            ]
         if missing:
             stale.append(f"{relation['@id']}: {missing[:3]}")
     if stale:
@@ -379,19 +418,62 @@ def _relations(
             "groups": len(groups),
             "byType": dict(Counter(r["kp:relationType"] for r in relations).most_common()),
             "byOrigin": dict(Counter(r["kp:origin"] for r in relations).most_common()),
-            # Evidence ids are the network's own; they match this graph only once
-            # stage 6 is rebuilt from it (network/build.py --graph), so they are counted, not enforced.
+            # Enforced above: every evidence id resolves, so both counts are equal in a built graph.
             "evidenceIds": sum(len(r.get("kp:evidence", [])) for r in relations),
-            "evidenceIdsInGraph": sum(e in statement_ids for r in relations for e in r.get("kp:evidence", [])),
+            "evidenceIdsInGraph": sum(e in statements for r in relations for e in r.get("kp:evidence", [])),
         },
     )
+
+
+class _Shards:
+    """Record shards written as the build goes, into a temporary directory that replaces the old shards only
+    when the whole build validates, so a failed build leaves the previous graph intact."""
+
+    def __init__(self, graph: Path) -> None:
+        self.graph = graph
+        self.tmp = graph / ".records-tmp"
+        shutil.rmtree(self.tmp, ignore_errors=True)
+        self.tmp.mkdir(parents=True)
+        self.count, self.handle = 0, None
+
+    def write(self, node: dict) -> None:
+        if self.count % SHARD_SIZE == 0:
+            self._close()
+            path = self.tmp / f"records-{self.count // SHARD_SIZE:04d}.jsonld"
+            self.handle = path.open("w", encoding="utf-8", newline="\n")
+        self.handle.write(json.dumps(node, ensure_ascii=False))
+        self.handle.write("\n")
+        self.count += 1
+
+    def _close(self) -> None:
+        if self.handle:
+            self.handle.close()
+            self.handle = None
+
+    def commit(self) -> None:
+        self._close()
+        if self.count == 0:
+            (self.tmp / "records-0000.jsonld").write_text("", encoding="utf-8")
+        for old in self.graph.glob("records-*.jsonld"):
+            old.unlink()  # stale shards of an earlier, larger build
+        for shard in sorted(self.tmp.glob("records-*.jsonld")):
+            shard.replace(self.graph / shard.name)
+        self.tmp.rmdir()
+
+    def discard(self) -> None:
+        self._close()
+        shutil.rmtree(self.tmp, ignore_errors=True)
 
 
 def run(sample: str, with_relations: bool = True) -> dict:
     """Merge the stage outputs of a sample into graph shards and return the summary.
 
     `with_relations` False builds the first merge of the run order, before the
-    network step has built relations on this graph.
+    network step has built relations on this graph. Records stream through:
+    each node is validated, counted for the summary and written to its shard
+    at once, so memory holds the places, the statement index (id -> object and
+    predicate, for the relation check) and the record ids, never the record
+    nodes; a failed build leaves the previous shards in place.
     """
     out = sample_out(sample)
     resolution_path = out / "resolution.json"
@@ -399,8 +481,6 @@ def run(sample: str, with_relations: bool = True) -> dict:
         raise SystemExit(f"FEHLER {resolution_path} missing; run --stage reconcile first.")
     resolution = json.loads(resolution_path.read_text(encoding="utf-8"))
     entities = {e["@id"]: e for e in read_jsonl(out / "entities.jsonl")}
-    mentions = {row["id"]: row["mentions"] for row in read_jsonl(out / "mentions.jsonl")}
-    spans = {row["id"]: row for row in read_jsonl(out / "timespans.jsonl")}
     gazetteer = _by_record(out / "gazetteer.jsonl")
     proposals = _by_record(out / "extract" / "llm.jsonl")
     runs = []
@@ -408,71 +488,38 @@ def run(sample: str, with_relations: bool = True) -> dict:
         if path.exists() and (path.parent == out or proposals):
             runs.extend(read_jsonl(path))
     run_ids = {r["@id"] for r in runs}
-    statement_ids: set[str] = set()
+    statement_ids: dict[str, dict] = {}
+    record_ids: set[str] = set()
 
-    nodes, violations, used = [], [], set()
+    violations, used = [], set()
     raw = _raw_by_record(sample)
     collections: dict[str, str] = {}
-    for record in read_jsonl(out / "records.jsonl"):
-        pairs = _statements(
-            record, mentions.get(record["id"], []), resolution, gazetteer.get(record["id"], []),
-            proposals.get(record["id"], []),
-        )  # fmt: skip
-        fields = record_fields(record)
-        raw_record = _raw_for(raw, record["id"])
-        if raw_record is None:
-            violations.append(f"Record not in the raw export sample: {record['id']!r}")
-            raw = _raw_by_record(sample)
-        for stmt, producer in pairs:
-            try:
-                validate_statement(stmt, fields, producer)
-            except ValueError as exc:
-                violations.append(str(exc))
-            try:
-                if raw_record is not None:
-                    validate_statement(stmt, raw_record, producer)
-            except ValueError as exc:
-                violations.append(f"Raw export: {exc}")
-            if stmt["@id"] in statement_ids:
-                violations.append(f"Statement id is not unique: {stmt['@id']!r}")
-            statement_ids.add(stmt["@id"])
-            if "kp:run" in stmt and stmt["kp:run"] not in run_ids:
-                violations.append(f"Statement names a run without a run node: {stmt['@id']!r} {stmt['kp:run']!r}")
-            if stmt["kp:object"] not in entities:
-                if stmt["kp:origin"] != "llm-agent":
-                    violations.append(f"Statement object without entity: {stmt['@id']!r} {stmt['kp:object']!r}")
-                    continue
-                # An LLM place not reconciled yet: a bare label entity without coordinates.
-                entities[stmt["kp:object"]] = {
-                    "@id": stmt["kp:object"],
-                    "@type": "schema:Place",
-                    "schema:name": stmt["kp:verbatim"],
-                    "schema:sameAs": [],
-                    "kp:humanVerified": False,
-                }
-            used.add(stmt["kp:object"])
-        statements = [stmt for stmt, _ in pairs]
-        placed = placed_by(statements, entities)
-        placing = next((st for st in statements if st["@id"] == placed), None)
-        origin, link = placement(placing, entities.get(placing["kp:object"]) if placing else None)
-        node = record_node(record, spans.get(record["id"], {}), statements, placed, origin, link)
-        for key in (
-            "schema:url",
-            "kp:preview",
-            "kp:iiifService",
-            "kp:iiifManifest",
-            "kp:attribution",
-        ):
-            if node[key] is not None and not isinstance(node[key], str):
-                violations.append(f"{key} is neither a string nor null: {node['@id']!r}")
-        for span in [node["kp:timeSpan"], *node["kp:timeSpans"]]:
-            if span:
-                try:
-                    validate_time_span(span, node["@id"])
-                except ValueError as exc:
-                    violations.append(str(exc))
-        collections[record["providerSlug"]] = record["provider"]
-        nodes.append(node)
+    graph = GRAPH_OUT / sample
+    shards = _Shards(graph)
+    summary = _Summary(entities)
+    # Stages 2 and 3 write one row per record in the order of records.jsonl.
+    rows = zip(
+        read_jsonl(out / "records.jsonl"),
+        read_jsonl(out / "mentions.jsonl"),
+        read_jsonl(out / "timespans.jsonl"),
+        strict=True,
+    )
+    try:
+        for record, mention_row, span_row in rows:
+            if not record["id"] == mention_row["id"] == span_row["id"]:
+                raise SystemExit(f"FEHLER stage outputs out of record order at {record['id']!r}; rerun stages 2 and 3.")
+            node = _record(record, mention_row["mentions"], span_row, resolution, gazetteer, proposals, entities,
+                           run_ids, raw, statement_ids, used, violations)  # fmt: skip
+            if node is None:
+                raw = _raw_by_record(sample)
+                continue
+            record_ids.add(node["@id"])
+            collections[record["providerSlug"]] = record["provider"]
+            summary.add(node)
+            shards.write(node)
+    except BaseException:
+        shards.discard()
+        raise
 
     # The enclosing places of every referenced place enter the graph with it (kp:within).
     todo = sorted(used)
@@ -494,19 +541,16 @@ def run(sample: str, with_relations: bool = True) -> dict:
     try:
         entity_ids = {p["@id"] for p in places} | {f"kp:collection/{slug}" for slug in collections}
         relations, groups, relation_report = _relations(
-            sample, {n["@id"] for n in nodes}, statement_ids, entity_ids, merge=with_relations
+            sample, record_ids, statement_ids, entity_ids, merge=with_relations
         )
     except ValueError as exc:
         violations.append(str(exc))
         relations, groups, relation_report = [], [], {}
     if violations:
+        shards.discard()
         raise SystemExit(f"FEHLER {len(violations)} contract violations:\n" + "\n".join(violations[:50]))
 
-    graph = GRAPH_OUT / sample
-    for old in graph.glob("records-*.jsonld"):
-        old.unlink()  # stale shards of an earlier, larger build
-    for n, start in enumerate(range(0, max(len(nodes), 1), SHARD_SIZE)):
-        write_jsonl(graph / f"records-{n:04d}.jsonld", nodes[start : start + SHARD_SIZE])
+    shards.commit()
     collection_nodes = [
         {
             "@id": f"kp:collection/{slug}",
@@ -518,9 +562,74 @@ def run(sample: str, with_relations: bool = True) -> dict:
     write_jsonl(graph / "entities.jsonld", [*places, *collection_nodes])
     write_jsonl(graph / "runs.jsonld", runs)
     write_jsonl(graph / "relations.jsonld", [*relations, *groups])
-    summary = _summary(sample, nodes, places, relation_report)
-    write_json(graph / "summary.json", summary)
-    return summary
+    result = summary.result(sample, places, relation_report)
+    write_json(graph / "summary.json", result)
+    return result
+
+
+def _record(record: dict, mentions: list[dict], spans: dict, resolution: dict, gazetteer: dict, proposals: dict,
+            entities: dict, run_ids: set[str], raw: Iterator, statement_ids: dict, used: set[str],
+            violations: list[str]) -> dict | None:  # fmt: skip
+    """The validated node of one record; its statements enter `statement_ids` and its places `used`.
+
+    None when the record is not in the raw export sample (the caller restarts the raw iterator).
+    """
+    pairs = _statements(
+        record, mentions, resolution, gazetteer.get(record["id"], []), proposals.get(record["id"], [])
+    )
+    fields = record_fields(record)
+    raw_record = _raw_for(raw, record["id"])
+    if raw_record is None:
+        violations.append(f"Record not in the raw export sample: {record['id']!r}")
+        return None
+    for stmt, producer in pairs:
+        try:
+            validate_statement(stmt, fields, producer)
+        except ValueError as exc:
+            violations.append(str(exc))
+        try:
+            validate_statement(stmt, raw_record, producer)
+        except ValueError as exc:
+            violations.append(f"Raw export: {exc}")
+        if stmt["@id"] in statement_ids:
+            violations.append(f"Statement id is not unique: {stmt['@id']!r}")
+        # Only what the relation check reads, so the index stays small at S3 scale.
+        statement_ids[stmt["@id"]] = {"kp:object": stmt["kp:object"], "kp:predicate": stmt["kp:predicate"]}
+        if "kp:run" in stmt and stmt["kp:run"] not in run_ids:
+            violations.append(f"Statement names a run without a run node: {stmt['@id']!r} {stmt['kp:run']!r}")
+        if stmt["kp:object"] not in entities:
+            if stmt["kp:origin"] != "llm-agent":
+                violations.append(f"Statement object without entity: {stmt['@id']!r} {stmt['kp:object']!r}")
+                continue
+            # An LLM place not reconciled yet: a bare label entity without coordinates.
+            entities[stmt["kp:object"]] = {
+                "@id": stmt["kp:object"],
+                "@type": "schema:Place",
+                "schema:name": stmt["kp:verbatim"],
+                "schema:sameAs": [],
+                "kp:humanVerified": False,
+            }
+        used.add(stmt["kp:object"])
+    statements = [stmt for stmt, _ in pairs]
+    placed = placed_by(statements, entities)
+    placing = next((st for st in statements if st["@id"] == placed), None)
+    origin, link = placement(placing, entities.get(placing["kp:object"]) if placing else None)
+    node = record_node(record, spans, statements, placed, origin, link, rule_kind(placing, origin))
+    try:
+        validate_record(node)
+    except ValueError as exc:
+        violations.append(str(exc))
+    for key in ("schema:url", "kp:preview", "kp:iiifService", "kp:iiifManifest", "kp:attribution"):
+        if node[key] is not None and not isinstance(node[key], str):
+            violations.append(f"{key} is neither a string nor null: {node['@id']!r}")
+    for span in [node["kp:timeSpan"], *node["kp:timeSpans"]]:
+        if span:
+            try:
+                validate_time_span(span, node["@id"])
+                validate_span_original(span, raw_record["dates"], node["@id"])
+            except ValueError as exc:
+                violations.append(str(exc))
+    return node
 
 
 ZOOM_LEVELS = {"country": "country", "region": "region", "settlement": "settlement", "district": "district",
@@ -547,61 +656,94 @@ def _levels(node: dict, places: dict[str, dict]) -> set[str]:
     return reached
 
 
-def _summary(sample: str, nodes: list[dict], places: list[dict], relation_report: dict) -> dict:
-    geo_ids = {p["@id"] for p in places if "schema:geo" in p}
-    granularity = {p["@id"]: p.get("kp:granularity") for p in places}
-    by_id = {p["@id"]: p for p in places}
-    providers: dict[str, Counter] = {}
-    origins, statuses, predicates = Counter(), Counter(), Counter()
-    for node in nodes:
-        stats = providers.setdefault(node["schema:provider"], Counter())
+class _Summary:
+    """The build summary, counted record by record so that stage 7 keeps no list of record nodes.
+
+    `places` maps place ids to entities (all of the run, a superset of the
+    graph's places); a record's counts read only its own places and their
+    kp:within chain.
+    """
+
+    def __init__(self, places: dict[str, dict]) -> None:
+        self.places = places
+        self.records = 0
+        self.providers: dict[str, Counter] = {}
+        self.origins, self.statuses, self.predicates = Counter(), Counter(), Counter()
+
+    def add(self, node: dict) -> None:
+        places = self.places
+
+        def geo(pid: str) -> bool:
+            return "schema:geo" in places.get(pid, {})
+
+        def level(pid: str) -> str | None:
+            return places.get(pid, {}).get("kp:granularity")
+
+        self.records += 1
+        stats = self.providers.setdefault(node["schema:provider"], Counter())
         stmts = node["kp:statements"]
         located = [s for s in stmts if s["kp:predicate"] != "kp:currentPlace"]
         stats["records"] += 1
         stats["withPlace"] += bool(located)
-        stats["withPlaceWithCoordinates"] += any(s["kp:object"] in geo_ids for s in located)
+        stats["withPlaceWithCoordinates"] += any(geo(s["kp:object"]) for s in located)
         stats["withCurrentPlaceOnly"] += bool(stmts) and not located
         stats["withTimeSpan"] += bool(node["kp:timeSpan"])
-        stats["withDepictedTimeSpanOnly"] += bool(node["kp:timeSpans"]) and not node["kp:timeSpan"]
-        for origin in {s["kp:origin"] for s in located if s["kp:object"] in geo_ids}:
+        stats["withDepictedTimeSpanOnly"] += node.get("kp:dateGap") == "depicted-only"
+        if node.get("kp:dateGap"):
+            stats[f"dateGap:{node['kp:dateGap']}"] += 1
+        for origin in {s["kp:origin"] for s in located if geo(s["kp:object"])}:
             stats[f"withCoordinatesBy:{origin}"] += 1
         placing = next((s for s in stmts if s["@id"] == node["kp:placedBy"]), None)
         if placing:
             stats["placed"] += 1
             stats[f"placedBy:{placing['kp:origin']}"] += 1
             stats[f"placementOrigin:{node['kp:placementOrigin']}"] += 1
+            if node.get("kp:placementRuleKind"):
+                stats[f"placementRuleKind:{node['kp:placementRuleKind']}"] += 1
             slug = node["schema:provider"].removeprefix("kp:collection/")
             if slug in SPATIAL_PRINTER_MIXED and placing["kp:sourceField"] == "spatial":
                 stats["placedByPrinterLikePlace"] += placing["kp:verbatim"] not in node["schema:name"]
-        for level in _levels(node, by_id):
-            stats[f"reachesLevel:{level}"] += 1
-        countries = [s for s in located if granularity.get(s["kp:object"]) == "country" and s["kp:object"] in geo_ids]
-        if countries and any(granularity.get(s["kp:object"]) != "country" for s in located):
+        for reached in _levels(node, places):
+            stats[f"reachesLevel:{reached}"] += 1
+        countries = [s for s in located if level(s["kp:object"]) == "country" and geo(s["kp:object"])]
+        if countries and any(level(s["kp:object"]) != "country" for s in located):
             stats["countryNotPlacing"] += 1
+        stats["previewShown"] += bool(node.get("kp:preview"))
         for stmt in stmts:
-            origins[stmt["kp:origin"]] += 1
-            statuses[stmt["kp:status"]] += 1
-            predicates[stmt["kp:predicate"]] += 1
-    total = Counter()
-    for stats in providers.values():
-        total.update(stats)
-    return {
-        "sample": sample,
-        "records": len(nodes),
-        "totals": dict(sorted(total.items())),
-        "statementsByOrigin": dict(origins.most_common()),
-        "statementsByStatus": dict(statuses.most_common()),
-        "statementsByPredicate": dict(predicates.most_common()),
-        "places": len(places),
-        "placesWithCoordinates": len(geo_ids),
-        "placesByGranularity": dict(Counter(p.get("kp:granularity") or "none" for p in places).most_common()),
-        "relations": relation_report,
-        "byProvider": {slug: dict(sorted(stats.items())) for slug, stats in sorted(providers.items())},
-        "attribution": (
-            "Data: Kulturpool (kulturpool.at) and the holding institutions named in each record; metadata CC0. "
-            "Authority data: GND via lobid.org, GeoNames (CC BY 4.0), Wikidata (CC0)."
-        ),
-    }
+            self.origins[stmt["kp:origin"]] += 1
+            self.statuses[stmt["kp:status"]] += 1
+            self.predicates[stmt["kp:predicate"]] += 1
+
+    def result(self, sample: str, places: list[dict], relation_report: dict) -> dict:
+        total = Counter()
+        for stats in self.providers.values():
+            total.update(stats)
+        return {
+            "sample": sample,
+            "records": self.records,
+            "totals": dict(sorted(total.items())),
+            "statementsByOrigin": dict(self.origins.most_common()),
+            "statementsByStatus": dict(self.statuses.most_common()),
+            "statementsByPredicate": dict(self.predicates.most_common()),
+            "places": len(places),
+            "placesWithCoordinates": sum(1 for p in places if "schema:geo" in p),
+            "placesWithWithin": sum(1 for p in places if p.get("kp:within")),
+            "placesByGranularity": dict(Counter(p.get("kp:granularity") or "none" for p in places).most_common()),
+            "relations": relation_report,
+            "byProvider": {slug: dict(sorted(stats.items())) for slug, stats in sorted(self.providers.items())},
+            "attribution": (
+                "Data: Kulturpool (kulturpool.at) and the holding institutions named in each record; metadata CC0. "
+                "Authority data: GND via lobid.org, GeoNames (CC BY 4.0), Wikidata (CC0)."
+            ),
+        }
+
+
+def _summary(sample: str, nodes: list[dict], places: list[dict], relation_report: dict) -> dict:
+    """The summary of a list of nodes (tests and small graphs); the build counts with _Summary as it streams."""
+    summary = _Summary({p["@id"]: p for p in places})
+    for node in nodes:
+        summary.add(node)
+    return summary.result(sample, places, relation_report)
 
 
 def build_fixture(sample: str = "S0", size: int = 50, path: Path = FIXTURE) -> dict:

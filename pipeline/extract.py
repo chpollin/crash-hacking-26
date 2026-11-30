@@ -21,29 +21,39 @@ authority coordinates, so the Vienna "Künstlerhaus" needs "Wien" in the
 record; a building with no settlement nearby is not searched.
 
 A match is dropped (and counted by reason in the report) when its context
-shows it does not place the object; the patterns come from the agentic review of
-the S2 gazetteer sample (2026-11-30, 20 false positives in 106 matches):
+shows it does not place the object; the patterns come from the agentic reviews of
+the S2 gazetteer sample (2026-11-30: 20 false positives in 106 matches, then 8 in
+42 further matches), generalised to the class each false match stands for:
 - `district-name`: "Wien Umgebung" is a district, not Wien;
 - `compound-part`: the second part of a hyphen compound ("Hessen-Darmstadt");
 - `person-origin`: "aus/von <Ort>" in a portrait title, "geb./gest. ... in
-  <Ort>", "<Ort> geboren", and a place after a titled person ("Prof. Eduard
-  Novotny, Wien");
+  <Ort>", "<Ort> geboren", a place after a titled person ("Prof. Eduard
+  Novotny, Wien"), an office held at a place ("Bischof Lupus von Regensburg",
+  "Lord Mayor of London") and "<Name>, aus <Ort>";
 - `quoted-title`: inside a quoted work title ("Eine Nacht in Venedig", „…“,
   "…", »…«), unless the quote opens the field value or is marked
   "(Originaltitel)", which is the object's own title;
-- `imprint`: publisher and printer phrases ("Wien: Universal Edition" at a
-  sentence start in a description, "Verlag …, Wien", "Druck: …", "gedruckt
-  von A. Pustet, Salzburg", "Illustrirte Frauen-Zeitung, Berlin") and
-  citations ("…, Leipzig 1857", "Amsterdam o. J.");
-- `provenance`: holding and donation phrases ("Schatzkammer zu Wien",
-  "Kunstgewerbemuseum, Berlin", "National Gallery in London", "Sammlung …",
-  "Geschenk von …", "… geschenkt");
+- `imprint`: publisher and printer phrases, also after "in" and across the
+  "//" separators of a description ("Verlag Franz Schemm in Nürnberg", "Druck //
+  Leopold Türkel, Wien", "gedr. in Prag"), a periodical before the place unless
+  "in/zu/bei" follows it ("Illustrirte Frauen-Zeitung, Berlin"), plate and edition
+  numbers after it ("Josef Weinberger Leipzig (1897, Plattennummer 888)"), and
+  citations: a description's "<Ort>[, ]<Jahr>" closing a clause ("Karl Baedeker:
+  Konstantinopel … Leipzig, 1905.", "Weinberger, Wien 1899."), "Amsterdam o. J.";
+- `provenance`: a place inside or after the name of a holding or owning body
+  ("Schatzkammer zu Wien", "Staatl. Kunstsammlungen Dresden", "Israelitischen
+  Kultusgemeinde Wien") and donation, purchase and restitution phrases
+  ("Geschenk von …", "bei J. M. in London gekauft", "… restituiert");
 - `theatre-an-der-wien`: "Theater an der Wien" names the river, not the city;
 - `style-reference`: "im Stil von Pompeji";
 - `conditional-name`: a name in CONDITIONAL_NAMES whose required context is
   missing ("Münster" is also the common noun for a minster);
-- `land-not-city`: a Land name (LAND_NAMES) after "<place>, " or "<place> (",
-  which there names the state ("Saalfelden, Salzburg").
+- `land-not-city`: a Land name (LAND_NAMES) after a territory word ("des Landes
+  Salzburg", "Erzstifft Salzburg") or after a place it qualifies: "Saalfelden,
+  Salzburg", "Marktgemeinde St. Veit im Pongau, Salzburg", "St. Johann im Pongau
+  (Salzburg)", "(Pinzgau, Salzburg)".
+A qualifier counts also as adjective ("Wiener Secession"), unless the adjective
+opens another known place name ("Wiener Neustadt").
 Within one field value the most specific match wins: a match is dropped when
 a finer match stands in the same value ("Wien I, Hofburg" keeps the Hofburg),
 and a place after "bei" is dropped when another place precedes it ("Schloss
@@ -126,18 +136,52 @@ LIFE_EVENT = re.compile(
     r"\b(?:geb\.|geboren|gest\.|gestorb\.|gestorben|verst\.|verstorben)[^;()\n]{0,40}?\b(?:in|zu)\s+$"
 )
 TITLED_PERSON = re.compile(r"\b(?:Prof\.|Dr\.|Dir\.)\s[^,;()\n]{2,40},\s*$")
-QUOTES = re.compile(r'„[^“”"\n]*[“”"]|“[^”\n]*”|»[^«\n]*«|«[^»\n]*»|"[^"\n]*"')
-PUBLISHER = re.compile(r"[Vv]erlag|\bDruck\b|\bDruckerei|gedruckt|\bEdition\b|Society|Zeitung|Zeitschrift|Journal")
-HOLDING = re.compile(
-    r"(?:Museum|museum|Museums|Múzeum|Muzéum|Gallery|Galerie|Pinakothek|Sammlung|Sammlungen|Schatzkammer|"
-    r"Domschatz|Bibliothek|Archiv)\b[^,;()\n]{0,25}?(?:,\s*|\s+(?:in|zu|aus)\s+|\s+)$"
+# An office held at a place names the person's seat, not the object's place:
+# "Bischof Lupus von Regensburg", "Bürgermeister von Wien", "Lord Mayor of London".
+# "in" is left out, because "Empfang Kaiser Franz Joseph I. in Wien" is the event's place.
+OFFICE = re.compile(
+    r"\b(?:Bischof|Erzbischof|Fürstbischof|Bürgermeister|Mayor|Präsident|Oberjurist|Rabbiner|Oberrabbiner|"
+    r"Herzog|Herzogin|Graf|Gräfin|Abt)\b[^,;()\n]{0,30}?\s(?:von|of|zu)\s+$"
 )
-PROVENANCE = re.compile(r"Geschenk|geschenkt|Spende|gestiftet|Nachlass|angekauft|Auktion|Auction|übereignet")
+# A person named before "aus <Ort>": "H.Simon, aus Breslau" gives the person's origin.
+NAMED_ORIGIN = re.compile(r"[A-ZÄÖÜ][\w.]+,\s*aus\s+$")
+QUOTES = re.compile(r'„[^“”"\n]*[“”"]|“[^”\n]*”|»[^«\n]*«|«[^»\n]*»|"[^"\n]*"')
+# Publisher and printer words make the following place an imprint, also after
+# "in" ("Verlag Franz Schemm in Nürnberg", "Universal Edition in London").
+PRINTER = re.compile(r"[Vv]erlag|\bDruck\b|\bDruckerei|[Bb]uchdruck|gedruckt|\bgedr\.|\bEdition\b|[Hh]erausgegeben")
+# A territory word before a Land name makes it the state: "des Landes Salzburg",
+# "des Hochen Erzstifft Salzburg", "Hochfürst: Salzburg".
+TERRITORY = re.compile(r"\b(?:Land(?:es)?|Erzstif+t\w*|Hochstif+t\w*|Erzbistums?|Herzogtums?|Fürstentums?|Hochf\w*[.:]?)\s+$")
+# A periodical before a place is an imprint, but "Zeitung ...: Der Brand in Wien"
+# names what an illustration shows, so after "in", "zu" or "bei" the place stays.
+PERIODICAL = re.compile(r"Society|Zeitung|Zeitschrift|Journal")
+# Plate and edition numbers after a place mark a music imprint:
+# "Josef Weinberger Leipzig (1897, Plattennummer 888)", "Universal Edition (London, nach 1952, UE 946 L W)".
+PLATE_NUMBER = re.compile(r"(?:Platten|Verlags)-?(?:nummer|nr)|\bUE\s?\d", re.IGNORECASE)
+# A bibliographic "<Ort> <Jahr>" closing a citation in a description: "Leipzig, 1905.",
+# "Weinberger, Wien 1899.", "Leipzig und Winterthur 1778.", "München-Basel-Wien 1970",
+# "Antwerpen 1576–1587.", "Wien 1911.Tafel 101", "Augsburg 1908, 1 Bd.". The year must
+# close the clause, so "Wien 1945 und 1946" on a banknote and the title "Florenz 1598,
+# anlässlich ..." (titles are not searched for this) stay.
+IMPRINT_YEAR = re.compile(
+    r"^(?:[-–][A-ZÄÖÜ][\w.]*)*(?:\s+(?:und|u\.)\s+[A-ZÄÖÜ][\w.]*)?,?\s+1[4-9]\d\d(?:\s?[-–/]\s?1?\d{2,3})?"
+    r"(?:\s*(?:[.;|)\]]|$)|,\s*(?:\d|S\.|Bd\.|Nr\.|Kopf|Taf)|\.?Tafel)"
+)
+# A place inside or after the name of a holding or owning body; the word may end a
+# compound ("Staatl. Kunstsammlungen Dresden", "Israelitischen Kultusgemeinde Wien").
+HOLDING = re.compile(
+    r"(?i:museums?|múzeum|muzéum|gallery|galerie|pinakothek|sammlung|sammlungen|schatzkammer|"
+    r"domschatz|bibliothek|archiv|kultusgemeinde)\b[^,;()\n]{0,25}?(?:,\s*|\s+(?:in|zu|aus)\s+|\s+)$"
+    r"|\bIKG\s+$"
+)
+PROVENANCE = re.compile(
+    r"Geschenk|geschenkt|Spende|gestiftet|Nachlass|(?:an|ge)kauft|erworben|Auktion|Auction|übereignet|restituiert"
+)
 # A citation: "Amsterdam o. J.", or a year after the place where a page, number or
 # volume follows or precedes ("Bd. 2, München 1624, S. 29"); an event "Florenz 1598" stays.
 CITATION_AFTER = re.compile(r"^,?\s+(?:o\.\s?J\.|1[4-9]\d\d\b,?\s*(?:S\.|Nr\.|Seite|Bd\.|Taf))")
 CITATION_BEFORE = re.compile(r"\b(?:Bd\.|Vol\.|Seite|Aufl\.|Nr\.)")
-MUNICIPALITY = re.compile(r"(?:Markt|Stadt)?[Gg]emeinde\s+\S+[,(]\s*$")
+MUNICIPALITY = re.compile(r"(?:Markt|Stadt)?[Gg]emeinde\s+[^,;()\n]{1,40}?[,(]\s*$")
 # Labels before a quote that is the object's own title or inscription.
 OWN_TEXT_LABEL = re.compile(r"(?:Originaltitel|Titel|datiert|Aufschrift|Beschriftung|Inschrift)\s*:?\s*$")
 WINDOW = 60
@@ -496,15 +540,12 @@ def gazetteer_names(sample: str) -> tuple[dict[str, tuple[str, str | None, str]]
         "buildingWithoutSettlement": set(),
     }
     with_geo = [pid for pid, e in entities.items() if "schema:geo" in e]
-    # Only places the sample's own labels resolved to; enclosing places materialised
-    # for kp:within are not names the sample states.
-    resolved = {r["placeId"] for r in resolution.values() if r.get("placeId")}
-    usable = {
-        pid for pid in with_geo if entities[pid].get("kp:granularity") in GAZETTEER_GRANULARITIES and pid in resolved
-    }
-    # Only settlements the sample's own labels resolved to: an enclosing place
+    # Only places the sample's own labels resolved to: an enclosing place
     # materialised for kp:within ("Inner city") is no name the records use.
     resolved_ids = {r["placeId"] for r in resolution.values() if r.get("placeId")}
+    usable = {
+        pid for pid in with_geo if entities[pid].get("kp:granularity") in GAZETTEER_GRANULARITIES and pid in resolved_ids
+    }
     settlements = [
         entities[pid]
         for pid in sorted(with_geo)
@@ -612,8 +653,9 @@ def gazetteer_sample(sample: str, proposals: list[dict], size: int = SAMPLE_SIZE
 
 
 CONTEXT_PATTERNS = (
-    PORTRAIT, LIFE_EVENT, TITLED_PERSON, QUOTES, PUBLISHER, HOLDING, PROVENANCE, CITATION_AFTER, CITATION_BEFORE,
-    OWN_TEXT_LABEL, MUNICIPALITY, *CONDITIONAL_NAMES.values(),
+    PORTRAIT, LIFE_EVENT, TITLED_PERSON, OFFICE, NAMED_ORIGIN, QUOTES, PRINTER, PERIODICAL, PLATE_NUMBER,
+    IMPRINT_YEAR, HOLDING, PROVENANCE, CITATION_AFTER, CITATION_BEFORE, OWN_TEXT_LABEL, MUNICIPALITY, TERRITORY,
+    *CONDITIONAL_NAMES.values(),
 )  # fmt: skip
 
 
@@ -658,10 +700,15 @@ def llm_dry_run(sample: str, llm: dict) -> dict:
     }
 
 
-def _clause_before(text: str, begin: int, item_start: int) -> str:
-    """Up to WINDOW characters before a match, cut at the last clause break of its field value."""
+def _clause_before(text: str, begin: int, item_start: int, breaks: str = ";(/|") -> str:
+    """Up to WINDOW characters before a match, cut at the last clause break of its field value.
+
+    A closed bracket is no break ("Verlag von R Lechner (Wilh. Müller) Wien"), so
+    brackets are masked before the break is searched.
+    """
     before = text[max(item_start, begin - WINDOW) : begin]
-    cut = max(before.rfind(c) for c in ";(/|")
+    masked = re.sub(r"\([^()]*\)", lambda m: " " * len(m[0]), before)
+    cut = max(masked.rfind(c) for c in breaks)
     return before[cut + 1 :] if cut >= 0 else before
 
 
@@ -708,14 +755,26 @@ def skip_reason(
         or LIFE_EVENT.search(clause)
         or re.match(r"\s+(?:geboren|gestorben)\b", after)
         or TITLED_PERSON.search(clause)
+        or OFFICE.search(clause)
+        or NAMED_ORIGIN.search(before)
     ):
         return "person-origin"
     if _quoted(text, begin, item_start, item_end):
         return "quoted-title"
     sentence_start = not before.strip() or re.search(r"\.\s+$", before)
+    # A printer's or publisher's word reaches over the "//" field separators of a
+    # description ("Druck // Leopold Türkel, Wien"), so slashes do not cut its clause.
+    wide = _clause_before(text, begin, item_start, ";(|")
     if (
         (field == "description" and sentence_start and re.match(r"\s?:\s", after))
-        or (PUBLISHER.search(clause) and not re.search(r"\b(?:in|zu|bei)\s+$", before))
+        or PRINTER.search(wide)
+        or (PERIODICAL.search(clause) and not re.search(r"\b(?:in|zu|bei)\s+$", before))
+        or PLATE_NUMBER.search(re.split(r"[;|]", after, maxsplit=1)[0][:WINDOW])
+        or (
+            field == "description"
+            and IMPRINT_YEAR.match(after)
+            and not re.search(r"\b(?:in|im|zu|bei|aus|nach|von|vor|über|um)\s+$", before)
+        )
         or (
             re.search(r"[,.]\s+$", before)
             and (CITATION_AFTER.match(after) or (CITATION_BEFORE.search(clause) and re.match(r",?\s+1[4-9]\d\d\b", after)))
@@ -726,19 +785,48 @@ def skip_reason(
         return "provenance"
     if re.search(r"\bim\s+Stile?\s+(?:von|aus)\s+$", before):
         return "style-reference"
-    if name in LAND_NAMES:
-        if re.search(r"\bLand(?:es)?\s+$", before):  # "Notgeldschein des Landes Salzburg"
-            return "land-not-city"
-        previous = re.search(r"(\S+(?:\s\S+)?)\s?[,(]\s*$", before)
-        if previous and (
-            previous[1].strip(".,") in known
-            or previous[1].split()[-1].strip(".,") in known
-            or MUNICIPALITY.search(before)
-            or before.rstrip().endswith("(")
-            and previous[1][:1].isupper()
-        ):
-            return "land-not-city"
+    if name in LAND_NAMES and _land_after_place(before, known):
+        return "land-not-city"
     return None
+
+
+def _land_after_place(before: str, known: frozenset[str]) -> bool:
+    """Whether a Land name follows a place it qualifies, and so names the state.
+
+    A territory word (TERRITORY); "Saalfelden, Salzburg" (a known place before the comma);
+    "Marktgemeinde St. Veit im Pongau, Salzburg" (a municipality of any length);
+    "(Pinzgau, Salzburg)" (inside a bracket after a place); "St. Johann im Pongau
+    (Salzburg)" (a bracket after a capitalised word, the last of a multi-word name).
+    """
+    if TERRITORY.search(before):
+        return True
+    tail = before.rstrip()
+    if not tail.endswith((",", "(")):
+        return False
+    words = re.sub(r"[(),.]", " ", tail).split()
+    last = words[-1] if words else ""
+    if tail.endswith("("):
+        return last[:1].isupper()
+    open_bracket = tail.rfind("(") > tail.rfind(")")
+    return last in known or bool(MUNICIPALITY.search(before)) or (open_bracket and last[:1].isupper())
+
+
+def qualifier_present(context: str, qualifier: str, known: frozenset[str] = frozenset()) -> bool:
+    """Whether a record names the qualifier of a gazetteer name, as a word or as adjective.
+
+    The adjective counts ("Wiener Secession", "Grazer Burg"), unless it opens the
+    name of another place the sample knows: "Wiener Neustadt" does not name Wien.
+    """
+    if token_bounded_find(context, qualifier, 0) >= 0:
+        return True
+    adjective = qualifier + "er"
+    at = token_bounded_find(context, adjective, 0)
+    while at >= 0:
+        following = re.match(r"\s+([A-ZÄÖÜ]\w*)", context[at + len(adjective) :])
+        if not (following and f"{adjective} {following[1]}" in known):
+            return True
+        at = token_bounded_find(context, adjective, at + 1)
+    return False
 
 
 def _most_specific(found: list[dict], text_of: dict[str, str]) -> tuple[list[dict], int]:
@@ -797,8 +885,7 @@ def gazetteer_match(
                 continue
             name = match.group(0)
             place_id, qualifier, level = names[name]
-            # The qualifier counts also as adjective ("Wiener Secession", "Grazer Burg").
-            if qualifier and max(token_bounded_find(context, q, 0) for q in (qualifier, qualifier + "er")) < 0:
+            if qualifier and not qualifier_present(context, qualifier, known):
                 continue
             if reason := skip_reason(text, match.start(), match.end(), name, field, known):
                 skipped[reason] += 1

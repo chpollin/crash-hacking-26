@@ -69,9 +69,30 @@ def test_canonical_authority(uri: str, canonical: str) -> None:
 def test_rights_and_preview() -> None:
     assert rights_name("http://creativecommons.org/publicdomain/zero/1.0/") == "CC0"
     assert rights_name("http://creativecommons.org/licenses/by-nc/4.0/") == "CC BY-NC 4.0"
-    assert preview_allowed("http://creativecommons.org/licenses/by-sa/4.0/")
-    assert not preview_allowed("http://creativecommons.org/licenses/by-nc/4.0/")
-    assert not preview_allowed("http://rightsstatements.org/vocab/InC/1.0/")
+
+
+@pytest.mark.parametrize(
+    ("uri", "shown"),
+    [
+        ("http://creativecommons.org/publicdomain/mark/1.0/", True),
+        ("http://creativecommons.org/publicdomain/zero/1.0/deed.de", True),
+        ("http://creativecommons.org/licenses/by/4.0/", True),
+        ("http://creativecommons.org/licenses/by-sa/4.0/", True),
+        ("http://creativecommons.org/licenses/by-nc/4.0/", True),
+        ("http://creativecommons.org/licenses/by-nc-sa/4.0/", True),
+        ("http://creativecommons.org/licenses/by-nd/4.0/", True),
+        ("http://creativecommons.org/licenses/by-nc-nd/4.0/", True),
+        ("http://rightsstatements.org/vocab/NoC-NC/1.0/", True),
+        ("http://rightsstatements.org/vocab/InC/1.0/", False),
+        ("http://rightsstatements.org/vocab/InC-EDU/1.0/", False),
+        ("http://rightsstatements.org/vocab/NKC/1.0/", False),
+        ("https://example.org/rights", False),
+        (None, False),
+    ],
+)
+def test_rights_table_is_the_one_image_gate(uri: str | None, shown: bool) -> None:
+    # knowledge/plan.md, Material; the S2 values are CC0, PDM, CC BY-NC 4.0 and one InC image.
+    assert preview_allowed(uri) is shown
 
 
 def test_record_keeps_provenance_fields() -> None:
@@ -79,9 +100,14 @@ def test_record_keeps_provenance_fields() -> None:
     assert len(records) == 11
     for record in records:
         assert record["id"] and record["provider"] and record["objectRights"] and record["retrieved"] == RETRIEVED
-    # OÖ Landes-Kultur: CC0 aggregation, CC BY-NC image, so no preview.
+        assert record["metadataRights"] == "http://creativecommons.org/publicdomain/zero/1.0/"
+    # OÖ Landes-Kultur: CC0 aggregation, CC BY-NC image: the image's rights decide, it is
+    # shown with an attribution line that names the licence and its URI.
     ooe = lines()["OÖ Landes-Kultur GmbH"][0]
-    assert ooe["objectRights"] == "CC0" and ooe["preview"] is None
+    assert ooe["objectRightsUri"] == "http://creativecommons.org/licenses/by-nc/4.0/"
+    assert ooe["objectRights"] == "CC BY-NC 4.0" and ooe["preview"]
+    assert ooe["attribution"].endswith("CC BY-NC 4.0 (http://creativecommons.org/licenses/by-nc/4.0/)")
+    assert ooe["attribution"].startswith(ooe["title"][0])
 
 
 @pytest.mark.parametrize(
@@ -167,10 +193,10 @@ def test_mak_coverage_period_is_not_a_place() -> None:
 
 
 def test_roles_table() -> None:
-    assert roles.role_of("spatial", "graz-museum") == (
-        "kp:depictedPlace",
-        "rule:kp-spatial-depicted",
-    )
+    # Without a documented role a spatial value is kp:place (PRINCIPLES-01, principle 3).
+    assert roles.role_of("spatial", "graz-museum") == ("kp:place", "rule:kp-spatial-place")
+    assert roles.role_of("subject", "graz-museum") == ("kp:place", "rule:kp-subject-place")
+    assert roles.role_of("spatial", "franziskanerkloster-graz")[0] == "kp:publicationPlace"
     assert roles.role_of("spatial", "wienbibliothek-im-rathaus")[0] == "kp:publicationPlace"
     assert roles.role_of("spatial", "kuenstlerhaus-archiv-wien")[0] == "kp:place"
     assert roles.role_of("spatial", "x", "Herstellungsort")[0] == "kp:creationPlace"

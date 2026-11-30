@@ -79,7 +79,6 @@ def test_placeholders(value: str) -> None:
     "value",
     [
         "Hallstattzeit",
-        "19158",
         "Grönlandreise Rudolf Trebitsch und Gustav Stiasny 1906",
     ],
 )
@@ -140,7 +139,7 @@ def test_rejections_are_named(values: list[str], reason: str) -> None:
 def test_span_keeps_contract_keys() -> None:
     span, _, _ = field_span("created", ["1883 - 1930"], 2026)
     assert {"kp:begin", "kp:end", "kp:origin", "kp:sourceField"} <= set(span)
-    assert span["kp:origin"] == "institution"
+    assert span["kp:origin"] == "rule"
 
 
 @pytest.mark.parametrize(
@@ -241,3 +240,90 @@ def test_created_equal_to_temporal_is_depicted_time_for_listed_providers() -> No
 def test_issued_is_publication_time() -> None:
     span = record_spans({"issued": ["1848"]}, 2026)["creation"]
     assert span["kp:timeRole"] == "publication"
+
+
+@pytest.mark.parametrize(
+    ("value", "begin", "end", "rule"),
+    [
+        # DATA-04 parser findings (knowledge/data.md, Records without a date), values from S1-S3.
+        ("22003", 1960, 1960, "rule:date-serial-day"),  # Künstlerhaus-Archiv: 28 March 1960
+        ("19158", 1952, 1952, "rule:date-serial-day"),
+        ("16. Jahrundert", 1501, 1600, "rule:date-century"),
+        ("20. Jahrhundet", 1901, 2000, "rule:date-century"),
+        ("18 Jh.", 1701, 1800, "rule:date-century"),
+        ("20. Jahrhundert.", 1901, 2000, "rule:date-century"),
+        ("2.H.20.Jhd.", 1951, 2000, "rule:date-century-part"),
+        ("MDCCLXV", 1765, 1765, "rule:date-roman"),
+        ("[19]12", 1912, 1912, "rule:date-year"),
+        ("~ 1900", 1900, 1900, "rule:date-approximate"),
+        ("1960iger Jahre", 1960, 1969, "rule:date-decade"),
+        ("10. oder 11. Jahrhundert", 901, 1100, "rule:date-century-range"),
+        ("/1791", 1791, 1791, "rule:date-before"),
+    ],
+)
+def test_own_parse_covers_the_data04_forms(value: str, begin: int, end: int, rule: str) -> None:
+    parsed = parse_value(value).parsed
+    assert (parsed.begin, parsed.end, parsed.rule) == (begin, end, rule)
+
+
+def test_spans_are_the_rules_reading() -> None:
+    span, _, _ = field_span("date", ["22003"], 2026)
+    assert span["kp:origin"] == "rule" and span["kp:edtf"] == "1960-03-28"
+    validate_time_span(span, "kp:record/x")
+
+
+def test_bce_century_is_before_christ() -> None:
+    # Constructed: no BCE century stands in S0-S2; the era group was read from the wrong index.
+    parsed = parse_value("3. Jh. v. Chr.").parsed
+    assert (parsed.begin, parsed.end) == (-299, -200)
+
+
+def test_original_note_gives_a_depicted_span() -> None:
+    # Volkskundemuseum S2: "18. Jh. (Vorlage)" on a photograph dates the original it copies.
+    spans = record_spans({"created": ["18. Jh. (Vorlage)"]}, 2026)
+    assert spans["creation"] is None and spans["dateGap"] == "depicted-only"
+    assert spans["spans"][0]["kp:timeRole"] == "depicted"
+    assert "rule:date-original-note" in spans["spans"][0]["kp:qualifiers"]
+    spans = record_spans({"created": ["1905", "18. Jh. (Vorlage)"]}, 2026)
+    assert spans["creation"]["kp:begin"] == 1905 and len(spans["spans"]) == 2
+
+
+def test_wifar_creation_values_contained_in_temporal_are_depicted() -> None:
+    # S2 WIFAR: date "-3050" beside temporal "-3050" and "-2860" ("Serech"): a depicted date.
+    dates = {"date": ["-3050"], "temporal": ["-3050", "-2860"]}
+    spans = record_spans(dates, 2026, duplicate_is_depicted=True)
+    assert spans["creation"] is None and spans["creationReasons"] == ["created-equals-temporal:date"]
+    assert record_spans(dates, 2026)["creation"]["kp:begin"] == -3049
+
+
+@pytest.mark.parametrize(
+    ("creator", "begin", "end"),
+    [
+        ({"label": "Anton Drexler", "values": ["Wien 1858 - 1940 Wien"]}, 1858, 1940),  # Albertina
+        ({"label": "x", "values": ["1843", "1918"]}, 1843, 1918),  # Wien Museum begin/end
+        ({"label": "x", "values": ["1726-1801"]}, 1726, 1801),  # Nationalbibliothek date
+    ],
+)
+def test_creator_lifespan_is_listed_never_primary(creator: dict, begin: int, end: int) -> None:
+    spans = record_spans({}, 2026, creators=[creator])
+    assert spans["creation"] is None and spans["dateGap"] == "no-date-given"
+    life = spans["spans"][0]
+    assert (life["kp:begin"], life["kp:end"], life["kp:timeRole"], life["kp:origin"]) == (begin, end, "lifetime", "rule")
+    validate_time_span(life, "kp:record/x")
+    # Keltenmuseum states 1328-1803 for a corporate body: no lifetime.
+    assert record_spans({}, 2026, creators=[{"label": "x", "values": ["1328", "1803"]}])["spans"] == []
+
+
+@pytest.mark.parametrize(
+    ("dates", "gap"),
+    [
+        ({"date": ["undatiert"]}, "undated-by-institution"),
+        ({"created": ["[ohne Jahresangabe]"]}, "undated-by-institution"),
+        ({"date": ["1849 minimum"]}, "unreadable"),
+        ({"temporal": ["Geschichte 1848"]}, "depicted-only"),
+        ({}, "no-date-given"),
+        ({"created": ["1905"]}, None),
+    ],
+)
+def test_date_gap_tells_undated_from_no_date(dates: dict, gap: str | None) -> None:
+    assert record_spans(dates, 2026)["dateGap"] == gap

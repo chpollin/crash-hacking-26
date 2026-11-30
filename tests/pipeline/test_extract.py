@@ -200,3 +200,100 @@ def test_gazetteer_reads_subject_labels(record: dict) -> None:
     names, pattern = _names(("Graz", "kp:place/gnd-4021912-4"))
     found = extract.gazetteer_match(record, names, pattern)
     assert [f["sourceField"] for f in found] == ["subject"]
+
+
+def _skip(marked: str, field: str = "description", known: frozenset[str] = frozenset()) -> str | None:
+    """skip_reason for the name between [[ ]] in a real field text (S2 unless noted)."""
+    begin = marked.index("[[")
+    end = marked.index("]]") - 2
+    text = marked.replace("[[", "").replace("]]", "")
+    return extract.skip_reason(text, begin, end, text[begin:end], field, known)
+
+
+@pytest.mark.parametrize(
+    ("marked", "field", "reason"),
+    [
+        ("[[Wien]] Umgebung - Laxenburg - Park - Marianneninsel", "title", "district-name"),
+        ("Hessen-[[Darmstadt]]", "title", "compound-part"),
+        ("Theater an der [[Wien]]", "title", "theatre-an-der-wien"),
+        ("Freiburg im Breisgau, [[Münster]] und Mainz", "description", "conditional-name"),
+        ("Bildnis eines Mannes aus [[Wien]]", "title", "person-origin"),
+        ("Prof. Eduard Novotny, [[Wien]]", "title", "person-origin"),
+        ("Bischof Lupus von [[Regensburg]], umgeben von Gläubigen", "title", "person-origin"),
+        ("in der Amtsrobe des Lord Mayor of [[London]]. Samuel war", "description", "person-origin"),
+        ("an den scheidenden Bürgermeister von [[Wien]], Dr. Helmut Zilk.", "description", "person-origin"),
+        ("'Eigth:v:J.C.Schmidt. / H.Simon, aus [[Breslau]]. / Abgeordneter", "description", "person-origin"),
+        ("Operette „Eine Nacht in [[Venedig]]“", "title", "quoted-title"),
+        ("Karl Baedeker: Konstantinopel und Kleinasien. [[Leipzig]], 1905. | Image", "description", "imprint"),
+        ("Pocket Score; Boosey & Hawkes in [[London]] (1943, Weinberger-Plattennummer 9)", "description", "imprint"),
+        ("Studienpartitur; Universal Edition ([[London]], nach 1952, UE 946 L W)", "description", "imprint"),
+        ("Sterbeandenken aus dem Verlag Franz Schemm in [[Nürnberg]] für Josef Werndl,", "description", "imprint"),
+        ("pos/64020 /// Druck // Leopold Türkel, [[Wien]]", "description", "imprint"),
+        ("Fotografie von C. Pietzner, Verlag von R Lechner (Wilh. Müller) [[Wien]].", "description", "imprint"),
+        ("A. Machek gedr. in [[Prag]]'.", "description", "imprint"),
+        ("Satz ab Zif. 55).  Weinberger, [[Wien]] 1899. Aufführungsmaterial", "description", "imprint"),
+        ("Menschenliebe. 4. Bd. [[Leipzig]] und Winterthur 1778. | Disclaimer", "description", "imprint"),
+        ("Mit 95 Abbildungen. BLV [[München]]-Basel-Wien 1970", "description", "imprint"),
+        ("M. Haberlandt: Österreich. Volkskunst II. [[Wien]] 1911.Tafel 101.", "description", "imprint"),
+        ("Christi. [[Antwerpen]] 1576–1587. | Disclaimer", "description", "imprint"),
+        ("Literatur von Heinrich Gross [[Augsburg]] 1908, 1 Bd. in-8°", "description", "imprint"),
+        ("dem ehem. Historischen Museum Dresden (heute: Staatl. Kunstsammlungen [[Dresden]]).", "title", "provenance"),
+        ("Nach 1945 wurde es der Israelitischen Kultusgemeinde [[Wien]] restituiert.", "description", "provenance"),
+        ("Dr. Alfred Stern, Präsident der IKG [[Wien]] und Dr. Moritz", "description", "provenance"),
+        ("Das Objekt wurde am 14. Februar 1896 bei J. M. in [[London]] gekauft.", "description", "provenance"),
+        ("Spende d. H. Kalman Langsner aus Nadwórna (in Gal.) dtz. [[Wien]] II.", "description", "provenance"),
+        ("Wandmalerei im Stil von [[Pompeji]]", "title", "style-reference"),
+        ("Notgeldschein des Landes [[Salzburg]]", "title", "land-not-city"),
+        ("H. Maria in der Albm negst Salfelden des Hochen Erzstifft [[Salzburg]], Ein Schild", "title", "land-not-city"),
+        ("50 Heller, Notgeldschein der Marktgemeinde St. Veit im Pongau, [[Salzburg]]", "title", "land-not-city"),
+        ("Gebetszettel: St. Johann im Pongau ([[Salzburg]]): Ein kräftiges Gebeth", "title", "land-not-city"),
+        ("Andachtsbild: Maria Kirchental bei St. Martin bei Lofer ([[Salzburg]]): Maria", "title", "land-not-city"),
+        ("Maria Alm am Steinernen Meer (Pinzgau, [[Salzburg]]): H. Maria", "title", "land-not-city"),
+        # Places that do place the object stay.
+        ("Feierlicher Empfang Kaiser Franz Joseph I. in [[Wien]] bei der Rückkehr", "title", None),
+        ("Trauerarchitektur in der Basilica San Lorenzo, [[Florenz]] 1598, anlässlich", "title", None),
+        ("Papiergeld Österreich. Österreichische Nationalbank . [[Wien]] 1945 und 1946", "description", None),
+        ("5 Kronen, Notgeldschein der Stadt [[Salzburg]], Salzburg", "title", None),
+        ("Akademie der bildenden Künste [[Wien]], Historische Aufstellung der Glyptothek", "title", None),
+        ("Planzeichung für die Synagoge in der Turnergasse 22 in [[Wien]] XV.: Anbau Betsaal", "title", None),
+    ],
+)
+def test_skip_reason_classes(marked: str, field: str, reason: str | None) -> None:
+    assert _skip(marked, field) == reason
+
+
+def test_land_after_a_known_place() -> None:
+    assert _skip("Saalfelden, [[Salzburg]]", "title", frozenset({"Saalfelden"})) == "land-not-city"
+    assert _skip("Saalfelden, [[Salzburg]]", "title") is None
+
+
+def test_qualifier_counts_as_adjective_unless_it_opens_another_place() -> None:
+    assert extract.qualifier_present("Schreiben der Wiener Secession", "Wien")
+    assert not extract.qualifier_present("Ansicht von Wiener Neustadt", "Wien", frozenset({"Wiener Neustadt"}))
+    assert extract.qualifier_present("Wiener Neustadt und Wien", "Wien", frozenset({"Wiener Neustadt"}))
+
+
+def test_most_specific_keeps_the_finest_and_drops_a_place_after_bei() -> None:
+    def match(field: str, verbatim: str, text: str, level: str) -> dict:
+        at = text.index(verbatim)
+        return {"sourceField": field, "verbatim": verbatim, "span": [at, at + len(verbatim)], "granularity": level}
+
+    title = "Wien I, Hofburg, Augustinergangtrakt"  # S2 Albertina
+    kept, dropped = extract._most_specific(
+        [match("title", "Wien", title, "settlement"), match("title", "Hofburg", title, "building")], {"title": title}
+    )
+    assert [m["verbatim"] for m in kept] == ["Hofburg"] and dropped == 1
+    title = "mit vergoldeter Silberfassung in Schloss Laxenburg bei Wien von Valentin Teirich"  # S2 MAK
+    kept, dropped = extract._most_specific(
+        [match("title", "Laxenburg", title, "settlement"), match("title", "Wien", title, "settlement")], {"title": title}
+    )
+    assert [m["verbatim"] for m in kept] == ["Laxenburg"] and dropped == 1
+
+
+def test_building_qualifier_is_the_nearest_settlement_within_the_radius() -> None:
+    # S2 entities: Künstlerhaus (GeoNames 12504005), Wien (GND 4066009-6), Salzburg (GeoNames 2766824).
+    building = {"schema:geo": {"schema:latitude": 48.20121, "schema:longitude": 16.37168}}
+    wien = {"schema:name": "Wien", "schema:geo": {"schema:latitude": 48.208199, "schema:longitude": 16.37169}}
+    salzburg = {"schema:name": "Salzburg", "schema:geo": {"schema:latitude": 47.79941, "schema:longitude": 13.04399}}
+    assert extract.building_qualifier(building, [salzburg, wien]) == "Wien"
+    assert extract.building_qualifier(building, [salzburg]) is None

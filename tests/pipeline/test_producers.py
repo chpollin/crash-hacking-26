@@ -12,11 +12,23 @@ from schema.producers import (
     origin_of,
     producer_class,
     validate_place,
+    validate_record,
     validate_relation,
-    validate_statement,
+    validate_span_original,
     validate_time_span,
     validate_within,
 )
+from schema.producers import validate_statement as _validate_statement
+
+
+def validate_statement(stmt: dict, fields: dict, producer: object) -> None:
+    """The validator with kp:producer filled from the producer when a case leaves it out."""
+    _validate_statement({"kp:producer": producer, **stmt}, fields, producer)
+
+
+def test_statement_requires_kp_producer() -> None:
+    with pytest.raises(ValueError, match="lacks kp:producer"):
+        _validate_statement(institution_stmt(), FIELDS, "kulturpool:search")
 
 DESCRIPTION = (
     "Leopold Bude dokumentierte in den letzten beiden Jahrzehnten des 19. Jahrhunderts fotografisch "
@@ -33,7 +45,7 @@ FIELDS = {
 
 def institution_stmt(**changes) -> dict:
     stmt = {
-        "@id": "kp:stmt/f48ea48a-4db3-46d2-85cd-b37c840de105/1",
+        "@id": "kp:stmt/f48ea48a-4db3-46d2-85cd-b37c840de105/0a1b2c3d4e5f",
         "kp:predicate": "kp:place",
         "kp:object": "kp:place/gnd-4021912-4",
         "kp:origin": "institution",
@@ -69,8 +81,10 @@ def test_register_classes_and_status() -> None:
     # A label rule's match is the rule's proposal; no rule confirms its own match (REVIEW-02 R1).
     assert origin_of("rule:gnd-exact-unique-label") == "rule"
     assert initial_status("rule:gnd-exact-unique-label") == "proposal"
-    assert origin_of("rule:date-year") == "institution"
-    assert initial_status("rule:date-year") == "stated-by-source"
+    # The pipeline parses the date strings itself: a span is the rule's reading (PRINCIPLES-01).
+    assert origin_of("rule:date-year") == "rule"
+    assert initial_status("rule:date-year") == "proposal"
+    assert initial_status("rule:kp-spatial-place") == "stated-by-source"
     assert initial_status("kulturpool:search") == "stated-by-source"
     assert initial_status("llm:dhinfra") == "proposal"
     assert initial_status("authority:gnd") == "proposal"
@@ -292,12 +306,12 @@ def test_gazetteer_proposes_with_span_and_never_confirms() -> None:
 def test_role_rule_states_and_must_match_kp_producer() -> None:
     stmt = institution_stmt(
         **{
-            "kp:predicate": "kp:depictedPlace",
-            "kp:producer": "rule:kp-spatial-depicted",
+            "kp:predicate": "kp:place",
+            "kp:producer": "rule:kp-spatial-place",
         }
     )
-    validate_statement(stmt, FIELDS, "rule:kp-spatial-depicted")
-    assert initial_status("rule:kp-spatial-depicted") == "stated-by-source"
+    validate_statement(stmt, FIELDS, "rule:kp-spatial-place")
+    assert initial_status("rule:kp-spatial-place") == "stated-by-source"
     with pytest.raises(ValueError, match="is not the statement's producer"):
         validate_statement(stmt, FIELDS, "rule:kp-coverage-place")
 
@@ -306,7 +320,7 @@ def test_time_span_contract() -> None:
     span = {
         "kp:begin": 1883,
         "kp:end": 1930,
-        "kp:origin": "institution",
+        "kp:origin": "rule",
         "kp:sourceField": "created",
         "kp:edtf": "1883/1930",
         "kp:original": "1883 - 1930",
@@ -321,7 +335,7 @@ def test_time_span_contract() -> None:
         validate_time_span({**span, "kp:producer": "rule:guess"}, "kp:record/x")
     # A producer whose origin is not the span's raises ValueError (not KeyError).
     with pytest.raises(ValueError, match="does not match origin"):
-        validate_time_span({**span, "kp:producer": "rule:gazetteer-text"}, "kp:record/x")
+        validate_time_span({**span, "kp:producer": "kulturpool:edm"}, "kp:record/x")
     with pytest.raises(ValueError, match="role"):
         validate_time_span({**span, "kp:timeRole": "subject"}, "kp:record/x")
 
@@ -333,8 +347,10 @@ def test_relation_outside_graph_rejected() -> None:
         "kp:relationType": "kp:samePlace",
         "kp:source": "kp:record/a",
         "kp:target": "kp:group/samePlace/g",
-        "kp:origin": "institution",
-        "kp:status": "stated-by-source",
+        "kp:basis": "kp:place/gnd-4021912-4",
+        "kp:rule": "rule:same-place",
+        "kp:origin": "rule",
+        "kp:status": "proposal",
         "kp:humanVerified": False,
     }
     validate_relation(relation, {"kp:record/a", "kp:group/samePlace/g"})
@@ -380,3 +396,144 @@ def test_within_links_need_origin_source_target_and_no_cycle() -> None:
     ):
         with pytest.raises(ValueError, match=message):
             validate_place({**graz, "kp:within": [{**graz["kp:within"][0], **broken}]})
+
+
+def _record(**changes: object) -> dict:
+    # Graz Museum FOT-00083: url, provider and CC0 rights as the export states them.
+    node = {
+        "@id": "kp:record/f48ea48a-4db3-46d2-85cd-b37c840de105",
+        "schema:url": "https://www.grazmuseumonline.at/objekt/FOT-00083",
+        "schema:provider": "kp:collection/graz-museum",
+        "kp:objectRightsUri": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "kp:metadataRights": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "kp:attribution": None,
+        "kp:placedBy": "kp:stmt/f48ea48a-4db3-46d2-85cd-b37c840de105/0a1b2c3d4e5f",
+        "kp:placementOrigin": "authority",
+        "kp:statements": [{"@id": "kp:stmt/f48ea48a-4db3-46d2-85cd-b37c840de105/0a1b2c3d4e5f",
+                           "kp:origin": "institution"}],
+    }  # fmt: skip
+    node.update(changes)
+    return {k: v for k, v in node.items() if v != "DROP"}
+
+
+@pytest.mark.parametrize("key", ["schema:url", "schema:provider", "kp:objectRightsUri", "kp:metadataRights"])
+def test_record_requires_source_and_rights(key: str) -> None:
+    validate_record(_record())
+    with pytest.raises(ValueError, match=f"lacks {key}"):
+        validate_record(_record(**{key: "DROP"}))
+    with pytest.raises(ValueError, match=f"lacks {key}"):
+        validate_record(_record(**{key: None}))
+
+
+def test_record_with_cc_image_requires_attribution() -> None:
+    by_nc = "http://creativecommons.org/licenses/by-nc/4.0/"
+    with pytest.raises(ValueError, match="attribution"):
+        validate_record(_record(**{"kp:objectRightsUri": by_nc}))
+    validate_record(_record(**{"kp:objectRightsUri": by_nc, "kp:attribution": "Titel, OÖ Landes-Kultur GmbH, CC BY-NC 4.0"}))
+    with pytest.raises(ValueError, match="CC0"):
+        validate_record(_record(**{"kp:metadataRights": by_nc}))
+
+
+def test_placement_rule_kind_only_on_rule_placements() -> None:
+    stmt_id = "kp:stmt/f48ea48a-4db3-46d2-85cd-b37c840de105/0a1b2c3d4e5f"
+    link = _record(**{"kp:placementOrigin": "rule", "kp:placementRuleKind": "link"})
+    validate_record(link)
+    text = _record(**{"kp:placementOrigin": "rule", "kp:placementRuleKind": "text",
+                      "kp:statements": [{"@id": stmt_id, "kp:origin": "rule"}]})  # fmt: skip
+    validate_record(text)
+    with pytest.raises(ValueError, match="does not fit"):
+        validate_record({**text, "kp:placementRuleKind": "link"})
+    with pytest.raises(ValueError, match="neither text nor link"):
+        validate_record(_record(**{"kp:placementOrigin": "rule"}))
+    with pytest.raises(ValueError, match="not rule"):
+        validate_record(_record(**{"kp:placementRuleKind": "link"}))
+
+
+# Relations as network/build.py writes them on S1 (fix round 2 register).
+GRAPH = {"kp:record/2d72ff32-ffd9-4c35-9ff7-1959bfac591c", "kp:record/42641771-39a6-4056-ae31-913468fe2cec"}
+SAME_CREATOR = {
+    "@id": "kp:rel/sameCreator/164ffeaa24ffcef5", "@type": "kp:Relation", "kp:relationType": "kp:sameCreator",
+    "kp:source": "kp:record/2d72ff32-ffd9-4c35-9ff7-1959bfac591c",
+    "kp:target": "kp:record/42641771-39a6-4056-ae31-913468fe2cec",
+    "kp:basis": "kp:person/austrian-centre-for-digital-humanities/i-a94d202cc762", "kp:evidence": [],
+    "kp:origin": "rule", "kp:rule": "rule:same-creator", "kp:status": "proposal", "kp:humanVerified": False,
+    "kp:sourceValues": [
+        {"kp:record": "kp:record/2d72ff32-ffd9-4c35-9ff7-1959bfac591c", "kp:sourceField": "creator",
+         "kp:verbatim": "Karl Baedeker"},
+        {"kp:record": "kp:record/42641771-39a6-4056-ae31-913468fe2cec", "kp:sourceField": "creator",
+         "kp:verbatim": "Karl Baedeker"},
+    ],
+}  # fmt: skip
+
+
+def test_relation_rule_register() -> None:
+    validate_relation(SAME_CREATOR, GRAPH)
+    with pytest.raises(ValueError, match="lacks the prefix 'rule:'"):
+        validate_relation({**SAME_CREATOR, "kp:rule": "same-creator"}, GRAPH)
+    with pytest.raises(ValueError, match="not a registered relation rule"):
+        validate_relation({**SAME_CREATOR, "kp:rule": "rule:same-anything"}, GRAPH)
+    with pytest.raises(ValueError, match="does not produce"):
+        validate_relation({**SAME_CREATOR, "kp:rule": "rule:same-place"}, GRAPH)
+    assert origin_of("rule:same-creator") == "rule" and origin_of("rule:stated-reference") == "institution"
+
+
+def test_relation_origin_and_status() -> None:
+    with pytest.raises(ValueError, match="confirmed"):
+        validate_relation({**SAME_CREATOR, "kp:status": "confirmed"}, GRAPH)
+    with pytest.raises(ValueError, match="proposal with origin rule"):
+        validate_relation({**SAME_CREATOR, "kp:origin": "institution", "kp:status": "stated-by-source"}, GRAPH)
+    validate_relation({**SAME_CREATOR, "kp:origin": "llm-agent"}, GRAPH)
+    reference = {**SAME_CREATOR, "kp:relationType": "kp:references", "kp:rule": "rule:stated-reference",
+                 "kp:basis": "https://example.org/object/1"}  # fmt: skip
+    with pytest.raises(ValueError, match="stated-by-source"):
+        validate_relation(reference, GRAPH)
+    validate_relation({**reference, "kp:origin": "institution", "kp:status": "stated-by-source"}, GRAPH)
+
+
+def test_relation_basis_shapes() -> None:
+    with pytest.raises(ValueError, match="kp:sourceValues"):
+        validate_relation({**SAME_CREATOR, "kp:sourceValues": []}, GRAPH)
+    with pytest.raises(ValueError, match="kp:sourceValues"):
+        validate_relation({**SAME_CREATOR, "kp:sourceValues": [{"kp:record": "kp:record/x", "kp:verbatim": "K"}]},
+                          GRAPH)  # fmt: skip
+    with pytest.raises(ValueError, match="non-empty string"):
+        validate_relation({**SAME_CREATOR, "kp:basis": 7}, GRAPH)
+    letters = {**SAME_CREATOR, "kp:relationType": "kp:correspondence", "kp:rule": "rule:letter-edge",
+               "kp:basis": sorted(GRAPH)}  # fmt: skip
+    validate_relation(letters, GRAPH)
+    with pytest.raises(ValueError, match="letters outside"):
+        validate_relation({**letters, "kp:basis": ["kp:record/x"]}, GRAPH)
+
+
+def test_person_may_confirm_a_same_as() -> None:
+    entity = place()
+    entity["schema:sameAs"] = [{"@id": "https://d-nb.info/gnd/4021912-4", "kp:origin": "rule",
+                                "kp:status": "confirmed", "kp:producer": "person:operator"}]  # fmt: skip
+    validate_place(entity)
+
+
+def test_time_span_years_are_integers_not_bools_and_name_a_producer() -> None:
+    span = {"kp:begin": 1883, "kp:end": 1930, "kp:origin": "rule", "kp:sourceField": "created",
+            "kp:producer": "rule:date-range"}  # fmt: skip
+    validate_time_span(span, "kp:record/x")
+    with pytest.raises(ValueError, match="ordered integers"):
+        validate_time_span({**span, "kp:begin": True, "kp:end": True}, "kp:record/x")
+    with pytest.raises(ValueError, match="keys"):
+        validate_time_span({k: v for k, v in span.items() if k != "kp:producer"}, "kp:record/x")
+
+
+def test_span_original_is_the_raw_date_value() -> None:
+    # Graz Museum FOT-00083 states created "1883 - 1930".
+    span = {"kp:sourceField": "created", "kp:original": "1883 - 1930"}
+    validate_span_original(span, {"created": ["1883 - 1930"]}, "kp:record/x")
+    with pytest.raises(ValueError, match="not in the raw field"):
+        validate_span_original(span, {"created": ["1883"]}, "kp:record/x")
+
+
+def test_within_cites_an_authority_uri() -> None:
+    entity = {**place(), "kp:within": [{"@id": "kp:place/wikidata-Q41358", "kp:origin": "institution",
+                                        "prov:wasDerivedFrom": "spatial"}]}  # fmt: skip
+    with pytest.raises(ValueError, match="no authority URI"):
+        validate_place(entity)
+    entity["kp:within"][0]["prov:wasDerivedFrom"] = "http://www.wikidata.org/entity/Q41358"
+    validate_place(entity)

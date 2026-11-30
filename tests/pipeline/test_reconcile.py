@@ -155,8 +155,18 @@ def test_label_rule_needs_one_exact_hit() -> None:
         # GND's region constructs "Wien (Region, Nordost)" and the river "Wien (Fluss)" do not compete.
         ("Wien", []),
         ("Graz", []),
-        # "Hamburg-Altstadt" ("Hamburg (Altstadt)") is a district of Hamburg itself.
-        ("Hamburg", []),
+        # "Hamburg-Altstadt" ("Hamburg (Altstadt)") is a district of Hamburg itself; the deserted
+        # village "Hamburg (Wüstung)", typed only PlaceOrGeographicName, competes (fix round 2).
+        ("Hamburg", ["https://d-nb.info/gnd/7821035-5"]),
+        # Same class: "Bernhardsthal (Neuhaus am Rennweg)", a deserted village in Thuringia.
+        ("Bernhardsthal", ["https://d-nb.info/gnd/7555536-0"]),
+        # A state's settlement homonyms compete: "Berlin (Seedorf, Segeberg)" lies in another
+        # Land (XA-DE-SH), "Tirol (Ort)" names a locality; "Berlin (West)" and the sectors do not.
+        ("Berlin", ["https://d-nb.info/gnd/4087298-1"]),
+        ("Tirol", ["https://d-nb.info/gnd/4136145-3", "https://d-nb.info/gnd/4724888-9",
+                   "https://d-nb.info/gnd/7836022-5"]),
+        # Historical forms of a Country stay out ("Deutschland (Östliche Länder)").
+        ("Deutschland", []),
         # Strict uniqueness: the village "Salzburg (Coppenbrügge)" and Ocna Sibiului ("Salzburg
         # (Rumänien)") compete, so the label stays unresolved (open decision: a region rule).
         ("Salzburg", ["https://d-nb.info/gnd/4105249-3", "https://d-nb.info/gnd/7543511-1"]),
@@ -229,7 +239,9 @@ def test_offline_pipeline_end_to_end(offline_run: dict) -> None:
         assert record["schema:url"] is None or isinstance(record["schema:url"], str)
         assert record["kp:preview"] is None or isinstance(record["kp:preview"], str)
         ids = [s["@id"] for s in record["kp:statements"]]
-        assert ids == [f"{record['@id'].replace('kp:record/', 'kp:stmt/')}/{n}" for n in range(1, len(ids) + 1)]
+        uuid = record["schema:identifier"]
+        assert ids == [build.statement_id(uuid, s, s["kp:producer"]) for s in record["kp:statements"]]
+        assert len(set(ids)) == len(ids)
         for stmt in record["kp:statements"]:
             assert stmt["@type"] == "kp:Statement" and stmt["kp:producer"]
         if record["kp:placedBy"]:
@@ -284,8 +296,10 @@ def test_build_fails_on_relation_outside_graph(tmp_path: Path, monkeypatch: pyte
         "kp:relationType": "kp:samePlace",
         "kp:source": "kp:record/not-in-this-sample",
         "kp:target": "kp:record/also-not",
-        "kp:origin": "institution",
-        "kp:status": "stated-by-source",
+        "kp:basis": "kp:place/gnd-4021912-4",
+        "kp:rule": "rule:same-place",
+        "kp:origin": "rule",
+        "kp:status": "proposal",
         "kp:humanVerified": False,
     }
     (network / "relations.jsonl").write_text(json.dumps(relation) + "\n", encoding="utf-8")
@@ -391,14 +405,58 @@ def test_build_fails_on_stale_relation_evidence(tmp_path: Path, monkeypatch: pyt
     relation = {
         "@id": "kp:rel/samePlace/x", "@type": "kp:Relation", "kp:relationType": "kp:samePlace",
         "kp:source": records[0], "kp:target": records[1], "kp:basis": "kp:place/gnd-0000000-0",
-        "kp:evidence": [records[0].replace("kp:record/", "kp:stmt/") + "/99"],
-        "kp:origin": "institution", "kp:status": "stated-by-source", "kp:humanVerified": False,
+        "kp:evidence": [records[0].replace("kp:record/", "kp:stmt/") + "/99"], "kp:rule": "rule:same-place",
+        "kp:origin": "rule", "kp:status": "proposal", "kp:humanVerified": False,
     }  # fmt: skip
     (network / "relations.jsonl").write_text(json.dumps(relation) + "\n", encoding="utf-8")
     with pytest.raises(SystemExit, match="stale"):
         build.run("S1-mini")
     # The first merge of the run order reads no relations.
     assert build.run("S1-mini", with_relations=False)["relations"]["source"] is None
+
+
+def test_rule_kind_names_text_or_link_for_rule_placements_only() -> None:
+    assert build.rule_kind({"kp:origin": "rule"}, "rule") == "text"
+    assert build.rule_kind({"kp:origin": "institution"}, "rule") == "link"
+    assert build.rule_kind({"kp:origin": "institution"}, "authority") is None
+    assert build.rule_kind(None, None) is None
+
+
+def test_statement_id_hashes_content_not_position() -> None:
+    stmt = {"kp:predicate": "kp:depictedPlace", "kp:object": "kp:place/gnd-4021912-4",
+            "kp:sourceField": "spatial", "kp:verbatim": "Graz"}  # fmt: skip
+    first = build.statement_id("u", stmt, "rule:kp-spatial-place")
+    assert first == build.statement_id("u", dict(reversed(stmt.items())), "rule:kp-spatial-place")
+    assert first.startswith("kp:stmt/u/") and len(first.rsplit("/", 1)[1]) == 12
+    # A statement that now names another place is another statement, so old evidence goes stale.
+    assert first != build.statement_id("u", {**stmt, "kp:object": "kp:place/gnd-4066009-6"}, "rule:kp-spatial-place")
+    assert first != build.statement_id("u", stmt, "rule:kp-coverage-place")
+
+
+def test_build_fails_when_same_place_evidence_states_another_place(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The evidence id resolves, but its statement names a different place than the relation's basis.
+    result = _run_all(tmp_path, monkeypatch)
+    records = [n for n in result["graph"] if n["@type"] == "schema:CreativeWork"]
+    placed = [r for r in records if r["kp:statements"]][:2]
+    stmt = placed[0]["kp:statements"][0]
+    other = next(p["@id"] for p in result["graph"] if p["@type"] == "schema:Place" and p["@id"] != stmt["kp:object"])
+    network = tmp_path / "network" / "S1-mini"
+    network.mkdir(parents=True)
+    relation = {
+        "@id": "kp:rel/samePlace/y", "@type": "kp:Relation", "kp:relationType": "kp:samePlace",
+        "kp:source": placed[0]["@id"], "kp:target": placed[1]["@id"], "kp:basis": other,
+        "kp:evidence": [stmt["@id"]], "kp:rule": "rule:same-place",
+        "kp:origin": "rule", "kp:status": "proposal", "kp:humanVerified": False,
+    }  # fmt: skip
+    (network / "relations.jsonl").write_text(json.dumps(relation) + "\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="stale.*states"):
+        build.run("S1-mini")
+    relation["kp:basis"] = stmt["kp:object"]
+    relation["kp:placeRole"] = stmt["kp:predicate"]
+    (network / "relations.jsonl").write_text(json.dumps(relation) + "\n", encoding="utf-8")
+    assert build.run("S1-mini")["relations"]["relations"] == 1
 
 
 def test_summary_counts_levels_without_placement() -> None:
@@ -422,3 +480,149 @@ def test_summary_counts_levels_without_placement() -> None:
     totals = build._summary("t", [node], places, {})["totals"]
     assert totals["reachesLevel:settlement"] == 1 and totals["reachesLevel:country"] == 1
     assert "placed" not in totals and "placedByPrinterLikePlace" not in totals
+
+
+def test_marseille_en_beauvaisis_is_no_district_of_marseille() -> None:
+    fetcher = Fetcher(cache_root=AUTHORITY, offline=True)
+    members = fetcher.gnd_label_candidates("Marseille")
+    assert members is not None
+    found = competing_candidates(members, "Marseille", GND_PREFIX + "4037694-1")
+    named = {m["id"]: m["preferredName"] for m in members}
+    assert "Marseille-en-Beauvaisis" in {named[f] for f in found}
+
+
+def test_provider_region_rule_picks_the_candidate_in_austria() -> None:
+    # S2: "Bernhardsthal" (Richard Simoncic-Museum, Niederösterreich) has a deserted-village
+    # homonym in Thuringia; the provider's Land picks the Lower Austrian municipality.
+    reconciler = reconcile.Reconciler(Fetcher(cache_root=AUTHORITY, offline=True))
+    row = {"byProvider": {"Richard Simoncic-Museum": 3}}
+    assert reconciler.by_region("Bernhardsthal", row) == "4005797-5"
+    decision = reconciler.region_decisions["Bernhardsthal"]
+    assert decision["rule"] == "provider-state" and decision["state"] == "Niederösterreich"
+    # Providers in two Länder: only the Austria tier and below decide.
+    reconciler.by_region("Bernhardsthal", {"byProvider": {"Richard Simoncic-Museum": 1, "Graz Museum": 1}})
+    assert reconciler.region_decisions["Bernhardsthal"]["rule"] == "austria"
+
+
+def test_wikidata_parent_is_none_when_the_country_is_ambiguous() -> None:
+    # GND Tirol's item Q153809 (historical Tyrol) lists Austria and Italy in P17 at equal rank.
+    fetcher = Fetcher(cache_root=AUTHORITY, offline=True)
+    assert reconcile.wikidata_parent(fetcher.wikidata("Q153809")) is None
+
+
+def test_geonames_import_stub_is_recognised() -> None:
+    fetcher = Fetcher(cache_root=AUTHORITY, offline=True)
+    assert reconcile.geonames_stub(fetcher.wikidata("Q21863743"))  # a cebwiki-only "Villach"
+    assert not reconcile.geonames_stub(fetcher.wikidata("Q598"))  # Rzeszów
+
+
+def test_wikidata_class_beats_the_gnd_town_heuristic() -> None:
+    fetcher = Fetcher(cache_root=AUTHORITY, offline=True)
+    assert reconcile.wikidata_facts(fetcher.wikidata("Q12130"))[1] == "region"  # Bretagne, region of France
+    assert reconcile.wikidata_facts(fetcher.wikidata("Q598"))[1] == "settlement"  # Rzeszów
+    reconciler = reconcile.Reconciler(fetcher)
+    for gid, qid in (("4008220-9", "Q12130"), ("4220234-6", "Q598")):
+        pid = f"kp:place/gnd-{gid}"
+        reconciler.entities[pid] = {"@id": pid, "schema:name": gid, "schema:sameAs": [
+            {"@id": reconcile.WIKIDATA_PREFIX + qid, "kp:producer": "rule:gnd-sameas-wikidata"}]}
+        reconciler.gnd_records[pid] = fetcher.gnd(gid)
+    reconciler.assign_granularity()
+    assert reconciler.entities["kp:place/gnd-4008220-9"]["kp:granularity"] == "region"
+    assert reconciler.entities["kp:place/gnd-4220234-6"]["kp:granularity"] == "settlement"
+
+
+def test_country_and_natural_units_in_gnd_types() -> None:
+    assert granularity(_gnd(["Country", "NaturalGeographicUnit", "TerritorialCorporateBodyOrAdministrativeUnit"],
+                            "Irland")) == "country"  # fmt: skip
+    assert granularity(_gnd(["NaturalGeographicUnit", "TerritorialCorporateBodyOrAdministrativeUnit"],
+                            "Iberische Halbinsel")) == "region"  # fmt: skip
+
+
+def test_gnd_district_without_superior_lies_in_its_named_settlement() -> None:
+    # GND Graz-Geidorf names no superior; its name "Graz-Geidorf" names Graz.
+    fetcher = Fetcher(cache_root=AUTHORITY, offline=True)
+    reconciler = reconcile.Reconciler(fetcher)
+    geidorf = {"@id": "kp:place/gnd-4464011-0", "schema:name": "Graz-Geidorf", "kp:granularity": "district",
+               "schema:sameAs": []}  # fmt: skip
+    reconciler.entities = {
+        geidorf["@id"]: geidorf,
+        "kp:place/gnd-4021912-4": {"@id": "kp:place/gnd-4021912-4", "schema:name": "Graz",
+                                   "kp:granularity": "settlement", "schema:sameAs": []},
+    }  # fmt: skip
+    assert reconciler._authority_parent(geidorf) == (GND_PREFIX + "4021912-4", GND_PREFIX + "4464011-0")
+
+
+def test_german_names_from_frozen_answers() -> None:
+    fetcher = Fetcher(cache_root=AUTHORITY, offline=True)
+    reconciler = reconcile.Reconciler(fetcher)
+    reconciler.entities = {
+        # A GeoNames-only place: GeoNames calls it "Vienna", its German officialName is "Wien".
+        "kp:place/geonames-2761369": {"@id": "kp:place/geonames-2761369", "schema:name": "Vienna",
+                                      "schema:sameAs": []},
+        # A GND place keeps the GND preferredName.
+        "kp:place/gnd-4464011-0": {"@id": "kp:place/gnd-4464011-0", "schema:name": "Geidorf", "schema:sameAs": []},
+        # A label entity keeps the institution's label.
+        "kp:place/label-x": {"@id": "kp:place/label-x", "schema:name": "Nadwórna", "schema:sameAs": []},
+    }  # fmt: skip
+    assert reconciler.german_names() == 2
+    names = {pid: e["schema:name"] for pid, e in reconciler.entities.items()}
+    assert names == {"kp:place/geonames-2761369": "Wien", "kp:place/gnd-4464011-0": "Graz-Geidorf",
+                     "kp:place/label-x": "Nadwórna"}  # fmt: skip
+
+
+def test_one_within_link_per_enclosing_place() -> None:
+    entity = {"@id": "kp:place/gnd-4238299-3"}
+    assert reconcile._add_within(entity, "kp:place/gnd-4021912-4", "institution", GND_PREFIX + "4021912-4")
+    assert not reconcile._add_within(entity, "kp:place/gnd-4021912-4", "authority", GND_PREFIX + "4238299-3")
+    assert [w["kp:origin"] for w in entity["kp:within"]] == ["institution"]
+
+
+def test_build_with_unprefixed_relation_rules_fails_with_a_clear_message(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Network writes "same-place" until it imports the register; the message names the prefix.
+    result = _run_all(tmp_path, monkeypatch)
+    records = [n for n in result["graph"] if n["@type"] == "schema:CreativeWork"]
+    network = tmp_path / "network" / "S1-mini"
+    network.mkdir(parents=True)
+    relation = {
+        "@id": "kp:rel/partOf/z", "@type": "kp:Relation", "kp:relationType": "kp:partOf",
+        "kp:source": records[0]["@id"], "kp:target": records[1]["@id"], "kp:basis": "Graphische Sammlung",
+        "kp:rule": "part-of", "kp:origin": "rule", "kp:status": "proposal", "kp:humanVerified": False,
+    }  # fmt: skip
+    (network / "relations.jsonl").write_text(json.dumps(relation) + "\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="lacks the prefix 'rule:'"):
+        build.run("S1-mini")
+
+
+@pytest.mark.parametrize(
+    ("label", "provider", "pick", "rule"),
+    [
+        # S2 Wienbibliothek: Prag is the one settlement among the homonyms in the map extent.
+        ("Prag", "Wienbibliothek im Rathaus", "4076310-9", "map-extent+single-settlement"),
+        # S2 Volkskundemuseum: only the Spanish "Galicien" has a point; the crown land has none,
+        # so "the only candidate in the map extent" is not established.
+        ("Galizien", "Volkskundemuseum Wien", None, "map-extent:rejected-position-unknown"),
+        # S2 Wienbibliothek: "single settlement" would pass over Monaco for München ("Monaco" variant).
+        ("Monaco", "Wienbibliothek im Rathaus", None, "map-extent+single-settlement:rejected-exact-name-passed-over"),
+        # S2 WIFAR: no tier applies; decide's fallback would pick the Vereinigte Arabische Republik.
+        ("Ägypten", "WIFAR - Wiener Filmarchiv der Arbeiterbewegung", None, "single-settlement:rejected-no-tier"),
+    ],
+)
+def test_provider_region_rule_keeps_to_its_three_tiers(label: str, provider: str, pick: str | None, rule: str) -> None:
+    reconciler = reconcile.Reconciler(Fetcher(cache_root=AUTHORITY, offline=True))
+    assert reconciler.by_region(label, {"byProvider": {provider: 1}}) == pick
+    assert reconciler.region_decisions[label]["rule"] == rule
+
+
+def test_hierarchy_passes_over_a_second_record_of_the_place_itself() -> None:
+    # GeoNames: the populated place Villach (2762372) lies in the municipality "Villach"
+    # (7871492, A.ADM3, also a settlement); the link goes on to the next enclosing unit.
+    reconciler = reconcile.Reconciler(Fetcher(cache_root=AUTHORITY, offline=True))
+    pid = "kp:place/geonames-2762372"
+    reconciler.entities[pid] = {"@id": pid, "schema:name": "Villach", "kp:granularity": "settlement",
+                                "schema:sameAs": [{"@id": "https://sws.geonames.org/2762372/"}]}  # fmt: skip
+    stats = reconciler.hierarchy()
+    parent = reconciler.entities[pid]["kp:within"][0]["@id"]
+    assert parent == "kp:place/geonames-2762366" and stats["sameNameSameLevelPassedOver"] == 1
+    assert reconciler.entities[parent]["schema:name"] != "Villach" or reconciler.entities[parent]["kp:granularity"] != "settlement"

@@ -4,14 +4,18 @@ The roles follow Kulturpool's own EDM definitions as read by the coordinator
 (2026-11-30); the human operator has not fixed them yet, so every decision
 here is data, not code, and changing a provider's role is a one-line edit.
 
-- `dcterms:spatial` is the depicted or subject place -> `kp:depictedPlace`,
-  rule `rule:kp-spatial-depicted`.
+- `dcterms:spatial` is the depicted or thematised place by Kulturpool's guide,
+  but providers use it for writing, printing, exhibition and home places as
+  well (knowledge/data.md, Place). A place gets a specific role only where the
+  provider's data show it (knowledge/plan.md, Principles 3), so a spatial value
+  without a documented role is `kp:place`, rule `rule:kp-spatial-place`.
 - `edm:currentLocation` is where the object is kept -> `kp:currentPlace`,
   rule `rule:kp-currentlocation-current`. It mostly names the holding
   institution or a shelfmark, so the measurements count it apart.
 - `dcterms:coverage` -> `kp:place` (role unassigned), rule `rule:kp-coverage-place`.
-- An EDM subject concept that GND types as a place -> `kp:depictedPlace`,
-  rule `rule:kp-subject-depicted` (Graz Museum names its depicted streets there).
+- An EDM subject concept that GND types as a place -> `kp:place`, rule
+  `rule:kp-subject-place` (Graz Museum names its streets there; a subject is
+  depicted or thematised, which the data do not separate).
 
 Providers whose `spatial` is the publication place (Wienbibliothek, decided
 2026-11-30 in knowledge/plan.md) get `kp:publicationPlace`, rule
@@ -27,12 +31,12 @@ is dropped when the German one is present.
 
 from __future__ import annotations
 
-SPATIAL_DEFAULT = ("kp:depictedPlace", "rule:kp-spatial-depicted")
+SPATIAL_DEFAULT = ("kp:place", "rule:kp-spatial-place")
 SPATIAL_UNASSIGNED_ROLE = ("kp:place", "rule:provider-spatial-unassigned")
 SPATIAL_PUBLICATION_ROLE = ("kp:publicationPlace", "rule:provider-spatial-publication")
 CURRENT_ROLE = ("kp:currentPlace", "rule:kp-currentlocation-current")
 COVERAGE_ROLE = ("kp:place", "rule:kp-coverage-place")
-SUBJECT_ROLE = ("kp:depictedPlace", "rule:kp-subject-depicted")
+SUBJECT_ROLE = ("kp:place", "rule:kp-subject-place")
 PREFIX_RULE = "rule:label-prefix-role"
 
 # Provider slug -> why its spatial is the publication place (knowledge/plan.md,

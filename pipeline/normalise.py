@@ -14,10 +14,12 @@ rights, preview, retrieval date and a content hash. All value shapes go
 through `pipeline/values.py`. No place or date is interpreted here; stages 2
 and 3 do that.
 
-Preview rule (CLAUDE.md, knowledge/data.md, Rights): the image named in
-`isShownBy` is shown when its own rights, or the aggregation's where
-`isShownBy` states none, are Public Domain, CC0, CC BY or CC BY-SA; the
-preview URL is the export's `object` thumbnail, else the `isShownBy` URL.
+Preview rule (knowledge/plan.md, Material): the image is shown when its
+rights (those `isShownBy` states, else the thumbnail's, else the
+aggregation's) fall in a shown row of the rights table (SHOWN_RIGHTS); a
+CC-licensed image carries an attribution line. The preview URL is the
+export's `object` thumbnail, else the `isShownBy` URL. Every record carries
+the image rights as `objectRightsUri` and the CC0 metadata licence.
 
 Retrieval date: the export's HTTP Last-Modified (`_common.export_date`).
 """
@@ -67,16 +69,18 @@ HASH_FIELDS = (
     "coverage",
     "dates",
 )
-# Provisional, decision pending with the human operator (knowledge/plan.md, Open:
-# image rule): "open-or-by" shows a preview for Public Domain, CC0, CC BY and
-# CC BY-SA image rights (current behaviour); "open-only" would show it for Public
-# Domain and CC0 only. This one switch is the whole image rule.
-PREVIEW_RULE = "open-or-by"
-PREVIEW_RIGHTS = {
-    "open-or-by": re.compile(r"creativecommons\.org/(?:publicdomain/(?:zero|mark)/|licenses/by(?:-sa)?/)"),
-    "open-only": re.compile(r"creativecommons\.org/publicdomain/(?:zero|mark)/"),
-}
-OPEN_IMAGE = PREVIEW_RIGHTS[PREVIEW_RULE]
+# The image rule, one gate: the rights table of knowledge/plan.md, Material. An image
+# is shown under Public Domain Mark, CC0, every CC BY licence (BY, BY-SA, BY-NC,
+# BY-NC-SA, BY-ND, BY-NC-ND; the CC ones with an attribution line, ND ones unchanged)
+# and rightsstatements NoC-NC; not under InC, InC-EDU, NKC, any other or a missing
+# statement, where only the link to the institution's page remains.
+SHOWN_RIGHTS = re.compile(
+    r"creativecommons\.org/(?:publicdomain/(?:zero|mark)/|licenses/by(?:-nc)?(?:-sa|-nd)?/)"
+    r"|rightsstatements\.org/vocab/NoC-NC/"
+)
+CC_LICENCE = re.compile(r"creativecommons\.org/licenses/")
+# Kulturpool publishes the metadata of every record under CC0 (knowledge/plan.md, Material).
+METADATA_RIGHTS = "http://creativecommons.org/publicdomain/zero/1.0/"
 
 
 def canonical_sample(source: str) -> str:
@@ -116,42 +120,44 @@ def rights_name(uri: str | None) -> str | None:
     return uri
 
 
-def _attribution(content: dict, image_rights: str | None, provider: str) -> str | None:
-    """Attribution line for a CC BY / CC BY-SA preview from the record: image creator or rights holder, provider, licence."""
-    if not image_rights or "licenses/by" not in image_rights:
+def _attribution(content: dict, cho: dict, image_rights: str | None, provider: str) -> str | None:
+    """Attribution line for a CC-licensed image: title, creator, institution, licence with its URI.
+
+    The creator is the image's own creator or rights holder where the web
+    resource names one, else the object's creator.
+    """
+    if not image_rights or not CC_LICENCE.search(image_rights):
         return None
-    shown = content.get("isShownBy")
-    shown = shown[0] if isinstance(shown, list) and shown else shown
-    holder = None
-    if isinstance(shown, dict):
-        holder = next(iter(texts(shown.get("creator")) or texts(shown.get("dcRights"))), None)
-    parts = [
-        p
-        for p in (
-            holder,
-            provider if provider != holder else None,
-            rights_name(image_rights),
-        )
-        if p
-    ]
-    return ", ".join(parts)
+    shown = next((i for i in as_list(content.get("isShownBy")) if isinstance(i, dict)), None)
+    holder = next(iter(texts(shown.get("creator")) or texts(shown.get("dcRights"))), None) if shown else None
+    creator = holder or next(iter(texts(cho.get("creator"))), None)
+    title = next(iter(texts(cho.get("title"))), None)
+    parts = [title, creator, provider if provider != creator else None, f"{rights_name(image_rights)} ({image_rights})"]
+    return ", ".join(p for p in parts if p)
 
 
 def _web_resources(content: dict) -> dict:
     """URL strings of the preview, its IIIF image service and IIIF manifest, and the image rights.
 
-    The preview is the `object` thumbnail, else the `isShownBy` image; the
-    rights are those of that resource, else the aggregation's. Both `object`
-    and `isShownBy` may be plain URLs or WebResource dicts (Albertina, WIFAR,
-    Belvedere deliver dicts with `hasService` and `isReferencedBy`).
+    The preview is the `object` thumbnail, else the `isShownBy` image. The
+    image rights are those the `isShownBy` resource states, else those of the
+    `object` thumbnail, else the aggregation's (knowledge/data-model.md,
+    Record: kp:objectRightsUri). Both `object` and `isShownBy` may be plain URLs
+    or WebResource dicts (Albertina, WIFAR, Belvedere deliver dicts with
+    `hasService` and `isReferencedBy`).
     """
     out: dict = {
         "preview": None,
-        "rights": content.get("edmRights"),
+        "rights": None,
         "iiifService": None,
         "iiifManifest": None,
     }
-    explicit = False
+    for key in ("isShownBy", "object"):
+        for item in as_list(content.get(key)):
+            if out["rights"] is None and isinstance(item, dict) and isinstance(item.get("edmRights"), str):
+                out["rights"] = item["edmRights"]
+    if out["rights"] is None and isinstance(content.get("edmRights"), str):
+        out["rights"] = content["edmRights"]
     for key in ("object", "isShownBy"):
         for item in as_list(content.get(key)):
             url = resource_id(item)
@@ -159,9 +165,6 @@ def _web_resources(content: dict) -> dict:
                 continue
             if out["preview"] is None:
                 out["preview"] = url
-            if isinstance(item, dict) and item.get("edmRights") and not explicit:
-                # A plain-URL thumbnail states no rights; the isShownBy image's own rights then apply.
-                out["rights"], explicit = item["edmRights"], True
             if isinstance(item, dict):
                 out["iiifService"] = out["iiifService"] or resource_id(item.get("hasService"))
                 out["iiifManifest"] = out["iiifManifest"] or resource_id(item.get("isReferencedBy"))
@@ -169,8 +172,16 @@ def _web_resources(content: dict) -> dict:
 
 
 def preview_allowed(image_rights: str | None) -> bool:
-    """Public Domain or CC0 without conditions; CC BY and CC BY-SA with the record's attribution."""
-    return bool(image_rights) and bool(OPEN_IMAGE.search(image_rights))
+    """Whether the image may be shown, by the rights table of knowledge/plan.md, Material (SHOWN_RIGHTS)."""
+    return bool(image_rights) and bool(SHOWN_RIGHTS.search(image_rights))
+
+
+def rights_class(uri: str | None) -> str:
+    """The row of the rights table a rights URI falls in, for the stage report."""
+    if not uri:
+        return "missing"
+    name = rights_name(uri)
+    return re.sub(r" [\d.]+$", "", name) if name != uri else "other"
 
 
 def _place_values(cho: dict) -> tuple[list[dict], Counter]:
@@ -217,6 +228,8 @@ def raw_fields(line: dict) -> dict[str, list[str]]:
     fields = {field: texts(cho.get(field)) for field in ("title", "description", "subject", "coverage")}
     for field in ("spatial", "currentLocation"):
         fields[field] = [v["label"] for v in places if v["field"] == field]
+    # The date strings, as canonical_record reads them, for the check of each span's kp:original.
+    fields["dates"] = {f: [t for item in as_list(cho.get(f)) if (t := _literal_text(item)) is not None] for f in DATE_FIELDS}
     return fields
 
 
@@ -231,6 +244,21 @@ def _subject_concepts(cho: dict) -> list[dict]:
             continue
         authorities = [a[2] for uri in entity_uris(item) if (a := canonical_authority(uri))]
         out.append({"label": label, "entityId": item["id"], "authorities": authorities})
+    return out
+
+
+def _creator_lifespans(cho: dict) -> list[dict]:
+    """The life dates each creator entity states: begin/end (Wien Museum, Keltenmuseum,
+    Salzburg Museum), `date` (Nationalbibliothek "1726-1801") or `biographicalInformation`
+    (Albertina "Wien 1858 - 1940 Wien"), with the creator's label. Stage 3 reads them."""
+    out = []
+    for item in as_list(cho.get("creator")):
+        if not isinstance(item, dict) or "@value" in item:
+            continue
+        values = [v for key in ("begin", "end") for v in texts(item.get(key)) if v.strip()]
+        values = values or texts(item.get("date")) or texts(item.get("biographicalInformation"))
+        if values:
+            out.append({"label": text_of(item)[0] or item.get("id"), "values": values})
     return out
 
 
@@ -268,13 +296,16 @@ def canonical_record(line: dict, retrieved: str) -> tuple[dict, Counter]:
         "preview": resources["preview"] if shown else None,
         "iiifService": resources["iiifService"] if shown else None,
         "iiifManifest": resources["iiifManifest"],
-        "objectRights": rights_name(content.get("edmRights")),
-        "imageRights": rights_name(image_rights),
-        "attribution": _attribution(content, image_rights, provider) if shown else None,
+        # The rights of the image decide what is shown; name and URI describe the same statement.
+        "objectRights": rights_name(image_rights),
+        "objectRightsUri": image_rights,
+        "metadataRights": METADATA_RIGHTS,
+        "attribution": _attribution(content, cho, image_rights, provider) if shown else None,
         "retrieved": retrieved,
         "exportDate": retrieved,
         "placeValues": place_values,
         "subjectConcepts": _subject_concepts(cho),
+        "creatorLifespans": _creator_lifespans(cho),
     }
     record["contentHash"] = sha256_text(canonical_json({key: record[key] for key in HASH_FIELDS}))
     return record, shapes
@@ -293,6 +324,7 @@ def run(source: str, directory: Path = SAMPLES_DIR, retrieved: str | None = None
     sample = canonical_sample(source)
     retrieved = retrieved or export_date()
     errors, shapes, providers, count = [], Counter(), Counter(), 0
+    previews: dict[str, Counter] = {}
 
     def rows() -> Iterator[dict]:
         nonlocal count
@@ -303,6 +335,9 @@ def run(source: str, directory: Path = SAMPLES_DIR, retrieved: str | None = None
                 errors.append({"id": line.get("kp_id"), "error": f"{type(exc).__name__}: {exc}"})
                 continue
             shapes.update(seen)
+            allowed = preview_allowed(record["objectRightsUri"])
+            shown = "shown" if record["preview"] else ("no-image" if allowed else "hidden")
+            previews.setdefault(rights_class(record["objectRightsUri"]), Counter())[shown] += 1
             providers[record["provider"]] += 1
             count += 1
             yield record
@@ -316,6 +351,7 @@ def run(source: str, directory: Path = SAMPLES_DIR, retrieved: str | None = None
         "retrievedFrom": "HTTP Last-Modified of data/raw/records_export_full.tar.gz",
         "providers": dict(sorted(providers.items())),
         "placeValueShapes": dict(sorted(shapes.items())),
+        "previewsByRights": {k: dict(sorted(v.items())) for k, v in sorted(previews.items())},
         "errors": errors,
         "output": display_path(path),
     }

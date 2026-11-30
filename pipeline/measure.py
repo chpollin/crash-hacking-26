@@ -13,7 +13,7 @@ first step that gives it such a place with authority coordinates:
 |---|---|---|---|
 | institution label | a non-placeholder place value | - | institution |
 | institution URI | - | the value's own authority URI has coordinates | institution, coordinates authority |
-| resolved label | - | a registered rule matched the label to an authority with coordinates | institution, link authority |
+| resolved label | - | a registered rule matched the label to an authority with coordinates | institution, link rule (proposal) |
 | gazetteer | a resolved place name in title or description | yes, by construction | rule (proposal), coordinates authority |
 | LLM pending | records still without coordinates that have text and go to the LLM in dry mode | - | llm-agent (not run) |
 
@@ -95,7 +95,8 @@ def _record_flags(sample: str) -> tuple[list[dict], dict]:
         f["creationField"] = (span.get("creation") or {}).get("kp:sourceField")
         f["creationRule"] = (span.get("creation") or {}).get("kp:producer")
         f["creationRole"] = (span.get("creation") or {}).get("kp:timeRole")
-        f["subjectOnly"] = bool(span.get("subject")) and not span.get("creation")
+        f["depictedOnly"] = span.get("dateGap") == "depicted-only"
+        f["dateGap"] = span.get("dateGap")
         flags.append(f)
     return flags, {
         "placeholder": placeholder_mentions,
@@ -158,7 +159,8 @@ def _gains(flags: list[dict]) -> dict:
             "withCreationSpanShare": share(sum(1 for f in flags if f["creationField"])),
             "creationByField": dict(time_fields.most_common()),
             "creationByRule": dict(Counter(f["creationRule"] for f in flags if f["creationRule"]).most_common()),
-            "subjectSpanOnly": sum(1 for f in flags if f["subjectOnly"]),
+            "depictedSpanOnly": sum(1 for f in flags if f["depictedOnly"]),
+            "dateGaps": dict(Counter(f["dateGap"] for f in flags if f["dateGap"]).most_common()),
             "byTimeRole": dict(Counter(f["creationRole"] for f in flags if f["creationRole"]).most_common()),
         },
     }
@@ -275,7 +277,7 @@ def _markdown(report: dict) -> str:
         ),
         (
             f"- Time span (creation, or collecting for flagged providers): {time['withCreationSpan']} ({_pct(time['withCreationSpanShare'])}), by field "
-            f"{time['creationByField']}; subject span only: {time['subjectSpanOnly']}."
+            f"{time['creationByField']}; depicted span only: {time['depictedSpanOnly']}; without a primary span: {time['dateGaps']}."
         ),
         (
             f"- Spatial read as publication place: {', '.join(report['providersSpatialPublication']) or 'none'}; "

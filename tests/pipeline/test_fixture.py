@@ -10,6 +10,7 @@ from pathlib import Path
 from pipeline.normalise import canonical_record
 from schema.producers import (
     validate_place,
+    validate_record,
     validate_statement,
     validate_time_span,
     validate_within,
@@ -25,6 +26,8 @@ RECORD_KEYS = {
     "schema:url",
     "kp:preview",
     "kp:objectRights",
+    "kp:objectRightsUri",
+    "kp:metadataRights",
     "kp:contentHash",
     "kp:retrieved",
     "kp:attribution",
@@ -37,7 +40,10 @@ RECORD_KEYS = {
     "kp:placementLink",
     "kp:iiifService",
     "kp:iiifManifest",
+    "kp:dateGap",
 }
+# Present only on a placement whose origin is rule (knowledge/data-model.md, Record).
+OPTIONAL_RECORD_KEYS = {"kp:placementRuleKind"}
 
 
 def load() -> list[dict]:
@@ -59,8 +65,9 @@ def test_line_order_and_shapes() -> None:
     records = [n for n in nodes if n["@type"] == "schema:CreativeWork"]
     assert 40 <= len(records) <= 60
     for record in records:
-        assert set(record) == RECORD_KEYS
+        assert RECORD_KEYS <= set(record) <= RECORD_KEYS | OPTIONAL_RECORD_KEYS
         assert record["@id"] == f"kp:record/{record['schema:identifier']}"
+        validate_record(record)
         if record["kp:timeSpan"]:
             validate_time_span(record["kp:timeSpan"], record["@id"])
         assert record["kp:placedBy"] is None or record["kp:placedBy"] in {s["@id"] for s in record["kp:statements"]}

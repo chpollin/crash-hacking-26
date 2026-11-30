@@ -56,43 +56,55 @@ Proposal: none
 ### Report
 
 ```
-Lane ID: spacetime, Place and Time (SPACETIME-02), handoff 2026-11-30
+Lane ID: spacetime, Place and Time (SPACETIME-02), continued as backend (BACKEND-01) after MERGE-01
 State: RUN
-Result: fix round committed in aedd622. Rule-made places and links are proposals with origin rule. Records carry kp:placementOrigin and kp:placementLink. Places carry kp:within. Every parsed span stays in kp:timeSpans, and the primary span is chosen by role. Stage 7 checks verbatim values against the raw export. S2 (before -> after):
-  - gazetteer statements: 511 with origin authority -> 339 rule/proposal;
-  - places with kp:within: 0 of 811 -> 644 of 1,206;
-  - rule-made sameAs: 213 authority/confirmed -> 153 rule/proposal;
-  - kp:subjectTimeSpan: 7,892 -> 0;
-  - records with coordinates: 3,237 -> 2,970. The strict homonym rule drops Salzburg, München, Paris and others; the provider-region rule is approved as the next step.
-S3 stages 1-3: 123 s; 633,221 of 770,175 records with a time span. S3 reconcile (about 25,000 requests, 7-9 h) and the in-memory build are on hold by orchestrator decision: streaming shards come first.
-Evidence: commits 8f3994c, d3e5683, c79dccd, aedd622; data/spacetime/<S>/report.md; data/graph/S0-S2/summary.json; knowledge/pipeline.md.
-Verification: aedd622 geprüft with findings by a fresh-context agentic review, 2026-11-30. Suite 295 passed, ruff clean.
-  - Correct: no confirmed status anywhere; kp:placementLink equals the coordinate's source in all 2,959 placed S2 records; kp:within targets resolve, no cycles; no kp:subjectTimeSpan; primary span never depicted; offline mode makes no HTTP call; no DHINFRA value or Kulturpool call.
-  - Measured: time spans 39 of 40 correct (87-99.6 %); rule-resolved labels' identity 157 of 157 (97.6-100 %), granularity 151 of 157.
-  - Gazetteer: 34 of 42 correct on matches outside the judged sample (81 %, 67-90 %). Unchanged against the base: the tightening fit the judged sample only.
-Deviation: open review findings, in fix round 2:
-  - B1 gazetteer misses imprints, provenance and a Land in brackets after a multi-word place;
-  - B2 positional statement ids let stale relation evidence pass the build;
-  - WIFAR depicted dates leak into the primary span (72 of 121);
-  - kp:within takes the first of several P17 values (Tirol > Italien);
-  - same-name settlement duplicates and wrong granularity of regions;
-  - institution kp:within cites a non-URI source;
-  - the homonym exemptions are looser than their docstring;
-  - validate_relation does not check kp:rule;
-  - a person cannot confirm a sameAs;
-  - tests for the new gazetteer and placement logic are missing.
-  Known gap: LLM-extracted places get no coordinates (knowledge/pipeline.md).
-Next action: fix round 2 on the review findings, then:
-  - the provider-region rule (S2 before/after);
-  - network's nine relation rules in the register;
-  - the rights gate of plan.md Material (kp:objectRightsUri, kp:metadataRights, required kp:attribution, schema:url, schema:provider);
-  - streaming shards in build;
-  - rebuild S0-S2 and the fixture;
-  - network reruns on the rebuilt graphs.
-Recontest online run still fetching; final figures follow.
+Result: fix round 2 committed together with this report.
+  - Content-hash statement ids, and the samePlace evidence must state its basis.
+  - The rights gate of plan.md › Material, and stage 7 refuses records without source or rights.
+  - PRINCIPLES-01: own date parse incl. spreadsheet serials; creator life spans as role lifetime; kp:dateGap; default role kp:place; kp:placementRuleKind; kp:institutionGeo.
+  - Provider-region rule (rule:gnd-provider-region, proposal).
+  - Relation-rule register.
+  - Streaming stage 7.
+  - German place names.
+  - Fixes for the aedd622 review findings.
+  S2 before -> after:
+  - coordinates 2,970 -> 2,966 (2,807 without the region rule);
+  - time spans 5,073 -> 5,014;
+  - kp:depictedPlace 2,599 -> 67;
+  - previews shown 7,591 -> 7,891, hidden 301 -> 1 (InC);
+  - stage-7 heap 56 -> 18 MB.
+  Reconciliation test of the labels covering 90 % of spatial values: one candidate after the region rules GND 81.1 %, Wikidata 82.5 %, either 88.4 %; lobid first (knowledge/pipeline.md).
+Evidence: commits 8f3994c, d3e5683, c79dccd, aedd622, this commit; data/graph/S0-S2/summary.json; data/spacetime/S2/; data/spacetime/recontest/; knowledge/pipeline.md.
+Verification: geprüft by a fresh-context agentic review of fix round 2, 2026-11-30, no blocking finding. Suite 425 passed, ruff clean, S0-S2 offline reruns byte-identical.
+  - Gazetteer: an independent sample of 50 S2 matches gave 45 correct (90 %, Wilson 95 % 78.6-95.7 %; 84 % strict).
+  - Provider-region rule: 25 of 29 correct (69.4-94.5 %).
+  - Rights recomputed from raw: all match.
+  - German names: 30 of 30 correct identities.
+  - No confirmed status anywhere.
+Deviation: should-fix findings, in the follow-up round:
+  - duplicate LLM proposals would collide on the content id;
+  - parallel GeoNames/GND/Wikidata hierarchies (e.g. Kärnten x3);
+  - same-name skip runs before the German renaming;
+  - 4 granularity inversions;
+  - wrong institution URIs (Aldeburgh -> Buenos Aires, Palestina -> Palestine IL) placed with origin authority, to be marked doubted;
+  - Austria tier wrong for publication places (Meiningen, Sankt Gallen, Hafning, Mödling);
+  - Berlin, Rom and Paris lost to qualified competitors;
+  - kp:correspondence with person endpoints rejected;
+  - kp:concerns not yet emitted;
+  - rule:date-serial-day not limited to Künstlerhaus;
+  - streaming commit not atomic.
+  Known gap: LLM places get no coordinates.
+Next action, in order:
+  1. follow-up round on these findings;
+  2. network/build.py emits rule:<id> and imports the register (rule:same-period withdrawn, rule:graz-gnd-entity-type added);
+  3. rerun relations S0-S2, build,report with relations, vault trial;
+  4. case catalogue (running);
+  5. STORE-01;
+  6. PROV-01 within REFACTOR-01;
+  7. LLM-01/BENCH-01.
 Attention: läuft.
 Blocker: none
-Proposal: none open; the field list went to the orchestrator, and data-model.md now defines it. Decided (plan.md › Decisions): the coordinate counts in the weakest-origin chain (9e6436b); default visibility follows principle 4, link by rule on and place from text off. The default role for unlisted providers becomes kp:place under PRINCIPLES-01; that change is in fix round 2. Open with the human operator: which rules may confirm (ADOPTED_RULES); the cluster keys for the live LLM step; the role table in pipeline/roles.py.
+Proposal: none open; data-model.md defines every emitted field. Open with the human operator: which rules may confirm (ADOPTED_RULES); the role table in pipeline/roles.py.
 ```
 
 ## NETWORK-02
