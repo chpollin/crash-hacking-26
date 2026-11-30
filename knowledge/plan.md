@@ -64,13 +64,13 @@ The register of decisions of the human operator. Each entry is dated; the journa
 | 2026-11-30 | Placement origin | The coordinate counts in the weakest-origin chain (statement, link, coordinate). Since every coordinate comes from an authority record, no placement has origin `institution`; the strongest placement origin is `authority`. Whether the institution delivered the place statement or the authority link stays visible as statement and link origin. |
 | 2026-11-30 | Material, all | Everything that is allowed: every record (metadata CC0), images by the rights of the image per the table under Material; every data point linked to its source and licensed. Supersedes the widening to CC licences without ND. |
 | 2026-11-30 | Principles | The six principles under Principles are adopted; details that follow from them are decided by the orchestrator. |
+| 2026-11-30 | Colours | Origin is encoded by hue in cube, figures and slides: institution dark ink, authority blue `#2a78d6`, rule aqua `#1baf7a` with hatching, LLM orange `#eb6834`, without place light-grey outline, open for LLM orange dashed outline. Licence classes as steps of one green, quantities as an ink ramp, time and collections without hue. Light mode validated for colour-vision deficiency (all pairs); dark mode still to validate. Supersedes the grey scheme of FIGURES-02. |
 | 2026-11-30 | API load | The Kulturpool API is used sparingly: the export and local data first, API calls only for checks, sequential with pauses, never in parallel bursts. |
 
 ## Open
 
 Questions that stay with the human operator after the principles; the details the orchestrator derived from them are in the journal entry of 2026-11-30 "Details derived from the principles".
 
-- Colours of the origin: the approved scheme (LLM orange as the only hue, authority mid-grey, rule grey hatching; `site/DESIGN.md`) or the proposal with three hues (authority blue, rule aqua with hatching, LLM orange).
 - Demo on S2 OPEN and a public demo link through GitHub Pages after the push.
 - The human operator's judgement of 20 rule placements for Trust check 3, and afterwards whether `rule:gnd-exact-unique-label` is adopted as validated.
 - Reproductions: the print date places the object (default under principle 3), unless the human operator decides for the depicted state.
