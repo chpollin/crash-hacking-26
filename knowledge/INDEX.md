@@ -29,7 +29,7 @@ Knowledge base of crash-hacking-26, following the Promptotyping document functio
 | [project.md](project.md) | Charter | What is this project, for whom, with which material and method? |
 | [plan.md](plan.md) | Planning | Which principles hold, in which sample stages does the work proceed, what is decided, what is open? |
 | [specification.md](specification.md) | Specification | What must graph, cube and knowledge layer do, and how is Trust checked? |
-| [data-model.md](data-model.md) | Specification | What is the JSON-LD contract between the stages, including provenance, storage and the gold standard format? |
+| [data-model.md](data-model.md) | Specification | What is the JSON-LD contract between the stages, including provenance, storage and the judged sample? |
 | [data.md](data.md) | Material | What does the holding contain, under which rights, and how are its fields used per provider? |
 | [api.md](api.md) | Material | How do the Kulturpool API and the nightly export behave? |
 | [case-catalogue.md](case-catalogue.md) | Data | Which patterns do the date and place values of every record follow, and which go to a rule, an LLM prompt, a placeholder or discard? |
@@ -53,7 +53,7 @@ Outside this folder: `site/DESIGN.md` (design and export contract of the cube), 
 
 ## Terms
 
-- **Case group**: a class of place or time wording, defined by its signature, field and provider (for places also whether an authority URI is present); the unit by which the gold standard is drawn and the benchmark is scored ([case-catalogue.md](case-catalogue.md)).
+- **Case group**: a class of place or time wording, defined by its signature, field and provider (for places also whether an authority URI is present); the unit by which the judged sample is drawn and the benchmark is scored ([case-catalogue.md](case-catalogue.md)).
 - **Judged sample**: per case group a sample whose rule and LLM values two LLM judges rate as supported, unsupported or contradicted; an estimate, never a confirmation ([data-model.md](data-model.md#judged-sample)).
 - **Knowledge layer**: the generated notes in `vault/`, one per place, person, theme, period and collection.
 - **kp:concerns**: what a place or time value is about, `object`, `depicted_object`, `person` or `provenance`; it decides whether the value may place a record in the cube ([data-model.md](data-model.md#statement)).

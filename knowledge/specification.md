@@ -70,7 +70,7 @@ Personas:
 
 *As a collection historian, I want to see at a glance how many records exist per collection, where and when they lie and how many lack place or date, so that I can judge what the holding can answer.*
 
-Acceptance criterion: on opening the site, the composition and the time distribution with an undated bin are visible without any interaction, and match `data/graph/<sample>/summary.json`.
+Acceptance criterion: in the main view, the time band with its upper half (with place) and lower half (without place) and the undated block are visible without any interaction, and their counts match `data/graph/<sample>/summary.json`.
 
 Status: proposal (agent, 2026-11-30)
 
@@ -124,11 +124,21 @@ Derivation: FR-05, Trust check 1.
 
 *As a trust-minded reader, I want to switch to a view that shows only rule- and LLM-made placements, so that I can see how much of the picture rests on them.*
 
-Acceptance criterion: an origin filter shows only those placements, and the composition reports their share.
+Acceptance criterion: an origin filter shows only those placements, and the total count and the band report their share.
 
 Status: proposal (agent, 2026-11-30)
 
 Derivation: FR-05, FR-07, Trust check 2.
+
+#### US-09 How often do proposals hold
+
+*As a trust-minded reader, I want to see for each kind of rule and LLM value how often two independent LLM judges find it supported by the record, so that I know how far an estimate reaches and that nothing in it is confirmed.*
+
+Acceptance criterion: the LLM-Labor view shows per case group the judges' verdicts, their agreement and the label "LLM-Urteil, Schätzung"; no value changes its status because of a verdict.
+
+Status: proposal (agent, 2026-11-30)
+
+Derivation: plan.md › LLM judges, [benchmark.md](benchmark.md).
 
 ### Epic 4: Records without place
 

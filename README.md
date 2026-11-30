@@ -15,11 +15,11 @@ Kulturpool, the Austrian cultural heritage aggregator, holds about 2.7 million r
 3. Clean time. We turn the different date formats into one normalised time span per record.
 4. A map with time as its vertical axis. Every record with a place and a time span becomes a point in a space-time cube, geography on the ground plane and time rising above it, built on the open-source cube of [regesta-assertive-edition](https://github.com/chpollin/regesta-assertive-edition).
 5. A network. Records are linked by shared places, persons, periods and themes. Which relations the data actually support is part of the analysis.
-6. A benchmark for the LLM steps. Every task an LLM takes on, such as finding places and dates in a description, has a prompt of its own, a deterministic alternative it is compared with, and a gold standard judged by a person.
+6. A benchmark for the LLM steps. Every task an LLM takes on, such as finding places and dates in a description, has a prompt of its own, a deterministic alternative it is compared with, and a sample that two LLMs judge against the record text (an estimate, not a confirmation).
 
 ## How a user can trust it
 
-Every point in the cube leads to its Kulturpool record, its holding institution, its source and its licence. Every place and every date records where it comes from: the institution's metadata, an authority file, a rule, or a Large Language Model (LLM) that extracted it from the text, and what it concerns (the object itself, a depicted object, a person, the provenance). Only values about the object place it. LLM values are proposals, each an exact quotation of the record text; a person confirms them. Six working principles guide the project ([knowledge/plan.md](knowledge/plan.md#principles)):
+Every point in the cube leads to its Kulturpool record, its holding institution, its source and its licence. Every place and every date records where it comes from: the institution's metadata, an authority file, a rule, or a Large Language Model (LLM) that extracted it from the text, and what it concerns (the object itself, a depicted object, a person, the provenance). Only values about the object place it. LLM values are proposals, each an exact quotation of the record text; only a person can confirm them, and LLM judges only estimate how often they hold. Six working principles guide the project ([knowledge/plan.md](knowledge/plan.md#principles)):
 
 1. Traceable.
 2. A proposal is not a confirmation.

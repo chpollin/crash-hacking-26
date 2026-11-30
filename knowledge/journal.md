@@ -22,13 +22,21 @@ related: [project, specification, plan, data-model, operators]
 
 ## Open
 
-- Questions with the human operator: [plan.md](plan.md#open) is the only list.
-- Lanes: BACKEND-01 (case catalogue, follow-up round, relations on the new ids, STORE-01, PROV-01 in REFACTOR-01, LLM-01 and BENCH-01) and FRONTEND-01 (new start page, UI-02 with REFACTOR-01 and TILES-01, UI feedback session, LAB-01); state in `mission-control/board.md` and `lanes.md`.
-- Decided in the contract but not yet emitted: `kp:concerns`, sharded storage, PROV-O and Web Annotation ([data-model.md](data-model.md)).
+- Questions with the human operator: [plan.md](plan.md#open) is the only list (new views and cube floors, OpenSeadragon download, place roles per provider, themes and periods as entities, larger LLM runs, acceptances, push and demo link).
+- BACKEND-01: follow-up round, DISTILL commit (data.md, case-catalogue.md, reconciliation.md, benchmark.md), IIIF review, place roles per provider and the non-place filter, then RECON-01, STORE-01, PROV-01 in REFACTOR-01, LLM-01 on S1, BENCH-01 with LLM judges.
+- FRONTEND-01: start page without demo, Europe map, legend, one total count; then REFACTOR-01 with TILES-01, IIIF-01 and UI-02, agentic browser walk-throughs (WALK-01), the UI feedback session, LAB-01, ABGLEICH-01.
+- Decided in the contract but not yet emitted: `kp:concerns`, sharded storage, PROV-O and Web Annotation, IIIF fields ([data-model.md](data-model.md)).
 - Scale at full material (2.66 million records) is not measured; the WebGL benchmark used 770,000 synthetic points.
-- Cleanup: done or decided (journal entries of 2026-11-30); the human operator's remaining questions are in [plan.md](plan.md#open).
 
 ## Entries
+
+### 2026-11-30 Evening decisions: judges, demo, Europe, IIIF, reconciliation
+
+- Trigger: the human operator's answers in this session and in the frontend session.
+- Decided: no human gold standard, samples judged by two LLMs on the cluster, each other than the producing model, as estimates that confirm nothing (plan.md › LLM judges); no demo cube of a single collection on the start page (No demo); the whole of Europe as map and cube floor of the main view (Europe map); one compressed time scale for band and cube, one total count with part counts at their place (Time scale, Counts); every place label reconciled once through a fixed cascade with a report per run (Reconciliation of all places); the templates stay in the public repository; PROV-O with Web Annotation and SHACL, sharded storage (earlier the same day).
+- Found: the case catalogue covers 4.18 million date and place values of all records; rules read most date fields and most place fields, an LLM is needed for a few per cent; place values without a documented role come mostly from a few large providers whose collection type suggests the role; some place fields hold shelfmarks, not places. IIIF: delivered image services work for part of the holding, others only through the manifest, some not at all.
+- Changed: plan.md (register grouped by topic, decisions above), data-model.md (judged sample, IIIF fields, provenance, storage), specification.md, testing.md, INDEX.md, README.md, pitch/one-pager.md; deleted superseded scripts and prototypes.
+- Evidence: the operators' reports in `mission-control/lanes.md`; commits of this day.
 
 ### 2026-11-30 Third curate review
 

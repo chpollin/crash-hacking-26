@@ -18,7 +18,7 @@ related: [specification, pipeline, data-model]
 
 # Testing
 
-What the project's checks guarantee about the graph, the knowledge layer and the site, where each check reports its current result, and what is not checked. Four kinds of checking stay apart: executable verification against stated conditions, the LLM benchmark against a person's gold standard, agentic review by agents with a fresh context, and scholarly validation by people who know the sources. This document names the checks and their claims; their results stand in the reports they write, not here.
+What the project's checks guarantee about the graph, the knowledge layer and the site, where each check reports its current result, and what is not checked. Four kinds of checking stay apart: executable verification against stated conditions, the LLM benchmark against a sample judged by two LLMs, agentic review by agents with a fresh context, and scholarly validation by people who know the sources. This document names the checks and their claims; their results stand in the reports they write, not here.
 
 ## Test strategy
 

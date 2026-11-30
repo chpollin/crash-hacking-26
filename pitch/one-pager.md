@@ -15,11 +15,11 @@ Kulturpool, the Austrian cultural heritage aggregator, holds about 2.7 million r
 3. Clean time. We turn the many date formats into one normalised time span per record and keep the original wording beside it.
 4. A space-time cube. Every record with a place and a time span becomes a point, geography on the ground plane and time rising above it, with a view of its own for everything that has no place or no date.
 5. A network. Records are linked by shared places, persons and themes, as far as the data support it.
-6. A benchmark for the LLM steps. Each task an LLM takes on has its own prompt, a rule it is compared with, and a gold standard judged by a person.
+6. A benchmark for the LLM steps. Each task an LLM takes on has its own prompt, a rule it is compared with, and a sample judged by two other LLMs against the record text, reported as an estimate.
 
 ## How a user can trust it
 
-Every point leads to its Kulturpool record, its institution, its source and its licence. Every place and every date says who made it (the institution, an authority file, a rule, or an LLM), from which wording, and what it concerns (the object, a depicted object, a person, the provenance). An LLM value is a proposal that quotes the record exactly; only a person confirms it. The provenance is written in PROV-O and W3C Web Annotation, so anyone can check it with standard tools.
+Every point leads to its Kulturpool record, its institution, its source and its licence. Every place and every date says who made it (the institution, an authority file, a rule, or an LLM), from which wording, and what it concerns (the object, a depicted object, a person, the provenance). An LLM value is a proposal that quotes the record exactly; LLM judges estimate how often such values hold, and only a person could confirm them. The provenance is written in PROV-O and W3C Web Annotation, so anyone can check it with standard tools.
 
 ## Data and tools
 
