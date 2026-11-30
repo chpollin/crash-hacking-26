@@ -16,7 +16,18 @@ One section per lane. The contract stays fixed once approved; the operator keeps
 
 ### Report
 
-Not started.
+```
+Lane ID: DATA-01, Data and API
+State: DONE
+Result: knowledge/data.md rebuilt as the field inventory of all 770,175 OPEN records (35 providers) in export and search form, with decision inputs for place roles, time semantics and linking fields; knowledge/api.md new (endpoints, filter syntax, paging cap at offset 1,000,000, dateMin/dateMax convention, object endpoint, sourceRecord bulk EDM, OAI-PMH coverage, export).
+Evidence: analysis/profile_fields.py, profile_edm.py, eda.py, sample_edm.py, probe_api.py; outputs in data/analysis/ (field_profile, edm_profile_S3, eda_S1/S2/S3, plots/S3/*.png, api_probe.json); tests/data (57 tests); commits d892ec6, a563f2f, d60fa17, 200ca0b.
+Verification: two fresh-context subagents. One re-ran profile_fields.py (identical output) and recounted the key figures with its own code (6 small text discrepancies, fixed). One re-ran eda.py on S2 and S3 (identical), recounted quadrants, vocabularies, linking fields and letters independently (one logic bug of 47 records, fixed; figures now equal) and sampled 60 place and 60 date classifications (17 % and 3 % wrong; place classes stated as heuristic upper bound in data.md). ruff and pytest green.
+Deviation: DuckDB and UpSetPlot not installed; standard-library streaming and a matplotlib UpSet-style plot instead. Plots live in data/ (not versioned). tests/data/ is matched by the .gitignore pattern data/; files added with git add -f.
+Next action: DATA-03 (date-field conflicts, date roles, dates in text, place-label cleaning, places in titles and subjects).
+Attention: Richtung, the human operator decides place roles and time semantics from the Decision inputs section of data.md.
+Blocker: none
+Proposal: (1) data-model.md: allow schema:geo with origin institution where an EDM Place carries wgs84 lat/long (Mahler, Franziskanerkloster, ACDH via ARCHE) and keep MAK currentLocation as kp:currentPlace, never as a placement. (2) data-model.md: a time span from dateMin/dateMax is derived by Kulturpool, not stated by the institution; record kp:sourceField plus the original string and mark the derivation (origin value or kp:derivedBy "kulturpool"). (3) CLAUDE.md image rule: decide by the rights of isShownBy (normalised URI), not by edmRightsReusePolicy, because OÖ Landes-Kultur images are CC BY-NC inside OPEN records. (4) .gitignore: change data/ to /data/ so tests/data/ and similar paths are not ignored. (5) Support cube's kp:retrieved on the Record.
+```
 
 ## SPACETIME-01
 
