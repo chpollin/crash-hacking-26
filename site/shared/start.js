@@ -1,10 +1,11 @@
 /**
- * The start page: title, one line and the entries Map / Cube / List as tiles with small
+ * The start page: title, one line and the entries Map / Cube / Explore as tiles with small
  * sketches drawn from the export. No demo cube of a single collection (decision No demo,
  * plan.md).
  */
 import { fitCanvas, h, icon, token } from "./dom.js";
 import { HOME_WINDOW, viewQuery } from "./state.js";
+import { EARLY } from "./timescale.js";
 
 /**
  * @param {any} model  shared model
@@ -30,18 +31,18 @@ function renderEntries(entries, model) {
     for (const t of tiles) {
       if (t.id === "karte") sketchMap(t.sketch, model);
       else if (t.id === "wuerfel") sketchCube(t.sketch, model);
-      else if (t.id === "liste") sketchList(t.sketch, model);
+      else if (t.id === "explore") sketchCollections(t.sketch, model);
     }
   };
   paint();
   new ResizeObserver(paint).observe(nav);
 }
 
-/** Cube: an oblique box over the Central Europe window, one dot per bin at its decade. */
+/** Cube: an oblique box over Europe, one dot per visible place and decade. */
 function sketchCube(canvas, model) {
   const { ctx, w, ht } = fitCanvas(canvas);
   const [lon0, lat0, lon1, lat1] = HOME_WINDOW;
-  const decades = model.placeDecades();
+  const decades = model.placeDecades().filter(b => model.last < EARLY || b.y0 >= EARLY);
   const years = decades.map((b) => b.y0);
   const y0 = Math.min(...years);
   const y1 = Math.max(...years) || y0 + 1;
@@ -82,25 +83,16 @@ function sketchCube(canvas, model) {
   ctx.globalAlpha = 1;
 }
 
-/** List: the six largest places as lines, the mark in the authority colour. */
-function sketchList(canvas, model) {
+/** The largest collection groups by catalogue record count. */
+function sketchCollections(canvas, model) {
   const { ctx, w, ht } = fitCanvas(canvas);
-  const per = model.placeTotals();
-  const rows = [...per].sort((x, y) => y[1] - x[1]).slice(0, 6);
+  const rows = Object.values(model.meta.providers ?? {}).map(p => p.records ?? 0).sort((a, b) => b - a).slice(0, 6);
   const gap = ht / 6;
-  rows.forEach(([k], i) => {
-    const y = gap * (i + 0.5);
-    ctx.fillStyle = token("--auth");
-    ctx.beginPath();
-    ctx.arc(5, y, 2.4, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.fillStyle = token("--hairline");
-    const len = Math.min(w - 16, 18 + String(model.places[k]?.name ?? "").length * 4);
-    ctx.fillRect(13, y - 1.5, len, 3);
-  });
+  ctx.fillStyle = token("--muted");
+  rows.forEach((count, i) => ctx.fillRect(4, gap * (i + 0.25), (w - 8) * count / (rows[0] || 1), gap * 0.5));
 }
 
-/** Map: one dot per place with records in the Central Europe window, area by count. */
+/** Map: one dot per place in the European window, area by count. */
 function sketchMap(canvas, model) {
   const { ctx, w, ht } = fitCanvas(canvas);
   const [lon0, lat0, lon1, lat1] = HOME_WINDOW;

@@ -93,9 +93,7 @@ def _selection(query: str, meta: dict) -> dict:
     else:
         origins = {o for o in order if o not in ORIGIN_OFF}
     role_default = {r for r in roles if r != "publication"}
-    picked = {
-        r for r in roles if ROLE_CODE.get(r) in set(q.get("role", "").split(","))
-    }
+    picked = {r for r in roles if ROLE_CODE.get(r) in set(q.get("role", "").split(","))}
     role_on = picked or role_default
     narrows = any(
         o not in origins for o in order if o not in ORIGIN_OFF and o != "institution"
@@ -217,6 +215,16 @@ def test_total_is_the_sum_of_the_four_parts(golden: dict) -> None:
             )
 
 
+def test_explore_collection_totals_match_the_selected_scope(golden: dict) -> None:
+    scopes = {"date-only": "dateOnly", "place-only": "placeOnly"}
+    for name, query in _states().items():
+        scope = parse_qs(query).get("part", [None])[0]
+        for phase in ("cold", "warm"):
+            snap = golden[name][phase]
+            expected = snap["composition"][scopes[scope]] if scope else snap["total"]
+            assert snap["exploreTotal"] == pytest.approx(expected), (name, phase)
+
+
 def test_composition_equals_an_independent_recount(golden: dict, export: dict) -> None:
     exact = 0
     for name, query in _states().items():
@@ -266,7 +274,7 @@ def test_counts_do_not_depend_on_bin_files(golden: dict, export: dict) -> None:
 
 
 def test_mark_counts_equal_their_origin_columns(golden: dict) -> None:
-    """A unit's count is the sum of its origin counts, in whole records (Liste's columns)."""
+    """A geographic unit's count is the sum of its origin counts in whole records."""
     for name, snap in golden.items():
         for win, marks in snap["marks"].items():
             for key, n, o in marks["units"]:
@@ -323,7 +331,7 @@ def test_legacy_addresses_round_trip() -> None:
     )
 
 
-def test_geographic_marks_and_without_place_matrix() -> None:
+def test_geographic_marks_and_explore_groups() -> None:
     subprocess.run(
         ["node", "--test", str(HARNESS.with_name("views.test.mjs"))],
         check=True,

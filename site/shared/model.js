@@ -1,7 +1,7 @@
 /**
  * Counting under the filters, from bins.json, its record files under data/bins/, and the
  * counts of the records without place (meta.unplacedBy). One selection model for every count
- * of the page: the total, the composition, every facet count, the band, the matrix and the
+ * of the page: the total, the composition, every facet count, the band, Explore and the
  * marks all pass through filterOf and the same tests.
  *
  * A bin carries its count `n`, the counts by placement origin `o` (institution, authority,
@@ -29,7 +29,7 @@
  * aggregates those into its own units. When the bins of the time axis hold at most POINT_MAX
  * records, their files are loaded so band and counts are exact.
  */
-import { NB, NCOL, UNDATED_COL, bucketOf, colOfBucket } from "./timescale.js";
+import { EARLY, NB, bucketOf } from "./timescale.js";
 import { NATURKUNDE_SLUG, OI, ORIGINS, hiddenSlugs, originDefault, placementIndex, roleIndexIn, slugOf } from "./state.js";
 
 export const POINT_MAX = 2000;
@@ -147,8 +147,15 @@ export function createModel(data, roles) {
   function filterOf(state) {
     const odef = originDefault();
     const narrows = ORIGINS.some((o, i) => odef[i] && o.chip !== false && !state.origins[i]) || (hasRoles && roles.some((_, i) => state.roleDefault[i] && !state.roles[i]));
+    const earlyLink = [state.from, state.to, state.year, state.openDecade, binById.get(state.bin)?.y0]
+      .some(year => Number.isFinite(year) && year < EARLY);
+    const limitCube = state.view === "wuerfel" && !state.cubeAllYears && !earlyLink;
+    const axisFrom = state.view === "wuerfel" ? (limitCube ? EARLY : first) : null;
     return {
       ...state,
+      axisFrom,
+      // The cube's starting year limits dated results without discarding undated records.
+      from: limitCube ? Math.max(state.from ?? EARLY, EARLY) : state.from,
       hidden: hiddenSlugs(state, meta),
       inPlace: state.place ? (inside.get(state.place) ?? new Set([state.place])) : null,
       timeSet: state.from !== null || state.to !== null,
@@ -171,7 +178,7 @@ export function createModel(data, roles) {
       if (s < 1) partial += 1;
       return s > 0;
     };
-    if (!ig.has("time") && f.timeSet) {
+    if (!ig.has("time") && (f.from !== null || f.to !== null)) {
       const ov = Math.min(f.to ?? Infinity, b.y1) - Math.max(f.from ?? -Infinity, b.y0) + 1;
       const s = Math.max(0, Math.min(1, ov / (b.y1 - b.y0 + 1)));
       if (!take(s)) return null;
@@ -271,6 +278,7 @@ export function createModel(data, roles) {
   const providerName = (s) => meta.providers?.[s]?.name ?? s;
   /** The "Place only" part (placed, undated) as cells {place, slug, o, r, n} (meta.placeOnlyPlaces). */
   const placeOnlyCells = (meta.placeOnlyPlaces ?? []).flatMap((p) => (p.cells ?? []).map(([slug, o, r, n]) => ({ place: p.place, slug, o, r, n })));
+  const exploreFiles = new Map();
   /** Whether a "Place only" cell passes the filters, leaving out some dimensions (it has no year). */
   function placeOnlyOk(c, f, ignore = null) {
     const ig = asSet(ignore);
@@ -279,6 +287,92 @@ export function createModel(data, roles) {
     if (!ig.has("providers") && !provTest(f, ig.has("provider"))(c.slug)) return false;
     if (!ig.has("origin") && !f.origins[c.o]) return false;
     return ig.has("role") || !hasRoles || !!f.roles[c.r];
+  }
+
+  /** Filtered collection → decade → place clusters, with no record requests. */
+  function explore({ filter: f, binVecs }) {
+    const collections = new Map();
+    const group = (map, key, label) => {
+      if (!map.has(key)) map.set(key, { key, label, n: 0, approx: false, children: new Map(), binIds: new Set() });
+      return map.get(key);
+    };
+    const add = (slug, period, place, n, approximate = false, bin = null) => {
+      if (!(n > 0)) return;
+      const collection = group(collections, slug, providerName(slug));
+      const decade = group(collection.children, period, period === "undated" ? "Undated" : `${period}–${period + binYears - 1}`);
+      const cluster = group(decade.children, place, place === "unplaced" ? "Without a place" : places[place]?.name ?? place);
+      for (const entry of [collection, decade, cluster]) {
+        entry.n += n;
+        entry.approx ||= approximate;
+      }
+      if (bin) cluster.binIds.add(bin);
+    };
+    const part = f.teil;
+    const providerOk = provTest(f, false);
+    if (!part || part === "karte") {
+      for (const { b, n, approx } of binVecs) {
+        const rows = rowsOf(b);
+        if (rows) {
+          for (const row of rows) if (row.o >= 0 && rowOk(row, b, f)) add(row.s, b.y0, b.place, row.n, false, b.id);
+        } else {
+          const weights = Object.entries(b.prov ?? {}).filter(([slug]) => providerOk(slug));
+          const totalWeight = sum(weights.map(([, weight]) => massOf(weight))) || 1;
+          for (const [slug, weight] of weights) add(slug, b.y0, b.place, n * massOf(weight) / totalWeight, approx || weights.length > 1, b.id);
+        }
+      }
+    }
+    if (!part || part === "ort" || part === "undatiert") {
+      for (const c of placeOnlyCells) if (placeOnlyOk(c, f)) add(c.slug, "undated", c.place, c.n);
+    }
+    if (!f.placedOnly) {
+      for (const u of unplaced) {
+        if (!providerOk(u.slug)) continue;
+        if (!part || part === "datum" || part === "unplaced") {
+          for (const [year, n] of u.years) if (timeOk(year, f)) add(u.slug, Math.floor(year / binYears) * binYears, "unplaced", n);
+        }
+        if (!f.timeSet && (!part || part === "weder" || part === "undatiert" || part === "unplaced")) {
+          add(u.slug, "undated", "unplaced", u.undated);
+        }
+      }
+    }
+    const rank = (a, b) => b.n - a.n || a.label.localeCompare(b.label, "en");
+    const time = (a, b) => a.key === "undated" ? 1 : b.key === "undated" ? -1 : a.key - b.key;
+    const finish = ({ children, binIds, ...entry }, depth) => ({
+      ...entry, binIds: [...binIds],
+      children: [...children.values()].sort(depth === 0 ? time : rank).map(child => finish(child, depth + 1)),
+    });
+    return [...collections.values()].sort(rank).map(collection => finish(collection, 0));
+  }
+
+  /** Optional lightweight detail index for records with no date, no place or neither. */
+  async function exploreRecords(state, retry = false) {
+    const slug = state.exploreCollection;
+    const file = Object.hasOwn(meta.exploreRecords ?? {}, slug) ? meta.exploreRecords[slug] : null;
+    if (typeof file !== "string" || !/^explore-records\/[a-f0-9]{64}\.json$/.test(file)) return null;
+    if (retry) exploreFiles.delete(file);
+    if (!exploreFiles.has(file)) {
+      exploreFiles.set(file, fetch(`data/${file}`).then(async response => {
+        if (!response.ok) return null;
+        const data = await response.json();
+        return Array.isArray(data?.records) ? data.records : null;
+      }).catch(() => null));
+    }
+    const source = await exploreFiles.get(file);
+    if (!source) return { records: [], failedIds: [file], allFailed: true };
+    const f = filterOf(state);
+    const period = state.exploreDecade;
+    const place = state.explorePlace;
+    const records = source.filter(record => {
+      if (!record.placement) {
+        if (place !== "unplaced" || f.placedOnly) return false;
+        if (period === "undated") return !Number.isFinite(record.y) && !f.timeSet;
+        return Number.isFinite(record.y) && record.y >= period && record.y < period + binYears && timeOk(record.y, f);
+      }
+      return period === "undated" && record.placement.place === place && placeOnlyOk({
+        slug, place, o: placementIndex(record.placement), r: roleIndex(record.placement.predicate),
+      }, f);
+    }).sort((a, b) => (a.y ?? 0) - (b.y ?? 0) || (a.title ?? "").localeCompare(b.title ?? "", "en"));
+    return { records, failedIds: [], allFailed: false };
   }
 
   /**
@@ -335,7 +429,7 @@ export function createModel(data, roles) {
       approx ||= approxB;
     }
     const shownIds = new Set(S.map(([b]) => b.id));
-    const dim = bins.filter((b) => !shownIds.has(b.id));
+    const dim = bins.filter((b) => !shownIds.has(b.id) && (f.axisFrom === null || b.y1 >= f.axisFrom));
 
     // Facet counts, each under every other filter; from records where loaded, else from the
     // marginals, with a flag per value where that is an estimate.
@@ -457,72 +551,7 @@ export function createModel(data, roles) {
       unplacedHidden,
       band: { placed: placedHist, unplaced: unplacedHist, placedUndated: placeOnlyAll, unplacedUndated, approx: bandApprox },
       composition,
-      matrix: matrixFor(f, C, exactC),
     };
-  }
-
-  /**
-   * Provider × column counts of the chosen part, under every filter but provider and time
-   * (the matrix marks those two). The combined undated scope applies all filters.
-   * Default: the records without place, dated and undated.
-   */
-  function matrixFor(f, C, exactC) {
-    const rows = new Map();
-    const row = (s) => {
-      let r = rows.get(s);
-      if (!r) {
-        r = { slug: s, name: providerName(s), cells: new Array(NCOL).fill(0), total: 0 };
-        rows.set(s, r);
-      }
-      return r;
-    };
-    const add = (s, c, n) => {
-      if (n <= 0 || f.hidden.has(s)) return;
-      const r = row(s);
-      r.cells[c] += n;
-      r.total += n;
-    };
-    const teil = f.teil;
-    if (teil === "karte") {
-      for (const b of C) {
-        const rows = exactC ? rowsOf(b) : null;
-        if (rows) {
-          for (const row of rows) if (row.o >= 0 && rowOk(row, b, f, ["time", "provider"]) && Number.isFinite(row.y)) add(row.s, colOfBucket(bucketOf(row.y)), row.n);
-        } else {
-          const v = vector(b, f, ["time", "provider"]);
-          const entries = Object.entries(b.prov ?? {}).filter(([s]) => !f.hidden.has(s));
-          const tot = sum(entries.map(([, x]) => massOf(x))) || 1;
-          for (const [s, x] of entries) add(s, colOfBucket(bucketOf(b.y0)), (massOf(x) / tot) * v.n);
-        }
-      }
-    } else if (teil === "undatiert") {
-      for (const c of placeOnlyCells) if (placeOnlyOk(c, f)) add(c.slug, UNDATED_COL, c.n);
-      if (!f.timeSet && !f.placedOnly) {
-        const providerOk = provTest(f);
-        for (const u of unplaced) if (providerOk(u.slug)) add(u.slug, UNDATED_COL, u.undated);
-      }
-    } else if (teil === "ort") {
-      // Placed but undated: only the undated column, by provider, and the list of their places,
-      // under the same filters as the composition count.
-      const byPlace = new Map();
-      for (const c of placeOnlyCells) {
-        if (!placeOnlyOk(c, f, ["time", "provider"])) continue;
-        add(c.slug, UNDATED_COL, c.n);
-        byPlace.set(c.place, (byPlace.get(c.place) ?? 0) + c.n);
-      }
-      const placeList = [...byPlace]
-        .map(([place, n]) => ({ place, name: places[place]?.name ?? place, n }))
-        .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, "en"));
-      const listRows = [...rows.values()].filter((r) => r.total > 0).sort((a, b) => b.total - a.total);
-      return { rows: listRows, max: Math.max(0, ...listRows.flatMap((r) => r.cells)), places: placeList };
-    } else if (!f.placedOnly) {
-      for (const u of unplaced) {
-        if (teil !== "weder") for (const [y, c] of u.years) add(u.slug, colOfBucket(bucketOf(y)), c);
-        if (teil !== "datum") add(u.slug, UNDATED_COL, u.undated);
-      }
-    }
-    const list = [...rows.values()].filter((r) => r.total > 0).sort((a, b) => b.total - a.total);
-    return { rows: list, max: Math.max(0, ...list.flatMap((r) => r.cells)) };
   }
 
   /** Years of all records, placed and without place: the domain of the time filter. */
@@ -584,6 +613,8 @@ export function createModel(data, roles) {
     hasRoles,
     roles,
     compute,
+    explore,
+    exploreRecords,
     settled,
     ensure,
     ready,

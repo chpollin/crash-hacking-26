@@ -25,16 +25,15 @@
  */
 import { h, nRecords, num, safeUrl, token, years } from "../shared/dom.js";
 import { HOME_WINDOW, OI, ORIGINS, countOf } from "../shared/state.js";
-import { createProjection, outsideDirection, zoomWindow } from "./projection.js";
+import { createProjection, fitMapWindow, outsideDirection, zoomWindow } from "./projection.js";
 
 const DEG = Math.PI / 180;
 export const CAMERAS = Object.freeze({
   karte: { yaw: 0, pitch: 90 * DEG },
   wuerfel: { yaw: -28 * DEG, pitch: 22 * DEG },
 });
-const HEIGHT_MIN = 1.1;
-const HEIGHT_MAX = 3.6;
-const MARGIN = { left: 46, right: 18, top: 18, bottom: 26 };
+const HEIGHT_MIN = 0.65;
+const HEIGHT_MAX = 4.6;
 const LABEL_BLOCK_R = 6;
 const NAMED_PLACES = 5;
 /** Largest disc radius in px for bins and for single place-years. */
@@ -117,7 +116,8 @@ function prepareAtlas(data) {
  */
 export function createCube(options) {
   const { model } = options;
-  const { places, first, last } = model;
+  const { places, last } = model;
+  let first = model.first;
   const canvas = h("canvas", { "aria-hidden": "true" });
   const tip = h("div", { class: "tip", role: "tooltip", id: "cube-tip", hidden: true });
   const host = h("div", { class: "scene", tabindex: "0", role: "group" }, canvas);
@@ -185,21 +185,10 @@ export function createCube(options) {
   function fitWindow() {
     let win = want;
     if (snap === "karte" && width && heightPx) {
-      const [lon0, lat0, lon1, lat1] = want;
-      const k = Math.cos((((lat0 + lat1) / 2) * Math.PI) / 180);
-      const wx = (lon1 - lon0) * k;
-      const wy = lat1 - lat0;
       const aspect = Math.max(1, width - 4) / Math.max(1, heightPx - 4);
-      if (wx / wy < aspect) {
-        const half = ((wy * aspect) / k - (lon1 - lon0)) / 2;
-        win = [lon0 - half, lat0, lon1 + half, lat1];
-      } else {
-        const half = (wx / aspect - wy) / 2;
-        win = [lon0, lat0 - half, lon1, lat1 + half];
-      }
+      win = fitMapWindow(want, aspect);
     }
     proj = createProjection(win);
-    if (width) fitHeight();
   }
 
   fetch("assets/basemap.json")
@@ -210,16 +199,15 @@ export function createCube(options) {
     })
     .catch(() => {});
 
-  const span = Math.max(1, last + 1 - first);
-  const clampYear = (y) => Math.min(last + 1, Math.max(first, y));
-  const toY = (year) => ((clampYear(year) - first) / span - 0.5) * timeH;
+  const axisEnd = () => Math.max(first + 1, last + 1);
+  const toY = year => ((Math.min(axisEnd(), year) - first) / (axisEnd() - first) - 0.5) * timeH;
 
   function label() {
     host.setAttribute(
       "aria-label",
       snap === "wuerfel" || snap === null
         ? "Space-time cube. Use Page Down and Page Up to move between markers and Enter to open records. Use the arrow keys to rotate, plus and minus to zoom, and Home to reset the view. Use List to browse records as text."
-        : "Map. Use Page Down and Page Up to move between places and Enter to open their records. Use the arrow keys to pan, plus and minus to zoom, and Home to return to Central Europe.",
+        : "Map. Use Page Down and Page Up to move between places and Enter to open their records. Use the arrow keys to pan, plus and minus to zoom, and Home to return to Europe.",
     );
   }
 
@@ -246,22 +234,27 @@ export function createCube(options) {
       }
     return { x0, x1, y0, y1 };
   }
+  function margins(pitch) {
+    return pitch > 80 * DEG
+      ? { left: 2, right: 2, top: 2, bottom: 2 }
+      : { left: Math.min(46, width * 0.11), right: 16, top: 16, bottom: 22 };
+  }
   function fitHeight() {
-    const aw = width - MARGIN.left - MARGIN.right;
-    const ah = heightPx - MARGIN.top - MARGIN.bottom;
-    const cam = CAMERAS.wuerfel;
-    const flat = extent(raw(cam.yaw, cam.pitch), 0);
-    const want = ((flat.x1 - flat.x0) * ah) / aw - (flat.y1 - flat.y0);
-    timeH = Math.min(HEIGHT_MAX, Math.max(HEIGHT_MIN, want / Math.cos(cam.pitch)));
+    const { yaw, pitch } = view;
+    const m = margins(pitch);
+    const aw = Math.max(1, width - m.left - m.right);
+    const ah = Math.max(1, heightPx - m.top - m.bottom);
+    const flat = extent(raw(yaw, pitch), 0);
+    const available = (flat.x1 - flat.x0) * ah / aw - (flat.y1 - flat.y0);
+    timeH = Math.min(HEIGHT_MAX, Math.max(HEIGHT_MIN, available / Math.max(0.1, Math.cos(pitch))));
   }
   /** Screen projection for a camera, with its parameters for the inverse. */
   function projectorFor(yaw, pitch) {
     const project = raw(yaw, pitch);
     const e = extent(project, timeH, snap === "karte" ? proj.core : proj.floor);
-    const top = pitch > 80 * DEG;
-    const m = top ? { left: 2, right: 2, top: 2, bottom: 2 } : MARGIN;
-    const aw = width - m.left - m.right;
-    const ah = heightPx - m.top - m.bottom;
+    const m = margins(pitch);
+    const aw = Math.max(1, width - m.left - m.right);
+    const ah = Math.max(1, heightPx - m.top - m.bottom);
     const base = Math.min(aw / (e.x1 - e.x0 || 1), ah / (e.y1 - e.y0 || 1));
     const midX = m.left + aw / 2 - base * ((e.x0 + e.x1) / 2);
     const midY = m.top + ah / 2 - base * ((e.y0 + e.y1) / 2);
@@ -299,6 +292,7 @@ export function createCube(options) {
     ctx.closePath();
   }
   function frameStep() {
+    const span = axisEnd() - first;
     for (const s of [10, 20, 25, 50, 100, 200, 500]) if (span / s <= 16) return s;
     return 1000;
   }
@@ -405,6 +399,7 @@ export function createCube(options) {
 
   function draw() {
     if (!width) return;
+    fitHeight();
     const c = colors();
     const P = projector();
     const t = topness();
@@ -541,9 +536,9 @@ export function createCube(options) {
         ctx.stroke();
       }
       ctx.globalAlpha = 1 - t;
-      poly(P, proj.floor, toY(last + 1));
+      poly(P, proj.floor, toY(axisEnd()));
       ctx.stroke();
-      for (const [x, z] of proj.floor) line([P(x, yF, z), P(x, toY(last + 1), z)]);
+      for (const [x, z] of proj.floor) line([P(x, yF, z), P(x, toY(axisEnd()), z)]);
       if (data.from !== null || data.to !== null) {
         ctx.setLineDash([4, 3]);
         ctx.strokeStyle = c.muted;
@@ -676,8 +671,9 @@ export function createCube(options) {
       for (const i of order) {
         const s = screen[i];
         for (const [b0, b1, k] of s.g.spans ?? []) {
+          if (b1 < first) continue;
           ctx.strokeStyle = k === OI.agent ? c.llm : k === OI.authority ? c.auth : k === OI.ruleLink || k === OI.ruleText ? c.rule : c.ink;
-          line([P(s.fx, toY(b0), s.fz), P(s.fx, toY(Math.min(b1, last) + 0.999), s.fz)]);
+          line([P(s.fx, toY(Math.max(b0, first)), s.fz), P(s.fx, toY(Math.min(b1, last) + 0.999), s.fz)]);
         }
       }
       ctx.globalAlpha = 1;
@@ -1114,7 +1110,7 @@ export function createCube(options) {
     ctx.setLineDash([]);
   }
 
-  /** Central Europe in a corner of the floor while the window is zoomed in, marking the window. */
+  /** Europe in a corner of the floor while the window is zoomed in, marking the window. */
   function inset(c, boxes) {
     const iw = Math.min(130, width * 0.28);
     const [[ex0, ez0], , [ex1, ez1]] = europe.core;
@@ -1495,6 +1491,7 @@ export function createCube(options) {
     /** New marks and state; keeps the camera. */
     setData(next) {
       data = { ...next };
+      first = next.timeStart ?? model.first;
       pointed = null;
       draw();
       // The stepped mark keeps its tip while it is still drawn; otherwise it is let go.

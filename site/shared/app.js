@@ -18,20 +18,15 @@ import { listViews, viewById } from "./views.js";
 
 const app = document.getElementById("main");
 const head = document.querySelector(".site-head");
-const chipsEl = document.getElementById("chips");
 const stageWrap = document.getElementById("stage-wrap");
 const viewEl = document.getElementById("view");
 const drawerEl = document.getElementById("drawer");
 const switchEl = document.getElementById("views");
 const skip = document.querySelector(".skip");
 const phone = window.matchMedia("(max-width: 45rem)");
-/** The views the start page enters; the Without place view is reached from the main view. */
-const ENTRIES = ["karte", "wuerfel", "liste"];
-/** The view whose figure the parts without map place (`part`) choose; other views clear it. */
-const PART_VIEW = "ohne-ort";
+const PART_VIEW = "explore";
 
 function fail() {
-  chipsEl.replaceWith(h("div", { class: "chip-line" }, h("span", { class: "count-line", text: "Data unavailable" })));
   viewEl.replaceChildren(h("div", { class: "stage-note" }, h("p", { text: "Could not load data/bins.json." })));
 }
 
@@ -74,7 +69,7 @@ export async function start() {
   if (isStart) {
     skip.href = "#start";
     skip.textContent = "Skip to content";
-    renderStart(model, views.filter((v) => ENTRIES.includes(v.id)));
+    renderStart(model, views);
     return;
   }
 
@@ -131,7 +126,7 @@ export async function start() {
     open: (o) => open(o),
     retryModelRecords: loadModelRecords,
     refresh: schedule,
-    show: (id) => setView(id),
+    show: (id, patch = {}) => setView(id, patch, true),
     setOutsideSummary(summary) {
       outsideCount.hidden = !summary;
       outsideCount.textContent = summary ? `Records outside this map: ${summary}` : "";
@@ -139,12 +134,12 @@ export async function start() {
   };
   const zoomToPlace = (id) => current?.zoomToPlace?.(id);
 
-  // A part without a map place (the band's lower half, the undated block) opens Without place.
+  // The Undated action opens the relevant collection groups.
   const choosePart = (code) => {
     const teil = state.teil === code ? null : code;
     if (teil && teil !== "karte" && viewById(PART_VIEW)) {
       bar.closeOnPhone();
-      setView(PART_VIEW, { teil }, true);
+      setView(PART_VIEW, { teil, exploreCollection: null, exploreDecade: null, explorePlace: null, openPlace: null, openDecade: null, bin: null, year: null, rec: null }, true);
     } else store.set({ teil });
   };
   const countLine = h("span", { class: "count-line", "aria-live": "polite" });
@@ -173,7 +168,7 @@ export async function start() {
     phone,
     onModelRecords: () => {
       bar.closeOnPhone();
-      setView("liste", { modelList: true, openPlace: null, openDecade: null, bin: null, year: null, rec: null }, true);
+      setView("explore", { modelList: true, exploreCollection: null, exploreDecade: null, explorePlace: null, openPlace: null, openDecade: null, bin: null, year: null, rec: null }, true);
     },
     set: (patch) => store.set(patch),
     onPickPlace: (id) => {
@@ -181,10 +176,9 @@ export async function start() {
       return store.set({ place: id, openPlace: null, openDecade: null, bin: null, year: null, rec: null });
     },
     // A removed chip leaves no focus behind: it goes to the next chip, else to the figure.
-    onRemoved: (done) => done.then(() => focusFigure(bar.chips.querySelector("button"))),
+    onRemoved: (done) => done.then(() => (bar.chips.querySelector("button") ?? filterSummary.querySelector("summary")).focus()),
   });
   app.prepend(bar.sidebar);
-  chipsEl.replaceWith(bar.chips);
   head.querySelector(".brand").after(bar.headToggle);
   switchEl.after(bar.searchElement);
 
@@ -194,6 +188,7 @@ export async function start() {
     onClose: () => close(),
     // Selecting a record centres its place on the map, where the view has one.
     onRec: (id, place) => {
+      if (!id && state.view === PART_VIEW && state.explorePlace && state.bin) return close();
       if (place && id) current?.centerOn?.(place);
       store.set({ rec: id });
     },
@@ -217,12 +212,10 @@ export async function start() {
     for (const b of viewButtons) b.setAttribute("aria-pressed", String(b.dataset.view === next.id));
     stageWrap.setAttribute("aria-label", next.label);
     skip.textContent = `Skip to ${next.label}`;
-    // The part belongs to the band and the Without place view; another view clears it.
+    // A collection drill-down and its scope belong to Explore.
     const p = { view: next.id, ...(next.id === PART_VIEW ? {} : { teil: null }), ...patch };
-    if (state.modelList && (next.id !== "liste" || focus && !patch.modelList)) Object.assign(p, { modelList: false, rec: null });
+    if (state.modelList && (next.id !== PART_VIEW || focus && !patch.modelList)) Object.assign(p, { modelList: false, rec: null });
     if (current !== next) {
-      // A view without marks to open (Without place) closes the drawer.
-      if (!next.resolveOpen) Object.assign(p, { openPlace: null, openDecade: null, bin: null, year: null, rec: null });
       current?.unmount();
       current = next;
       current.mount(viewEl, ctx);
@@ -258,11 +251,14 @@ export async function start() {
       return Promise.resolve();
     }
     const f = v.filter;
-    const sig = JSON.stringify([target, state.rec, f.origins, f.roles, f.from, f.to, f.providers && [...f.providers], f.naturkunde, f.place]);
+    const collection = state.view === PART_VIEW ? state.exploreCollection : null;
+    const detailState = collection ? { ...state, providers: new Set(!state.providers || state.providers.has(collection) ? [collection] : []) } : state;
+    const onlyRecord = collection && state.explorePlace && state.bin ? state.rec : null;
+    const sig = JSON.stringify([target, state.rec, state.view, collection, onlyRecord, f.origins, f.roles, f.from, f.to, f.providers && [...f.providers], f.naturkunde, f.place]);
     if (sig === shownSig) return Promise.resolve();
     shownSig = sig;
     if (modelRecord) return panel.showModelRecord(modelRecord, state);
-    return set ? panel.showSet(set, state) : panel.show(state.bin, state.year, state);
+    return set ? panel.showSet(set, detailState) : panel.show(state.bin, state.year, detailState, onlyRecord);
   }
 
   async function open({ offen = null, decade = null, bin = null, year = null, rec = null, opener: el = null }) {

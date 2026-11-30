@@ -1,7 +1,6 @@
 /**
  * The filters (UI-01): the collapsible left sidebar "Filters" with every facet and its live
- * count, the active
- * filters as removable chips above the map, and the place search in the header.
+ * count and removable filters, and the place search in the header.
  *
  * Collapsed, the sidebar is a narrow rail of icon buttons; on a phone it is a drawer over the
  * page. A count of zero greys its option and says so to screen readers; an estimated count says
@@ -14,6 +13,7 @@
  */
 import { fold, glyph, h, icon, num, replaceKeepingFocus } from "./dom.js";
 import { NATURKUNDE_SLUG, OI, ORIGINS, PARTS, filterDefaults, originDefault } from "./state.js";
+import { EARLY } from "./timescale.js";
 
 const SEARCH_HITS = 8;
 const COLLECTION_HITS = 6;
@@ -249,6 +249,8 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
   };
   const inFrom = yearInput("von", "From", "Earliest", lo);
   const inTo = yearInput("bis", "To", "Latest", hi);
+  const earlierCheck = h("input", { type: "checkbox", onchange: () => set({ cubeAllYears: earlierCheck.checked }) });
+  const earlierYears = h("label", { class: "opt", hidden: true }, earlierCheck, `Show years before ${EARLY}`);
   const readYear = (el) => {
     const v = Number(el.value);
     return el.value === "" || !Number.isFinite(v) ? null : Math.min(hi, Math.max(lo, Math.round(v)));
@@ -278,7 +280,7 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
       h("summary", {}, icon(key), h("span", { text: title }), summaryNote, icon("chevron", 16)), body);
   const groups = [
     group("herkunft", "Place source", originOptions, true),
-    group("zeit", "Time", [bandElement, h("div", { class: "year-fields" }, inFrom.wrap, inTo.wrap), bandNavigation], true),
+    group("zeit", "Time", [bandElement, h("div", { class: "year-fields" }, inFrom.wrap, inTo.wrap), earlierYears, bandNavigation], true),
     group("bestand", "Collection", collectionSearch.element, false, selectedCollections),
     roleOpts.length ? group("rolle", "Place role", h("div", { class: "opt-list", role: "group", "aria-label": "Place role" }, roleOpts.map((o) => o.label)), false) : null,
     specimenOpt ? group("naturkunde", "Natural history", h("div", { class: "opt-list" }, specimenOpt.label), false) : null,
@@ -312,11 +314,13 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
     return b;
   });
   const rail = h("div", { class: "rail" }, railToggle, railGroups);
+  const chips = h("div", { class: "active-filters", role: "group", "aria-label": "Active filters" });
   const panel = h(
     "div",
     { class: "panel", id: "auswahl-panel" },
     h("div", { class: "panel-head" }, h("h2", { id: "auswahl-title", text: "Filters" }), closeBtn),
     filterSummary,
+    chips,
     groups,
   );
   const sidebar = h("aside", { class: "auswahl", id: "auswahl", "aria-labelledby": "auswahl-title" }, rail, panel);
@@ -347,7 +351,6 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
   phone.addEventListener("change", () => setOpen(phone.matches ? false : readOpen(), false));
 
   // Active filters as removable chips, relative to the defaults; Reset removes them all.
-  const chips = h("div", { class: "active-filters", role: "group", "aria-label": "Active filters" });
   /** A chip: `sign` "+" (shown beyond the default), "−" (hidden against it) or null; `patch` undoes it. */
   const chip = (key, sign, text, mark, patch, note = "") => {
     const undo = (sign === "+" ? "Hide again" : sign === "−" ? "Show again" : "Remove filter") + note;
@@ -370,6 +373,7 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
   const resetTip = `Restore defaults${offByDefault.length ? `. Hidden by default: ${offByDefault.join(", ")}` : ""}`;
   function renderChips() {
     const list = [];
+    if (state.view === "wuerfel" && state.cubeAllYears) list.push(chip("early", null, `Before ${EARLY}`, icon("zeit", 12), () => ({ cubeAllYears: false })));
     for (const i of originIdx)
       if (state.origins[i] !== odef[i]) list.push(chip(`o${i}`, signOf(state.origins[i]), ORIGINS[i].label, glyph(ORIGINS[i].glyph, 12), () => ({ origins: state.origins.map((v, j) => (j === i ? odef[i] : v)) }), odef[i] && ORIGINS[i].chip !== false ? UNPLACED_NOTE : ""));
     for (const i of roleIdx)
@@ -458,7 +462,7 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
     },
     choose({ id }) {
       closePlaceSearch(true);
-      onPickPlace(id).then(() => chips.querySelector('[data-key="ort"]')?.focus());
+      onPickPlace(id).then(() => (open ? chips.querySelector('[data-key="ort"]') : searchToggle)?.focus());
     },
     onEscape: () => closePlaceSearch(true),
   });
@@ -501,6 +505,9 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
     },
     /** Fill counts, checks and chips from a computed view. */
     update(v) {
+      earlierYears.hidden = state.view !== "wuerfel" || model.first >= EARLY || model.last < EARLY;
+      earlierCheck.checked = state.cubeAllYears || v.filter.axisFrom < EARLY;
+      earlierCheck.disabled = !state.cubeAllYears && v.filter.axisFrom < EARLY;
       originIdx.forEach((i, k) => originOpts[k].set(state.origins[i], v.originCounts[i], v.originApprox[i]));
       browseModels.hidden = !meta.modelRecords || !state.origins[OI.agent] || state.modelList;
       roleIdx.forEach((i, k) => roleOpts[k].set(state.roles[i], v.roleCounts[i], v.roleApprox[i]));

@@ -136,7 +136,7 @@ export function geoMarks(model, state, v) {
   // Without loaded records, the export's proposal list stands in (filled under the trusted rule).
   if (llmOn && !v.binVecs.some((e) => e.recs))
     for (const p of proposals)
-      if ((!v.filter.inPlace || v.filter.inPlace.has(p.place)) && (state.to === null || p.y0 <= state.to) && (state.from === null || p.y0 + binYears - 1 >= state.from)) ringAt(p.place, p.y0 + binYears / 2, p.n, 0, null);
+      if ((!v.filter.inPlace || v.filter.inPlace.has(p.place)) && (v.filter.to === null || p.y0 <= v.filter.to) && (v.filter.from === null || p.y0 + binYears - 1 >= v.filter.from)) ringAt(p.place, p.y0 + binYears / 2, p.n, 0, null);
 
   const mean = (g) => ({ ...g, y: g.y / (g.n || 1) });
   return { level, recordLevel, need, mapUnits: [...mapUnits.values()].map(mean), units: [...units.values()].map(mean), cells: [...cells.values()].map(mean), records, rings: [...ringBy.values()].map(mean) };

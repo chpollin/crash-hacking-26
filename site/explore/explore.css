@@ -1,0 +1,114 @@
+@layer components {
+  .explore {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    padding: var(--space-4);
+  }
+  .explore > section {
+    max-inline-size: 48rem;
+  }
+  .explore h2 {
+    margin: 0 0 var(--space-2);
+  }
+  .explore h2:focus {
+    outline: none;
+  }
+  .explore-path,
+  .explore-pages {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-end: var(--space-2);
+    font-size: var(--step--1);
+  }
+  .explore-path button + button::before {
+    content: "›";
+    display: inline-block;
+    margin-inline-end: var(--space-2);
+    color: var(--muted);
+  }
+  .explore-pages {
+    justify-content: space-between;
+    margin-block: var(--space-2);
+  }
+  .explore-path button,
+  .explore-pages button,
+  .explore-records button {
+    min-block-size: 1.75rem;
+    text-align: start;
+  }
+  .explore-pages button:disabled {
+    color: var(--muted);
+  }
+  .explore-groups,
+  .explore-records {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+  .explore-groups li,
+  .explore-records li {
+    border-block-end: 1px solid var(--hairline);
+  }
+  .explore-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    padding: var(--space-1) var(--space-1) var(--space-2);
+    border: 0;
+    color: var(--ink);
+    background: transparent;
+    text-align: start;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .explore-group:hover > span:first-child {
+    text-decoration: underline;
+  }
+  .explore-count,
+  .explore-date {
+    color: var(--muted);
+    font-size: var(--step--1);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  .explore-bar {
+    grid-column: 1 / -1;
+    inline-size: var(--group-share);
+    block-size: 0.2rem;
+    background: var(--accent-text);
+  }
+  .explore-records li {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--space-3);
+    padding-block: var(--space-1);
+  }
+  .explore-records [aria-current] {
+    font-weight: 600;
+  }
+  .explore-records details summary {
+    min-block-size: 1.75rem;
+    cursor: pointer;
+  }
+  .explore-source {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  .explore-status {
+    margin-block: var(--space-2);
+  }
+  .explore .marks {
+    margin-block-start: var(--space-2);
+  }
+  .explore .marks td {
+    overflow-wrap: anywhere;
+  }
+}

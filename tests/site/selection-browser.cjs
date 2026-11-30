@@ -140,6 +140,89 @@ async function checkDrawer(page, expected) {
   assert.deepEqual(actual, expected);
 }
 
+async function checkExplore(page, expected) {
+  const oldQuery = "view=list&from=1900&to=1909&bin=gnd-4800774-2-1900&year=1901&window=15.15,48.17,15.28,48.26";
+  await page.goto(origin + "/?" + oldQuery);
+  await page.waitForURL(url => url.searchParams.get("view") === "explore");
+  const old = new URLSearchParams(oldQuery);
+  const canonical = new URL(page.url()).searchParams;
+  for (const key of ["from", "to", "bin", "year", "window"]) assert.equal(canonical.get(key), old.get(key));
+  await checkDrawer(page, expected);
+  await page.reload();
+  await checkDrawer(page, expected);
+
+  const requests = [];
+  const track = request => {
+    const path = new URL(request.url()).pathname;
+    if (/^\/data\/(bins|explore-records)\//.test(path)) requests.push(path);
+  };
+  page.on("request", track);
+  try {
+    await page.goto(origin + "/?view=explore");
+    const groups = page.locator(".explore-groups button");
+    const records = page.locator(".explore-records button");
+    const next = page.locator(".explore-pages:visible").getByRole("button", { name: "Next" });
+    await groups.first().waitFor();
+    assert.ok(await groups.count() <= 12);
+    assert.equal(await records.count(), 0);
+    const source = await readJson("data/bins/gnd-4800774-2-1900.json");
+    const collection = source.records[0].provider;
+    async function selectGroup(key, parameter) {
+      const button = groups.and(page.locator('[data-key="' + key + '"]'));
+      while (!(await button.count())) {
+        assert.ok(await next.isVisible() && await next.isEnabled(), "Missing Explore group " + key);
+        await next.click();
+      }
+      await button.press("Enter");
+      await page.waitForURL(url => url.searchParams.get(parameter) === key);
+    }
+    await selectGroup(collection, "collection");
+    await selectGroup("1900", "period");
+    assert.deepEqual(requests, [], "Collection, decade and place counts must not load record files");
+    await selectGroup("gnd-4800774-2", "cluster");
+    await records.first().waitFor();
+    await page.waitForURL(url => url.searchParams.get("cluster") === "gnd-4800774-2");
+    assert.equal(new URL(page.url()).searchParams.get("collection"), collection);
+    assert.deepEqual([...new Set(requests)], ["/data/bins/gnd-4800774-2-1900.json"]);
+    const traversed = [];
+    while (true) {
+      const ids = await records.evaluateAll(items => items.map(button => button.dataset.key));
+      assert.ok(ids.length > 0 && ids.length <= 25);
+      traversed.push(...ids);
+      if (!(await next.isEnabled())) break;
+      await next.click();
+    }
+    assert.deepEqual(traversed.sort(), expected);
+    await page.reload();
+    await records.first().waitFor();
+    await records.first().click();
+    await page.locator("#drawer .rec-card.is-target .rec-body").waitFor();
+    await shot(page, "explore-record");
+
+    await page.goto(origin + "/?view=without-place");
+    requests.length = 0;
+    await page.waitForURL(url => url.searchParams.get("view") === "explore" && url.searchParams.get("part") === "without-place");
+    await selectGroup(await groups.first().getAttribute("data-key"), "collection");
+    await selectGroup(await groups.first().getAttribute("data-key"), "period");
+    assert.deepEqual(requests, []);
+    await selectGroup("unplaced", "cluster");
+    const entries = page.locator(".explore-records summary");
+    await entries.first().waitFor();
+    assert.ok(await entries.count() <= 25);
+    assert.equal(requests.length, 1);
+    assert.match(requests[0], /^\/data\/explore-records\//);
+    const id = await entries.first().getAttribute("data-key");
+    await entries.first().press("Enter");
+    await page.waitForURL(url => url.searchParams.get("record") === id);
+    await page.reload();
+    const expanded = page.locator(".explore-records details[open]");
+    await expanded.getByRole("link", { name: /^Kulturpool:/ }).waitFor();
+    assert.equal(await expanded.locator("summary").getAttribute("data-key"), id);
+  } finally {
+    page.off("request", track);
+  }
+}
+
 async function checkCoincidentCubeRecords(page, expected) {
   const query = "view=cube&from=1900&to=1909&window=15.15,48.17,15.28,48.26";
   const label = /Klein-Pöchlarn, 1901–2000.*292 records.*Matched by name, unverified/;
@@ -232,6 +315,9 @@ async function checkSearch(page) {
   await places.press("ArrowDown");
   await places.press("Enter");
   await page.waitForURL(url => url.searchParams.get("place") === "gnd-4066009-6");
+  const placeChip = page.locator('#auswahl [data-key="ort"]');
+  const focusAfterSearch = page.viewportSize().width < 500 ? trigger : placeChip;
+  assert.ok(await focusAfterSearch.evaluate(el => el === document.activeElement), "Search must return focus to a visible control");
   await trigger.click();
   await places.fill("Burghausen");
   await options.first().click();
@@ -309,15 +395,16 @@ async function checkViewport(browser, viewport, melk, burghausen) {
   page.setDefaultTimeout(10000);
   try {
     await page.route("**/*", localAsset);
+    await checkExplore(page, melk);
     await openMark(page, "view=cube", /Melk.*1900/i);
     if (viewport.width < 500) {
       const tabs = await page.locator("#views button").evaluateAll((buttons) => buttons.map((button) => {
         const { top, left, right } = button.getBoundingClientRect();
         return { top, left, right };
       }));
-      assert.equal(tabs.length, 4);
+      assert.equal(tabs.length, 3);
       assert.ok(tabs.every((tab) => Math.abs(tab.top - tabs[0].top) <= 1 && tab.left >= 0 && tab.right <= viewport.width + 1),
-        "All four views must fit in one navigation row at this phone width");
+        "All three views must fit in one navigation row at this phone width");
     }
     await checkDrawer(page, melk);
     await page.waitForURL((url) => url.searchParams.get("open") === "wikidata-Q261942" && url.searchParams.get("decade") === "1900");

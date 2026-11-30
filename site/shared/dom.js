@@ -151,8 +151,7 @@ export function glyph(kind, size = 14) {
 const ICONS = {
   karte: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14",
   wuerfel: "M12 3 4 7.5v9L12 21l8-4.5v-9L12 3z M4 7.5 12 12l8-4.5 M12 12v9",
-  liste: "M8 6h13 M8 12h13 M8 18h13 M3.5 6h.01 M3.5 12h.01 M3.5 18h.01",
-  "ohne-ort": "M3 4h18v16H3z M3 9.3h18 M3 14.6h18 M9 4v16 M15 4v16",
+  explore: "M3 3h7v8H3z M14 3h7v5h-7z M14 12h7v9h-7z M3 15h7v6H3z",
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M20 20l-4-4",
   sidebar: "M3 4h18v16H3z M9 4v16",
   funnel: "M3 5h18l-7 8v6l-4 2v-8L3 5z",

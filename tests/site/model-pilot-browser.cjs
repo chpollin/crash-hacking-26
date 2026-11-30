@@ -38,7 +38,7 @@ async function checkPilot(browser, viewport) {
   await page.route("**/*", serveCheckout);
   try {
     // Publication places are a separate, initially hidden role.
-    await page.goto(origin + "/?view=list&role=d,e,a,o,p");
+    await page.goto(origin + "/?view=explore&role=d,e,a,o,p");
     await page.locator("#auswahl").waitFor({ state: "attached" });
     const source = page.getByRole("checkbox", { name: /Model suggestion/i });
     if (viewport.width === 390) await page.getByRole("button", { name: "Open filters", exact: true }).filter({ visible: true }).first().click();
@@ -63,7 +63,9 @@ async function checkPilot(browser, viewport) {
       await button.click();
       await page.waitForURL((url) => url.searchParams.get("record") === sample.id);
       const url = new URL(page.url());
-      assert.equal(url.searchParams.get("list"), "model");
+      assert.equal(url.searchParams.get("evidence"), "model");
+      assert.ok(!url.searchParams.has("list"));
+      assert.equal(url.searchParams.get("view"), "explore");
       assert.ok(!url.searchParams.has("bin") && !url.searchParams.has("open"));
       await page.reload();
       const card = page.locator("#rec-" + sample.id);

@@ -8,7 +8,7 @@
  * (provider slugs, absent = all), specimens=1 (show natural history specimens), place (filter),
  * open (opened unit), decade (first year of its cube cell), bin (opened place-year bin),
  * year (single year of that bin), record (record id),
- * window (lon0,lat0,lon1,lat1, absent = Central Europe). Read older German query keys as aliases.
+ * window (lon0,lat0,lon1,lat1, absent = Europe). Read older German query keys as aliases.
  */
 
 const LEGACY_PARAM = {
@@ -16,8 +16,8 @@ const LEGACY_PARAM = {
   from: "von", to: "bis", provider: "bestand", specimens: "naturkunde",
   place: "ort", open: "offen", year: "jahr", record: "rec", window: "fenster",
 };
-const VIEW_SLUGS = { karte: "map", wuerfel: "cube", liste: "list", "ohne-ort": "without-place" };
-const PART_SLUGS = { karte: "map", datum: "date-only", ort: "place-only", weder: "neither", undatiert: "undated" };
+const VIEW_SLUGS = { karte: "map", wuerfel: "cube", explore: "explore" };
+const PART_SLUGS = { karte: "map", datum: "date-only", ort: "place-only", weder: "neither", undatiert: "undated", unplaced: "without-place" };
 
 const toSlug = (slugs, id) => (Object.hasOwn(slugs, id) ? slugs[id] : id);
 const fromSlug = (slugs, slug) => Object.keys(slugs).find((id) => slugs[id] === slug) ?? slug;
@@ -87,12 +87,13 @@ export const PARTS = [
   { code: "ort", key: "placeOnly", label: "Place only" },
   { code: "weder", key: "neither", label: "Neither place nor date" },
   { code: "undatiert", label: "Undated" },
+  { code: "unplaced", label: "Without a place" },
 ];
 /** Natural history specimens (decision DECISIONS-02): hidden by default, shown with a chip. */
 export const NATURKUNDE_SLUG = "ooe-landes-kultur-gmbh";
 
-/** Default map window, Central Europe (operator's decision): lon 5 to 20, lat 45 to 55.5. */
-export const HOME_WINDOW = Object.freeze([5, 45, 20, 55.5]);
+/** Extent of the bundled European basemap. */
+export const HOME_WINDOW = Object.freeze([-25, 34, 60, 72]);
 
 /** Count of an origin key in an origin vector; 0 when the export has no such origin. */
 export const countOf = (o, key) => (OI[key] >= 0 ? (o[OI[key]] ?? 0) : 0);
@@ -157,19 +158,28 @@ export function readState(data, ctx) {
   const known = Object.keys(data.meta.providers ?? {});
   const listed = (get("provider") ?? "").split(",").filter((s) => known.includes(s));
   const binIds = new Set(data.bins.map((b) => b.id));
-  const view = fromSlug(VIEW_SLUGS, get("view"));
+  const oldView = get("view");
+  const oldWithoutPlace = ["without-place", "ohne-ort"].includes(oldView);
+  const view = oldWithoutPlace || ["list", "liste"].includes(oldView) ? "explore" : fromSlug(VIEW_SLUGS, oldView);
   const openedYear = get("year");
-  const teil = fromSlug(PART_SLUGS, get("part"));
+  const teil = fromSlug(PART_SLUGS, get("part")) ?? (oldWithoutPlace ? "unplaced" : null);
   const place = get("place");
   const open = get("open");
   const bin = get("bin");
   const openPlace = Object.hasOwn(data.places, (open ?? "").replace(/^in:/, "")) ? open : null;
   const decade = get("decade");
   const origins = flags(get("origin"), ORIGINS, originDefault());
-  const modelList = !!(data.meta.modelRecords && view === "liste" && get("list") === "model" && origins[OI.agent]);
+  const modelList = !!(data.meta.modelRecords && view === "explore" && (get("evidence") === "model" || get("list") === "model") && origins[OI.agent]);
+  const exploreCollection = view === "explore" && !modelList && known.includes(get("collection")) ? get("collection") : null;
+  const period = exploreCollection ? get("period") : null;
+  const exploreDecade = period === "undated" ? period : /^-?\d+$/.test(period ?? "") && Number(period) % 10 === 0 ? Number(period) : null;
+  const cluster = get("cluster");
   return {
     view: ctx.views.includes(view) ? view : ctx.views[0],
     modelList,
+    cubeAllYears: get("early") === "1",
+    exploreCollection, exploreDecade,
+    explorePlace: exploreDecade !== null && (cluster === "unplaced" || Object.hasOwn(data.places, cluster ?? "")) ? cluster : null,
     teil: PARTS.some((p) => p.code === teil) ? teil : null,
     origins,
     roles: flags(get("role"), ctx.roles, defaultRoles(ctx.roles)),
@@ -201,7 +211,11 @@ export function writeState(state) {
   pendingWrite = setTimeout(() => {
     const p = {
       view: toSlug(VIEW_SLUGS, state.view),
-      list: state.modelList ? "model" : null,
+      evidence: state.modelList ? "model" : null,
+      early: state.cubeAllYears ? 1 : null,
+      collection: state.view === "explore" && !state.modelList ? state.exploreCollection : null,
+      period: state.view === "explore" && !state.modelList && state.exploreCollection ? state.exploreDecade : null,
+      cluster: state.view === "explore" && !state.modelList && state.exploreDecade != null ? state.explorePlace : null,
       part: toSlug(PART_SLUGS, state.teil),
       origin: codes(state.origins, ORIGINS, originDefault()),
       role: codes(state.roles, state.roleList, state.roleDefault),
@@ -214,7 +228,7 @@ export function writeState(state) {
       decade: state.openPlace ? state.openDecade : null,
       bin: state.bin,
       year: state.bin ? state.year : null,
-      record: state.bin || state.openPlace || state.modelList ? state.rec : null,
+      record: state.bin || state.openPlace || state.modelList || (state.view === "explore" && state.explorePlace) ? state.rec : null,
       window: state.window.every((v, i) => v === HOME_WINDOW[i]) ? null : state.window.map(round3).join(","),
     };
     // Commas stay literal, so lists and the window read as written (window=5,45,20,55.5).
@@ -227,7 +241,7 @@ export function writeState(state) {
 }
 
 /** The patch that resets every removable filter (the chips above the map), keeping view, window and what is opened. */
-export const filterDefaults = (s) => ({ teil: null, naturkunde: false, origins: originDefault(), roles: s.roleDefault.slice(), from: null, to: null, providers: null, place: null });
+export const filterDefaults = (s) => ({ teil: null, naturkunde: false, cubeAllYears: false, origins: originDefault(), roles: s.roleDefault.slice(), from: null, to: null, providers: null, place: null });
 
 /**
  * Slugs hidden under the current state: the specimens unless their chip is pressed. Every count

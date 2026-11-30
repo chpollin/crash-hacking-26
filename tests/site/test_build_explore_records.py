@@ -1,0 +1,87 @@
+"""Explore companion records cover the aggregate-only part of the site fixture."""
+
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "site"))
+import build_explore_records as explore
+import build_site_data as site
+
+GRAPH = Path(__file__).parent / "fixtures" / "graph-stub.jsonl"
+
+
+def test_supplement_counts_without_replacing_model_pointer(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    tmp_path = tmp_path_factory.mktemp("xp")
+    nodes = list(site.nodes([GRAPH]))
+    date_only, place_only, neither, *_ = [
+        node for node in nodes if "schema:CreativeWork" in site.types(node)
+    ]
+    date_only["kp:placedBy"] = None
+    date_only["kp:timeSpan"].setdefault(
+        "kp:original", str(date_only["kp:timeSpan"]["kp:begin"])
+    )
+    place_only["kp:timeSpan"] = None
+    neither["kp:placedBy"] = neither["kp:timeSpan"] = None
+    graph = tmp_path / "with-unmapped.jsonl"
+    graph.write_text("\n".join(json.dumps(node) for node in nodes), encoding="utf-8")
+    index = site.build(graph, tmp_path, 10)
+    index_path = tmp_path / "bins.json"
+    index["meta"]["modelRecords"] = "model-records.json"
+    index_path.write_text(json.dumps(index), encoding="utf-8")
+    bins = {path: path.read_bytes() for path in (tmp_path / "bins").glob("*.json")}
+    mapped_ids = {
+        row["id"] for content in bins.values() for row in json.loads(content)["records"]
+    }
+
+    counts = explore.build(graph, tmp_path)
+    updated = json.loads(index_path.read_bytes())
+    pointers = updated["meta"].pop("exploreRecords")
+    assert updated == index
+    assert counts == index["meta"]["composition"]
+
+    rows = []
+    for provider, relative in pointers.items():
+        assert relative.startswith("explore-records/")
+        payload = json.loads((tmp_path / relative).read_bytes())["records"]
+        assert all(row["provider"] == provider for row in payload)
+        rows.extend(payload)
+    supplement_ids = {row["id"] for row in rows}
+    assert mapped_ids.isdisjoint(supplement_ids)
+    assert len(supplement_ids) == len(rows)
+    assert len(mapped_ids | supplement_ids) == index["meta"]["records"]
+    assert Counter(
+        (row["placement"] is not None, row["y"] is not None) for row in rows
+    ) == {
+        (False, True): counts["dateOnly"],
+        (True, False): counts["placeOnly"],
+        (False, False): counts["neither"],
+    }
+    assert all(
+        row["url"] and row["kp"].endswith(row["id"]) and row["title"] for row in rows
+    )
+    assert (
+        next(row for row in rows if row["y"] is not None)["timeOriginal"]
+        == date_only["kp:timeSpan"]["kp:original"]
+    )
+    assert all(path.read_bytes() == content for path, content in bins.items())
+    previous = index_path.read_bytes()
+    explore.build(graph, tmp_path)
+    assert index_path.read_bytes() == previous
+
+
+def test_wrong_aggregate_refuses_without_publishing(tmp_path: Path) -> None:
+    index = site.build(GRAPH, tmp_path, 10)
+    index["meta"]["records"] += 1
+    index_path = tmp_path / "bins.json"
+    previous = json.dumps(index).encode("utf-8")
+    index_path.write_bytes(previous)
+    with pytest.raises(site.Refused, match="record composition"):
+        explore.build(GRAPH, tmp_path)
+    assert index_path.read_bytes() == previous
+    assert not (tmp_path / "explore-records").exists()

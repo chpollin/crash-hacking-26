@@ -1,7 +1,7 @@
 /**
- * The geographic view: registers Map, Cube and List with the shared shell
+ * The geographic view: registers Map and Cube with the shared shell
  * (../shared/views.js). Map and Cube are two camera positions of one canvas figure, so a
- * switch between them turns the camera instead of rebuilding it; List is its text equivalent.
+ * switch between them turns the camera instead of rebuilding it.
  * The figure aggregates the shared model's bins into display units under semantic zoom
  * (units.js, zoom.js).
  */
@@ -9,7 +9,6 @@ import { h, icon, num } from "../shared/dom.js";
 import { HOME_WINDOW, filterDefaults } from "../shared/state.js";
 import { registerView } from "../shared/views.js";
 import { createCube } from "./cube.js";
-import { createList, createModelList } from "./listview.js";
 import { windowAround } from "./projection.js";
 import { binsOfUnit, cubeRecords, geoMarks } from "./units.js";
 import { levelOf, unitMapper, unitPlace } from "./zoom.js";
@@ -22,6 +21,10 @@ const CRUMBS = ["Country", "City", "District", "Street"];
 export function selectedBins(model, key, state, v) {
   const bins = binsOfUnit(model, key, state, v);
   return state.openDecade == null ? bins : bins.filter((id) => model.binSpan(id)?.y0 === state.openDecade);
+}
+
+export function resolveGeoOpen(model, key, state, v) {
+  return { placeId: unitPlace(key), binIds: v ? selectedBins(model, key, state, v) : [], decade: state.openDecade, somewhere: String(key).startsWith("in:") };
 }
 
 function createGeoFigure(ctx) {
@@ -45,13 +48,12 @@ function createGeoFigure(ctx) {
   });
   // An empty map says whether the selection has records elsewhere (without place) and leads there.
   const noteText = h("p");
-  const toList = h("button", { type: "button", class: "text-btn", text: "View by collection and time", onclick: () => ctx.show("ohne-ort") });
+  const toExplore = h("button", { type: "button", class: "text-btn", text: "Explore by collection and time",
+    onclick: () => store.set({ teil: "unplaced", exploreCollection: null, exploreDecade: null, explorePlace: null }).then(() => ctx.show("explore")),
+  });
   const reset = h("button", { type: "button", class: "text-btn", text: "Reset filters", onclick: () => store.set(filterDefaults(state)).then(() => cube.host.focus()) });
-  const note = h("div", { class: "stage-note", hidden: true }, h("div", { class: "note-line" }, noteText, toList, reset));
+  const note = h("div", { class: "stage-note", hidden: true }, h("div", { class: "note-line" }, noteText, toExplore, reset));
   const stage = h("div", { class: "stage" }, cube.element, note);
-  const list = createList({ model, onOpen: (g, el) => openMark(g, el) });
-  const modelList = createModelList({ open: ctx.open, retry: ctx.retryModelRecords, back: () => store.set({ modelList: false, rec: null }).then(() => list.element.focus()) });
-  const listWrap = h("div", { class: "list-wrap", hidden: true }, list.element, modelList.element);
   const level = h("p", { class: "level-path", "aria-live": "polite" });
   let levelText = "";
   const tool = (name, label, onclick, cls = null) => h("button", { type: "button", class: `icon-btn ${cls ?? ""}`, "aria-label": label, "data-tip": label, onclick }, icon(name));
@@ -60,9 +62,9 @@ function createGeoFigure(ctx) {
     { class: "map-tools" },
     tool("plus", "Zoom in", () => cube.zoomBy(0.7), "zoom-btn"),
     tool("minus", "Zoom out", () => cube.zoomBy(1 / 0.7), "zoom-btn"),
-    tool("home", "Return to Central Europe", () => home()),
+    tool("home", "Return to Europe", () => home()),
   );
-  const element = h("div", { class: "geo" }, stage, listWrap, level, tools);
+  const element = h("div", { class: "geo" }, stage, level, tools);
   cube.setWindow(state.window);
 
   function setWindow(win) {
@@ -72,7 +74,7 @@ function createGeoFigure(ctx) {
   }
   function home() {
     setWindow([...HOME_WINDOW]);
-    if (mode !== "liste") cube.snapTo(mode);
+    cube.snapTo(mode);
   }
 
   function openMark(g, el) {
@@ -112,13 +114,8 @@ function createGeoFigure(ctx) {
     mount(container, view) {
       mode = view;
       container.replaceChildren(element);
-      const isList = view === "liste";
-      stage.hidden = isList;
-      tools.hidden = isList;
-      level.hidden = isList;
-      listWrap.hidden = !isList;
       ctx.setOutsideSummary?.(view === "karte" ? outsideSummary : "");
-      if (!isList) cube.snapTo(view);
+      cube.snapTo(view);
     },
     unmount() {
       ctx.setOutsideSummary?.("");
@@ -126,12 +123,6 @@ function createGeoFigure(ctx) {
     },
     update(st, v) {
       lastV = v;
-      modelList.element.hidden = !st.modelList;
-      list.element.hidden = st.modelList;
-      if (mode === "liste" && st.modelList) {
-        modelList.update(v.modelRows, st, v.modelError);
-        return;
-      }
       marks = geoMarks(model, st, v);
       recordMarks = mode === "wuerfel" ? cubeRecords(marks.records) : [];
       model.ensure(marks.need)?.then(ctx.refresh);
@@ -146,37 +137,36 @@ function createGeoFigure(ctx) {
         );
       }
       const empty = !marks.units.length && !marks.records.length && !marks.rings.length;
-      note.hidden = !empty || mode === "liste";
+      note.hidden = !empty;
       if (empty) {
         const elsewhere = v.composition.dateOnly + v.composition.neither;
         noteText.textContent = elsewhere > 0 ? `${num(elsewhere)} ${elsewhere === 1 ? "record" : "records"} without a place.` : "No records match this selection.";
-        toList.hidden = !(elsewhere > 0);
+        toExplore.hidden = !(elsewhere > 0);
         reset.hidden = elsewhere > 0;
       }
-      if (mode === "liste") list.update([...marks.records, ...marks.units, ...marks.rings], st, marks.recordLevel);
-      else
-        cube.setData({
-          units: marks.units,
-          mapUnits: marks.mapUnits,
-          cells: marks.cells,
-          records: recordMarks,
-          rings: marks.rings,
-          level: marks.level,
-          recordLevel: marks.recordLevel,
-          dim: v.dim,
-          openBin: st.bin,
-          openYear: st.year,
-          openUnit: st.openPlace,
-          openDecade: st.openDecade,
-          openBins: st.openPlace ? new Set(selectedBins(model, st.openPlace, st, v)) : null,
-          openRec: st.rec,
-          from: st.from,
-          to: st.to,
-          link: linkOf(v),
-        });
+      cube.setData({
+        units: marks.units,
+        mapUnits: marks.mapUnits,
+        cells: marks.cells,
+        records: recordMarks,
+        rings: marks.rings,
+        level: marks.level,
+        recordLevel: marks.recordLevel,
+        dim: v.dim,
+        openBin: st.bin,
+        openYear: st.year,
+        openUnit: st.openPlace,
+        openDecade: st.openDecade,
+        openBins: st.openPlace ? new Set(selectedBins(model, st.openPlace, st, v)) : null,
+        openRec: st.rec,
+        from: st.from,
+        to: st.to,
+        timeStart: v.filter.axisFrom,
+        link: linkOf(v),
+      });
     },
     resolveOpen(key, st, v = lastV) {
-      return { placeId: unitPlace(key), binIds: v ? selectedBins(model, key, st, v) : [], decade: st.openDecade, somewhere: String(key).startsWith("in:") };
+      return resolveGeoOpen(model, key, st, v);
     },
     zoomToPlace(id) {
       const p = model.places[id];
@@ -185,20 +175,19 @@ function createGeoFigure(ctx) {
     /** Move the window so the place is its centre, keeping its size (and so the zoom level). */
     centerOn(id) {
       const p = model.places[id];
-      if (!p || mode === "liste") return;
+      if (!p) return;
       const [lon0, lat0, lon1, lat1] = state.window;
       const [hw, hh] = [(lon1 - lon0) / 2, (lat1 - lat0) / 2];
       const next = [p.lon - hw, p.lat - hh, p.lon + hw, p.lat + hh];
       if (next[0] >= -180 && next[2] <= 180 && next[1] >= -85 && next[3] <= 85) setWindow(next);
     },
-    focusTarget: () => (mode === "liste" ? (state.modelList ? modelList.element : list.element) : cube.host),
+    focusTarget: () => cube.host,
   };
 }
 
 for (const [id, label] of [
   ["karte", "Map"],
   ["wuerfel", "Space-time cube"],
-  ["liste", "List"],
 ]) {
   registerView({
     id,

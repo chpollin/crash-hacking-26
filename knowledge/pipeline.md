@@ -89,6 +89,7 @@ python network/check_relations.py --graph data/graph/S1 --network data/network/S
 python -m pipeline.run --source S1 --stage build,report
 python network/build_vault.py --network data/network/S1
 python site/build_site_data.py --graph data/graph/S1
+python site/build_explore_records.py --graph data/graph/S1  # optional Explore leaf details
 ```
 
 The `--source` names follow the samples; `graz-museum` stays as an alias of S0. Relations cite statement ids of the merged graph; values the graph has no statements for yet (persons, themes, periods) are cited as `kp:sourceValues`.

@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const site = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "site");
 const mod = (p) => import(pathToFileURL(join(site, p)).href);
 const { createModel } = await mod("shared/model.js");
-const { configureOrigins, readState, rolesOf } = await mod("shared/state.js");
+const { configureOrigins, HOME_WINDOW, readState, rolesOf } = await mod("shared/state.js");
 const { geoMarks } = await mod("geo/units.js");
 
 // The model fetches data/bins/<id>.json relative to the page; here from the file system.
@@ -38,7 +38,7 @@ export const STATES = {
   teilDatum: "part=date-only",
   teilOrt: "part=place-only",
 };
-const WINDOWS = { home: [5, 45, 20, 55.5], graz: [15.35, 47.0, 15.55, 47.12] };
+const WINDOWS = { home: HOME_WINDOW, graz: [15.35, 47.0, 15.55, 47.12] };
 
 const r3 = (x) => (typeof x === "number" ? Math.round(x * 1000) / 1000 : x);
 const vec = (a) => a.map(r3);
@@ -57,7 +57,7 @@ function fresh() {
 
 function stateOf(query, data, roles, model, win) {
   globalThis.location = { search: `?view=map${query ? `&${query}` : ""}` };
-  const st = readState(data, { roles, years: model.yearDomain(), views: ["karte", "wuerfel", "liste", "ohne-ort"] });
+  const st = readState(data, { roles, years: model.yearDomain(), views: ["karte", "wuerfel", "explore"] });
   st.window = [...win];
   return st;
 }
@@ -72,12 +72,13 @@ function marksOf(m) {
   };
 }
 
-function summary(v) {
+function summary(model, v) {
   const c = v.composition;
   const sum = (a) => a.reduce((x, y) => x + y, 0);
   return {
     composition: obj({ placeDate: c.placeDate, dateOnly: c.dateOnly, placeOnly: c.placeOnly, neither: c.neither }),
     total: r3(c.total),
+    exploreTotal: r3(sum(model.explore(v).map(group => group.n))),
     approx: !!c.approx,
     originCounts: vec(v.originCounts),
     originApprox: Array.isArray(v.originApprox) ? v.originApprox : !!v.originApprox,
@@ -87,7 +88,6 @@ function summary(v) {
     providerApprox: typeof v.providerApprox === "object" ? obj(v.providerApprox) : !!v.providerApprox,
     specimens: r3(v.specimenCount ?? null),
     band: { placed: r3(sum(v.band.placed.map(sum))), unplaced: r3(sum(v.band.unplaced)), placedUndated: r3(v.band.placedUndated), unplacedUndated: r3(v.band.unplacedUndated) },
-    matrix: v.matrix.rows.map((r) => [r.slug, r3(r.total)]),
   };
 }
 
@@ -97,7 +97,7 @@ async function run(name, query) {
   {
     const { data, roles, model } = fresh();
     const st = stateOf(query, data, roles, model, WINDOWS.home);
-    out.cold = summary(model.compute(st));
+    out.cold = summary(model, model.compute(st));
   }
   // Warm: load what the page asks for (model and geographic marks) until nothing is missing.
   const { data, roles, model } = fresh();
@@ -112,7 +112,7 @@ async function run(name, query) {
     throw new Error(`${name}: loading did not settle`);
   };
   const home = await settle(stateOf(query, data, roles, model, WINDOWS.home));
-  out.warm = summary(home.v);
+  out.warm = summary(model, home.v);
   out.marks = { home: marksOf(home.m) };
   const graz = await settle(stateOf(query, data, roles, model, WINDOWS.graz));
   out.marks.graz = marksOf(graz.m);

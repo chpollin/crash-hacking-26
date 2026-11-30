@@ -1,5 +1,5 @@
 /**
- * The floor of the cube: a fixed geographic window, by default Central Europe (operator's
+ * The floor of the cube: a fixed geographic window, by default Europe (operator's
  * decision), drawn equirectangular around its centre with the longitude scaled by the cosine
  * of the centre latitude. Inside the window the map is undistorted; places outside it are
  * compressed into a rim around it (after the core and compression of regesta js/map.js, with
@@ -13,7 +13,7 @@ const DEG = Math.PI / 180;
 export const RIM = 0.14;
 /** Smallest window width in degrees (a building block in a city), largest (a continent). */
 const MIN_WIDTH = 0.004;
-const MAX_WIDTH = 70;
+const MAX_WIDTH = 120;
 
 /** Assign an outside place to one compass sector; each record contributes exactly once. */
 export function outsideDirection([west, south, east, north], lon, lat) {
@@ -53,6 +53,20 @@ export function createProjection(win) {
     [(-f * hx) / S, (f * hz) / S],
   ];
   return { win, toXZ, linearXZ, fromXZ, inside, floor: rect(1 + RIM), core: rect(1), width: lon1 - lon0 };
+}
+
+/** Expand the smaller map dimension to the viewport, staying inside geographic bounds. */
+export function fitMapWindow(win, aspect) {
+  const [west, south, east, north] = win;
+  const cosine = Math.cos((south + north) * DEG / 2);
+  const dx = east - west;
+  const dy = north - south;
+  if (dx * cosine < dy * aspect) {
+    const pad = Math.min((dy * aspect / cosine - dx) / 2, west + 180, 180 - east);
+    return [west - pad, south, east + pad, north];
+  }
+  const pad = Math.min((dx * cosine / aspect - dy) / 2, south + 90, 90 - north);
+  return [west, south - pad, east, north + pad];
 }
 
 /** The window scaled by factor f around an anchor coordinate, within the width bounds. */

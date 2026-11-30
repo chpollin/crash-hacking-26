@@ -343,7 +343,7 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
     headerObserver.observe(header);
   }
 
-  async function fill(placeId, binIds, state, whenOf, filterYear, somewhere = false, retry = false) {
+  async function fill(placeId, binIds, state, whenOf, filterYear, somewhere = false, retry = false, onlyRecord = null) {
     const mine = ++token;
     const keepScroll = lastPlace === placeId ? container.scrollTop : 0;
     const active = document.activeElement;
@@ -357,7 +357,8 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
       focusAfterRender(focusKey, false);
     }
 
-    const { records: recs, failedIds, allFailed } = await model.records(binIds, state, filterYear, retry);
+    const { records, failedIds, allFailed } = await model.records(binIds, state, filterYear, retry);
+    const recs = onlyRecord ? records.filter(rec => rec.id === onlyRecord) : records;
     if (mine !== token) return;
 
     const incomplete = failedIds.length > 0;
@@ -366,7 +367,7 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
       "p",
       { class: "rec-message", role: "status" },
       allFailed ? "The records could not be loaded. " : "Some record files could not be loaded. ",
-      h("button", { type: "button", class: "rec-retry", "data-rec-focus": "retry", onclick: () => fill(placeId, binIds, state, whenOf, filterYear, somewhere, true), text: "Retry" }),
+      h("button", { type: "button", class: "rec-retry", "data-rec-focus": "retry", onclick: () => fill(placeId, binIds, state, whenOf, filterYear, somewhere, true, onlyRecord), text: "Retry" }),
     ));
     observer.disconnect();
     if (recs.length) content.push(h("ul", { class: "rec-list", role: "list", "aria-labelledby": "records-title" }, recs.map((rec) => row(rec, model.places, rec.id === state.rec, onRec, observePreview))));
@@ -385,10 +386,10 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace, can
   }
 
   return {
-    show(binId, year, state) {
+    show(binId, year, state, onlyRecord = null) {
       const b = model.binSpan(binId);
       if (!b) return Promise.resolve();
-      return fill(b.place, [binId], state, recs => year !== null ? startYearLabel(year, recs) : years(b.y0, b.y1), year);
+      return fill(b.place, [binId], state, recs => year !== null ? startYearLabel(year, recs) : years(b.y0, b.y1), year, false, false, onlyRecord);
     },
     showSet({ placeId, binIds, somewhere = false, decade = null }, state) {
       return fill(
