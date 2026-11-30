@@ -29,6 +29,7 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
   "kp:placedBy": "kp:stmt/<uuid>/<n> (the statement that positions the record in the cube)",
   "kp:placementLink": "<the schema:sameAs link of the place that supplies the coordinate>",
   "kp:placementOrigin": "institution | authority | rule | llm-agent (weakest along statement, link and coordinate)",
+  "kp:placementRuleKind": "text | link (only when kp:placementOrigin is rule: a rule found the place in free text, or a rule linked the institution's place label to an authority record)",
   "kp:statements": ["<Statement>", "..."]
 }
 ```
