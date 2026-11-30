@@ -62,6 +62,27 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
 
 Persons, periods, themes and collections follow the same pattern with their own types. Coordinates always come from an authority record, never from a model.
 
+## Relation
+
+A relation between two records, or between a record and a group of records that share a key.
+
+```json
+{
+  "@id": "kp:rel/<type>/<hash>",
+  "@type": "kp:Relation",
+  "kp:relationType": "kp:samePlace | kp:sameCreator | kp:sameSubject | kp:samePeriod | kp:partOf | kp:references | kp:correspondence",
+  "kp:source": "kp:record/<uuid>",
+  "kp:target": "kp:record/<uuid> | kp:group/<id>",
+  "kp:basis": "kp:place/<id> | kp:person/<id> | kp:theme/<id> | <field value>",
+  "kp:origin": "institution | authority | llm-agent",
+  "kp:rule": "<rule id from the network rule register>",
+  "kp:status": "stated-by-source | proposal | confirmed",
+  "kp:humanVerified": false
+}
+```
+
+A relation inherits the weakest origin of the statements it rests on: two records linked through an LLM-proposed place give a relation with origin `llm-agent`. The relation types are candidates until the human operator fixes the set from `knowledge/relations.md`.
+
 ## Run
 
 ```json

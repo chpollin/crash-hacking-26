@@ -9,6 +9,8 @@ Research Mission Control of crash-hacking-26. The lane contracts are in [lanes.m
 | `DATA-01` | `data` | Analyse the harvested records and document data structure and API in `knowledge/` | läuft | – | `spacetime`, `network`, `cube` | nicht erfasst |
 | `SPACETIME-01` | `spacetime` | Normalise time, extract and reconcile places, emit place and time statements with origin | läuft | Human User (DHinfra key and console values for the LLM step) | `network`, `cube` | nicht erfasst |
 | `NETWORK-01` | `network` | Determine the relations the data support, build network and knowledge layer | läuft | – | `cube` | nicht erfasst |
+| `SPACETIME-02` | `spacetime` | Move the pipeline onto the samples and build stages 2 to 5 and 7 of knowledge/pipeline.md, measuring each enrichment step's share | vergeben | – | `network`, `cube` | nicht erfasst |
+| `NETWORK-02` | `network` | Measure candidate relations as record graphs and emit relations in the data-model shape for the merge | vergeben | – | `spacetime`, `cube` | nicht erfasst |
 | `CUBE-01` | `cube` | Port the space-time cube and show places, time, network and origin | läuft | – | `orchestrator` | nicht erfasst |
 
 Zustand: `vergeben`, `läuft`, `blockiert`, `erledigt`, `abgenommen`. Prüfung: `nicht erfasst`, `behauptet`, `geprüft: <source>, <date>`, `abgenommen: <person>, <date>`. The operator updates Zustand, Wartet auf and Prüfung of its own row; the orchestrator adds rows and writes `abgenommen`.
