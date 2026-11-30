@@ -21,13 +21,16 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
   "kp:contentHash": "<hash of the normalised text fields>",
   "kp:retrieved": "<ISO date of the export or API retrieval>",
   "kp:attribution": "<attribution line for CC BY / CC BY-SA previews, else null>",
-  "kp:timeSpan": {"kp:begin": 1889, "kp:end": 1913, "kp:edtf": "1889/1913", "kp:original": "1889 - 1913", "kp:rule": "rule:date-range", "kp:timeRole": "creation | publication | depicted | collecting | …", "kp:origin": "institution", "kp:sourceField": "created"},
+  "kp:timeSpan": {"kp:begin": 1889, "kp:end": 1913, "kp:edtf": "1889/1913", "kp:original": "1889 - 1913", "kp:rule": "rule:date-range", "kp:timeRole": "creation | publication | depicted | collecting", "kp:origin": "institution", "kp:sourceField": "created"},
+  "kp:timeSpans": ["<every span of the record, same shape as kp:timeSpan, each with its kp:timeRole>"],
   "kp:placedBy": "kp:stmt/<uuid>/<n> (the statement that positions the record in the cube)",
+  "kp:placementLink": "<the schema:sameAs link of the place that supplies the coordinate>",
+  "kp:placementOrigin": "institution | authority | rule | llm-agent (weakest along statement, link and coordinate)",
   "kp:statements": ["<Statement>", "..."]
 }
 ```
 
-`kp:preview` is filled only when `kp:objectRights` allows showing the image. Metadata are CC0 for every record.
+`kp:timeSpan` is the single primary span for the time axis, chosen creation before publication before collecting and never a depicted time; `kp:timeSpans` lists all spans with their roles (`creation`, `publication`, `depicted`, `collecting`). `kp:preview` is filled only when `kp:objectRights` allows showing the image. Metadata are CC0 for every record.
 
 ## Statement
 
