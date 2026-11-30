@@ -1,5 +1,5 @@
 # Harvest output is reproducible from scripts/
-data/
+/data/
 __pycache__/
 .venv/
 .obsidian/workspace*.json
