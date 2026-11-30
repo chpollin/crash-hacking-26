@@ -94,13 +94,18 @@ Result:
     graph's kp:collection ids): overview 01/02/04/05/08 in HOME, time/completeness/places per collection note, copied to
     vault/figures/ (unversioned). Trial on S2: 35 collection notes, 95 collection figures, none missing.
   - network/check_relations.py runs the merged-relations conditions streamed at any sample size.
+  - CURATE-02: shared-key relations and correspondence edges carry origin rule (or llm-agent) and status proposal, only
+    kp:references stays institution (relations.md, Reliability); summary.json "relation_set" counts what the build
+    emits against the recommendation (S2: samePeriod 772, samePlace outside role kp:place 1,486, cross-provider
+    sameSubject 211); vault/HOME.md names build date and source (harvest, not a merged graph).
 Evidence: commits 4206193 (measures), a4b6344 (REL-IDS), 17d10cf, 73950bd, 87632e2 (vault and figures), 6eb8853 and
-  8efecc0 (relations.md review fixes, page-checked citation); pytest tests/network 17 passed; ruff clean;
-  check_relations.py on S0, S1, S2: no failures.
+  8efecc0 (relations.md review fixes, page-checked citation), 389d163 (CURATE-02); pytest tests/network 17 passed;
+  ruff clean; check_relations.py on S0, S1, S2: no failures (S2 rerun on spacetime's graph of 13:25).
 Verification: geprüft by fresh-context subagents on 2026-11-30: per-type measures (all table rows, S2 re-implemented, S3
   place graphs recomputed, 18 examples traced) and the REL-IDS output on data/graph/S2 (3,537 evidence ids, 18,184
   source values, records.jsonl identical to the graph). behauptet: the vault built from merged output and the figure
-  embedding (own test and S2 trial only).
+  embedding (own test and S2 trial only). CURATE-02 geprüft by a fresh-context subagent (origin/status on S2,
+  relation_set recomputed, HOME line against summary.json); its findings are fixed in 389d163.
 Deviation: persons, themes and periods keep network ids, 316 sameSubject relations keep a GND URI as basis, because the
   graph has no such entities yet.
 Next action: when spacetime announces data/graph/S3, run for S2 and S3
@@ -113,6 +118,10 @@ Blocker: data/graph/S3 does not exist yet
 Proposal: spacetime emits kp:person, kp:theme and kp:period statements and entities; then kp:sourceValues falls away.
   pipeline.md Running: relations read the merged graph and the merge takes the relations, so merge, relations, merge
   again, vault (or the merge reads data/network/<S>/ if stage 1 to 5 records carry the same statement ids).
+  CURATE-02: data-model.md Relation reads "a relation inherits the weakest origin of the statements it rests on"; amend
+  to "and of the rule that matched the key, except kp:references", and correspondence keeps its letters in kp:basis, not
+  kp:evidence. Move the network rule ids (network/build.py RULES) into the schema register as rule:<id> and let
+  validate_relation check kp:rule against it (spacetime owns schema/producers.py; build.py then imports the register).
 ```
 
 ## CUBE-02
