@@ -23,7 +23,8 @@ related: [project, specification, plan, data-model, operators]
 ## Open
 
 - The collaboration with the AI operators `backend` and `frontend` ended on 2026-11-30 (CLOSE-01). Their final state and the open work are in `mission-control/lanes.md` and `mission-control/handover/` (backend.md, frontend.md, frontend-phase-1.md to -3.md); the shared notes of that day are kept verbatim in `mission-control/handover/notes-2026-11-30/`.
-- Not committed at the close, check the working tree first: frontend's Phase 0 of FRONTEND-PLAN-01 (`site/`, `tests/site/golden.mjs`, `test_golden.py`) with the UI-REVIEW-01 fixes; backend's LLM-01 on S1 (`pipeline/dhinfra.py`, `pipeline/llm_bench.py`, their tests and `tests/fixtures/benchmark/`) and its curation round (pipeline and register changes, `kp:edmType` emission). The handover files say what of it is verified.
+- frontend closed with everything committed: Phase 0 of FRONTEND-PLAN-01 in bc81448 (exact counts, the record's own placement link, keyboard access, new drawer), the handover in a55ad83; the UI-REVIEW-01 items not in Phase 0 are in `mission-control/handover/frontend-phase-1.md`.
+- Not committed at the close, check the working tree first: backend's LLM-01 on S1 (`pipeline/dhinfra.py`, `pipeline/llm_bench.py`, their tests and `tests/fixtures/benchmark/`) and its curation round (pipeline and register changes, `kp:edmType` emission). The handover files say what of it is verified.
 - Questions with the human operator: [plan.md](plan.md#open) is the only list.
 - Decided in the contract but not yet in a committed graph: `kp:concerns` and the IIIF fields are emitted in S2; `kp:edmType` and `kp:dcType`, sharded storage, PROV-O and Web Annotation with SHACL are not ([data-model.md](data-model.md)).
 - Scale at full material is not measured ([cube-reference.md](cube-reference.md#measured-limits)).
