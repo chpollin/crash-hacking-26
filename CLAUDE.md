@@ -13,6 +13,6 @@ Agent instructions for crash-hacking-26. Read `knowledge/INDEX.md` first; it rou
 - Each fact lives in one document; others link to it. Decisions of the human operator live only in the register of `knowledge/plan.md`.
 - Write only inside your package's paths (`knowledge/operators.md`). A change to `knowledge/data-model.md`, `schema/context.jsonld` or this file goes through the orchestrator.
 - The templates under `templates/` stay untouched.
-- Work on `main`, stage files by explicit path, commit each verified unit with an English imperative message. Pushing stays with the human operator.
+- Work on `main` and commit each verified unit with an English imperative message, always with a pathspec (`git commit <paths> -m …`), because several operators share one index and a plain `git commit` takes their staged files too. Pushing stays with the human operator.
 - Harvest and build output goes to the top-level `data/` and is not versioned; fixtures for tests live in `tests/fixtures/` and are small and real.
 - Code, comments, file names, commit messages and `knowledge/` are English.
