@@ -10,8 +10,12 @@ Three inputs, each turned into record nodes in the shape of knowledge/data-model
   documents (data/open/*.jsonl.gz), and writes to data/network/ (`harvest_to_records`).
 - `--graph PATH ...` reads data-model records of the pipeline (data/graph/<S>/ or
   tests/fixtures/pipeline/graph-sample.jsonl) and writes to --out.
+- `--graph data/graph/<S> --source <S>` is the merged mode for stage 7 (`merged_records`): places and time come
+  from the graph with spacetime's statement and entity ids, so kp:evidence and place bases resolve there. Persons,
+  themes and field links come from the sample because the graph has no statements for them yet; they get no
+  statement id and are cited in kp:sourceValues (record, source field, verbatim).
 The first two are interim adapters with institution statements only. The spacetime operator's normalise stage
-owns institution statements (knowledge/pipeline.md stage 1); once its graph exists, --graph replaces them.
+owns institution statements (knowledge/pipeline.md stage 1).
 
 `project` is generic over data-model records. It writes records.jsonl (the records it read), entities.jsonl,
 relations.jsonl, groups.jsonl, correspondence.jsonl, hubs.json and summary.json. Relation nodes follow the
@@ -32,6 +36,7 @@ Design decisions and their origin:
   hence the group nodes above PAIR_MAX.
 
 Usage: python network/build.py [--source S1] [--limit N] [--graph PATH ...] [--out DIR]
+       python network/build.py --graph data/graph/S2 --source S2 --out data/network/S2
 """
 
 from __future__ import annotations
@@ -94,9 +99,9 @@ REFERENCE_FIELDS = ("isRelatedTo", "relation", "isReferencedBy")
 
 RULES = {
     "same-place": "two records carry a place statement on the same entity or authority URI",
-    "same-creator": "two records carry a person statement from the creator field on the same entity or authority URI",
-    "same-subject": "two records carry a theme statement, or a person statement from the subject field, on the same entity or authority URI",
-    "same-period": "two records carry a period statement on the same decade",
+    "same-creator": "two records carry a person statement from the creator field, or in merged mode the same creator value (kp:sourceValues), on the same entity or authority URI",
+    "same-subject": "two records carry a theme statement, or a person statement from the subject field, or in merged mode the same subject value (kp:sourceValues), on the same entity or authority URI",
+    "same-period": "two records carry a period statement on the same decade, in merged mode derived from the graph's kp:timeSpan",
     "part-of": "two records of one provider give the same isPartOf value",
     "stated-reference": "a record names another record of the input in isRelatedTo, relation or isReferencedBy (its isShownAt or Kulturpool URI)",
     "same-digital-object": "two records give the same isShownBy URL",
@@ -781,11 +786,23 @@ def _export_record(
     rec["kp:statements"] = stmts
     links = []
     if isinstance(shown_by, str) and shown_by:
-        links.append(("kp:sameDigitalObject", shown_by, shown_by, []))
+        links.append(
+            (
+                "kp:sameDigitalObject",
+                shown_by,
+                shown_by,
+                [_source_ref(f"kp:record/{rid}", "isShownBy", shown_by)],
+            )
+        )
     for label, _ in _export_values(cho, "isPartOf"):
         if linkable(label):
             links.append(
-                ("kp:partOf", f"{provider}|{label.strip()}", label.strip(), [])
+                (
+                    "kp:partOf",
+                    f"{provider}|{label.strip()}",
+                    label.strip(),
+                    [_source_ref(f"kp:record/{rid}", "isPartOf", label)],
+                )
             )
     refs = set()
     for fld in REFERENCE_FIELDS:
@@ -876,6 +893,90 @@ def read_graph(
         yield rec, [], []
 
 
+SOURCE_REF = "src:"  # prefix of an evidence token that stands for a source value, not a graph statement
+GRAPH_GAP_PREDICATES = (
+    "kp:person",
+    "kp:theme",
+)  # statement kinds the graph does not carry yet
+
+
+def _source_ref(rid: str, field: str, verbatim: str) -> str:
+    return SOURCE_REF + json.dumps([rid, field, verbatim], ensure_ascii=False)
+
+
+def _graph_period(rec: dict) -> dict | None:
+    """Unminted period statement from the graph's time span, when it covers at most ten years."""
+    span = rec.get("kp:timeSpan") or {}
+    begin, end = span.get("kp:begin"), span.get("kp:end")
+    if not isinstance(begin, int) or not isinstance(end, int) or end - begin > 10:
+        return None
+    return {
+        "kp:predicate": "kp:period",
+        "kp:object": f"kp:period/decade-{begin // 10 * 10}",
+        "kp:origin": span.get("kp:origin", "institution"),
+        "kp:status": "stated-by-source"
+        if span.get("kp:origin", "institution") == "institution"
+        else "proposal",
+        "kp:sourceField": "kp:timeSpan",
+        "kp:verbatim": span.get("kp:edtf") or f"{begin}/{end}",
+    }
+
+
+def merged_records(
+    graph: list[Path],
+    source: Path,
+    limit: int | None,
+    ents: Entities,
+    inputs: dict,
+    errors: list,
+    applied: collections.Counter,
+) -> Iterator[tuple[dict, list, list]]:
+    """Graph records of stage 7 with their own statement and entity ids, completed from the sample.
+
+    Places and time come only from the graph. Persons, themes and the field links (isPartOf, isShownBy,
+    collecting event, references) come from the sample, because the graph has no statements for them yet; they
+    get no statement id and are cited by record, source field and value (kp:sourceValues). Periods are derived
+    from the graph's kp:timeSpan and cited the same way. Their entity ids stay network ids (proposal to spacetime).
+    """
+    graph_recs = {
+        rec["@id"]: rec for rec, _, _ in read_graph(graph, ents, inputs, errors)
+    }
+    graph_nodes = set(ents.nodes)
+    for rec, links, refs in export_to_records(
+        source, limit, ents, inputs, errors, applied
+    ):
+        g = graph_recs.pop(rec["@id"], None)
+        if g is None:
+            errors.append(
+                {
+                    "input": rec["@id"],
+                    "error": "record of the sample is missing in the graph",
+                }
+            )
+            continue
+        extra = []
+        for st in rec["kp:statements"]:
+            if st["kp:predicate"] in GRAPH_GAP_PREDICATES:
+                extra.append({k: v for k, v in st.items() if k != "@id"})
+        period = _graph_period(g)
+        if period:
+            ents.period(int(period["kp:object"].rsplit("-", 1)[1]))
+            extra.append(period)
+        merged = dict(g)
+        merged["kp:statements"] = list(g.get("kp:statements", [])) + extra
+        yield merged, links, refs
+    for rid, g in sorted(graph_recs.items()):
+        errors.append(
+            {"input": rid, "error": "record of the graph is missing in the sample"}
+        )
+        yield g, [], []
+    # Place entities the sample adapter minted are not used: places come from the graph.
+    for eid in [
+        e for e in ents.nodes if e.startswith("kp:place/") and e not in graph_nodes
+    ]:
+        del ents.nodes[eid]
+
+
 # Projection over data-model records (stage 6)
 
 
@@ -962,7 +1063,8 @@ def project(
     target_of: dict[str, str] = {}  # isShownAt or Kulturpool URI -> record
     with (out / "records.jsonl").open("w", encoding="utf-8", newline="\n") as fh:
         for rec, links, refs in stream:
-            fh.write(json.dumps(rec, **JSON) + "\n")
+            minted = [st for st in rec.get("kp:statements", []) if "@id" in st]
+            fh.write(json.dumps({**rec, "kp:statements": minted}, **JSON) + "\n")
             rid, prov = rec["@id"], rec.get("schema:provider", "")
             provider_of_rec[rid] = prov
             per_provider[prov]["records"] += 1
@@ -975,6 +1077,11 @@ def project(
             references += [(rid, r) for r in refs]
             for s in rec.get("kp:statements", []):
                 per_provider[prov][f"statements {s['kp:predicate']}"] += 1
+                if "@id" not in s:  # a value the graph has no statement for yet
+                    s = {
+                        **s,
+                        "@id": _source_ref(rid, s["kp:sourceField"], s["kp:verbatim"]),
+                    }
                 stmt_judgement[s["@id"]] = (s["kp:origin"], s["kp:status"])
                 rel = statement_relation(s)
                 if rel:
@@ -990,6 +1097,10 @@ def project(
                         key_entities[key].add(s["kp:object"])
                     stmt_predicate[s["@id"]] = s["kp:predicate"]
             for rtype, key, basis, evidence in links:
+                for e in (
+                    evidence
+                ):  # a field value of the record itself, stated by the institution
+                    stmt_judgement.setdefault(e, ("institution", "stated-by-source"))
                 groups[(rtype, key)].setdefault(rid, []).extend(evidence)
                 basis_of.setdefault((rtype, key), basis)
             for pair in sorted(set(_correspondence(rec))):
@@ -1021,6 +1132,8 @@ def project(
         rtype: str, source: str, target: str, basis: str, evidence: list[str]
     ) -> dict:
         origin, status = judged(evidence)
+        cited = [e for e in evidence if e.startswith(SOURCE_REF)]
+        evidence = [e for e in evidence if not e.startswith(SOURCE_REF)]
         row = {
             "@id": f"kp:rel/{local(rtype)}/{short_hash(source, target, basis)}",
             "@type": "kp:Relation",
@@ -1034,6 +1147,17 @@ def project(
             "kp:status": status,
             "kp:humanVerified": False,
         }
+        if cited:
+            row["kp:sourceValues"] = [
+                dict(
+                    zip(
+                        ("kp:record", "kp:sourceField", "kp:verbatim"),
+                        json.loads(e[len(SOURCE_REF) :]),
+                        strict=True,
+                    )
+                )
+                for e in cited
+            ]
         if rtype in LINK_FIELD:
             row["kp:sourceField"] = LINK_FIELD[rtype]
         if rtype == "kp:samePlace" and evidence:
@@ -1162,7 +1286,12 @@ def build(
     pair_max: int = PAIR_MAX,
 ) -> dict:
     ents, inputs, errors, applied = Entities(), {}, [], collections.Counter()
-    if graph:
+    if graph and source:
+        mode, stream = (
+            "merged",
+            merged_records(graph, source, limit, ents, inputs, errors, applied),
+        )
+    elif graph:
         mode, stream = "graph", read_graph(graph, ents, inputs, errors)
     elif source:
         mode, stream = (

@@ -328,3 +328,61 @@ def test_build_is_deterministic(tmp_path: Path) -> None:
     assert files
     for f in files:
         assert (tmp_path / "a" / f).read_bytes() == (tmp_path / "b" / f).read_bytes(), f
+
+
+GRAPH_MINI, EXPORT_GRAPH = FX / "graph-mini", FX / "S-graph.jsonl"
+PLACE_PREDICATES = {
+    "kp:place",
+    "kp:depictedPlace",
+    "kp:creationPlace",
+    "kp:currentPlace",
+    "kp:publicationPlace",
+}
+
+
+def test_merged_relations_resolve_in_the_graph(tmp_path: Path) -> None:
+    """Every kp:evidence id is a statement of the graph on the relation's own records with a fitting predicate,
+    every place basis is a graph entity, and every value the graph lacks is cited as a source value of the record."""
+    summary = build(tmp_path, graph=[GRAPH_MINI], source=EXPORT_GRAPH)
+    assert summary["mode"] == "merged" and summary["errors"] == []
+    statements, entities = {}, set()
+    for line in read(GRAPH_MINI / "records-0000.jsonld"):
+        for s in line["kp:statements"]:
+            statements[s["@id"]] = (line["@id"], s["kp:predicate"])
+    entities = {e["@id"] for e in read(GRAPH_MINI / "entities.jsonld")}
+    raw = {
+        "kp:record/" + line["kp_id"]: line["content"]["aggregatedCHO"]
+        for line in read(EXPORT_GRAPH)
+    }
+    relations = read(tmp_path / "relations.jsonl")
+    assert {r["kp:relationType"] for r in relations} >= {
+        "kp:samePlace",
+        "kp:samePeriod",
+        "kp:sameSubject",
+    }
+    for rel in relations:
+        ends = {rel["kp:source"], rel["kp:target"]}
+        for e in rel["kp:evidence"]:
+            record, predicate = statements[e]
+            assert record in ends
+            assert (
+                predicate in PLACE_PREDICATES
+                and rel["kp:relationType"] == "kp:samePlace"
+            )
+        if rel["kp:relationType"] == "kp:samePlace":
+            assert rel["kp:basis"] in entities and rel["kp:evidence"]
+        cited = {statements[e][0] for e in rel["kp:evidence"]} | {
+            sv["kp:record"] for sv in rel.get("kp:sourceValues", [])
+        }
+        assert cited == (
+            {rel["kp:source"]} if rel["kp:target"].startswith("kp:group/") else ends
+        )  # every record the relation joins carries its evidence
+        for sv in rel.get("kp:sourceValues", []):
+            assert sv["kp:record"] in ends
+            if sv["kp:sourceField"] != "kp:timeSpan":
+                values = [
+                    label_of(x) for x in raw[sv["kp:record"]][sv["kp:sourceField"]]
+                ]
+                assert sv["kp:verbatim"] in values
+    written = {r["@id"]: r for r in read(tmp_path / "records.jsonl")}
+    assert all("@id" in s for r in written.values() for s in r["kp:statements"])
