@@ -14,6 +14,13 @@
 
 ## Entries
 
+### 2026-11-30 Operators merged into backend and frontend
+
+- Trigger: the human operator's call to merge the operators once each had finished and curated its knowledge.
+- Decided: `backend` (data, spacetime, network; the spacetime session continues) and `frontend` (cube); the orchestrator keeps coordination, concept, contract and the curation of the operator's vault. `regesta` closed, its knowledge in `cube-reference.md` and the vault atom "Grafikrendering großer Datenmengen im Browser".
+- Changed: [operators.md](operators.md); the data and network sessions handed over (`eee23ed`, `66bfe0b`) and were archived; the regesta session was deleted on the human operator's request.
+- Evidence: the handover blocks in `mission-control/lanes.md`, read by the orchestrator against the commits.
+
 ### 2026-11-30 Details derived from the principles
 
 - Trigger: the human operator adopted the six principles ([plan.md](plan.md#principles)) and all-records material.

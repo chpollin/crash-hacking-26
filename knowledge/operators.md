@@ -1,6 +1,6 @@
 # Operators
 
-The project runs as a Research Mission Control on the agentic level. One research coordinator and five AI operators work in parallel, each operator in its own Claude Code session on Opus 5.5. The board, the lane contracts and the reporting rules are in `mission-control/`. This document fixes who owns what.
+The project runs as a Research Mission Control on the agentic level. One research coordinator and two AI operators work in parallel, backend and frontend, each operator in its own Claude Code session on Opus 5.5. The board, the lane contracts and the reporting rules are in `mission-control/`. This document fixes who owns what.
 
 ## Roles
 
@@ -12,21 +12,20 @@ The project runs as a Research Mission Control on the agentic level. One researc
 
 | Working address | Role title | Goal | Writes only |
 |---|---|---|---|
-| `data` | Data and API | analyse the harvested records field by field and document the data structure and the API | `knowledge/data.md`, `knowledge/api.md`, `knowledge/figures/`, `analysis/`, `tests/data/` |
-| `spacetime` | Place and Time | normalise time spans, extract and reconcile places, give every record a place with coordinates and a time span where the sources allow it, each with its origin | `knowledge/pipeline.md`, `pipeline/`, `schema/producers.py`, `tests/pipeline/`, `tests/fixtures/pipeline/` |
-| `network` | Relations and Knowledge Layer | find which relations between records the data support, model them, and build the network and the knowledge layer from the place, time and entity statements | `knowledge/relations.md`, `network/`, `vault/`, `tests/network/` |
-| `cube` | Space-Time Cube | port the cube, build the aggregated export it reads, and show places, time, network and origin | `site/`, `tests/site/` |
-| `regesta` | Cube Reference Analysis | analyse technology and architecture of the regesta-assertive-edition cube and propose adaptation, optimisation and improvement | `knowledge/cube-reference.md`, `reference/cube/` |
-| `orchestrator` | Research Coordination | contracts, board, integration, journal | `knowledge/` except the files above, `schema/context.jsonld`, `mission-control/`, `README.md`, `CLAUDE.md`, `scripts/`, `pitch/` |
+| `backend` | Data, modelling and pipeline | analyse the records and the API, normalise time, extract and reconcile places, model the JSON-LD graph, derive the relations and build the knowledge layer, each statement with its origin | `knowledge/data.md`, `knowledge/api.md`, `knowledge/pipeline.md`, `knowledge/relations.md`, `knowledge/figures/`, `analysis/`, `pipeline/`, `network/`, `vault/`, `schema/producers.py`, `tests/data/`, `tests/pipeline/`, `tests/network/`, `tests/fixtures/pipeline/` |
+| `frontend` | Frontend, design and UI | build the export the site reads, the start page and the views (map, cube, list), the design and the colour system | `site/`, `tests/site/` |
+| `orchestrator` | Research Coordination | contracts, board, integration, journal | `knowledge/` except the files above, `knowledge/cube-reference.md`, `reference/cube/`, `schema/context.jsonld`, `mission-control/`, `README.md`, `CLAUDE.md`, `scripts/`, `pitch/` |
 
-`data/` is shared and not versioned. The orchestrator writes `data/raw/` (the nightly export), `data/samples/` (S0 to S3, OPEN) and `data/samples_licensed/` (the same stages over the widened material), which all operators read. Each operator writes only below its own subfolders: `data/analysis/` (data), `data/spacetime/` and `data/graph/` (spacetime), `data/network/` (network), `data/site/` (cube). `data/open/` and `data/graz-museum/` are earlier API harvests kept for checks.
+`data/` is shared and not versioned. The orchestrator writes `data/raw/` (the nightly export), `data/samples/` (S0 to S3, OPEN) and `data/samples_licensed/` (the same stages over the widened material), which all operators read. Each operator writes only below its own subfolders: `data/analysis/`, `data/spacetime/`, `data/graph/` and `data/network/` (backend), `data/site/` (frontend). The orchestrator also writes `data/samples_all/` (every record). `data/open/` and `data/graz-museum/` are earlier API harvests kept for checks.
 
 ## Interfaces
 
-- `data` delivers the field inventory and the API description first, because the other three build on it.
-- `spacetime` delivers records with normalised place and time statements in the shape of `knowledge/data-model.md`, and early a small real fixture `tests/fixtures/pipeline/graph-sample.jsonl`.
-- `network` reads the statements and delivers relations and the vault; it never changes them.
-- `cube` reads statements and relations, or the fixture before they exist, and writes `site/data/`.
+- `backend` delivers the graph in the shape of `knowledge/data-model.md` with relations merged, a small real fixture `tests/fixtures/pipeline/graph-sample.jsonl`, and the figures in `knowledge/figures/`.
+- `frontend` reads only the graph (or the fixture) through its exporter `site/build_site_data.py` and writes `site/data/`; it never changes statements.
+
+## History
+
+Until 2026-11-30 the work ran in five lanes, `data`, `spacetime`, `network`, `cube` and `regesta`. The human operator merged them into `backend` (data, spacetime, network; the spacetime session continues) and `frontend` (cube); `regesta` closed after its analysis went into `cube-reference.md` and an atom in the operator's vault. Their reports are in `mission-control/lanes.md` and `lanes-history.md`.
 
 ## Changes to shared contracts
 
