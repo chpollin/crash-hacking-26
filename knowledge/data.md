@@ -8,7 +8,9 @@ Two routes lead to the records. The nightly full export at `https://s3.kpool.at/
 
 The Kulturpool API landing page states that metadata are published as open data under CC0 (read on 2026-11-30). The rights in `edmRights`, `edmRightsName` and `edmRightsReusePolicy` apply to the digital object and its preview image. The metadata of every record may therefore be processed and published. A preview image is shown only where the object rights allow it: OPEN (Public Domain, CC0) without conditions, CC BY and CC BY-SA with the attribution stated in the record. Records with other object rights appear in the cube without an image and link to the institution.
 
-## Search document Each hit carries `id`, `title`, `creator`, `description`, `subject`, `medium`, `dcType` (all arrays), `dataProvider`, `edmType`, `edmRightsName`, `dateMin`/`dateMax`, `isShownAt`, `isShownBy` and `previewImage`.
+## Search document
+
+Each hit carries `id`, `title`, `creator`, `description`, `subject`, `medium`, `dcType` (all arrays), `dataProvider`, `edmType`, `edmRightsName`, `dateMin`/`dateMax`, `isShownAt`, `isShownBy` and `previewImage`.
 
 ## Place and time coverage, 2026-11-30
 
