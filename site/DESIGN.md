@@ -40,6 +40,25 @@ Source: [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions), and the 
 - Drawer for an opened mark: per record title and years / placement line / links Kulturpool and Institution, preview and attribution where the rights allow.
 - Palette (B): ink `#1d232b`, muted `#55606e`, hairline `#dde2e7`, accent `#0e7c86` for selection only, LLM `#b86a00`, no-place fill `#d5dbe2` with outline `#7b8794`.
 
+## Colour semantics (cube, figures, slides)
+
+Approved by the human operator (FIGURES-02, 2026-11-30, relayed by `data`). One system for the cube, the knowledge figures (`analysis/figures.py`) and slides; every consumer reads the colours from `site/shared/tokens.css` and adds none of its own. A renamed token is announced to `data`.
+
+| Meaning | Token | Area (bars, figures) | Point mark (cube) |
+|---|---|---|---|
+| Institution | `--ink` | fill | filled disc |
+| Normdatei (authority) | `--muted` | fill | disc with ring |
+| Regel (rule) | `--noplace-line` on `--ground` | 45° hatching | hollow dotted ring |
+| LLM | `--llm`, the only hue | fill | hollow dashed ring |
+| ohne Ort | `--noplace-fill` with `--noplace-line` outline | fill with outline | outlined block |
+
+- Legend order and terms: Institution · Normdatei · Regel · LLM · ohne Ort; in English knowledge figures Institution · Authority · Rule · LLM · No place.
+- Quantities and ordered classes (counts, granularity from fine to coarse, date precision) use the single-hue ramp `--heat-min` to `--heat-max`: darker means more, finer or more precise.
+- Licence classes use the same ramp: OPEN darkest, then CC BY (with BY-SA), then CC BY-NC (with BY-NC-SA). No new hues.
+- `--accent` marks the selection only and never encodes data.
+- Text is `--ink` or `--muted`, never below 11 px at slide size.
+- Meaning never rests on colour alone: the point marks differ in shape, and `--noplace-fill` is below 3:1 against the ground, so it always carries its outline. Validator result (by `data`): colour-blind and normal-vision separation pass; the categorical lightness and chroma checks fail by design, because only the LLM has a hue.
+
 ## Semantic zoom (ZOOM-01, approved by the human operator 2026-11-30)
 
 As the floor window narrows, the unit of a mark changes. A record hangs at its finest place and is counted into every coarser unit through the chain `places[*].within` (from `kp:within`, nearest first). Thresholds are the window width in degrees of longitude; the Würfel view uses the same unit as the Karte.
