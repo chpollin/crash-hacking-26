@@ -18,12 +18,11 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
   "kp:iiifService": "<IIIF Image API service URL or null>",
   "kp:iiifManifest": "<IIIF Presentation manifest URL or null>",
   "kp:objectRights": "<edmRightsName>",
-  "kp:objectRightsUri": "<rights URI of the image (isShownBy), else of the aggregation>",
+  "kp:objectRightsUri": "<rights URI of the image: isShownBy, else the object thumbnail, else the aggregation>",
   "kp:metadataRights": "http://creativecommons.org/publicdomain/zero/1.0/",
   "kp:contentHash": "<hash of the normalised text fields>",
   "kp:retrieved": "<ISO date of the export or API retrieval>",
   "kp:attribution": "<attribution line (title, creator, institution, licence) for every CC-licensed image, else null>",
-  "kp:institutionGeo": "<coordinates the institution delivers without an authority link, kept apart until the human operator decides>",
   "kp:timeSpan": {"kp:begin": 1889, "kp:end": 1913, "kp:edtf": "1889/1913", "kp:original": "1889 - 1913", "kp:producer": "rule:date-range", "kp:qualifiers": ["um", "nach", "?"], "kp:timeRole": "creation | publication | depicted | collecting | acquisition | birth | death | lifetime", "kp:origin": "institution", "kp:sourceField": "created"},
   "kp:timeSpans": ["<every span of the record, same shape as kp:timeSpan, each with its kp:timeRole>"],
   "kp:dateGap": "undated-by-institution | unreadable | depicted-only | no-date-given (only when kp:timeSpan is null)",
@@ -74,11 +73,12 @@ Statement ids end in a 12-digit hex content hash of predicate, object, source fi
   "kp:within": [{"@id": "kp:place/<id of the enclosing place>", "kp:origin": "institution | authority", "prov:wasDerivedFrom": "<authority URI>"}],
   "schema:sameAs": [{"@id": "<authority URI>", "kp:origin": "institution | authority | rule | llm-agent", "kp:status": "...", "kp:producer": "<institution, authority service or rule id>"}],
   "schema:geo": {"schema:latitude": 0.0, "schema:longitude": 0.0, "kp:origin": "authority", "prov:wasDerivedFrom": "<authority URI>"},
+  "kp:institutionGeo": {"schema:latitude": 0.0, "schema:longitude": 0.0, "kp:origin": "institution", "kp:producer": "<institution>"},
   "kp:humanVerified": false
 }
 ```
 
-`kp:within` links a place to the places that enclose it (street within district, district within settlement, settlement within region and country), taken from the authority file or stated by the institution. It lets the cube aggregate a record at every coarser level when zooming out, and show a coarse record honestly at its own level when zooming in.
+`kp:institutionGeo` holds coordinates an institution delivers without an authority link; they are kept, marked as such, and never become `schema:geo`. `kp:within` links a place to the places that enclose it (street within district, district within settlement, settlement within region and country), taken from the authority file or stated by the institution. It lets the cube aggregate a record at every coarser level when zooming out, and show a coarse record honestly at its own level when zooming in.
 
 Persons, periods, themes and collections follow the same pattern with their own types. Coordinates always come from an authority record, never from a model.
 
@@ -98,7 +98,7 @@ A relation between two records, or between a record and a group of records that 
   "kp:sourceField": "<field, on relations built from a field value such as isPartOf or isShownBy>",
   "kp:origin": "institution | authority | rule | llm-agent",
   "kp:rule": "<rule id from the network rule register>",
-  "kp:evidence": ["kp:stmt/<uuid>/<n>", "..."],
+  "kp:evidence": ["kp:stmt/<uuid>/<hash>", "..."],
   "kp:sourceValues": [{"kp:record": "kp:record/<uuid>", "kp:sourceField": "creator | subject | isPartOf | …", "kp:verbatim": "<value>"}],
   "kp:status": "stated-by-source | proposal | confirmed",
   "kp:humanVerified": false
