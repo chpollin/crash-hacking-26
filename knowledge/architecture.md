@@ -48,8 +48,9 @@ Consequences for the pipeline: the LLM returns compact field JSON for several re
 Decided under the principles (journal, 2026-11-30, "Details derived from the principles"):
 
 - The site draws build-time aggregates on Canvas 2D: one mark per place and time bin, records fetched per bin, so the number of marks follows the occupied place-time cells and not the number of records. Graph and export are to be stored in shards and in tiles loaded on demand ([data-model.md](data-model.md#storage)). The current S2 site loads per-bin records on demand. Full-holding tiling remains planned.
-- The shared object type facet loads a content-addressed per-record index when the facet opens or a link applies a type. This index supplies exact memberships for aggregate marks and record details. The default view uses the compact aggregate data. See the [site export contract](../site/DESIGN.md).
-
+- The shared object type facet loads a content-addressed per-record index when the facet opens or a link applies a type. This index supplies exact memberships for aggregate marks and record details. The default view uses the compact aggregate data. The client retains the membership for the selected criterion and refreshes counts when the applicable filter scope changes. See the [site export contract](../site/DESIGN.md).
+- The entry module loads the start page or the workbench, and the workbench imports the active view. Map and Space-time cube share a geographic module. Explore loads independently.
+- Optional content-addressed detail packs group existing geographic bin files. The client uses a pack for a wide selection only when every member is requested. It validates the returned bins and falls back to the individual files when a pack is absent or fails. See [testing](testing.md) for the measured paths.
 - WebGL comes in only where single records are drawn as individual points at full scale, with a screen grid or a GPU id buffer for picking.
 
 The measurements behind this, with their conditions and what they do not establish (among it the full material), are in [cube-reference.md](cube-reference.md#measured-limits): SVG ends at a few thousand points, Canvas 2D covers aggregates, and WebGL kept 770,000 synthetic points fluid on one laptop.

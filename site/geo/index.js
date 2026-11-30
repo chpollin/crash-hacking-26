@@ -1,5 +1,5 @@
 /**
- * The geographic view: registers Map and Cube with the shared shell
+ * The geographic view: provides Map and Cube to the shared shell
  * (../shared/views.js). Map and Cube are two camera positions of one canvas figure, so a
  * switch between them turns the camera instead of rebuilding it.
  * The figure aggregates the shared model's bins into display units under semantic zoom
@@ -7,25 +7,15 @@
  */
 import { h, icon, num } from "../shared/dom.js";
 import { HOME_WINDOW, filterDefaults } from "../shared/state.js";
-import { registerView } from "../shared/views.js";
+import { resolveGeoOpen, selectedBins } from "../shared/place-selection.js";
 import { createCube } from "./cube.js";
 import { windowAround } from "./projection.js";
-import { binsOfUnit, cubeRecords, geoMarks } from "./units.js";
+import { cubeRecords, geoMarks } from "./units.js";
 import { LEVELS, levelOf, unitMapper, unitPlace } from "./zoom.js";
 
 let fig = null;
 const EXTENT_HISTORY_LIMIT = 20;
 const sameExtent = (a, b) => a.every((value, i) => Math.abs(value - b[i]) < 1e-9);
-
-/** Resolve a unit or one cube cell against the same filtered bins that draw the marks. */
-export function selectedBins(model, key, state, v) {
-  const bins = binsOfUnit(model, key, state, v);
-  return state.openDecade == null ? bins : bins.filter((id) => model.binSpan(id)?.y0 === state.openDecade);
-}
-
-export function resolveGeoOpen(model, key, state, v) {
-  return { placeId: unitPlace(key), binIds: v ? selectedBins(model, key, state, v) : [], decade: state.openDecade, somewhere: String(key).startsWith("in:") };
-}
 
 function createGeoFigure(ctx) {
   const { model, store } = ctx;
@@ -203,13 +193,9 @@ function createGeoFigure(ctx) {
   };
 }
 
-for (const [id, label] of [
-  ["karte", "Map"],
-  ["wuerfel", "Space-time cube"],
-]) {
-  registerView({
+function geographicView(id) {
+  return {
     id,
-    label,
     mount(container, ctx) {
       fig ??= createGeoFigure(ctx);
       fig.mount(container, id);
@@ -221,5 +207,8 @@ for (const [id, label] of [
     zoomToPlace: (placeId) => fig?.zoomToPlace(placeId),
     centerOn: (placeId) => fig?.centerOn(placeId),
     focusTarget: () => fig?.focusTarget(),
-  });
+  };
 }
+
+export const mapView = geographicView("karte");
+export const cubeView = geographicView("wuerfel");

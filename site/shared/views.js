@@ -1,36 +1,25 @@
 /**
- * View registry: the page has one figure area, and a view is a module that draws its figure
- * there and calls back into the shared selection. Shared parts (sidebar, filter chips,
- * time histogram, drawer, URL state) stay the same whichever view is shown.
- *
- *   registerView({
- *     id,                          // Internal view ID (the first registered view is the default)
- *     label,                       // word on the view switch (beside the icon named like the id in dom.js)
- *     mount(container, ctx),       // draw into container; ctx is below
- *     unmount(),                   // leave the container to the next view
- *     update(state, v),            // redraw for the state and model.compute(state)
- *     resolveOpen?(key, state, v), // `offen=<key>` → {placeId, binIds, somewhere?} for the drawer
- *     zoomToPlace?(placeId),       // "Zoom to this place" and the place search, where the view has space
- *     centerOn?(placeId),          // a record selected in the drawer: its place to the centre
- *     focusTarget?(),              // where focus returns when the drawer closes
- *   })
- *
- *   ctx = {
- *     model,                       // shared model (shared/model.js): counts, bins, record files
- *     store: {state, set(patch)},  // the only write: merges, then redraws once per frame (a promise)
- *     open({offen?, bin?, year?, rec?, opener?}), // open records in the drawer
- *     refresh(),                   // redraw without a state change (data arrived), coalesced per frame
- *     show(id),                    // switch to another registered view (e.g. from the empty-map note)
- *   }
- *
- * Views register on import, before the page starts (site/main.js imports them).
+ * Labels and IDs are available to the start page, view switch and state parser before the
+ * implementation loads. A view provides mount(container, ctx), unmount() and update(state, v).
+ * It can also resolve an opened place, zoom or centre on a place, and return its focus target.
  */
-const views = [];
+const loadGeo = () => import("../geo/index.js");
+const loadExplore = () => import("../explore/index.js");
+const views = [
+  { id: "karte", label: "Map", load: loadGeo, member: "mapView" },
+  { id: "wuerfel", label: "Space-time cube", load: loadGeo, member: "cubeView" },
+  { id: "explore", label: "Explore", load: loadExplore, member: "exploreView" },
+];
 
-export function registerView(view) {
-  if (!view || !view.id || views.some((v) => v.id === view.id)) throw new Error(`view ${view?.id} invalid or registered twice`);
-  views.push(view);
-}
-
+const modules = new Map();
 export const listViews = () => views.slice();
-export const viewById = (id) => views.find((v) => v.id === id) ?? null;
+export const viewById = (id) => views.find(view => view.id === id) ?? null;
+
+export function loadView(view) {
+  if (!modules.has(view.load)) modules.set(view.load, view.load());
+  return modules.get(view.load).then(module => {
+    const implementation = module[view.member];
+    if (implementation?.id !== view.id) throw new Error(`Missing implementation for ${view.id}`);
+    return implementation;
+  });
+}

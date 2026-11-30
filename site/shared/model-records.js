@@ -1,8 +1,9 @@
-import { roleIndexIn, slugOf } from "./state.js";
+import { matchesPart, roleIndexIn, slugOf } from "./state.js";
 
 /** Filter records with model evidence by their catalogue year, collection and place evidence. */
 export function filterModelRecords(records, f) {
   return records.filter((record) => {
+    if (!matchesPart(f.teil, !!record.placement, Number.isFinite(record.y))) return false;
     const slug = slugOf(record.provider);
     if (f.hidden.has(slug) || (f.providers && !f.providers.has(slug))) return false;
     if (f.timeSet && (!Number.isFinite(record.y) || record.y < (f.from ?? -Infinity) || record.y > (f.to ?? Infinity))) return false;

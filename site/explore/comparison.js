@@ -45,13 +45,17 @@ export function coverageRoute(kind, part) {
 
 function createTimeline() {
   const axis = h("div", { class: "compare-axis", "aria-hidden": "true" });
-  const charts = [0, 1].map(() => {
+  let displayedDomain = null;
+  const charts = [0, 1].map(index => {
     const name = h("strong");
     const maxLabel = h("span", { class: "compare-plot-max", "aria-hidden": "true" });
     const readout = h("span", { class: "compare-readout", "aria-live": "polite" });
     const plot = h("button", { type: "button", class: "compare-plot" });
     const canvas = h("div", { class: "compare-plot-area" }, maxLabel, plot);
-    return { name, maxLabel, readout, plot, element: h("div", { class: "compare-series" }, name, canvas, readout) };
+    return {
+      name, maxLabel, readout, plot, bars: new Map(), activeKey: null,
+      element: h("div", { class: "compare-series", "data-series": index + 1 }, name, canvas, readout),
+    };
   });
   const empty = h("p", { class: "compare-muted", text: "No matching dated records.", hidden: true });
   const element = h("section", { class: "compare-timeline", "aria-label": "Records by decade" }, charts.map(chart => chart.element), axis, empty);
@@ -64,18 +68,23 @@ function createTimeline() {
     const last = (timeline.at(-1)?.key ?? first) + 10;
     const span = last - first;
     const position = year => 100 * (year - first) / span;
-    const step = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(value => span / value <= 4) ?? span;
-    const tickYears = [first];
-    for (let year = Math.ceil(first / step) * step; year <= last; year += step) {
-      if (position(year) >= 12) tickYears.push(year);
+    const domain = `${first}/${last}`;
+    if (domain !== displayedDomain) {
+      displayedDomain = domain;
+      const step = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(value => span / value <= 4) ?? span;
+      const tickYears = [first];
+      for (let year = Math.ceil(first / step) * step; year <= last; year += step) {
+        if (position(year) >= 12) tickYears.push(year);
+      }
+      axis.replaceChildren(...tickYears.map(year => {
+        const tick = h("span", { class: "compare-tick", "data-edge": year === first ? "start" : year === last ? "end" : null, text: year < 0 ? `${-year} BCE` : String(year) });
+        tick.style.setProperty("--x", `${position(year)}%`);
+        return tick;
+      }));
     }
-    axis.replaceChildren(...tickYears.map(year => {
-      const tick = h("span", { class: "compare-tick", "data-edge": year === first ? "start" : year === last ? "end" : null, text: year < 0 ? `${-year} BCE` : String(year) });
-      tick.style.setProperty("--x", `${position(year)}%`);
-      return tick;
-    }));
 
-    charts.forEach(({ name, maxLabel, readout, plot, element: series }, index) => {
+    charts.forEach((chart, index) => {
+      const { name, maxLabel, readout, plot, element: series } = chart;
       series.hidden = !hasDates;
       name.textContent = labels[index];
       maxLabel.textContent = percent ? "100%" : num(scaleMax);
@@ -85,7 +94,7 @@ function createTimeline() {
       let active = -1;
       let touchPreview = false;
       const bars = points.map(({ row, x, value }) => {
-        const bar = h("span", { class: "compare-mark", "aria-hidden": "true", "data-period": row.key });
+        const bar = chart.bars.get(row.key) ?? h("span", { class: "compare-mark", "aria-hidden": "true", "data-period": row.key });
         bar.style.setProperty("--x", `${x}%`);
         bar.style.setProperty("--height", `${100 * value / scaleMax}%`);
         return bar;
@@ -93,7 +102,11 @@ function createTimeline() {
       plot.setAttribute("aria-label", `${labels[index]} by decade. Use arrow keys to choose a decade, then Enter to open records.`);
       plot.disabled = !points.length;
       plot.style.setProperty("--period-width", `${1000 / span}%`);
-      plot.replaceChildren(...bars);
+      const keys = points.map(point => point.row.key);
+      if (keys.length !== chart.bars.size || keys.some(key => !chart.bars.has(key))) {
+        chart.bars = new Map(keys.map((key, i) => [key, bars[i]]));
+        plot.replaceChildren(...bars);
+      }
       readout.textContent = "";
       const select = next => {
         if (active === next) return;
@@ -101,15 +114,24 @@ function createTimeline() {
         active = next;
         bars[active]?.setAttribute("data-active", "");
         const point = points[active];
+        chart.activeKey = point?.row.key ?? null;
         const cell = point?.row.cells[index];
         readout.textContent = point ? `${point.row.label}  ${nRecords(cell.n, cell.approx)}${percent ? ` (${point.text})` : ""}` : "No matching dated records";
       };
       const nearest = event => {
         const bounds = plot.getBoundingClientRect();
         const x = 100 * (event.clientX - bounds.left) / bounds.width;
-        const distances = points.map(point => Math.abs(point.x - x));
-        const closest = Math.min(...distances);
-        return closest <= Math.max(500 / span, 1200 / bounds.width) ? distances.indexOf(closest) : -1;
+        let lo = 0;
+        let hi = points.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >>> 1;
+          if (points[mid].x < x) lo = mid + 1;
+          else hi = mid;
+        }
+        const before = lo ? x - points[lo - 1].x : Infinity;
+        const after = lo < points.length ? points[lo].x - x : Infinity;
+        if (Math.min(before, after) > Math.max(500 / span, 1200 / bounds.width)) return -1;
+        return before <= after ? lo - 1 : lo;
       };
       plot.onpointermove = event => {
         if (event.pointerType === "mouse") {
@@ -133,7 +155,12 @@ function createTimeline() {
         if (event.detail && (nearest(event) < 0 || touchPreview)) return;
         if (active >= 0) open(index, { exploreDecade: points[active].row.key });
       };
-      if (!points.length) readout.textContent = "No matching dated records";
+      const previous = points.findIndex(point => point.row.key === chart.activeKey);
+      if (previous >= 0) select(previous);
+      else if (!points.length) {
+        chart.activeKey = null;
+        readout.textContent = "No matching dated records";
+      }
     });
   }
   return { element, update };
@@ -167,13 +194,18 @@ export function createComparison({ providers, set, open, back }) {
   const timelineView = createTimeline();
   const availability = h("section", { class: "compare-availability", "aria-label": "Missing date or place" });
   const headings = captions.map(() => h("th", { scope: "col" }));
-  const table = h("table", { class: "compare-table", "aria-describedby": scale.id },
+  const table = h("table", { class: "compare-table", hidden: true },
     h("thead", {}, h("tr", {}, h("th", { scope: "col", text: "Period" }), headings)),
     periods, coverage);
   const details = h("details", { class: "compare-data" }, h("summary", { text: "Data table" }), table);
   const figure = h("div", { class: "compare-figure" }, timelineView.element, availability);
   const element = h("section", { "aria-labelledby": title.id, class: "comparison" }, navigation, title, controls, status, scale, figure, details);
   let displayed = null;
+  let renderedTable = null;
+  let renderTable;
+  details.addEventListener("toggle", () => {
+    if (details.open) renderTable?.();
+  });
 
   function update(state, collections) {
     const { comparePair: pair, compareUnits, teil } = state;
@@ -214,6 +246,7 @@ export function createComparison({ providers, set, open, back }) {
     figure.hidden = empty;
     scale.hidden = empty || !percent;
     scale.textContent = "Percent of all matching records in each collection, including undated records.";
+    if (empty) return;
     const openGroup = (index, patch) => open(pair[index], patch);
     timelineView.update({ labels, timeline, scaleMax, percent, amount, open: openGroup });
 
@@ -246,28 +279,41 @@ export function createComparison({ providers, set, open, back }) {
       h("p", { class: "compare-note", text: "Records missing both count in the first two categories." }),
     ]);
 
-    replaceKeepingFocus(periods, [
-      h("tr", { class: "compare-section-start" }, h("th", { scope: "row", text: "Matching records" }), columns.map((column, index) =>
-        column.total ? h("td", {}, h("button", {
-          type: "button", class: "compare-value", "data-key": `total-${index}`,
-          "aria-label": `${labels[index]}, ${nRecords(column.total, column.approx)}`,
-          text: `${column.approx ? "about " : ""}${num(column.total)}`,
-          onclick: () => open(pair[index], {}),
-        })) : h("td", { text: "0" }))),
-      ...timeline.map((row, index) => {
-        const previous = timeline[index - 1]?.key;
-        const century = Math.floor(row.key / 100);
-        return h("tr", { class: century !== Math.floor(previous / 100) ? "compare-period compare-section-start" : "compare-period" },
-          h("th", { scope: "row", text: row.label }), row.cells.map((cell, index) =>
-            cellFor(row.label, index, cell, { exploreDecade: row.key }, row.key)));
-      }),
-    ]);
-    replaceKeepingFocus(coverage, [
-      h("tr", { class: "compare-section-start" }, h("th", { colspan: 3, scope: "rowgroup", text: "Missing date or place" })),
-      ...missing.map(([key, label]) => h("tr", {}, h("th", { scope: "row", text: label }), columns.map((column, index) =>
-        cellFor(label, index, column.coverage[key], coverageRoute(key, teil), key)))),
-      h("tr", {}, h("td", { colspan: 3, class: "compare-note", text: "Records with neither a date nor a place also count in both rows above." })),
-    ]);
+    renderTable = () => {
+      if (renderedTable === signature) return;
+      renderRows(periods, coverage, { columns, labels, timeline, teil, cellFor, openGroup });
+      renderedTable = signature;
+      table.hidden = false;
+      if (percent) table.setAttribute("aria-describedby", scale.id);
+      else table.removeAttribute("aria-describedby");
+    };
+    if (details.open) renderTable();
+    else table.hidden = renderedTable !== signature;
   }
   return { element, title, update };
+}
+
+function renderRows(periods, coverage, { columns, labels, timeline, teil, cellFor, openGroup }) {
+  replaceKeepingFocus(periods, [
+    h("tr", { class: "compare-section-start" }, h("th", { scope: "row", text: "Matching records" }), columns.map((column, index) =>
+      column.total ? h("td", {}, h("button", {
+        type: "button", class: "compare-value", "data-key": `total-${index}`,
+        "aria-label": `${labels[index]}, ${nRecords(column.total, column.approx)}`,
+        text: `${column.approx ? "about " : ""}${num(column.total)}`,
+        onclick: () => openGroup(index, {}),
+      })) : h("td", { text: "0" }))),
+    ...timeline.map((row, index) => {
+      const previous = timeline[index - 1]?.key;
+      const century = Math.floor(row.key / 100);
+      return h("tr", { class: century !== Math.floor(previous / 100) ? "compare-period compare-section-start" : "compare-period" },
+        h("th", { scope: "row", text: row.label }), row.cells.map((cell, index) =>
+          cellFor(row.label, index, cell, { exploreDecade: row.key }, row.key)));
+    }),
+  ]);
+  replaceKeepingFocus(coverage, [
+    h("tr", { class: "compare-section-start" }, h("th", { colspan: 3, scope: "rowgroup", text: "Missing date or place" })),
+    ...missing.map(([key, label]) => h("tr", {}, h("th", { scope: "row", text: label }), columns.map((column, index) =>
+      cellFor(label, index, column.coverage[key], coverageRoute(key, teil), key)))),
+    h("tr", {}, h("td", { colspan: 3, class: "compare-note", text: "Records with neither a date nor a place also count in both rows above." })),
+  ]);
 }

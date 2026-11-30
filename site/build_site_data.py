@@ -1,6 +1,6 @@
 """Build the cube's export site/data/ from graph JSONL, per the export contract in site/DESIGN.md.
 
-    python -X utf8 site/build_site_data.py [GRAPH] [--out site/data] [--bin-years 10]
+    python -X utf8 site/build_site_data.py [GRAPH] [--out site/data] [--bin-years 10] [--detail-packs]
 
 GRAPH is a .jsonl file or a directory of .jsonl/.jsonld shards (one JSON-LD node per line);
 default is the stub tests/site/fixtures/graph-stub.jsonl. The input is read twice: pass one keeps
@@ -21,6 +21,8 @@ from collections import Counter, defaultdict
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
+
+from build_detail_packs import write_detail_packs
 
 REPO = Path(__file__).resolve().parents[1]
 DEFAULT_INPUT = REPO / "tests" / "site" / "fixtures" / "graph-stub.jsonl"
@@ -399,7 +401,7 @@ def placement_detail(
     }
 
 
-def build(graph: Path, out: Path, bin_years: int) -> dict:
+def build(graph: Path, out: Path, bin_years: int, *, detail_packs: bool = False) -> dict:
     files = input_files(graph)
     places, collections, models, stub = load_context(files)
 
@@ -735,6 +737,8 @@ def build(graph: Path, out: Path, bin_years: int) -> dict:
             {k: v for k, v in bins[bid].items() if k != "_pid"} for bid in sorted(bins)
         ],
     }
+    if detail_packs and (manifest := write_detail_packs(out, result)):
+        result["meta"]["detailPacks"] = manifest
     (out / "bins.json").write_text(
         json.dumps(result, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
         encoding="utf-8",
@@ -750,6 +754,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--graph", dest="graph_opt", type=Path, default=None)
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--bin-years", type=int, default=10)
+    ap.add_argument("--detail-packs", action="store_true", help="write optional batches of existing bin details")
     args = ap.parse_args(argv)
     if args.bin_years < 1:
         ap.error("--bin-years must be at least 1")
@@ -758,6 +763,7 @@ def main(argv: list[str] | None = None) -> int:
             args.graph_opt or args.graph or DEFAULT_INPUT,
             args.out,
             args.bin_years,
+            detail_packs=args.detail_packs,
         )
     except Refused as e:
         print(f"refused: {e}", file=sys.stderr)

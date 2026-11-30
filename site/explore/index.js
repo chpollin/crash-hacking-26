@@ -1,6 +1,5 @@
-import { resolveGeoOpen } from "../geo/index.js";
+import { resolveGeoOpen } from "../shared/place-selection.js";
 import { h, nRecords, replaceKeepingFocus, safeUrl, years } from "../shared/dom.js";
-import { registerView } from "../shared/views.js";
 import { objectTypeEvidence, placementEvidence } from "../shared/panel.js";
 import { collectionYears, createAtlas, inTimelinePeriod, timelinePeriod } from "./atlas.js";
 import { createComparison } from "./comparison.js";
@@ -233,9 +232,8 @@ function createExplore(ctx) {
   };
 }
 
-registerView({
+export const exploreView = {
   id: "explore",
-  label: "Explore",
   mount(container, ctx) {
     figure ??= createExplore(ctx);
     exploreModel = ctx.model;
@@ -245,4 +243,4 @@ registerView({
   update: (state, v) => figure?.update(state, v),
   focusTarget: () => figure?.focusTarget(),
   resolveOpen: (key, state, v) => resolveGeoOpen(exploreModel, key, state, v),
-});
+};

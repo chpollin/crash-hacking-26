@@ -14,6 +14,8 @@ test("the evidence list includes undated and person-only records under the match
   assert.deepEqual(ids({}), ["undated", "person"]);
   assert.deepEqual(ids({ roles: [true, false] }), ["person"]);
   assert.deepEqual(ids({ from: 1850, timeSet: true }), ["person"]);
+  assert.deepEqual(ids({ teil: "undatiert" }), ["undated"]);
+  assert.deepEqual(ids({ teil: "datum" }), ["person"]);
   assert.deepEqual(ids({ inPlace: new Set(["vienna"]) }), ["undated"]);
   assert.deepEqual(ids({ providers: new Set(["archive"]), roles: [true, false] }), []);
 });

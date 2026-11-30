@@ -441,7 +441,7 @@ async function checkObjectTypes(page, file) {
   await page.waitForURL(address => address.searchParams.get("edm-type") === "IMAGE");
   assert.notEqual(await recordCount(), unfiltered);
 
-  const search = facet.getByRole("combobox", { name: "Search original type terms" });
+  const search = facet.getByRole("combobox", { name: "Search catalogue type terms" });
   const exact = "Andachtsbild, kleines";
   await search.fill(exact);
   const option = facet.getByRole("option").filter({ has: page.getByText(exact, { exact: true }) });
@@ -455,6 +455,7 @@ async function checkObjectTypes(page, file) {
   assert.ok(!(await image.isChecked()));
   await shot(page, "object-type");
   await page.reload();
+  await filters.waitFor({ state: "attached" });
   if (await toggle.count()) await toggle.click();
   const chip = filters.locator('[data-key="object-type"]');
   await chip.waitFor();
@@ -462,7 +463,7 @@ async function checkObjectTypes(page, file) {
   await chip.press("Enter");
   await page.waitForURL(address => !address.searchParams.has("object-type"));
   await facet.locator("summary").click();
-  const missing = facet.getByRole("checkbox", { name: /^No source type,/ });
+  const missing = facet.getByRole("checkbox", { name: /^No catalogue type term,/ });
   await missing.waitFor();
   await missing.press("Space");
   await page.waitForURL(address => address.searchParams.get("missing-type") === "1");
@@ -476,7 +477,17 @@ async function checkObjectTypes(page, file) {
   assert.ok(await page.locator("#view").isHidden());
   assert.ok(await page.locator(".filter-count").isHidden());
   await page.unroute(sidecar);
-  await recovery.getByRole("button", { name: "Retry" }).click();
+  if (page.viewportSize().width < 500) {
+    await toggle.click();
+    const summary = facet.locator("summary");
+    await summary.click();
+    await facet.getByRole("button", { name: "Retry", exact: true }).press("Enter");
+    await missing.waitFor();
+    assert.equal(await missing.isChecked(), true);
+    assert.ok(await summary.evaluate(element => element === document.activeElement));
+  } else {
+    await recovery.getByRole("button", { name: "Retry" }).click();
+  }
   await recovery.waitFor({ state: "hidden" });
   await page.locator("#view").waitFor();
   assert.equal(new URL(page.url()).searchParams.get("missing-type"), "1");

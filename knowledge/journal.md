@@ -28,6 +28,13 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-11-30 Verify linked collection histograms and S2 loading
+
+An independent Chromium review checked the named histograms at 1280 and 360 pixels. The first collection uses a navy square and the second a plum circle, with both accents scoped to the comparison. The histograms align their decade axis and scale. They retain the named series and link populated decades to the records. The exact table is generated when opened. Switching between counts and percentages keeps the existing chart bars. See the [comparison requirement](specification.md#functional-requirements) and [site design](../site/DESIGN.md).
+
+The verified checkout loads the active view on demand and can group geographic detail responses into validated packs. Independent runs against the `fd7b939` baseline returned the same 713 Austria records in the same order. The full default journey used fewer local requests and response-body bytes at both widths. Individual action timings varied across runs. See the [loading architecture](architecture.md#scale) and [benchmark protocol and results](testing.md).
+
+
 ### 2026-11-30 Verify the shared object type facet in S2
 
 A recount by Kulturpool ID matched the institutional type values in the graph, the shared facet index and the geographic and Explore details for all 7,892 records. Relative to the preceding graph, only the two type fields changed on record nodes. The [record contract](data-model.md#record) and [source profile](data.md#search-document-fields) describe how literal variants, identifiers and missing values are carried.

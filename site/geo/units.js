@@ -6,7 +6,7 @@
  */
 import { startYearLabel } from "../shared/dom.js";
 import { OI, ORIGINS, placementIndex } from "../shared/state.js";
-import { RECORD_MAX, levelOf, unitMapper, unitPlace } from "./zoom.js";
+import { RECORD_MAX, levelOf, unitMapper } from "./zoom.js";
 
 const zeros = () => ORIGINS.map(() => 0);
 
@@ -143,23 +143,3 @@ export function geoMarks(model, state, v) {
   const mean = (g) => ({ ...g, y: g.y / (g.n || 1) });
   return { level, recordLevel, need, mapUnits: [...mapUnits.values()].map(mean), units: [...units.values()].map(mean), cells: [...cells.values()].map(mean), records, rings: [...ringBy.values()].map(mean) };
 }
-
-/**
- * Shown bins whose place maps to a unit at the window's level (the drawer of an opened unit);
- * an "somewhere in" unit holds only the records placed exactly at its coarse place. A unit key
- * from another level falls back to the place and everything within it.
- * @param {any} v  model.compute(state)
- * @returns {string[]} bin ids
- */
-export function binsOfUnit(model, unitKey, state, v) {
-  const { places } = model;
-  const unitOf = unitMapper(places, levelOf(state.window));
-  const shown = v.binVecs.map((e) => e.b);
-  const hit = shown.filter((b) => unitOf(b.place).key === unitKey);
-  if (hit.length) return hit.map((b) => b.id);
-  const place = unitPlace(unitKey);
-  if (String(unitKey).startsWith("in:")) return shown.filter((b) => b.place === place).map((b) => b.id);
-  return shown.filter((b) => b.place === place || (places[b.place]?.within ?? []).includes(place)).map((b) => b.id);
-}
-
-

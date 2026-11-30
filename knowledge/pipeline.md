@@ -107,7 +107,7 @@ python -m pipeline.run --source S2 --stage build --without-relations
 python network/build.py --graph data/graph/S2 --source S2 --out data/network/S2
 python network/check_relations.py --graph data/graph/S2 --network data/network/S2
 python -m pipeline.run --source S2 --stage build,report
-python site/build_site_data.py --graph data/graph/S2 --out site/data
+python site/build_site_data.py --graph data/graph/S2 --out site/data --detail-packs
 python site/build_explore_records.py --graph data/graph/S2 --out site/data
 python site/build_model_records.py --graph data/graph/S2 --out site/data --pilot pipeline/frozen/deepseek-s2-pilot --pilot pipeline/frozen/deepseek-s2-extension
 ```

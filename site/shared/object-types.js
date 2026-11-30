@@ -14,6 +14,7 @@ export function createObjectTypes(meta, binById, places) {
   let index = new Map();
   let selectedKey = null;
   let selectedScope = EMPTY;
+  let facetCache = null;
 
   function decode(data) {
     if (data?.version !== 1 || !Array.isArray(data.rows) || data.rows.length !== meta.records) {
@@ -53,6 +54,7 @@ export function createObjectTypes(meta, binById, places) {
       })
       .then(data => {
         index = decode(data);
+        facetCache = null;
         status = "ready";
       })
       .catch(() => { status = "error"; })
@@ -100,8 +102,10 @@ export function createObjectTypes(meta, binById, places) {
     return selectedScope;
   }
 
-  function facet(passes) {
+  function facet(passes, keyOf) {
     if (!passes || status !== "ready") return { status, ...EMPTY_FACET };
+    const key = keyOf?.();
+    if (facetCache && facetCache.key === key) return facetCache.value;
     const edm = new Map();
     const source = new Map();
     let missing = 0;
@@ -114,7 +118,9 @@ export function createObjectTypes(meta, binById, places) {
     }
     const values = counts => [...counts].map(([value, n]) => ({ value, n }))
       .sort((a, b) => b.n - a.n || a.value.localeCompare(b.value, "en"));
-    return { status, edm: values(edm), source: values(source), missing };
+    const value = { status, edm: values(edm), source: values(source), missing };
+    if (key !== undefined) facetCache = { key, value };
+    return value;
   }
 
   return { ensure, scope, facet, matches: (id, criterion) => match(index.get(id), criterion) };

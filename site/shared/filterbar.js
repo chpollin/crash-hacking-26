@@ -19,7 +19,7 @@ const SEARCH_HITS = 8;
 const COLLECTION_HITS = 6;
 const STORE_KEY = "kulturpool-cube-auswahl";
 const EDM_TYPES = ["IMAGE", "TEXT"];
-const MISSING_TYPE = "No source type";
+const MISSING_TYPE = "No catalogue type term";
 const ENGLISH_PLACE_NAMES = {
   "gnd-4066009-6": "Vienna",
 };
@@ -242,7 +242,7 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
   const sourceTypeKeys = new Map();
   const typeSearch = autocomplete({
     id: "object-type-search",
-    label: "Search original type terms",
+    label: "Search catalogue type terms",
     find(value) {
       const query = searchKeys(value);
       return sourceTypes.map(entry => ({ ...entry, rank: rank(entry.keys, query) }))
@@ -259,16 +259,15 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
   });
   const typeOptions = h("div", { class: "object-type-options", hidden: true },
     h("div", { class: "opt-list", role: "group", "aria-labelledby": "edm-type-label" },
-      h("p", { id: "edm-type-label", class: "object-type-label", text: "EDM type" }),
+      h("p", { id: "edm-type-label", class: "object-type-label", text: "Media type (EDM)" }),
       edmOptions.map(row => row.label),
     ),
     typeSearch.element,
     missingType.label,
   );
 
-  function updateTypes(v) {
+  function updateObjectTypes(facet) {
     if (!hasObjectTypes) return;
-    const facet = v.objectTypes;
     const status = facet?.status;
     const ready = status === "ready";
     typeOptions.hidden = !ready;
@@ -345,6 +344,11 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
     h("details", { class: "facet", "data-group": key, open: open || null },
       h("summary", {}, icon(key), h("span", { text: title }), summaryNote, icon("chevron", 16)), body);
   const typeGroup = hasObjectTypes ? group("object-type", "Object type", [typeStatus, typeRetry, typeOptions], false) : null;
+  if (typeGroup) {
+    const summary = typeGroup.querySelector("summary");
+    summary.dataset.tip = "Counts reflect the other active filters.";
+    summary.setAttribute("aria-description", summary.dataset.tip);
+  }
   const groups = [
     group("herkunft", "Place source", originOptions, true),
     group("zeit", "Time", [bandElement, h("div", { class: "year-fields" }, inFrom.wrap, inTo.wrap), earlierYears, bandNavigation], true),
@@ -586,6 +590,7 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
     closeOnPhone() {
       if (open && phone.matches) setOpen(false, false);
     },
+    updateObjectTypes,
     /** Fill counts, checks and chips from a computed view. */
     update(v) {
       earlierYears.hidden = state.view !== "wuerfel" || model.first >= EARLY || model.last < EARLY;
@@ -598,7 +603,7 @@ export function createFilterBar({ model, state, domain, phone, bandElement, band
       counts = v.providerCounts;
       estimates = v.providerApprox;
       collectionSearch.refresh();
-      updateTypes(v);
+      updateObjectTypes(v.objectTypes);
       const selected = state.providers?.size ?? 0;
       selectedCollections.hidden = !selected;
       selectedCollections.textContent = selected ? `${num(selected)} selected` : "";

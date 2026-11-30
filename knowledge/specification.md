@@ -35,6 +35,7 @@ What the artefact is to do for the people who explore the Kulturpool holding wit
 - **FR-07 Filters and layers.** Collection, origin, object type (EDM category, exact source type string or absence of a usable source type), place role (publication places as a layer of their own) and time range; specimens of OÖ Landes-Kultur are off by default. The state of selection and filters lives in the URL, so that it survives switching views. Applying one object type criterion must yield the same eligible record IDs in Map, Space-time cube and Explore wherever those views represent the same subset. It must also constrain their counts and record details, including applicable undated and unplaced subsets. See the [record contract](data-model.md#record) and [testing](testing.md).
 - **FR-08 Semantic zooming.** Zooming in changes the unit from countries over cities and districts to streets and single records; a record never appears finer than its own place.
 - **FR-09 Knowledge layer.** `vault/` holds one generated note per place, person, theme, period and collection, each listing the statements it rests on; collection notes carry their figures.
+- **FR-10 Compare collections.** In Explore, two named collections share a decade axis and count or percentage scale. Activating a populated decade opens the matching collection and period. The two series are distinguishable by name and shape as well as by accent. Missing dates and places remain in the breakdown.
 
 ### Non-functional requirements
 

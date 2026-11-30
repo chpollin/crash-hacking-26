@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { configureOrigins, readState, rolesOf, viewQuery, writeState } from "../../site/shared/state.js";
+import { configureOrigins, countInPart, readState, rolesOf, viewQuery, writeState } from "../../site/shared/state.js";
+
+test("the result count follows the selected date and place scope", () => {
+  const c = { placeDate: 10, dateOnly: 3, placeOnly: 5, neither: 2, total: 20 };
+  assert.equal(countInPart(c, null), 20);
+  assert.equal(countInPart(c, "undatiert"), 7);
+  assert.equal(countInPart(c, "unplaced"), 5);
+  assert.equal(countInPart(c, "weder"), 2);
+  assert.equal(countInPart(c, "karte"), 10);
+});
 
 const data = {
   meta: {

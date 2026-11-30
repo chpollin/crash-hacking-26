@@ -145,6 +145,8 @@
   }
   .explore > .comparison {
     max-inline-size: 72rem;
+    --comparison-first: #145982;
+    --comparison-second: #8e365d;
   }
   .compare-figure {
     display: grid;
@@ -158,9 +160,26 @@
     --axis-gutter: 2.5rem;
   }
   .compare-series strong {
-    display: block;
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
     margin-block-end: var(--space-2);
     font-weight: 600;
+  }
+  .compare-series[data-series="1"] {
+    --series-ink: var(--comparison-first);
+  }
+  .compare-series[data-series="2"] {
+    --series-ink: var(--comparison-second);
+    --series-shape: 1rem;
+  }
+  .compare-series strong::before {
+    content: "";
+    display: inline-block;
+    flex: 0 0 0.625rem;
+    block-size: 0.625rem;
+    border-radius: var(--series-shape, 0);
+    background: var(--series-ink);
   }
   .compare-plot-area {
     position: relative;
@@ -202,13 +221,15 @@
     inline-size: clamp(2px, calc(var(--period-width) * 0.72), 1rem);
     block-size: var(--height);
     min-block-size: 2px;
-    background: var(--heat-max);
+    border-start-start-radius: var(--series-shape, 0);
+    border-start-end-radius: var(--series-shape, 0);
+    background: var(--series-ink);
     transform: translateX(-50%);
     pointer-events: none;
   }
   .compare-mark[data-active] {
-    background: var(--accent-text);
-    outline: 1px solid var(--accent-text);
+    outline: 1px solid var(--series-ink);
+    outline-offset: 1px;
   }
   .compare-readout {
     display: block;

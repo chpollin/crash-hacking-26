@@ -93,6 +93,27 @@ export const PARTS = [
   { code: "undatiert", label: "Undated" },
   { code: "unplaced", label: "Without a place" },
 ];
+/** Test an object's place and date against the selected Explore scope. */
+export function matchesPart(part, placed, dated) {
+  switch (part) {
+    case "karte": return placed && dated;
+    case "datum": return !placed && dated;
+    case "ort": return placed && !dated;
+    case "weder": return !placed && !dated;
+    case "undatiert": return !dated;
+    case "unplaced": return !placed;
+    default: return true;
+  }
+}
+
+/** Count the disjoint composition groups included in an active Explore scope. */
+export function countInPart(composition, part) {
+  if (part === "undatiert") return composition.placeOnly + composition.neither;
+  if (part === "unplaced") return composition.dateOnly + composition.neither;
+  const key = PARTS.find(entry => entry.code === part)?.key;
+  return key ? composition[key] : composition.total;
+}
+
 /** Natural history specimens (decision DECISIONS-02): hidden by default, shown with a chip. */
 export const NATURKUNDE_SLUG = "ooe-landes-kultur-gmbh";
 
@@ -234,9 +255,9 @@ const round3 = (v) => String(Math.round(v * 1000) / 1000);
 
 let pendingWrite = 0;
 /** Write the state into the address; bursts (dragging the map or the band) write once at the end. */
-export function writeState(state) {
+export function writeState(state, { immediate = false } = {}) {
   clearTimeout(pendingWrite);
-  pendingWrite = setTimeout(() => {
+  const write = () => {
     const explore = state.view === "explore" && !state.modelList;
     const comparing = explore && state.compareMode;
     const p = {
@@ -275,7 +296,9 @@ export function writeState(state) {
       .map(([k, v]) => `${k}=${encodeURIComponent(String(v)).replace(/%2C/gi, ",")}`)
       .join("&");
     history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}${location.hash}`);
-  }, 120);
+  };
+  if (immediate) write();
+  else pendingWrite = setTimeout(write, 120);
 }
 
 /** The patch that resets every removable filter (the chips above the map), keeping view, window and what is opened. */

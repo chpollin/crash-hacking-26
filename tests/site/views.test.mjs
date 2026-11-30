@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { geoMarks } from "../../site/geo/units.js";
-import { selectedBins } from "../../site/geo/index.js";
+import { selectedBins } from "../../site/shared/place-selection.js";
 import { createModel } from "../../site/shared/model.js";
 import { configureOrigins, readState, rolesOf } from "../../site/shared/state.js";
 

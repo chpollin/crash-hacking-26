@@ -99,3 +99,44 @@ test("an invalid type index fails closed and can be explicitly retried", async t
   assert.equal(objectTypes.facet().status, "ready");
   assert.equal(objectTypes.matches("a", photo), true);
 });
+test("the loaded facet reuses equivalent filters and recomputes when eligibility changes", async t => {
+  configureOrigins(data.meta);
+  const model = createModel(data, rolesOf(data.meta));
+  t.mock.method(globalThis, "fetch", async () => ({ ok: true, json: async () => index }));
+  const pending = model.compute(state).objectTypes;
+  await model.ensureObjectTypes();
+  const first = model.compute(state).objectTypes;
+  assert.equal(pending.status, "idle");
+  assert.equal(first.status, "ready");
+  assert.equal(first.source.find(({ value }) => value === "Photo").n, 4);
+  assert.equal(model.compute({ ...state, window: [1, 45, 9, 47], objectType: photo,
+    view: "explore", exploreCollection: "library", openDecade: 1900 }).objectTypes, first);
+
+  const providers = new Set(["museum", "library"]);
+  const withProviders = model.compute({ ...state, providers }).objectTypes;
+  assert.equal(model.compute({ ...state, providers: new Set([...providers].reverse()) }).objectTypes, withProviders);
+  assert.notEqual(model.compute({ ...state, providers: new Set(["library"]) }).objectTypes, withProviders);
+  assert.equal(model.compute({ ...state, providers: new Set(["library"]) }).objectTypes.source[0].value, "Photo");
+
+  const cube = model.compute({ ...state, view: "wuerfel" }).objectTypes;
+  assert.equal(cube.source.find(({ value }) => value === "Photo").n, 3);
+  assert.equal(cube.missing, 1);
+  assert.equal(model.compute({ ...state, view: "wuerfel", window: [2, 45, 10, 47] }).objectTypes, cube);
+  const explicit = model.compute({ ...state, view: "wuerfel", from: 1400 }).objectTypes;
+  assert.notEqual(explicit, cube);
+  assert.equal(explicit.missing, 0);
+  assert.equal(explicit.source.find(({ value }) => value === "Photo").n, 2);
+  assert.deepEqual(model.compute({ ...state, view: "wuerfel", year: 1300 }).objectTypes, first);
+  assert.deepEqual(model.compute({ ...state, view: "wuerfel", cubeAllYears: true }).objectTypes, first);
+  assert.equal(model.compute({ ...state, place: "city" }).objectTypes.missing, 0);
+  assert.equal(model.compute({ ...state, roles: [false] }).objectTypes.source.length, 0);
+  assert.equal(model.compute({ ...state, origins: [false] }).objectTypes.source.length, 0);
+
+  const undated = model.compute({ ...state, view: "explore", teil: "undatiert" }).objectTypes;
+  assert.deepEqual(undated.source, [{ value: "Photo", n: 1 }]);
+  assert.equal(undated.missing, 1);
+  assert.equal(model.compute({ ...state, view: "explore", teil: "undatiert", objectType: photo }).objectTypes, undated);
+  const unplaced = model.compute({ ...state, view: "explore", teil: "unplaced" }).objectTypes;
+  assert.notEqual(unplaced, undated);
+  assert.deepEqual(unplaced.edm, [{ value: "TEXT", n: 2 }]);
+});

@@ -66,12 +66,28 @@ The benchmark is a level of its own: per task and case group it estimates whethe
 
 - Scholarly validation of places and dates. No person with knowledge of the collections has judged a sample; agentic hand checks stay proposals.
 - Confirmation. There is no human gold standard; Trust check 3 rests on LLM judgements, which estimate and do not confirm.
-- LLM output in the graph. As long as extract runs dry, there is no LLM value to check; the run nodes record `kp:dryRun`.
+- Dry model runs only exercise the pipeline mechanics. The two frozen S2 runs also exercise real model output. Browser checks follow individual proposals to their catalogue evidence. A passing check establishes that the proposal is traceable.
 - The provenance checks in standard vocabulary (SHACL, SPARQL, round trip) until backend's refactoring adds them to stage 7.
 - Samples beyond the largest one built and validated, and the full material; stage 7 and `check_relations.py` are written to run at any sample size, but a run counts only where its report exists.
 - Representativeness of the samples. They take the smallest hashes per provider and favour easier providers, so error rates are probably optimistic for MAK, WIFAR, Volkskundemuseum and Wien Museum.
-- Rendering performance on the real export and on machines other than the one in [cube-reference.md](cube-reference.md#measured-limits).
+- Full-holdings rendering and performance on readers' devices. The S2 measurements below cover one local Chromium installation. Earlier renderer experiments are documented in [cube-reference.md](cube-reference.md#measured-limits).
 - Visual quality and accessibility of the site beyond the walk-throughs.
+
+## S2 browser measurements
+
+The same Austria selection (`?view=map&open=gnd-4043271-3`) returned 713 records in the same display order in the archived site and the current export. The table counts only the local JSON response bodies needed to open that group in a fresh browser. It excludes page assets, HTTP headers and compression.
+
+| Austria detail data | Requests | Bytes |
+|---|---:|---:|
+| Before the type facet and packs (`fd7b939`) | 110 | 1,236,010 |
+| With type fields, individual files | 110 | 1,293,090 |
+| With type fields, grouped files | 9 | 1,307,888 |
+
+The last row includes one manifest and eight packs. The grouped response costs 14,798 additional bytes over the same individual files. The export retains those files for small selections and recovery. All 94 optional packs and their manifest occupy 2,658,222 additional uncompressed bytes on disk. Elapsed times on the local machine varied between runs. These measurements establish request and byte counts for this selection.
+
+The longer path opened Start, Map, the Austria records, the cube, Explore and the two-collection comparison, then switched to percentages. Across that sequence, requests fell from 178 to 66 and local response bodies from 3,048,768 to 2,958,627 bytes. Opening the new type facet added one request of 986,620 bytes. Choosing a type then reused the downloaded index. Request and byte counts were identical in five cold-cache runs per viewport on Windows 11 with Chromium 156. A phone-sized viewport used the same desktop hardware. The median time to open Austria changed from 559 to 330 ms at desktop width and from 318 to 322 ms at phone width.
+
+Independent Chromium checks at 1280 × 800 and 360 × 740 exercised Map, Space-time cube and Explore. With the default filters, all three showed 171 records for the exact catalogue term *Handzeichnung*. Restricting the missing-type results in Explore gave 261 undated records or 148 without a place. The two scopes can overlap.
 
 ## How to run
 
@@ -95,6 +111,8 @@ Run `node tests/site/selection-browser.cjs` with a generated S2 export in `site/
 The same browser check removes a Burghausen detail file for one request. It verifies that the surviving record stays visible and Retry restores the other four records, keyboard focus and the original URL. Run `node tests/site/model-pilot-browser.cjs` after exporting the [S2 pilot](../pipeline/frozen/deepseek-s2-pilot/README.md) to check all five model records, their evidence and the authority links shared by the geographic views and Explore. Both browser checks run at desktop and phone widths.
 
 Run `node --test tests/site/*.test.mjs` for the complete JavaScript unit suite. Some of these cases also run through pytest wrappers.
+
+Run `node tests/site/routes-browser.cjs` on the S2 export built with `--detail-packs` for cold entry into each route, navigation during a delayed load and recovery from a failed view module. It opens Austria in two fresh browser sessions, once with packs and once through the standalone files, compares every displayed ID in order and reports requests and bytes. The fixture tests in `tests/site/detail-packs.test.mjs` and `tests/site/test_detail_packs.py` cover absent or malformed packs, simultaneous requests, byte limits and standalone fallback.
 
 The selection browser test checks that visiting Map leaves the optional object type index unloaded. It opens the facet, switches from an EDM class to a source term containing punctuation, reloads the URL and removes the filter. A simulated failed type request verifies that a bookmarked filter offers Retry and cannot display an unfiltered count while waiting.
 

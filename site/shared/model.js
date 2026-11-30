@@ -31,7 +31,8 @@
  */
 import { EARLY, NB, bucketOf } from "./timescale.js";
 import { createObjectTypes } from "./object-types.js";
-import { NATURKUNDE_SLUG, OI, ORIGINS, hiddenSlugs, originDefault, placementIndex, roleIndexIn, slugOf } from "./state.js";
+import { createDetailPacks } from "./detail-packs.js";
+import { NATURKUNDE_SLUG, OI, ORIGINS, hiddenSlugs, matchesPart, originDefault, placementIndex, roleIndexIn, slugOf } from "./state.js";
 
 export const POINT_MAX = 2000;
 
@@ -45,6 +46,7 @@ export function createModel(data, roles) {
   const binYears = meta.binYears || 10;
   const binById = new Map(bins.map((b) => [b.id, b]));
   const objectTypes = createObjectTypes(meta, binById, places);
+  const detailPacks = createDetailPacks(meta.detailPacks, binById);
   const hasRoles = bins.some((b) => Array.isArray(b.r));
   const proposals = Array.isArray(data.proposals) ? data.proposals.filter((p) => Object.hasOwn(places, p.place) && Number.isFinite(p.y0) && p.n > 0) : [];
   /** Bin id to its records once loaded; a pending fetch is a Promise. */
@@ -66,13 +68,14 @@ export function createModel(data, roles) {
     if (!Array.isArray(data?.records)) throw new Error(`Invalid record file: ${id}`);
     return data.records;
   }
-  function load(id, retry = false) {
+  function load(id, retry = false, pack = null) {
     if (cache.has(id)) return Promise.resolve(cache.get(id));
     if (failed.has(id) && !retry) return Promise.resolve(null);
     failed.delete(id);
-    const p = fetchBin(id)
+    const loose = () => fetchBin(id)
       // One retry: a busy server may refuse a burst of requests.
-      .catch(() => new Promise((ok) => setTimeout(ok, 500)).then(() => fetchBin(id)))
+      .catch(() => new Promise((ok) => setTimeout(ok, 500)).then(() => fetchBin(id)));
+    const p = (pack ? pack.then(records => records?.get(id) ?? loose()) : loose())
       .then((recs) => {
         cache.set(id, recs);
         return recs;
@@ -142,6 +145,7 @@ export function createModel(data, roles) {
   const timeOk = (y, f) => (f.from === null || y >= f.from) && (f.to === null || y <= f.to);
   const roleMass = (b) => b.r ?? roles.map((r) => (r.key === "unassigned" ? b.n : 0));
   const placeOk = (key, f) => !f.inPlace || f.inPlace.has(key);
+
 
   /**
    * The filter of a state: the state plus the hidden slugs, the set of places the place filter
@@ -547,12 +551,18 @@ export function createModel(data, roles) {
         .filter(row => row.proposal && rowOk(row, b, f))
         .map(row => ({ place: row.proposal, y: row.y, n: 1 })))
       : null;
+    // The effective year bounds include the Cube default. timeSet separately
+    // captures whether undated objects are excluded by an explicit time filter.
     const objectTypeFacet = objectTypes.facet(row => {
+      if (f.teil && !matchesPart(f.teil, row.place !== null, row.y !== null)) return false;
       if (row.place === null) return !f.placedOnly && provOn(row.s)
         && (row.y === null ? !f.timeSet : timeOk(row.y, f));
       if (row.y === null) return placeOnlyOk({ ...row, slug: row.s }, f);
       return rowOk(row, binById.get(row.bin), f);
-    });
+    }, () => JSON.stringify([
+      f.from, f.to, f.timeSet, f.placedOnly, f.teil, f.place, f.origins, f.roles,
+      f.providers ? [...f.providers].sort() : null, [...f.hidden].sort(),
+    ]));
 
     return {
       filter: f,
@@ -607,6 +617,17 @@ export function createModel(data, roles) {
   /** Load and filter the requested detail files, returning any unavailable bin ids alongside the records. */
   async function records(ids, state, year = null, retry = false) {
     const requested = [...new Set(ids)].filter((id) => binById.has(id));
+    const fresh = id => !cache.has(id) && !failed.has(id);
+    if (detailPacks) {
+      const packs = await detailPacks.forSelection(requested.filter(fresh));
+      for (const pack of packs) {
+        const [, members] = pack;
+        // Another view may have started loading a member while the index arrived.
+        if (!members.every(fresh)) continue;
+        const batch = detailPacks.load(pack);
+        for (const id of members) load(id, retry, batch);
+      }
+    }
     const results = await Promise.all(requested.map((id) => load(id, retry)));
     const f = filterOf(state);
     return {

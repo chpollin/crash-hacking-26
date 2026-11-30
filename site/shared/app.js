@@ -5,14 +5,12 @@
  * Every write of the state goes through store.set(patch), which redraws once per frame.
  */
 import { createBand } from "./band.js";
-import { h, icon, installTips, nRecords, num } from "./dom.js";
+import { h, icon, nRecords, num } from "./dom.js";
 import { createFilterBar } from "./filterbar.js";
-import { createModel } from "./model.js";
 import { filterModelRecords } from "./model-records.js";
 import { createPanel } from "./panel.js";
-import { renderStart } from "./start.js";
-import { OI, configureOrigins, readState, rolesOf, writeState } from "./state.js";
-import { listViews, viewById } from "./views.js";
+import { OI, countInPart, writeState } from "./state.js";
+import { listViews, loadView, viewById } from "./views.js";
 
 const app = document.getElementById("main");
 const head = document.querySelector(".site-head");
@@ -32,55 +30,8 @@ function collectionOverview() {
   };
 }
 
-function fail() {
-  viewEl.replaceChildren(h("div", { class: "stage-note" }, h("p", { text: "Could not load data/bins.json." })));
-}
-
-/** The minimal shape the page relies on; anything else counts as not loaded. */
-function valid(d) {
-  return d && d.meta && Array.isArray(d.meta.years) && d.meta.years.length === 2 && Array.isArray(d.bins) && d.places && typeof d.places === "object";
-}
-
-export async function start() {
-  installTips();
+export function startWorkbench({ data, model, domain, state }) {
   const views = listViews();
-  const isStart = !location.search;
-  head.hidden = isStart;
-  app.hidden = isStart;
-  let data;
-  try {
-    if (!views.length) throw new Error("no view registered");
-    const r = await fetch("data/bins.json");
-    if (!r.ok) throw new Error(String(r.status));
-    data = await r.json();
-    if (!valid(data)) throw new Error("shape");
-  } catch {
-    head.hidden = false;
-    app.hidden = false;
-    fail();
-    return;
-  }
-  // A bin whose place is missing from places cannot be drawn; it is left out, not guessed.
-  data.bins = data.bins.filter((b) => Object.hasOwn(data.places, b.place) && Array.isArray(b.o));
-  configureOrigins(data.meta);
-  const roles = rolesOf(data.meta);
-  const model = createModel(data, roles);
-
-  const provNames = Object.values(data.meta.providers ?? {})
-    .map((p) => p.name)
-    .filter(Boolean)
-    .sort((a, b) => a.localeCompare(b, "en"));
-  for (const el of document.querySelectorAll(".js-providers")) el.textContent = provNames.join(", ") || "None listed";
-
-  const domain = model.yearDomain();
-  const state = readState(data, { roles, years: domain, views: views.map((v) => v.id) });
-  if (isStart) {
-    skip.href = "#start";
-    skip.textContent = "Skip to content";
-    renderStart(model, views, state);
-    return;
-  }
-
   let modelRecords = null;
   let modelLoad = null;
   let modelError = false;
@@ -152,7 +103,10 @@ export async function start() {
       outsideCount.textContent = summary ? `Records outside this map: ${summary}` : "";
     },
   };
-  const zoomToPlace = (id) => current?.zoomToPlace?.(id);
+  function zoomToPlace(id) {
+    if (current) return current.zoomToPlace?.(id);
+    if (lastRoute && lastRoute.id !== PART_VIEW) lastRoute.zoom = id;
+  }
 
   // The Undated action opens the relevant collection groups.
   const choosePart = (code) => {
@@ -169,11 +123,13 @@ export async function start() {
   const showCount = (v) => {
     const c = v.composition;
     const total = data.meta.records;
-    const text = c.total === total ? nRecords(total) : `${c.approx ? "About " : ""}${num(c.total)} of ${nRecords(total)}`;
+    const matching = countInPart(c, state.view === PART_VIEW ? state.teil : null);
+    const text = matching === total ? nRecords(total) : `${c.approx ? "About " : ""}${num(matching)} of ${nRecords(total)}`;
     // aria-live: write only on change, so a pan or redraw frame does not re-announce it.
     if (countLine.textContent !== text) countLine.textContent = text;
     const hid = bar.hiddenBy(v);
-    const hidden = hid.length ? `Hidden by filter: ${hid.map(([label, n, est]) => `${label} ${est ? "about " : ""}${num(n)}`).join(", ")}` : c.total === total ? "All records match the current filters." : `${nRecords(total - c.total, c.approx)} outside the selection.`;
+    if (matching < c.total) hid.push(["outside this scope", c.total - matching, c.approx]);
+    const hidden = hid.length ? `Hidden by filter: ${hid.map(([label, n, est]) => `${label} ${est ? "about " : ""}${num(n)}`).join(", ")}` : matching === total ? "All records match the current filters." : `${nRecords(total - matching, c.approx)} outside the selection.`;
     if (filterCount.textContent !== hidden) filterCount.textContent = hidden;
   };
 
@@ -217,7 +173,7 @@ export async function start() {
     canZoom: () => !!current?.zoomToPlace,
   });
 
-  // The view switch lists the registered views, each with its icon and short label.
+  // The view switch only needs route metadata, even while a view is loading.
   const viewButtons = views.map((v) => h("button", { type: "button", "data-view": v.id, "aria-pressed": "false", "aria-label": v.label, onclick: () => setView(v.id, {}, true) }, icon(v.id), h("span", { text: v.label, "aria-hidden": "true" })));
   switchEl.replaceChildren(...viewButtons);
 
@@ -227,23 +183,61 @@ export async function start() {
     target.focus(opts);
   }
 
-  /** Show a view; `patch` goes with it, `focus` moves focus to its figure (a switch by the reader). */
-  function setView(id, patch = {}, focus = false) {
-    const next = viewById(id) ?? views[0];
-    for (const b of viewButtons) b.setAttribute("aria-pressed", String(b.dataset.view === next.id));
-    stageWrap.setAttribute("aria-label", next.label);
-    skip.textContent = `Skip to ${next.label}`;
-    // A collection drill-down and its scope belong to Explore.
-    const p = { view: next.id, ...(next.id === PART_VIEW ? {} : { teil: null }), ...patch };
-    if (state.modelList && (next.id !== PART_VIEW || focus && !patch.modelList)) Object.assign(p, { modelList: false, rec: null });
-    if (current !== next) {
-      current?.unmount();
-      current = next;
-      current.mount(viewEl, ctx);
+  let lastRoute = null;
+  const routeMessage = h("p", { role: "status" });
+  const retryView = h("button", {
+    type: "button", class: "text-btn", text: "Retry", hidden: true,
+    onclick() {
+      // Reload to clear failed imports from the document's module map.
+      writeState(state, { immediate: true });
+      location.reload();
+    },
+  });
+  const routeNotice = h("div", { class: "stage-note" },
+    h("div", { class: "note-line" }, routeMessage, retryView),
+  );
+
+  /** Only the latest request may mount or move focus after an asynchronous import. */
+  async function setView(id, patch = {}, focus = false) {
+    const route = viewById(id) ?? views[0];
+    const request = { id: route.id, focus, from: document.activeElement, zoom: null };
+    lastRoute = request;
+    const ownsFocus = () => document.activeElement === document.body
+      || (request.focus && document.activeElement === request.from);
+
+    for (const button of viewButtons) button.setAttribute("aria-pressed", String(button.dataset.view === route.id));
+    stageWrap.setAttribute("aria-label", route.label);
+    skip.textContent = `Skip to ${route.label}`;
+    const p = { view: route.id, ...(route.id === PART_VIEW ? {} : { teil: null }), ...patch };
+    if (state.modelList && (route.id !== PART_VIEW || focus && !patch.modelList)) Object.assign(p, { modelList: false, rec: null });
+    if (current?.id === route.id) {
+      await store.set(p);
+      if (lastRoute === request && ownsFocus()) focusFigure();
+      return;
     }
-    const done = store.set(p);
-    if (focus || document.activeElement === document.body) done.then(() => focusFigure());
-    return done;
+
+    current?.unmount();
+    current = null;
+    retryView.hidden = true;
+    routeMessage.textContent = `Loading ${route.label}…`;
+    viewEl.replaceChildren(routeNotice);
+    store.set(p);
+    let next;
+    try {
+      next = await loadView(route);
+    } catch {
+      if (lastRoute !== request) return;
+      routeMessage.textContent = `Could not load ${route.label}.`;
+      retryView.hidden = false;
+      if (ownsFocus()) retryView.focus();
+      return;
+    }
+    if (lastRoute !== request) return;
+    current = next;
+    current.mount(viewEl, ctx);
+    if (request.zoom) current.zoomToPlace?.(request.zoom);
+    await schedule();
+    if (lastRoute === request && ownsFocus()) focusFigure();
   }
 
   // The drawer is rebuilt only when what it shows changes, not on every pan frame.
@@ -258,6 +252,7 @@ export async function start() {
     filterSummary.hidden = waiting;
     if (waiting) {
       if (typeStatus === "idle") loadTypes();
+      bar.updateObjectTypes(model.objectTypes());
       const failed = typeStatus === "error" || typeStatus === "unavailable";
       typeMessage.textContent = failed ? "Object types could not be loaded." : "Loading object types…";
       retryType.hidden = !failed;
