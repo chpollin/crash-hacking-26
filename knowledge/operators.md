@@ -1,23 +1,32 @@
 # Operators
 
-Three AI operators build the project in parallel, each in its own session, coordinated by the research coordinator. Each package owns its write paths and codes against `knowledge/data-model.md`. Shared contracts change only through the coordinator.
+The project runs as a Research Mission Control on the agentic level. One research coordinator and four AI operators work in parallel, each operator in its own Claude Code session on Opus 5.5. The board, the lane contracts and the reporting rules are in `mission-control/`. This document fixes who owns what.
 
-| Package | Goal | Writes only | Reads |
+## Roles
+
+- **Research coordinator** (working address `orchestrator`). Owns the shared contracts, decides data model proposals, checks returned results against their evidence, integrates them, and keeps the board current. It does not build inside an operator's paths.
+- **AI operator.** One LLM in one session with one lane. It builds, verifies and writes back its own result, and runs building and checking steps as subagents with fresh context inside its session. A check counts as independent only when an agent that took no part in building ran it.
+- **Human operator.** Sets goals, approves lanes and large downloads, holds the DHinfra key, accepts content results, pushes.
+
+## Packages
+
+| Working address | Role title | Goal | Writes only |
 |---|---|---|---|
-| pipeline | acquire, normalise, extract with the cluster LLM, reconcile, build the JSON-LD graph | `pipeline/`, `schema/producers.py`, `tests/pipeline/`, `tests/fixtures/pipeline/`, `data/` | `knowledge/`, `schema/context.jsonld`, `scripts/` |
-| layer | instantiate the knowledge layer from the templates and build entity notes from the graph | `vault/`, `layer/`, `tests/layer/` | `knowledge/`, `schema/`, `templates/`, `data/graph/` |
-| site | port the space-time cube and build the bin export the cube reads | `site/`, `tests/site/` | `knowledge/`, `schema/`, `data/graph/`, `chpollin/regesta-assertive-edition` |
-| coordinator | contracts, architecture, integration, journal | `knowledge/`, `schema/context.jsonld`, `README.md`, `CLAUDE.md`, `scripts/` | everything |
+| `data` | Data and API | analyse the harvested records field by field and document the data structure and the API | `knowledge/data.md`, `knowledge/api.md`, `analysis/`, `tests/data/` |
+| `spacetime` | Place and Time | normalise time spans, extract and reconcile places, give every record a place with coordinates and a time span where the sources allow it, each with its origin | `pipeline/`, `schema/producers.py`, `tests/pipeline/`, `tests/fixtures/pipeline/` |
+| `network` | Relations and Knowledge Layer | find which relations between records the data support, model them, and build the network and the knowledge layer from the place, time and entity statements | `knowledge/relations.md`, `network/`, `vault/`, `tests/network/` |
+| `cube` | Space-Time Cube | port the cube, build the aggregated export it reads, and show places, time, network and origin | `site/`, `tests/site/` |
+| `orchestrator` | Research Coordination | contracts, board, integration, journal | `knowledge/` except the files above, `schema/context.jsonld`, `mission-control/`, `README.md`, `CLAUDE.md`, `scripts/`, `pitch/` |
+
+`data/` is shared output: each operator writes only below its own subfolder (`data/analysis/`, `data/spacetime/`, `data/network/`, `data/site/`). The harvests in `data/open/` and `data/graz-museum/` are read by all.
 
 ## Interfaces
 
-- pipeline delivers `data/graph/*.jsonld` shards and `data/entities/*.jsonl` in the shape of `knowledge/data-model.md`, plus a small real fixture under `tests/fixtures/pipeline/graph-sample.jsonl` that layer and site use before the full graph exists.
-- layer reads the graph and writes notes; it never changes the graph.
-- site reads the graph or the fixture and writes `site/data/`; it never changes the graph.
+- `data` delivers the field inventory and the API description first, because the other three build on it.
+- `spacetime` delivers records with normalised place and time statements in the shape of `knowledge/data-model.md`, and early a small real fixture `tests/fixtures/pipeline/graph-sample.jsonl`.
+- `network` reads the statements and delivers relations and the vault; it never changes them.
+- `cube` reads statements and relations, or the fixture before they exist, and writes `site/data/`.
 
-## Coordination
+## Changes to shared contracts
 
-- Each operator keeps its own section in `knowledge/journal.md` up to date: what is done, what is verified, what blocks it.
-- A needed change to the data model is written as a proposal in the operator's journal section; the coordinator decides and updates `knowledge/data-model.md`.
-- Each operator commits only its own paths, by explicit path, on `main`.
-- Steps that need the human operator: setting `DHINFRA_API_KEY` and `DHINFRA_BASE_URL`, reading model IDs, rate limits and token budget in the DHinfra console, approving large downloads, pushing.
+`knowledge/data-model.md`, `schema/context.jsonld` and `CLAUDE.md` change only through the orchestrator. An operator that needs a change writes a proposal into its lane's report and continues with the current contract.

@@ -1,0 +1,47 @@
+# Board
+
+Research Mission Control of crash-hacking-26. The lane contracts are in [lanes.md](lanes.md), ownership and write paths in `knowledge/operators.md`.
+
+## Lanes
+
+| Kennung | Operator | Auftrag | Zustand | Wartet auf | Liefert an | Prüfung |
+|---|---|---|---|---|---|---|
+| `DATA-01` | `data` | Analyse the harvested records and document data structure and API in `knowledge/` | vergeben | – | `spacetime`, `network`, `cube` | nicht erfasst |
+| `SPACETIME-01` | `spacetime` | Normalise time, extract and reconcile places, emit place and time statements with origin | vergeben | Human User (DHinfra key and console values for the LLM step) | `network`, `cube` | nicht erfasst |
+| `NETWORK-01` | `network` | Determine the relations the data support, build network and knowledge layer | vergeben | – | `cube` | nicht erfasst |
+| `CUBE-01` | `cube` | Port the space-time cube and show places, time, network and origin | vergeben | – | `orchestrator` | nicht erfasst |
+
+Zustand: `vergeben`, `läuft`, `blockiert`, `erledigt`, `abgenommen`. Prüfung: `nicht erfasst`, `behauptet`, `geprüft: <source>, <date>`, `abgenommen: <person>, <date>`. The operator updates Zustand, Wartet auf and Prüfung of its own row; the orchestrator adds rows and writes `abgenommen`.
+
+## Start prompt for every operator
+
+```
+You are the AI operator <working address> of crash-hacking-26. Read CLAUDE.md, knowledge/INDEX.md and the
+documents it lists, knowledge/operators.md, mission-control/board.md and your contract in mission-control/lanes.md.
+Write only inside your paths. Set your row in the board to läuft when you start. Work, verify, write back,
+commit your own paths by explicit path on main. Report with the compact lane report below, in your lane section
+of mission-control/lanes.md and as your final message.
+```
+
+## Compact lane report
+
+```
+Lane ID: <working address, role title>
+State: RUN | BLOCKED | DONE | IDLE
+Result: <actual result or observable state>
+Evidence: <files, tests, data, commands, commits>
+Verification: <check performed and by whom, or pending>
+Deviation: <difference from the contract, or none>
+Next action: <one executable step, or none>
+Attention: läuft | reden | Richtung, <one sentence of reason>
+Blocker: <actual blocker, or none>
+Proposal: <data model change requested, or none>
+```
+
+## Rules
+
+- One session per operator. Building and checking run as subagents inside that session; the operator integrates their results and stays responsible for them.
+- `geprüft` requires a check by an agent that took no part in building. The operator's own test run is `behauptet` until such a check ran.
+- Results the human operator uses himself, such as the knowledge documents of `data` and the views of `cube`, need his content acceptance. Code and data generation are released by the orchestrator after an independent check.
+- Two operators never write the same file. A needed change outside the own paths goes as a request to the owner through the orchestrator.
+- Times of day come from the system clock or a commit, never from estimates.

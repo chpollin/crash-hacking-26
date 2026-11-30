@@ -3,17 +3,10 @@
 ## Open
 
 ### Coordinator
-- Integrate the three packages once each delivers its first verified output.
+- Integrate the four lanes once each delivers its first verified output.
 - Decide data model proposals from the operators.
 
-### Pipeline
-- Not started.
-
-### Layer
-- Not started.
-
-### Site
-- Not started.
+Operator state is kept in `mission-control/board.md` and `mission-control/lanes.md`.
 
 ### Human operator
 - Set `DHINFRA_API_KEY` and `DHINFRA_BASE_URL`; read model IDs, rate limit, token budget and JSON schema support in the DHinfra console.
@@ -26,6 +19,6 @@
 - Focus area Trust chosen. First exploration of the holding through the search API facets and a density sample per provider, recorded in [data.md](data.md). Eight candidate providers profiled; the Graz Museum was harvested completely with search document and EDM object record by `scripts/harvest.py`.
 - Scope changed by the operator: the whole holding, and the question how agentic knowledge is represented in a knowledge layer that organises a space-time cube. The Graz Museum is the first slice for testing the layer.
 - Three research subagents reported on the regesta space-time cube, the JSON-LD pipelines of Klawiter-Rescue and Charlemagne, and the DHinfra cluster; their findings, checked against the sources, went into [architecture.md](architecture.md) and [data-model.md](data-model.md).
-- The Kulturpool API page states that metadata are CC0; object rights govern only images. The project therefore uses the metadata of every record and shows images only where the object rights allow it.
-- Work split into three operator packages, recorded in [operators.md](operators.md).
+- The Kulturpool API page states that metadata are CC0; object rights govern only images. The metadata of every record may therefore be used; images are shown only where the object rights allow it.
+- Work split into operator packages, recorded in [operators.md](operators.md); revised the same day to four operators (data, spacetime, network, cube) run as a Research Mission Control with board and lanes in `mission-control/`.
 - Plan set by the operator for the pitch: all records with a free object licence (OPEN), analysis of data and API in `knowledge/`, place reconciliation, normalised time and place for every record, a map with time on the vertical axis, and a network of records whose relation types are still to be determined. One-pager in `pitch/one-pager.md`.

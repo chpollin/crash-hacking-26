@@ -1,0 +1,64 @@
+# Lanes
+
+One section per lane. The contract stays fixed once approved; the operator keeps its report block current.
+
+## DATA-01
+
+- Operator: `data`, Data and API
+- Zweck: You know exactly what Kulturpool delivers and how the API behaves, so that every later step builds on documented facts.
+- Abnahme: inhaltlich
+- Inputs: `data/open/*.jsonl.gz` and `data/open/manifest.json` (all OPEN search documents), `data/graz-museum/records/*.json` (search document plus EDM object record), the API at `https://api.kulturpool.at` and its documentation pages, the nightly export described in `knowledge/data.md` (download only after the human operator approves it).
+- Goal: a field-by-field inventory of the records across all providers, covering fill rates, value formats and examples per field, especially every date field (`dateMin`, `dateMax`, `created`, `date`, `temporal`, `issued`) and every place field (`spatial`, `coverage`, place names in title and description), the entity URIs in the EDM records and their authorities, and the behaviour of the API (endpoints, parameters, filter syntax, paging, limits, the object endpoint, OAI-PMH, the export).
+- Outputs: `knowledge/data.md` extended with the inventory, `knowledge/api.md` new, the analysis scripts in `analysis/`, results in `data/analysis/`.
+- Verification: every figure in the documents is reproducible by a named script; a fresh-context subagent re-runs one script and compares.
+- Next action: wait for `data/open/manifest.json`, then profile the fields.
+
+### Report
+
+Not started.
+
+## SPACETIME-01
+
+- Operator: `spacetime`, Place and Time
+- Zweck: Every record that can be placed gets a clean place with coordinates and a clean time span, and you can see for each one where the place and the date come from.
+- Abnahme: Freigabe
+- Inputs: the harvests in `data/open/` and `data/graz-museum/`, `knowledge/data.md`, `knowledge/data-model.md`, `schema/context.jsonld`; read-only references `C:\Users\chris\Documents\GitHub\klawiter-rescue` (`pipeline/lib/producers.py`, `pipeline/lib/llm_extract.py`, `pipeline/reconcile_locations.py`).
+- Goal: a pipeline under `pipeline/` that normalises time spans for all records, turns the institutions' place labels and EDM place URIs into statements with origin `institution`, reconciles places to GeoNames, GND or Wikidata with frozen lookups and coordinates from the authority only, and extracts places from title and description with the DHinfra LLM as verbatim-checked proposals with origin `llm-agent`. Place roles stay distinct (depicted, creation, current, unassigned), and each place records its granularity.
+- Outputs: `pipeline/` modules and runner, the producer register `schema/producers.py`, statements in `data/spacetime/`, the fixture `tests/fixtures/pipeline/graph-sample.jsonl` (about 50 Graz Museum records) as early as possible, tests in `tests/pipeline/`.
+- Constraints: the LLM client reads `DHINFRA_BASE_URL` and `DHINFRA_API_KEY` from the environment and never prints or writes them; without them it runs in a dry mode that writes the planned requests. Temperature 0, a seed, several records per request, compact field JSON, frozen cache keyed by record id, `contentHash` and prompt hash. Measure tokens per record on about a thousand records before any large run.
+- Verification: pytest on shapes, verbatim rejection, unregistered producer rejection, coordinate without authority origin rejected; a fresh-context subagent checks a sample of placements against the records.
+- Next action: build time normalisation and institution place statements on the Graz Museum slice.
+
+### Report
+
+Not started.
+
+## NETWORK-01
+
+- Operator: `network`, Relations and Knowledge Layer
+- Zweck: You see which connections between objects the data really carry, and the objects are linked into a network you can explore, with every link showing where it comes from.
+- Abnahme: inhaltlich for `knowledge/relations.md`, Freigabe for the code
+- Inputs: `knowledge/data.md`, `knowledge/data-model.md`, the harvests, the statements and fixture of `spacetime`, the templates in `templates/`.
+- Goal: an analysis of the relation types the records support, from shared place, person, institution, period and theme to explicit references between records, with how often each occurs and how reliable it is; a model of these relations as statements with origin; code that builds the network; the knowledge layer instantiated from the templates under `vault/` with entity notes for places, persons, periods, themes and collections.
+- Outputs: `knowledge/relations.md`, `network/`, `vault/`, results in `data/network/`, tests in `tests/network/`.
+- Verification: relation counts reproducible by script; a fresh-context subagent checks a sample of relations against the records.
+- Next action: survey candidate relations on the Graz Museum slice and the OPEN search documents.
+
+### Report
+
+Not started.
+
+## CUBE-01
+
+- Operator: `cube`, Space-Time Cube
+- Zweck: You can explore the objects on a good map with time rising above it, open any point to its record, and see whether its place came from the institution, an authority file or an LLM.
+- Abnahme: inhaltlich
+- Inputs: `knowledge/data-model.md`, `knowledge/architecture.md`, the fixture and outputs of `spacetime` and `network`, the cube of `chpollin/regesta-assertive-edition` (clone it read-only with `gh repo clone chpollin/regesta-assertive-edition` into your scratchpad; code MIT).
+- Goal: a static web application under `site/` that ports the regesta cube (projection, camera, facets in the URL, design tokens) and draws build-time aggregates of place and time bins instead of one SVG element per record, opens a bin to its records, shows network relations of a selected record, and offers a view of only the LLM-placed points. Follow the skill `web-style`; no runtime CDN, vendored libraries only.
+- Outputs: `site/`, the export builder for `site/data/`, tests in `tests/site/`.
+- Verification: the cube renders the fixture in a browser; a fresh-context subagent walks through opening a point and checks the record link and origin display.
+- Next action: clone the regesta cube, read its `knowledge/design.md` and `js/itinerary.js`, and render the fixture or a stub of it.
+
+### Report
+
+Not started.

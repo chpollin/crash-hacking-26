@@ -15,21 +15,22 @@ Every stage reads the previous stage's files and writes its own, so each can be 
 
 ## Stages
 
-| Stage | Input | Output | Owner |
+| Stage | Input | Output | Operator |
 |---|---|---|---|
-| acquire | Kulturpool nightly export (`https://s3.kpool.at/nightly/records_export_full.tar.gz`, JSON Lines per institution, full EDM) or the search API (`scripts/harvest_open.py`) | `data/raw/` with retrieval date and local checksum | pipeline |
-| normalise | raw records | `data/records/*.jsonl`: one canonical record per line with `id`, `contentHash`, text fields, rights, time span, and the institution's own entity URIs (GND, GeoNames, AAT, Iconclass) as statements with origin `institution` | pipeline |
-| extract | records whose place, person or period is missing or only in text | `data/extract/*.jsonl` plus a frozen cache keyed by record id, `contentHash` and prompt hash | pipeline |
-| reconcile | place and person strings | `data/entities/*.jsonl`: entities with authority id and coordinates; coordinates come only from the authority | pipeline |
-| build JSON-LD | records, extractions, entities | `data/graph/*.jsonld` shards with `schema/context.jsonld` | pipeline |
-| build layer | graph | `vault/`: entity notes for places, persons, periods, themes, collections, with origin per statement | layer |
-| build site | graph | `site/data/`: space-time bins and per-bin record lists | site |
+| acquire | Kulturpool nightly export (`https://s3.kpool.at/nightly/records_export_full.tar.gz`, JSON Lines per institution, full EDM) or the search API (`scripts/harvest_open.py`) | `data/raw/` with retrieval date and local checksum | spacetime |
+| normalise | raw records | `data/records/*.jsonl`: one canonical record per line with `id`, `contentHash`, text fields, rights, time span, and the institution's own entity URIs (GND, GeoNames, AAT, Iconclass) as statements with origin `institution` | spacetime |
+| extract | records whose place, person or period is missing or only in text | `data/extract/*.jsonl` plus a frozen cache keyed by record id, `contentHash` and prompt hash | spacetime |
+| reconcile | place and person strings | `data/entities/*.jsonl`: entities with authority id and coordinates; coordinates come only from the authority | spacetime |
+| build JSON-LD | records, extractions, entities | `data/graph/*.jsonld` shards with `schema/context.jsonld` | spacetime |
+| build layer | graph | `vault/`: entity notes for places, persons, periods, themes, collections, with origin per statement | network |
+| build site | graph | `site/data/`: space-time bins and per-bin record lists | cube |
 
 ## Components
 
 - `pipeline/` Python, one module per stage, run from `pipeline/run.py`. LLM calls go to the cluster through an OpenAI-compatible client whose base URL and key come from environment variables that the operator sets; neither is ever written to the repository.
 - `schema/` the JSON-LD context, the producer register and the validation rules shared by pipeline, layer and site.
-- `vault/` the knowledge layer, instantiated from `templates/`.
+- `vault/` and `network/` the knowledge layer and the relations between records, built by `network`.
+- `analysis/` the field and API analysis of `data`.
 - `site/` the static web application with the space-time cube, ported from `chpollin/regesta-assertive-edition`.
 - `tests/` checks per stage, each with a fixture from the real data.
 
