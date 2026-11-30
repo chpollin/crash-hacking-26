@@ -131,7 +131,8 @@ LINK_FIELD = {
     "kp:sameCollectingEvent": "creator/dateMin",
     "kp:partOf": "isPartOf",
 }
-ORIGIN_RANK = {"llm-agent": 0, "authority": 1, "institution": 2}
+# Weakest first, the order of kp:origin in knowledge/data-model.md; a relation takes the weakest of its evidence.
+ORIGIN_RANK = {"llm-agent": 0, "rule": 1, "authority": 2, "institution": 3}
 ENTITY_TYPE = {
     "place": "schema:Place",
     "person": "schema:Person",

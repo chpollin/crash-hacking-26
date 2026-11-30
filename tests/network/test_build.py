@@ -249,7 +249,8 @@ def test_authority_uri_joins_providers_strings_do_not(export: Path) -> None:
     )
 
 
-def test_relation_origin_is_the_weakest_of_its_basis(tmp_path: Path) -> None:
+@pytest.mark.parametrize("weak", ["llm-agent", "rule"])
+def test_relation_origin_is_the_weakest_of_its_basis(tmp_path: Path, weak: str) -> None:
     ents = Entities()
     items = list(
         harvest_to_records(
@@ -262,7 +263,7 @@ def test_relation_origin_is_the_weakest_of_its_basis(tmp_path: Path) -> None:
         for s in r["kp:statements"]
         if s["kp:verbatim"] == "Tummelplatz (Graz)"
     )
-    target["kp:origin"], target["kp:status"] = "llm-agent", "proposal"
+    target["kp:origin"], target["kp:status"] = weak, "proposal"
     project(items, ents, tmp_path)
     statements = {s["@id"]: s for r, _, _ in items for s in r["kp:statements"]}
     for rel in read(tmp_path / "relations.jsonl"):
@@ -274,7 +275,7 @@ def test_relation_origin_is_the_weakest_of_its_basis(tmp_path: Path) -> None:
         origins = [statements[s]["kp:origin"] for s in rel["kp:evidence"]]
         assert rel["kp:origin"] == min(origins, key=ORIGIN_RANK.__getitem__)
         if target["@id"] in rel["kp:evidence"]:
-            assert rel["kp:origin"] == "llm-agent" and rel["kp:status"] == "proposal"
+            assert rel["kp:origin"] == weak and rel["kp:status"] == "proposal"
     assert any(
         target["@id"] in r["kp:evidence"] for r in read(tmp_path / "relations.jsonl")
     )

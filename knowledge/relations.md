@@ -193,7 +193,7 @@ The recommendation rests on the measures above and leaves the decision to the hu
 
 ## Model
 
-Relations follow the Relation section of [data-model.md](data-model.md#relation), which holds the model. `network/build.py` adds three things the contract does not yet name and that the NETWORK-02 report proposes: a `kp:placeRole` on place relations, which join records only within one place role; group nodes for keys of 11 to 50 records; and correspondence as an edge between two persons with the letters as evidence.
+Relations follow the Relation section of [data-model.md](data-model.md#relation), which holds the model, including place roles, record groups and correspondence between persons.
 
 ## Open questions
 
