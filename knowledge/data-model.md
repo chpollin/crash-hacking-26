@@ -37,6 +37,7 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
   "kp:preview": "<previewImage or null>",
   "kp:iiifService": "<IIIF Image API service URL or null>",
   "kp:iiifManifest": "<IIIF Presentation manifest URL or null>",
+  "kp:iiifImageApi": "2 | 3 (only with kp:iiifService)",
   "kp:objectRights": "<edmRightsName>",
   "kp:objectRightsUri": "<rights URI of the image: isShownBy, else the object thumbnail, else the aggregation>",
   "kp:metadataRights": "http://creativecommons.org/publicdomain/zero/1.0/",
@@ -54,7 +55,7 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
 }
 ```
 
-Statement ids end in a 12-digit hex content hash of predicate, object, source field, producer and verbatim value, so that an id stays the same across rebuilds as long as the statement does. Every time span carries `kp:producer`; spans parsed from a date field by a rule have origin `rule`, like any value a rule derives. The role `lifetime` holds a creator's life span (source field `creator`) and is never the primary span. `kp:timeSpan` is the single primary span for the time axis, chosen creation before publication before collecting and never a depicted time; `kp:timeSpans` lists all spans with their roles from the list above. `kp:preview` is filled only when the rights of the image allow showing it, by the table in [plan.md](plan.md#material). Metadata are CC0 for every record. `schema:url`, `schema:provider`, `kp:objectRightsUri` and `kp:metadataRights` are required on every record, and `kp:attribution` on every record with a CC-licensed image; stage 7 refuses a record without them.
+Statement ids end in a 12-digit hex content hash of predicate, object, source field, producer and verbatim value, so that an id stays the same across rebuilds as long as the statement does. Every time span carries `kp:producer`; spans parsed from a date field by a rule have origin `rule`, like any value a rule derives. The role `lifetime` holds a creator's life span (source field `creator`) and is never the primary span. `kp:timeSpan` is the single primary span for the time axis, chosen creation before publication before collecting and never a depicted time; `kp:timeSpans` lists all spans with their roles from the list above. `kp:iiifService` is kept only when a probe confirmed its `info.json` and a served derivative (`data/spacetime/iiif/services.json`), and `kp:iiifImageApi` names its Image API version. Where a delivered service is unusable but the manifest's own service works (rule `rule:iiif-manifest-service`), the record keeps only `kp:iiifManifest` and the viewer loads the image through the manifest. A record whose image the rights hide carries no IIIF field. `kp:preview` is filled only when the rights of the image allow showing it, by the table in [plan.md](plan.md#material). Metadata are CC0 for every record. `schema:url`, `schema:provider`, `kp:objectRightsUri` and `kp:metadataRights` are required on every record, and `kp:attribution` on every record with a CC-licensed image; stage 7 refuses a record without them.
 
 ## Statement
 
