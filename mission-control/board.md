@@ -12,7 +12,7 @@ Research Mission Control of crash-hacking-26. The lane contracts are in [lanes.m
 | `SPACETIME-02` | `spacetime` | Move the pipeline onto the samples and build stages 2 to 5 and 7 of knowledge/pipeline.md, measuring each enrichment step's share | läuft | – | `network`, `cube` | nicht erfasst |
 | `NETWORK-02` | `network` | Measure candidate relations as record graphs and emit relations in the data-model shape for the merge | vergeben | – | `spacetime`, `cube` | nicht erfasst |
 | `CUBE-02` | `cube` | Design first: a text-free prototype with test data showing only structure, colour and type, for the human operator's design decision | vergeben | – | Human User | nicht erfasst |
-| `REGESTA-01` | `regesta` | Analyse technology and architecture of the regesta-assertive-edition space-time cube and propose how to adapt, optimise and improve it | vergeben | – | `cube`, `orchestrator` | nicht erfasst |
+| `REGESTA-01` | `regesta` | Analyse technology and architecture of the regesta-assertive-edition space-time cube and propose how to adapt, optimise and improve it | erledigt | Human User (content acceptance) | `cube`, `orchestrator` | geprüft: 30 code claims by a fresh-context subagent, 2026-11-30; measurements behauptet |
 | `CUBE-01` | `cube` | Port the space-time cube and show places, time, network and origin | läuft | – | `orchestrator` | nicht erfasst |
 
 Zustand: `vergeben`, `läuft`, `blockiert`, `erledigt`, `abgenommen`. Prüfung: `nicht erfasst`, `behauptet`, `geprüft: <source>, <date>`, `abgenommen: <person>, <date>`. The operator updates Zustand, Wartet auf and Prüfung of its own row; the orchestrator adds rows and writes `abgenommen`.

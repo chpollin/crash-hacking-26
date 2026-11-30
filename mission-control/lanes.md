@@ -134,4 +134,15 @@ Not started.
 
 ### Report
 
-Not started.
+```
+Lane ID: regesta, Cube Reference Analysis
+State: DONE
+Result: knowledge/cube-reference.md analyses the regesta cube (stack, data contract, projection and camera, rendering, interaction, filters, provenance, design system, accessibility, build) with an adopt/adapt/replace table, scale options and the operator's ui-feedback points; reference/cube/ holds a seeded synthetic benchmark (Node and browser) with results for 1,000 to 770,000 points.
+Evidence: knowledge/cube-reference.md; reference/cube/{synth,regesta-core,kernels,bench-node,bench-browser}.mjs, bench.html, README.md, results/node-2026-11-30.json, results/browser-2026-11-30.json; regesta at 0e9e2cf.
+Verification: 30 code claims checked by a fresh-context subagent (2 imprecise, 1 misleading, all corrected); benchmark numbers cross-read against the result JSON and the spread limit rerun by the operator session; frame intervals not measured (browser pane hidden, rAF throttled).
+Deviation: browser results give JavaScript time per frame only, no paint or GPU frame interval.
+Next action: rerun reference/cube/bench.html?suite=1 in a visible foreground tab to get frame intervals, above all for WebGL at 223,000 and 770,000 points.
+Attention: Richtung, the regesta SVG cube is over the 60 Hz budget already at 2,000 points and breaks above ~125,000 (Math.min spread), so point mode at full scale needs WebGL; bins on canvas stay within budget up to ~20,000 marks.
+Blocker: none
+Proposal: architecture.md (Scale) says the regesta cube suits about ten thousand points; the measurement gives ~120 ms of JavaScript per turning frame at 10,000 and ~25 ms at 2,000, so the sentence should read one to two thousand. Orchestrator's file, not changed.
+```
