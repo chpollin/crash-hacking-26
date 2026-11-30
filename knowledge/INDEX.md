@@ -1,25 +1,31 @@
 # INDEX
 
-Knowledge base of crash-hacking-26. Read in this order.
+Knowledge base of crash-hacking-26, following the Promptotyping document functions. Read in this order.
 
-| Document | Question it answers |
-|---|---|
-| [project.md](project.md) | What is this project, for whom, with which material? |
-| [data.md](data.md) | What does the Kulturpool holding contain, under which rights, and how dense are its records? |
-| [architecture.md](architecture.md) | Which stages turn records into the cube, and what does the cluster offer? |
-| [data-model.md](data-model.md) | What is the JSON-LD contract between pipeline, layer and site? |
-| [specification.md](specification.md) | What must the layer and the cube do, and how is Trust checked? |
-| [pipeline.md](pipeline.md) | Which stages enrich and model the records into one JSON-LD graph, in which order, owned by whom? |
-| [plan.md](plan.md) | In which sample stages and order is the data processed, and what is decided? |
-| [operators.md](operators.md) | Which operator owns which package and which paths? |
-| [journal.md](journal.md) | What is open, and how did we get here? |
+| Document | Function | Question it answers |
+|---|---|---|
+| [project.md](project.md) | Charter | What is this project, for whom, with which material and method? |
+| [plan.md](plan.md) | Planning | In which sample stages does the work proceed, what is decided, what is open? |
+| [specification.md](specification.md) | Specification | What must graph, cube and knowledge layer do, and how is Trust checked? |
+| [data.md](data.md) | Material | What does the OPEN holding contain, under which rights, and how are its fields used per provider? |
+| [api.md](api.md) | Material | How do the Kulturpool API and the nightly export behave? |
+| [pipeline.md](pipeline.md) | Architecture | Which stages turn records into one JSON-LD graph, in which order, owned by whom? |
+| [architecture.md](architecture.md) | Architecture | Which components, which LLM infrastructure, which limits of scale? |
+| [data-model.md](data-model.md) | Specification | What is the JSON-LD contract between the stages? |
+| [relations.md](relations.md) | Domain knowledge | Which relations between records do the data support, measured how? |
+| [cube-reference.md](cube-reference.md) | Architecture | How is the regesta space-time cube built, and what do we adopt, adapt or replace? |
+| [operators.md](operators.md) | Governance | Which operator owns which package and which paths? |
+| [journal.md](journal.md) | Provenance | What is open, and how did we get here? |
+
+Outside this folder: `site/DESIGN.md` (design and export contract of the cube), `mission-control/` (board, lane contracts and reports), `vault/HOME.md` (knowledge layer), `knowledge/examples/` (ten records for modelling).
 
 ## Terms
 
-- **Kulturpool**: the Austrian cultural heritage aggregator; its API at `https://api.kulturpool.at` serves search, object records and institutions, and a nightly full export.
-- **Object rights**: the rights of a record's digital object and preview image (`edmRightsName`); they decide whether an image may be shown. Metadata are CC0 regardless.
-- **Knowledge layer**: the vault between records and interface, holding entities, coordinates, time spans, connections and the origin of each statement.
-- **Origin**: where a statement comes from, as `institution`, `authority` or `llm-agent`; human verified is a separate state.
+- **Kulturpool**: the Austrian cultural heritage aggregator; API at `https://api.kulturpool.at`, nightly export of all records.
+- **OPEN**: records whose digital object is Public Domain or CC0; the material of this project. Kulturpool publishes all metadata under CC0.
+- **Sample stages S0 to S3**: nested, deterministic samples from the Graz Museum to the whole OPEN holding.
+- **Statement**: one claim about a record, such as a place in a role, with its source field, verbatim value, origin, producer, run and status.
+- **Origin**: who made a statement, `institution`, `authority` or `llm-agent`; human verified is a separate state set only by a person.
+- **Knowledge layer**: the generated notes in `vault/`, one per place, person, theme, period and collection.
 - **Space-time cube**: the exploration interface, with geography on the ground plane and time on the vertical axis.
 - **Trust**: the CRASH focus area asking whether a user can see why a result is there.
-- **Research vault** and **grounded vault**: the two templates under `templates/`; the first supplies conventions for entity notes and agent curation, the second the chain from frozen source to checked statement.

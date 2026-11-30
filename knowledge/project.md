@@ -2,7 +2,7 @@
 
 ## Purpose
 
-crash-hacking-26 investigates how knowledge that AI agents produce about a cultural heritage collection is represented in a knowledge layer, and how that layer organises an exploration application. The application is a space-time cube over the openly licensed records of Kulturpool. The knowledge layer is an Obsidian vault built from the two templates under `templates/`.
+Found in Space and Time, by a team of AI agents. crash-hacking-26 puts the openly licensed records of Kulturpool into a space-time cube, a map of Central Europe with time on its vertical axis, and investigates how knowledge that AI agents produce about a cultural heritage holding is represented so that every point stays traceable to its source. The agents normalise time, clean, reconcile and enrich places, and link records into a network; everything flows into one JSON-LD graph in which each statement records how it was made.
 
 ## Context
 
@@ -10,25 +10,12 @@ The project is built at CRASH 2026, the Cultural Heritage Advanced Search Hackat
 
 ## Material
 
-The Kulturpool holding across all providers. Its metadata are CC0, and preview images are shown only where the object rights allow it. [data.md](data.md) holds the size of the holding, its rights and its coverage of place and time. The Graz Museum photographs are the first slice, because every record there carries place, date, description and subjects with authority links, which makes them a reference for testing the layer before it extends to providers with sparser records.
-
-## Architecture
-
-```
-Kulturpool API ──► frozen records ──► agents ──► knowledge layer (vault) ──► export ──► space-time cube
- (OPEN only)        data/, with         extract,    entity notes for          JSON        ground plane: place
-                    retrieval time      resolve,    places, persons,                      vertical axis: time
-                                        connect     periods, themes,                      point → note → record
-                                                    collections; every
-                                                    statement with origin
-```
-
-The records themselves stay in the data store. The vault holds the knowledge about them: entities, their coordinates and time spans, the connections between them and the origin of each statement. A vault of several hundred thousand object notes would not be workable in Obsidian, and the knowledge an agent adds lives at the level of entities, so the object level stays in the data and is referenced by identifier.
+All Kulturpool records whose digital objects are openly licensed (Public Domain or CC0): 770,175 records from 35 institutions in the export of 26 November 2026. Kulturpool publishes all metadata under CC0. [data.md](data.md) describes the holding, its rights and its coverage of place and time. The Graz Museum photographs are the first slice (S0), because every record there carries place, date, description and subjects with authority links.
 
 ## Method
 
-The grounded vault supplies the chain from frozen source to checked statement. The research vault supplies the conventions for entity notes, hubs and agent curation. Origin is recorded per statement with the values institution metadata, authority file and agent, and human verified is a separate state that only a person sets.
+The work runs as a Research Mission Control: a coordinator and AI operators with fixed packages ([operators.md](operators.md), `mission-control/`). Knowledge is kept as Promptotyping documents in `knowledge/`. The Grounded Vault supplies the chain from frozen source over statement to checked claim, which the JSON-LD graph carries per statement. The Second Brain Vault supplies the knowledge layer in `vault/`, one note per place, person, theme, period and collection, generated from the graph. The stages are defined in [pipeline.md](pipeline.md), the contract in [data-model.md](data-model.md).
 
 ## Prior work
 
-The Kulturpool API was explored agentically in March 2026 for an exploratory interface to the Volkskundemuseum Wien holdings (repository `chpollin/vkm-explorer`, local `DHCraft/kulturpool-demo`). That project built a static interface without a model at runtime and without a knowledge layer between data and interface.
+The Kulturpool API was explored agentically in March 2026 for an exploratory interface to the Volkskundemuseum Wien holdings (repository `chpollin/vkm-explorer`, local `DHCraft/kulturpool-demo`). That project built a static interface without a model at runtime and without a knowledge layer between data and interface. The space-time cube is ported from `chpollin/regesta-assertive-edition` ([cube-reference.md](cube-reference.md)).

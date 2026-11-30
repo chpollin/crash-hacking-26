@@ -98,4 +98,4 @@ A relation inherits the weakest origin of the statements it rests on: two record
 
 ## Site export
 
-`site/data/bins.json` holds one entry per place and time bin: place id, coordinates, granularity, bin start and end year, record count, and counts by origin of the placement (institution, authority, agent). `site/data/bins/<bin-id>.json` holds the records of one bin with id, title, provider, time span, preview, url and the statements that place it. Every mark in the cube can thus show how many of its records were placed by an agent.
+The export the cube reads is derived from this graph and specified by the `cube` operator in `site/DESIGN.md`, section Export contract. It must keep, for every placed record, the statement that places it with its origin and producer, so that the cube can show how a place was made.
