@@ -1,6 +1,6 @@
 # Relations
 
-Which relations between records the harvested data support, how often, on what basis and how far each can be trusted, and how they could be modelled as statements with origin. The relation types listed here are candidates, and the human operator chooses the set from the measures and the recommendation below. The measures come from `python network/record_graph.py <sample>`, the first survey of the harvest from `python network/survey.py`; the network itself is built by `network/build.py` and the knowledge layer by `network/build_vault.py`.
+Which relations between records the harvested data support, how often, on what basis and how far each can be trusted, and how they could be modelled as statements with origin. The relation types listed here are candidates. The build writes the recommended set below by default, and the human operator confirms or changes it. The measures come from `python network/record_graph.py <sample>`, the first survey of the harvest from `python network/survey.py`; the network itself is built by `network/build.py` and the knowledge layer by `network/build_vault.py`.
 
 ## How a relation arises
 
@@ -19,7 +19,7 @@ A shared key relates records only when it discriminates. A key that every record
 | Same collecting event | one collector on one day | OÖ Landes-Kultur specimens | collector string plus `dateMin` | specific and many small groups; joins specimens gathered together |
 | Same taxon genus | first word of the scientific name in the title | OÖ Landes-Kultur specimens | string rule on the title | a domain classification relation; large genera are hubs |
 | Shared place of writing or publication | `spatial` string | Wienbibliothek and other providers with `spatial` | string, partly bracketed or placeholder | Wien and other cities are hubs; smaller places specific |
-| Shared period | decade of `dateMin` where the span is at most ten years | all dated providers | derived by rule | weak as a link, since a decade holds thousands of records; serves the cube's time axis better than the network |
+| Shared period | decade of `dateMin` where the span is at most ten years | all dated providers | derived by rule | weak as a link, since a decade holds thousands of records; not built, the cube's time axis shows time |
 | Same digital object | identical `isShownBy` image | eight providers, led by OÖ Landes-Kultur, MAK, Albertina and Wienbibliothek, always within one provider | URL equality | rare and exact; several records describe one image or scan |
 | Shared institution | `dataProvider` | every record | Kulturpool provider name | a grouping, held by the collection note; never expanded into pairs |
 | Series and parts | numbering in the title (Nr., Heft, Bd., Teil) | Wienbibliothek, few | title rule | rare; the Fackel proof sheets of Karl Kraus are the clearest series |
@@ -29,12 +29,11 @@ A shared key relates records only when it discriminates. A key that every record
 
 The reliability of a relation follows from how its key is identified, which field it comes from and who produced the statement.
 
-- Entity URIs that are or link to an authority join records across providers without a reconciliation step: GND URIs for creators of several providers, the GND `exactMatch` on about half of the Graz Museum concepts, Iconclass notations. On S3 this holds for 1,457 creator and 705 subject identifiers (see the measures below). An institution's own URIs, such as the Graz Museum URNs, join records only within that institution.
+- Entity URIs that are or link to an authority join records across providers without a reconciliation step: GND URIs for creators of several providers, the GND `exactMatch` on about half of the Graz Museum concepts, Iconclass notations. On S3 this holds for 1,457 creator and 705 subject identifiers (see the measures below). The build joins creators across providers only on such URIs; on S2 almost all are GND URIs, and two pairs (Schiele, Egon) join on a Getty ULAN URI. An institution's own URIs, such as the Graz Museum URNs, join records only within that institution.
 - Catalogue strings are reliable within one provider, whose cataloguers apply one form of name. Across providers they are not, because the surveyed providers write names in different orders and forms. The survey finds a handful of creator strings shared by OÖ Landes-Kultur and the Wienbibliothek, and these are coincidences of short names such as Karl or Lang. String-only entities are therefore scoped per provider until an authority links them.
 - Placeholders must never link records. The survey removes `unbekannt`, `Unbekannt`, `o.O.`, `[S.l.]`, `anonym` and similar values; `anonym` alone would otherwise join tens of thousands of OÖ specimens.
 - The correspondence rule needs two fields to agree, the subject and the title. Most letters of the Wienbibliothek pass it; letters with an unknown addressee or a subject that is a topic fail and produce no edge.
-- The Graz Museum's subject concepts are classified by the entity type of their GND `exactMatch` (rule `graz-gnd-entity-type`), read from the lobid records the spacetime stage caches: a GND person becomes a person, a GND place a place, every other heading a theme. On S2, 102 of 194 concepts carry a GND link, all of them cached. The authority type differs from the former label rule (`(Graz)` suffix, `Graz-` prefix) for four concepts, the persons Girardi, Mohs and Bude and the river Mur. The 92 concepts without a GND link, mostly streets such as Neutorgasse (Graz), keep the label rule `graz-place-subject` as a rule proposal.
-- Period links rest on a time span the institution states, but the Graz Museum's `created` ranges span decades, so only a small part of its records falls into one decade. The month and year in its descriptions are more precise and are extracted by the spacetime stage.
+- The Graz Museum's subject concepts are classified by the entity type of their GND `exactMatch` (rule `graz-gnd-entity-type`), read from the lobid records the spacetime stage caches: a GND person becomes a person, a GND place a place, every other heading a theme. On S2, 102 of 194 concepts carry a GND link, all of them cached. The authority type differs from the former label rule (`(Graz)` suffix, `Graz-` prefix) for four concepts, the persons Girardi, Mohs and Bude and the river Mur. The 92 concepts without a GND link, mostly streets such as Neutorgasse (Graz), keep the label rule `graz-place-subject` as a rule proposal. The graph gives the Mur the granularity `region`, so the default set drops its place links like those of every region.
 
 A relation over a shared key is a claim of the rule that matched the key, even when every statement it rests on comes from an institution, because no record says that it shares a creator, a place or a subject with another record. The build therefore counts the rule among what the relation rests on. Such a relation carries origin `rule`, or `llm-agent` when one of its statements was proposed by an LLM, and status `proposal`. A registered rule may set `confirmed` by the data model, but the network rules stand in their own register in `network/build.py` and not yet in the schema register, and whether an exact match on an authority URI is strong enough to confirm is a decision of the human operator. The correspondence edge is a rule's reading of creator, subject and title and is treated the same way. `kp:references` is the one exception, since the record itself names the other record, and it keeps origin `institution` and status `stated-by-source`.
 
@@ -185,17 +184,17 @@ Separating the roles removes most of what looked like cross-collection place lin
 
 ### Recommendation
 
-The recommendation rests on the measures above. By principle 6 of [plan.md](plan.md#principles) it is the default of the build until the human operator confirms the set: `network/build.py` writes only the relations inside it and counts the others in `summary.json` (`relation_set`), and `--candidates` writes every candidate type for measuring. The decade link is not built at all, because the time axis of the cube shows time (principle 3). The stage-7 graph distinguishes more place roles than the measures above, which split only place and publication place. The build reads the `kp:samePlace` row as every role except `kp:publicationPlace` and `kp:currentPlace`, the holding location, so that depicted places such as the Graz Museum's streets keep their links; this reading is a derived detail and not yet measured per role.
+The recommendation rests on the measures above. By principle 6 of [plan.md](plan.md#principles) it is the default of the build until the human operator confirms the set: `network/build.py` writes only the relations inside it and counts the others in `summary.json` (`relation_set`), and `--candidates` writes every candidate type for measuring. The decade link is not built at all, because the time axis of the cube shows time (principle 3). The stage-7 graph distinguishes more place roles than the measures above, which split only place and publication place. The build reads the `kp:samePlace` row as every role except `kp:publicationPlace` and `kp:currentPlace`, the holding location, so that depicted places such as the Graz Museum's streets keep their links; this reading is a derived detail and not yet measured per role. On S2 depicted places give 971 of the 2,018 place relations of the default set, while the measures above cover the role `kp:place` only. A place without granularity, an unresolved string entity, is kept, and with it some coarse names such as Lappland or Herzogtum Krain.
 
 | Relation type | Into the graph | Reason |
 |---|---|---|
-| `kp:sameCreator` | yes | The only type that joins collections in volume. Across providers it should rest on the GND URI or a reconciled person, within a provider the label is enough. |
+| `kp:sameCreator` | yes | The only type that joins collections in volume. Across providers it rests on an authority URI the institution delivers, within a provider the label is enough. |
 | `kp:correspondence` | yes, as a person-person edge | A directed, title-confirmed relation of about 31,500 person pairs in the Wienbibliothek, and the clearest network the holding offers. |
-| `kp:samePlace` | yes, for the role `kp:place` and below country or region level | Mixing in publication places inflates the cross-collection links about fourfold. Publication places stay a separate layer that never joins depicted places. |
+| `kp:samePlace` | yes, below country or region level, for every role except publication and current place | Mixing in publication places inflates the cross-collection links about fourfold. Publication places stay a separate layer that never joins depicted places. The role reading is derived, see above. |
 | `kp:partOf` | yes, as membership of a record in a group | It never crosses a provider and is a collection structure. Record pairs would only repeat the group. |
 | `kp:sameCollectingEvent` | yes, for the specimens | It links about half of the OÖ Landes-Kultur specimens in small groups that have a clear meaning in the domain. |
 | `kp:sameSubject` | within a provider only | Inside a provider specific subjects form the network, as the Graz Museum's streets and buildings show. Across providers the shared values are generic (Militär, Mann, Frau, Pferd), so a cross-collection subject link needs a rule that keeps only specific headings. |
-| `kp:samePeriod` | no, as a network edge | A decade joins tens of thousands of records across up to 22 providers. The time axis of the cube shows this without edges. |
+| `kp:samePeriod` | no, not built | A decade joins tens of thousands of records across up to 22 providers. The time axis of the cube shows this without edges. |
 | `kp:references` | no | No reference points to another record of the holding. |
 | `kp:sameDigitalObject` | no, as a relation | About 1,300 records from eight providers share an image with another record of the same provider, and no shared image crosses providers. It is better reported as a duplicate signal to the data profile. |
 
@@ -205,11 +204,11 @@ Relations follow the Relation section of [data-model.md](data-model.md#relation)
 
 ## Open questions
 
-- Which candidates are built, decided by the human operator from the measures above.
-- Whether `kp:sameCreator` across providers waits for person reconciliation or uses GND URIs where institutions deliver them.
-- Which authority joins persons across providers. The Wienbibliothek names follow the GND form, which makes a GND lookup for its correspondents a promising first step.
-- Whether the Graz concepts are classified by GND entity type, replacing the label rule.
-- Whether the decade link belongs in the network at all, or only on the cube's time axis.
+- The human operator confirms or changes the recommended set, which the build applies by default.
+- Whether the derived reading of `kp:samePlace` holds: every role except publication and current place, measured so far only for `kp:place`. A measurement per role on S2 and S3 would settle it.
+- Whether persons, themes and periods become entities of the graph. Until then their relations cite raw values in `kp:sourceValues`, and `kp:sameSubject` relations whose key is an authority URI keep that URI as basis (109 on S2 in the default set).
+- Whether a validated rule may confirm a relation, for example an exact match on a GND URI, or only a person.
+- A rule that keeps only specific subject headings would allow `kp:sameSubject` across providers; none is measured yet.
 
 ## Sources
 
