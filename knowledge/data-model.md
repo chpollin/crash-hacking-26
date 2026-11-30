@@ -60,11 +60,14 @@ One JSON-LD node per Kulturpool record, written as one line in a shard of `data/
   "@type": "schema:Place",
   "schema:name": "Graz",
   "kp:granularity": "country | region | settlement | district | street | building | address",
+  "kp:within": [{"@id": "kp:place/<id of the enclosing place>", "kp:origin": "institution | authority", "prov:wasDerivedFrom": "<authority URI>"}],
   "schema:sameAs": [{"@id": "<authority URI>", "kp:origin": "institution | authority | rule | llm-agent", "kp:status": "..."}],
   "schema:geo": {"schema:latitude": 0.0, "schema:longitude": 0.0, "kp:origin": "authority", "prov:wasDerivedFrom": "<authority URI>"},
   "kp:humanVerified": false
 }
 ```
+
+`kp:within` links a place to the places that enclose it (street within district, district within settlement, settlement within region and country), taken from the authority file or stated by the institution. It lets the cube aggregate a record at every coarser level when zooming out, and show a coarse record honestly at its own level when zooming in.
 
 Persons, periods, themes and collections follow the same pattern with their own types. Coordinates always come from an authority record, never from a model.
 
