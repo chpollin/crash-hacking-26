@@ -123,4 +123,21 @@ Completed; contract and final report in [lanes-history.md](lanes-history.md#rege
 
 ### Report
 
-Not started.
+```
+Lane ID: DATA-03, Data and API
+State: DONE
+Result: knowledge/data.md, Time and Place, has five new subsections with tables, real examples and one recommendation each: Roles inside date strings (with a proposed closed list of time roles), Conflicts between date fields, Dates in descriptions, Cleaning place labels, Places named in title or subject.
+Evidence: analysis/time_place_detail.py (reuses eda.py readers), data/analysis/detail_S2.* (patterns) and detail_S3.* (counts), tests/data/test_time_place_detail.py (62 tests in tests/data green), commits d00632e, 37caa9b.
+Verification: fresh-context subagent re-ran the script on S2 (identical), recounted conflicts, roles, Graz description dates and historical names with its own code (equal after one fix: 12 two-line Akademie values with two roles), judged 30 description-date hits (8 creation, 22 other events, 0 misparsed) and 100 title/subject place matches (strict precision 69 % weighted, OÖ 0 %), and checked quotes (two corrected to verbatim).
+Deviation: item 5 uses the holding's own place labels as gazetteer, so it finds only names the institutions already use; precision is stated in data.md.
+Next action: CURATE-01 (data.md/api.md overlap, legacy sections, volatile counts).
+Attention: Richtung, three decisions below.
+Blocker: none
+Proposal: kp:timeRole on time spans with the closed list creation, design, reproduction, original of a reproduction, edition, container, event, publication, depicted, collecting (data.md, Roles inside date strings); goes to the orchestrator for data-model.md.
+```
+
+Decisions for the human operator:
+
+1. Time roles and the z value. Date strings and fields carry distinct times of one object (design, photograph, edition, sketchbook span, depicted period, publication, collecting). Decide whether the cube draws only the creation time, or shows the other roles too, and accept or change the proposed role list.
+2. Reproductions. At the Wien Museum `created` is the date of the print or reproduction and `date` the depicted or original state ("Anno 1529" against 1869), and Vorlage dates at the Volkskundemuseum name the reproduced original. Decide which of the two times places such an object on the time axis.
+3. Places from titles. A gazetteer match of titles and subjects against the holding's own places would place about 6 % of the unplaced records correctly at 69 % precision (OÖ excluded). Decide whether such proposals appear in the cube marked as rule proposals, or only after LLM or human review.
