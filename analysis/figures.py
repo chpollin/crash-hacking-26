@@ -11,7 +11,8 @@ data/analysis/detail_<stage>.json from analysis/time_place_detail.py) and the co
 - three figures per collection (time, completeness, places) into --out/collections/<slug>/;
 - --out/index.json, the interface network/build_vault.py reads (agreed with network, FIGURES-01):
   {"overview": [{"file", "title", "caption", "source"}],
-   "collections": {"kp:collection/<slug>": [{"file", "title", "caption"}]}}, paths relative to --out.
+   "collections": {"kp:collection/<slug>": [{"file", "title", "caption", "provider"}]}}, paths relative to --out;
+  network matches by "provider", the dataProvider name.
 
 Design decisions:
 - Hand-written SVG instead of a plotting library: the figures use the site's tokens exactly, the text stays text
@@ -767,6 +768,8 @@ def main(argv: list[str]) -> int:
                     "file": f"collections/{key}/{name}",
                     "title": _title(svg),
                     "caption": caption,
+                    # network matches collections by name, because graph ids may transliterate umlauts
+                    "provider": provider,
                 }
             )
         index["collections"][f"kp:collection/{key}"] = entries
