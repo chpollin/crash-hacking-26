@@ -26,7 +26,7 @@ What the artefact is to do for the people who explore the Kulturpool holding wit
 
 ### Functional requirements
 
-- **FR-01 Graph.** One JSON-LD graph holds every OPEN Kulturpool record, also those without place or date, with a normalised time span (source string, EDTF form, rule, time role) and place statements (role, verbatim source value, source field, origin, producer, run, status, human-verified flag), as [data-model.md](data-model.md) defines.
+- **FR-01 Graph.** One JSON-LD graph holds every Kulturpool record of the material ([plan.md](plan.md#material)), also those without place or date, with a normalised time span (source string, EDTF form, rule, time role) and place statements (role, verbatim source value, source field, origin, producer, run, status, human-verified flag), as [data-model.md](data-model.md) defines.
 - **FR-02 Places.** Places carry granularity, authority identifiers, their enclosing places (`kp:within`) and coordinates from an authority record or, where the human operator admits it, from the institution.
 - **FR-03 Relations.** Relations carry type, basis, evidence and the weakest origin of their evidence; every evidence id resolves in the graph.
 - **FR-04 Cube.** A map of Central Europe on the ground plane, extendable to Europe, with time on the vertical axis; a record stands at its finest place with coordinates and at the begin year of its span, the span as a vertical line.
@@ -39,7 +39,7 @@ What the artefact is to do for the people who explore the Kulturpool holding wit
 ### Non-functional requirements
 
 - **NFR-01 Static.** The site runs on GitHub Pages without a server, without a runtime CDN and with vendored libraries.
-- **NFR-02 Scale.** The site stays fluid with all OPEN records; rendering technology per [architecture.md](architecture.md#scale).
+- **NFR-02 Scale.** The site stays fluid with all records of the material; rendering technology per [architecture.md](architecture.md#scale).
 - **NFR-03 Repeatability.** The pipeline gives identical output on the same sample, with frozen lookups, temperature 0 and logged runs.
 - **NFR-04 Rights.** Metadata are CC0; a preview image is shown only where the rights of the digital object allow it (exact rule open, [plan.md](plan.md#open)). Kulturpool, the institutions and DHinfra.at are named.
 - **NFR-05 Accessibility.** Keyboard operation and a text equivalent for every view (skill `web-style`).
@@ -158,7 +158,7 @@ Derivation: FR-03, [relations.md](relations.md) (correspondence).
 
 | View | Purpose | Data basis | State |
 |---|---|---|---|
-| Geographic cube (`site/geo/`) | places over time, semantic zooming | `data/graph/<sample>/` via the site export | built on S1, design B; zooming in progress |
+| Geographic cube (`site/geo/`) | places over time, semantic zooming | `data/graph/<sample>/` via the site export | built on S2, design B, semantic zooming (state in `mission-control/lanes.md`) |
 | Composition and undated band | the share without place or date | graph summary | built |
 | Detail panel | provenance of a record | record, statements, relations | built |
 | Categorial cube | all records by category over time | collection, `dcType`, subject | proposed |

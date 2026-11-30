@@ -14,6 +14,14 @@
 
 ## Entries
 
+### 2026-11-30 Widened material, API load rule, second curate review
+
+- Trigger: the human operator admitted CC BY-NC material and asked for careful use of the Kulturpool API; then a `curate review` by a fresh-context agent before the operators' contexts are compacted.
+- Decided: material = OPEN plus CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA (orchestrator's reading of "CC BY-NC", defined once in [plan.md](plan.md#material)); the S-stages stay OPEN until the human operator decides; API calls only for checks, sequential, at least one second apart, cached.
+- Found (review): the S2 graph and the site export predate the new contract, so all 511 `rule:gazetteer-text` statements carry origin `authority` and rule links confirm themselves (fixed in spacetime's uncommitted round); under the weakest-origin rule no placement can be `institution`; origin `rule` mixes links made by a rule with places found in text, while the default hiding was meant only for the latter; LLM proposals are never reconciled, so they cannot place a record; the site exporter recomputes the origin instead of reading it; older harvest scripts pause less than one second and do not cache.
+- Corrected: material definition and its restatements (INDEX, project, README, specification), testing.md (repeatability test, merge check, stale counts), architecture.md, operators.md, `scripts/sample.py --licensed` no longer writes into `data/samples/`, `schema/context.jsonld` coerces link properties to IRIs; cube's REVIEW-02 fixes (`1a67b8e`) and network's grounding (`8efecc0`) landed.
+- Evidence: the review report; `data/samples_licensed/stats.json` (1,538,719 records from 108 providers); `python -m pytest -q` at `414e0fb` plus spacetime's working tree, 285 passed and 2 failed on the stale pipeline fixture.
+
 ### 2026-11-30 Curate review of the whole knowledge base
 
 - Trigger: `curate review` by a fresh-context agent (orchestrator's call).

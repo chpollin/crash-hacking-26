@@ -4,7 +4,7 @@ The stages that turn Kulturpool records into the JSON-LD graph, their order, fil
 
 ## Components
 
-- `scripts/` acquisition and sampling of the Kulturpool export and the overview plots (orchestrator).
+- `scripts/` acquisition and sampling of the Kulturpool export (orchestrator).
 - `analysis/` the field, EDM and API analysis behind [data.md](data.md) and [api.md](api.md) (`data`).
 - `pipeline/` Python, one module per stage, run from `pipeline/run.py`; it normalises records, cleans and reconciles places, normalises time, extracts places from text and merges everything into `data/graph/<sample>/` (`spacetime`). LLM calls go to the cluster through an OpenAI-compatible client whose base URL and key come from environment variables that the human operator sets; neither is ever written to the repository.
 - `schema/` the JSON-LD context and the producer register shared by all stages.
@@ -25,7 +25,7 @@ Measured in [cube-reference.md](cube-reference.md): the regesta cube's SVG rende
 
 ## Rules carried over from earlier projects
 
-- An LLM proposes. Only a person or an exact rule confirms. The producer register in `schema/` is closed, and an unregistered producer fails the build (from Klawiter-Rescue, `pipeline/lib/producers.py`).
+- An LLM proposes. Only a person or a rule the human operator has validated and adopted confirms ([data-model.md](data-model.md#statement)). The producer register in `schema/` is closed, and an unregistered producer fails the build (from Klawiter-Rescue, `pipeline/lib/producers.py`).
 - Every LLM value is a verbatim span of the record text and is checked against it before it is kept (from Klawiter-Rescue, `occurs_in_source`).
 - Every LLM run records model, prompt hash, temperature, seed and raw answer, and a frozen cache makes reruns network-free (from Klawiter-Rescue and Charlemagne).
 - Places keep their role, and a provider's use of a place field is recorded per provider (from Charlemagne, extended by the role table in [data.md](data.md)).

@@ -6,11 +6,11 @@ With --licensed the selection widens to the Creative Commons licences without a 
 CC BY-SA, CC BY-NC, CC BY-NC-SA), the material the human operator admitted on 2026-11-30 (knowledge/plan.md).
 The count per provider is written to stats.json so that it can be compared with the API.
 
-Outputs in data/samples/:
-  S0.jsonl     every OPEN record of the Graz Museum
-  S1.jsonl     per provider the first 30 OPEN records by SHA-256 of kp_id
-  S2.jsonl     per provider the first 300 OPEN records by the same order (contains S1)
-  S3/<file>.jsonl.gz  all OPEN records, one file per export file
+Outputs in data/samples/ (with --licensed in data/samples_licensed/), over the selected records:
+  S0.jsonl     every selected record of the Graz Museum
+  S1.jsonl     per provider the first 30 selected records by SHA-256 of kp_id
+  S2.jsonl     per provider the first 300 selected records by the same order (contains S1)
+  S3/<file>.jsonl.gz  all selected records, one file per export file
   stats.json   records and OPEN records per provider and per rights statement
 
 Selection is deterministic, so a larger stage always contains the smaller one.
@@ -134,6 +134,7 @@ if __name__ == "__main__":
     if "--licensed" in args:
         args.remove("--licensed")
         SELECTED = LICENSED_RIGHTS
+        OUT = Path("data/samples_licensed")  # never overwrite the OPEN samples the operators read
     # An optional target folder lets a rebuild run beside the samples other operators are reading.
     if args:
         OUT = Path(args[0])

@@ -25,14 +25,14 @@ What the project's checks guarantee about the graph, the knowledge layer and the
 | Level | What it catches that the others miss | Where |
 |---|---|---|
 | Stage tests with real fixtures | wrong parsing, cleaning, reconciliation or export logic on small real samples | `tests/pipeline/`, `tests/network/`, `tests/site/`, `tests/data/` |
-| Merge validation over the whole sample | structural errors in the real output: a statement without origin, a coordinate without authority, a non-verbatim value, an unregistered producer, a relation pointing outside the graph, unresolved evidence | stage 7 in `pipeline/build.py`, `tests/network/test_build.py::test_merged_relations_resolve_in_the_graph` |
+| Merge validation over the whole sample | structural errors in the real output: a statement without origin, a coordinate without authority, a non-verbatim value, an unregistered producer, a relation pointing outside the graph, unresolved evidence | stage 7 in `pipeline/build.py` and `network/check_relations.py` over the sample; `tests/network/test_build.py::test_merged_relations_resolve_in_the_graph` checks the same on a small graph |
 | Reproduction of figures | counts in the knowledge documents drifting from the data | scripts in `analysis/` regenerate `data/analysis/*.md` and `knowledge/figures/` |
 | Agentic review | wrong placements and dates that pass all rules, contradictions between documents and code | fresh-context subagents per lane; reports in `mission-control/lanes.md` |
 | Scholarly validation | whether a place or a date is right for the source, whether the cube is adequate to the research purpose | not yet carried out |
 
 ## What is guaranteed
 
-Snapshot of 2026-11-30.
+Snapshot of 2026-11-30 for the S2 graph built at commit `c79dccd`, before the contract change of the same day (placement origin, rule origin, time spans); the graph on disk has since been merged with a later network run, and the figures are rechecked after spacetime's fix round.
 
 | Check | Claim | Result |
 |---|---|---|
@@ -40,7 +40,7 @@ Snapshot of 2026-11-30.
 | Relation resolution on S2 | every `kp:evidence` id is a place statement of the joined records; every place basis is a graph entity; every source value stands in the raw field | 3,537 evidence ids and 18,184 source values resolve (network, fresh-context check) |
 | Agentic review of S2 (fresh-context agent) | time spans and placements match the record | time spans 0 of 100 wrong, 6 imprecise; placements 4 of 100 wrong, 2 uncertain, 8 coarse |
 | OPEN count | the export filter matches the API | 770,175 records from 35 institutions by both routes |
-| Full test suite | `python -m pytest -q` | 260 passed, 3 failed in `tests/pipeline/` (test_reconcile end to end, test_recontest frozen lookup and rerun) during the running fix round |
+| Full test suite | `python -m pytest -q` | not green while spacetime's fix round is open: the pipeline fixture `graph-sample.jsonl` predates the contract of 2026-11-30 (curate review); the current result is the last run, not this table |
 
 ## Acceptance
 
@@ -49,7 +49,7 @@ Snapshot of 2026-11-30.
 | Traceability (Trust 1) | does every point lead to its record and statements | merge validation and relation resolution | automatic | stage 7 report, network test |
 | Origin shares (Trust 2) | how much rests on rules and LLMs | stage reports per provider | automatic | `data/spacetime/<sample>/report.md`, [pipeline.md](pipeline.md) |
 | Faithfulness (Trust 3) | are rule and LLM placements supported by the record | hand-judged sample | professional | agent pre-judgement exists; human judgement open |
-| Repeatability (Trust 4) | identical output on rerun | offline rerun test | automatic | `tests/pipeline/test_recontest.py` (currently failing) |
+| Repeatability (Trust 4) | identical output on rerun | offline rerun test | automatic | `tests/pipeline/test_reconcile.py::test_rerun_is_byte_identical` |
 | Cube | does a point open to its record with its provenance | browser walk-through | visual | two fresh-context walk-throughs of design B on S1 |
 
 ## What is deliberately not checked

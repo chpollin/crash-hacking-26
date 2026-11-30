@@ -10,7 +10,7 @@ The project is built at CRASH 2026, the Cultural Heritage Advanced Search Hackat
 
 ## Material
 
-All Kulturpool records whose digital objects are openly licensed (Public Domain or CC0): 770,175 records from 35 institutions in the export of 26 November 2026. Kulturpool publishes all metadata under CC0. [data.md](data.md) describes the holding, its rights and its coverage of place and time. The Graz Museum photographs are the first slice (S0), because every record there carries place, date, description and subjects with authority links.
+All Kulturpool records whose digital objects carry an admitted licence, defined in [plan.md](plan.md#material): first OPEN (Public Domain or CC0), since 2026-11-30 also CC BY, CC BY-SA, CC BY-NC and CC BY-NC-SA. Kulturpool publishes all metadata under CC0. [data.md](data.md) describes the holding, its rights and its coverage of place and time. The Graz Museum photographs are the first slice (S0), because every record there carries place, date, description and subjects with authority links.
 
 ## Method
 

@@ -7,7 +7,7 @@ Knowledge base of crash-hacking-26, following the Promptotyping document functio
 | [project.md](project.md) | Charter | What is this project, for whom, with which material and method? |
 | [plan.md](plan.md) | Planning | In which sample stages does the work proceed, what is decided, what is open? |
 | [specification.md](specification.md) | Specification | What must graph, cube and knowledge layer do, and how is Trust checked? |
-| [data.md](data.md) | Material | What does the OPEN holding contain, under which rights, and how are its fields used per provider? |
+| [data.md](data.md) | Material | What does the holding contain, under which rights, and how are its fields used per provider? |
 | [api.md](api.md) | Material | How do the Kulturpool API and the nightly export behave? |
 | [pipeline.md](pipeline.md) | Architecture | Which stages turn records into one JSON-LD graph, in which order, owned by whom? |
 | [architecture.md](architecture.md) | Architecture | Which components, which LLM infrastructure, which limits of scale? |
@@ -23,7 +23,7 @@ Outside this folder: `site/DESIGN.md` (design and export contract of the cube), 
 ## Terms
 
 - **Kulturpool**: the Austrian cultural heritage aggregator; API at `https://api.kulturpool.at`, nightly export of all records.
-- **OPEN**: records whose digital object is Public Domain or CC0; the material of this project. Kulturpool publishes all metadata under CC0.
+- **OPEN**: records whose digital object is Public Domain or CC0. The project's material is OPEN plus the CC licences without a no-derivatives clause, defined in [plan.md](plan.md#material). Kulturpool publishes all metadata under CC0.
 - **Sample stages S0 to S3**: deterministic samples; S0 is the whole Graz Museum, S1 ⊂ S2 ⊂ S3 reach from 30 records per provider to the whole OPEN holding.
 - **Statement**: one claim about a record, such as a place in a role, with its source field, verbatim value, origin, producer, run and status.
 - **Origin**: who made a statement: `institution`, `authority`, `rule` (a deterministic match in free text) or `llm-agent`; human verified is a separate state set only by a person.

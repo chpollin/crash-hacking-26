@@ -4,6 +4,10 @@
 
 Understand the data before fixing place roles, time semantics and relation types. Every processing step is first developed on a small sample and extended stepwise, in the stage order of [pipeline.md](pipeline.md). S1 is contained in S2 and S2 in S3, so results stay comparable across steps; S0, the whole Graz Museum, stands apart as the dense reference slice (S1 holds only 30 of its records).
 
+## Material
+
+The material is every Kulturpool record whose digital object carries an admitted licence, read from the `edmRights` of the record's aggregation. Admitted since 2026-11-30 are OPEN (Public Domain Mark, CC0) and the Creative Commons licences without a no-derivatives clause (CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA). Metadata are CC0 for every record. The sample stages below are still built from OPEN alone; `scripts/sample.py --licensed` builds the same stages over the widened selection into `data/samples_licensed/` (counts in its `stats.json`). Whether the pipeline moves to the widened selection is open.
+
 ## Sample stages
 
 | Stage | Content | Records | Purpose |
@@ -21,7 +25,7 @@ The register of decisions of the human operator. Each entry is dated; the journa
 
 | Date | Subject | Decision |
 |---|---|---|
-| 2026-11-30 | Material | Only records with an openly licensed digital object (OPEN: Public Domain, CC0). |
+| 2026-11-30 | Material | Only records with an openly licensed digital object (OPEN: Public Domain, CC0). Superseded by the widening below. |
 | 2026-11-30 | Source | The Kulturpool nightly export is the source; the search API serves checks. |
 | 2026-11-30 | Map | Central Europe, extendable to Europe; places outside are compressed towards the edge. |
 | 2026-11-30 | Records without place | Part of the result, with their own view next to the map and their time distribution. |
@@ -40,7 +44,7 @@ The register of decisions of the human operator. Each entry is dated; the journa
 - Relation types in the graph (basis: [relations.md](relations.md), Recommendation).
 - Full set of place roles, including event places for concerts and exhibitions.
 - Rendering technology (WebGL points, see [architecture.md](architecture.md), Scale).
-- Time semantics: field order, time roles in date strings, finer dates from descriptions, display of uncertain spans (basis: [data.md](data.md), Time). Three questions from DATA-03: draw only creation time or also design, photograph, edition, sketchbook, depicted and publication times (role list in data.md, Roles inside date strings); for reproductions such as Wien Museum prints, which date places the object (`created` print date against `date` depicted state); whether gazetteer places from titles (about 6 % of unplaced records, 69 % precision without OÖ) appear in the cube as rule proposals or only after LLM or human review.
+- Time semantics: field order, time roles in date strings, finer dates from descriptions, display of uncertain spans (basis: [data.md](data.md), Time). Three questions from DATA-03: draw only creation time or also design, photograph, edition, sketchbook, depicted and publication times (role list in data.md, Roles inside date strings); for reproductions such as Wien Museum prints, which date places the object (`created` print date against `date` depicted state); whether gazetteer places from titles (about 6 % of unplaced records; the analysis gazetteer of data reached 69 % precision without OÖ, the pipeline rule `rule:gazetteer-text` 81 % before tightening, see [pipeline.md](pipeline.md)) appear in the cube as rule proposals or only after LLM or human review.
 - A further cube next to the geographic one, following the parallel space-time cubes of Windhager et al.: a categorial cube (collection, object type or theme as treemap base) that also shows the records without place, and a relational cube for the correspondence network.
 - Place role table per provider, as `spacetime` applies it (basis: [data.md](data.md), Place roles per provider).
 - The open questions of the site design (`site/DESIGN.md`) and of the relations ([relations.md](relations.md), Open questions).
