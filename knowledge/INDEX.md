@@ -12,12 +12,13 @@ Knowledge base of crash-hacking-26, following the Promptotyping document functio
 | [pipeline.md](pipeline.md) | Architecture | Which stages turn records into one JSON-LD graph, in which order, owned by whom? |
 | [architecture.md](architecture.md) | Architecture | Which components, which LLM infrastructure, which limits of scale? |
 | [data-model.md](data-model.md) | Specification | What is the JSON-LD contract between the stages? |
+| [testing.md](testing.md) | Quality assurance | Which checks exist, what do they guarantee, and what is not checked? |
 | [relations.md](relations.md) | Domain knowledge | Which relations between records do the data support, measured how? |
 | [cube-reference.md](cube-reference.md) | Architecture | How is the regesta space-time cube built, and what do we adopt, adapt or replace? |
 | [operators.md](operators.md) | Governance | Which operator owns which package and which paths? |
-| [journal.md](journal.md) | Provenance | What is open, and how did we get here? |
+| [journal.md](journal.md) | Provenance | What is open, and how did we get here? Read its section Open first. |
 
-Outside this folder: `site/DESIGN.md` (design and export contract of the cube), `mission-control/` (board, lane contracts and reports), `vault/HOME.md` (knowledge layer), `knowledge/examples/` (ten records for modelling).
+Outside this folder: `site/DESIGN.md` (design and export contract of the cube), `mission-control/` (board, lane contracts and reports), `vault/HOME.md` (knowledge layer), `knowledge/examples/` (ten records for modelling), `knowledge/figures/` (figures of the holding).
 
 ## Terms
 

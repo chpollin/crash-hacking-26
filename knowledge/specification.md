@@ -1,43 +1,172 @@
+---
+title: Specification
+project:
+  name: crash-hacking-26 (Found in Space and Time)
+  repository: https://github.com/chpollin/crash-hacking-26
+status: draft
+language: en
+created: 2026-11-30
+updated: 2026-11-30
+generated-with: Claude Code (Opus 5.5), research coordinator
+method:
+  name: Promptotyping
+  url: https://dhcraft.org/Promptotyping/
+template:
+  name: Specification template
+  version: 0.3
+  url: https://dhcraft.org/Promptotyping/templates/specification.md
+related: [project, data, data-model, pipeline, architecture]
+---
+
 # Specification
 
-## Goal
+What the artefact is to do for the people who explore the Kulturpool holding with it. Requirements state what must hold and change rarely; epics and user stories describe the use and are revised with every Promptotype; the range of functions lists the views as they are built. Decisions of the human operator stand in the register of [plan.md](plan.md#decisions), the design and export contract of the site in `site/DESIGN.md`.
 
-A space-time cube over all OPEN Kulturpool records in which every point can be followed to its Kulturpool record and shows how its place and date were made: taken from the institution, resolved against an authority file, found by a rule in the text, or proposed by an LLM. The cube, the network views and the knowledge layer are built from one JSON-LD graph ([pipeline.md](pipeline.md), [data-model.md](data-model.md)).
+## Requirements
 
-## Graph
+### Functional requirements
 
-- Every record carries a normalised time span with its source string, EDTF form and rule, and its place statements with role, verbatim source value, source field, origin, producer, run, status and human-verified flag.
-- Places carry granularity, authority identifiers and coordinates taken from an authority record.
-- Relations between records carry their type, basis, evidence (the statements they rest on) and the weakest origin of that evidence.
-- The graph keeps every record, also those without place or date.
+- **FR-01 Graph.** One JSON-LD graph holds every OPEN Kulturpool record, also those without place or date, with a normalised time span (source string, EDTF form, rule, time role) and place statements (role, verbatim source value, source field, origin, producer, run, status, human-verified flag), as [data-model.md](data-model.md) defines.
+- **FR-02 Places.** Places carry granularity, authority identifiers, their enclosing places (`kp:within`) and coordinates from an authority record or, where the human operator admits it, from the institution.
+- **FR-03 Relations.** Relations carry type, basis, evidence and the weakest origin of their evidence; every evidence id resolves in the graph.
+- **FR-04 Cube.** A map of Central Europe on the ground plane, extendable to Europe, with time on the vertical axis; a record stands at its finest place with coordinates and at the begin year of its span, the span as a vertical line.
+- **FR-05 Provenance in the interface.** Placements made by a rule or an LLM are visibly marked as proposals, and selecting a record shows how its place and date were made and links the Kulturpool record.
+- **FR-06 Composition.** The share of records that are placed and dated, only dated, only placed, or neither is always visible, and records without place have their own view.
+- **FR-07 Filters and layers.** Collection, origin, place role (publication places as a layer of their own) and time range; specimens of OÖ Landes-Kultur are off by default. The state of selection and filters lives in the URL, so that it survives switching views.
+- **FR-08 Semantic zooming.** Zooming in changes the unit from countries over cities and districts to streets and single records; a record never appears finer than its own place.
+- **FR-09 Knowledge layer.** `vault/` holds one generated note per place, person, theme, period and collection, each listing the statements it rests on; collection notes carry their figures.
 
-## Space-time cube
+### Non-functional requirements
 
-- Map of Central Europe on the ground plane, extendable to Europe; time on the vertical axis.
-- A record stands at its finest place with coordinates and at the begin year of its span; the span is a vertical line.
-- Placements an LLM made are visibly marked (dashed proposal ring), and the detail panel shows how the place and the date were made.
-- A composition bar shows how many records are placed and dated, only dated, only placed, or neither; records without place have their own band with their time distribution.
-- Layers and filters: collection, origin, place role (publication places as their own layer), specimens off by default.
-- Selecting a record shows its record link, its statements and its relations.
-
-Design, interaction and the export contract of `site/data/` are specified in `site/DESIGN.md`.
-
-## Knowledge layer
-
-The vault in `vault/` holds one generated note per place, person, theme, period and collection, built from the graph. Each note lists the statements it rests on with record, source field, verbatim value, origin and status. Notes are never edited by hand; a correction is recorded as a decision in the vault and takes effect once the pipeline applies it.
+- **NFR-01 Static.** The site runs on GitHub Pages without a server, without a runtime CDN and with vendored libraries.
+- **NFR-02 Scale.** The site stays fluid with all OPEN records; rendering technology per [architecture.md](architecture.md#scale).
+- **NFR-03 Repeatability.** The pipeline gives identical output on the same sample, with frozen lookups, temperature 0 and logged runs.
+- **NFR-04 Rights.** Metadata are CC0; a preview image is shown only where the rights of the digital object allow it (exact rule open, [plan.md](plan.md#open)). Kulturpool, the institutions and DHinfra.at are named.
+- **NFR-05 Accessibility.** Keyboard operation and a text equivalent for every view (skill `web-style`).
 
 ## Trust check
 
-The CRASH page sets the bar for a top score in Trust: every result leads to its record, and a test compares generated statements with the sources. For the cube this means:
+The CRASH focus area Trust asks that every result leads to its record and that generated statements are compared with the sources. The executable and judged checks are listed in [testing.md](testing.md); the measures they report are:
 
-1. **Traceability.** Every point resolves to its record and to the statements that place and date it. A script checks that each cited record exists and that each value taken from metadata stands verbatim in the cited field.
-2. **Origin shares.** The share of placed records by origin of their placement (institution, authority, rule, LLM), per provider and per pipeline stage.
-3. **Faithfulness.** A sample of authority, rule and LLM placements is judged by a person as supported, unsupported or contradicted by the record. A model may pre-judge; a model judgement alone is not reported as a measurement.
-4. **Repeatability.** Running the pipeline twice on the same sample gives identical output, with frozen lookups, temperature 0 and logged runs.
+1. **Traceability.** Every point resolves to its record and to the statements that place and date it; values taken from metadata stand verbatim in the cited field.
+2. **Origin shares.** Placed records by origin of their placement (institution, authority, rule, LLM), per provider and per pipeline stage.
+3. **Faithfulness.** A sample of authority, rule and LLM placements is judged by a person as supported, unsupported or contradicted; a model judgement alone is not reported as a measurement.
+4. **Repeatability.** As NFR-03.
+
+## Epics and user stories
+
+All personas and stories below are proposals of the agent (orchestrator, 2026-11-30), derived from the CRASH brief, the pitch and the human operator's decisions. None is adopted by researchers yet.
+
+Personas:
+
+- **Collection historian**: studies where and when objects of a kind or theme were made, across institutions.
+- **Curator or data steward**: wants to see how the own institution's records appear in the aggregate and where their metadata are thin.
+- **Network historian**: follows persons and correspondence over time and place.
+- **Trust-minded reader**, such as a CRASH juror: wants to see why a point is where it is.
+
+### Epic 1: Orientation in the holding
+
+#### US-01 What the holding contains
+
+*As a collection historian, I want to see at a glance how many records exist per collection, where and when they lie and how many lack place or date, so that I can judge what the holding can answer.*
+
+Acceptance criterion: on opening the site, the composition and the time distribution with an undated bin are visible without any interaction, and match `data/graph/<sample>/summary.json`.
+
+Status: proposal (agent, 2026-11-30)
+
+Derivation: FR-06, FR-04; figures in [knowledge/figures/](figures/).
+
+#### US-02 One collection in context
+
+*As a curator, I want to filter to my institution and see its records against all others, so that I can see where its metadata place and date objects and where they do not.*
+
+Acceptance criterion: filtering to one collection updates map, time band and composition consistently, and the URL reproduces the view.
+
+Status: proposal (agent, 2026-11-30)
+
+Derivation: FR-06, FR-07.
+
+### Epic 2: Places and time
+
+#### US-03 Explore a place over time
+
+*As a collection historian, I want to zoom from Central Europe into a city and its districts and see the records of each over time, so that I can compare places and periods.*
+
+Acceptance criterion: zooming into Vienna splits its column into districts; a record that names only "Wien" stays as a distinct city-level mark.
+
+Status: proposal (agent, 2026-11-30)
+
+Derivation: FR-04, FR-08, `kp:within` in [data-model.md](data-model.md).
+
+#### US-04 Uncertain dates
+
+*As a collection historian, I want to see how precise a date is, so that I do not read a range of decades as a single year.*
+
+Acceptance criterion: a record with a span longer than a decade shows its vertical line; the detail panel shows the original date string and the rule that read it.
+
+Status: proposal (agent, 2026-11-30)
+
+Derivation: FR-01, FR-04, [data.md](data.md) (Time).
+
+### Epic 3: Trust and provenance
+
+#### US-05 Why is this point here
+
+*As a trust-minded reader, I want to open any point and see where its place and date come from and whether they were proposed by a rule or an LLM, so that I can judge how far to trust it.*
+
+Acceptance criterion: for any placed record, the panel names origin, producer, source field and verbatim value of the placing statement and links the Kulturpool record; rule and LLM placements carry the proposal mark.
+
+Status: proposal (agent, 2026-11-30)
+
+Derivation: FR-05, Trust check 1.
+
+#### US-06 Only what agents added
+
+*As a trust-minded reader, I want to switch to a view that shows only rule- and LLM-made placements, so that I can see how much of the picture rests on them.*
+
+Acceptance criterion: an origin filter shows only those placements, and the composition reports their share.
+
+Status: proposal (agent, 2026-11-30)
+
+Derivation: FR-05, FR-07, Trust check 2.
+
+### Epic 4: Records without place
+
+#### US-07 See the unplaced majority
+
+*As a collection historian, I want to explore the records without a place by collection, object type or theme over time, so that most of the holding is not invisible.*
+
+Acceptance criterion: a categorial view (treemap base, time vertical) shows every record, also those without place, and shares the time range and selection with the geographic view.
+
+Status: proposal (agent, 2026-11-30); the categorial view awaits the human operator's decision ([plan.md](plan.md#open)).
+
+Derivation: FR-06, FR-07; parallel space-time cubes after Windhager et al.
+
+### Epic 5: Relations
+
+#### US-08 Follow a correspondence
+
+*As a network historian, I want to select a writer of the Wienbibliothek letters and see addressees and letters over time, so that I can follow a correspondence.*
+
+Acceptance criterion: selecting a person shows the correspondence edges with letter counts and opens the letter records.
+
+Status: proposal (agent, 2026-11-30); needs persons as graph entities ([plan.md](plan.md#open)).
+
+Derivation: FR-03, [relations.md](relations.md) (correspondence).
+
+## Range of functions
+
+| View | Purpose | Data basis | State |
+|---|---|---|---|
+| Geographic cube (`site/geo/`) | places over time, semantic zooming | `data/graph/<sample>/` via the site export | built on S1, design B; zooming in progress |
+| Composition and undated band | the share without place or date | graph summary | built |
+| Detail panel | provenance of a record | record, statements, relations | built |
+| Categorial cube | all records by category over time | collection, `dcType`, subject | proposed |
+| Relational cube | persons and correspondence over time | relations | proposed |
 
 ## Limits to show
 
-- A plausible but wrong place, for example a homonym resolved to the wrong town, that the cube then shows with confidence.
+- A plausible but wrong place, such as a homonym resolved to the wrong town, that the cube shows with confidence.
 - Fields whose meaning differs by provider: a place in `spatial` can be a depicted place, a place of writing, a concert city or an exhibition venue.
-- Dates whose precision differs between field and description, such as the Graz Museum's `created` range against the month named in the description.
-- The majority of records without a place, which no amount of enrichment from Kulturpool data alone can place.
+- Dates whose precision differs between field and description.
+- The majority of records without a place, which Kulturpool data alone cannot place.

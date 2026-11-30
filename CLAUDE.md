@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Agent instructions for crash-hacking-26. Read `knowledge/INDEX.md` first; it routes to the Promptotyping documents. Operators also read `knowledge/operators.md`, `mission-control/board.md` and their contract in `mission-control/lanes.md`.
+Agent instructions for crash-hacking-26. Read the section Open at the beginning of `knowledge/journal.md` first, then `knowledge/INDEX.md`, which routes to the Promptotyping documents. Operators also read `knowledge/operators.md`, `mission-control/board.md` and their contract in `mission-control/lanes.md`.
 
 ## Rules
 
@@ -27,4 +27,6 @@ Agent instructions for crash-hacking-26. Read `knowledge/INDEX.md` first; it rou
 - The templates under `templates/` stay untouched.
 - Work on `main` and commit each verified unit with an English imperative message, always with a pathspec (`git commit <paths> -m …`), because several operators share one index and a plain `git commit` takes their staged files too. Pushing stays with the human operator.
 - Harvest and build output goes to the top-level `data/` and is not versioned; fixtures for tests live in `tests/fixtures/` and are small and real.
+- Run `python -m pytest -q` before committing code; the checks and what they guarantee stand in `knowledge/testing.md`. Stage 7 of the pipeline validates the whole graph and must pass.
+- Technical baseline: Python standard library plus the project's pinned tools for the pipeline; a static site without runtime CDN and with vendored libraries (skill `web-style`); the rendering technology is open with the human operator.
 - Code, comments, file names, commit messages and `knowledge/` are English.
