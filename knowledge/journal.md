@@ -28,3 +28,4 @@
 - Three research subagents reported on the regesta space-time cube, the JSON-LD pipelines of Klawiter-Rescue and Charlemagne, and the DHinfra cluster; their findings, checked against the sources, went into [architecture.md](architecture.md) and [data-model.md](data-model.md).
 - The Kulturpool API page states that metadata are CC0; object rights govern only images. The project therefore uses the metadata of every record and shows images only where the object rights allow it.
 - Work split into three operator packages, recorded in [operators.md](operators.md).
+- Plan set by the operator for the pitch: all records with a free object licence (OPEN), analysis of data and API in `knowledge/`, place reconciliation, normalised time and place for every record, a map with time on the vertical axis, and a network of records whose relation types are still to be determined. One-pager in `pitch/one-pager.md`.
