@@ -170,7 +170,7 @@ Derivation: FR-03, [relations.md](relations.md) (correspondence).
 |---|---|---|---|
 | Start page (`site/index.html`, `site/shared/start.js`) | entry into the views of the whole holding, without a demo cube (plan.md › No demo) | site export | built |
 | Map with time band (`site/geo/`) | places over time, semantic zooming, list of a selection | `data/graph/<sample>/` via the site export | built; Europe map and shared time scale in UI-02 |
-| Cube view | the same selection with time as vertical axis | site export | from the start-page cube (`site/shared/showcube.js`) in UI-02 |
+| Cube view | the same selection with time as vertical axis | site export | the Würfel view (`site/geo/cube.js`); the start-page cube was removed with the demo |
 | Records without place (`site/ohne-ort/`) | the share without place, by collection and time | site export | built, as counts until TILES-01 delivers record files |
 | Detail panel | provenance, source and licence of a record | record, statements | built; relations not yet shown |
 | LLM-Labor | benchmark runs, single cases and the judges' verdicts | run and judgement files of [benchmark.md](benchmark.md#run-files) | planned (LAB-01) |
