@@ -49,6 +49,19 @@ export function createFilterBar({ model, state, onChange, onPickPlace }) {
       }, meta.providers[NATURKUNDE_SLUG].name)
     : null;
 
+  // On a phone the role chips give way to one select (the first screen holds at most 15
+  // controls); it offers the default, everything, and each role alone. Other combinations are
+  // made with the chips on a wide screen and shown here as „Rollen: Auswahl“.
+  const roleSelect = h("select", { id: "rolle", class: "select role-select" });
+  const roleSelectLabel = h("label", { for: "rolle", class: "visually-hidden", text: "Rolle des Orts" });
+  const shownRoles = roles.map((r, i) => i).filter((i) => roleChips[i].shown);
+  roleSelect.addEventListener("change", () => {
+    const v = roleSelect.value;
+    if (v === "default") state.roles = state.roleDefault.slice();
+    else if (v === "all") state.roles = roles.map(() => true);
+    else if (v.startsWith("r")) state.roles = roles.map((_, i) => i === Number(v.slice(1)));
+    onChange();
+  });
   const select = h("select", { id: "bestand", class: "select" });
   const selectLabel = h("label", { for: "bestand", class: "visually-hidden", text: "Bestand" });
   select.addEventListener("change", () => {
@@ -65,7 +78,8 @@ export function createFilterBar({ model, state, onChange, onPickPlace }) {
     { class: "filters", role: "group", "aria-label": "Filter" },
     originChips.map((c) => c.btn),
     sep(),
-    roleChips.filter((c) => c.shown).map((c) => c.btn),
+    roleChips.filter((c) => c.shown).map((c) => h("span", { class: "role-chip" }, c.btn)),
+    shownRoles.length ? [roleSelectLabel, roleSelect] : null,
     specimens ? [sep(), specimens.btn] : null,
     selectLabel,
     select,
@@ -138,6 +152,16 @@ export function createFilterBar({ model, state, onChange, onPickPlace }) {
       };
       originChips.forEach((c, i) => mark(c, state.origins[i], v.originCounts[i], v.originApprox));
       roleChips.forEach((c, i) => mark(c, state.roles[i], v.roleCounts[i], v.roleApprox));
+      const isDefault = state.roles.every((on, i) => on === state.roleDefault[i]);
+      const isAll = state.roles.every(Boolean);
+      const single = state.roles.filter(Boolean).length === 1 ? state.roles.indexOf(true) : -1;
+      const ropts = [h("option", { value: "default", text: "Alle Rollen" })];
+      if (roles.some((r) => r.off)) ropts.push(h("option", { value: "all", text: "Alle Rollen mit Erscheinungsort" }));
+      for (const i of shownRoles) ropts.push(h("option", { value: `r${i}`, text: `nur ${roles[i].label} (${Math.round(v.roleCounts[i])})` }));
+      const value = isDefault ? "default" : isAll ? "all" : single >= 0 && shownRoles.includes(single) ? `r${single}` : "mix";
+      if (value === "mix") ropts.push(h("option", { value: "mix", text: "Rollen: Auswahl", disabled: true }));
+      roleSelect.replaceChildren(...ropts);
+      roleSelect.value = value;
       if (specimens) mark(specimens, state.naturkunde, meta.providers[NATURKUNDE_SLUG].records ?? 0, false);
 
       const options = [h("option", { value: "*", text: "Alle Bestände" })];

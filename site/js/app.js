@@ -14,7 +14,7 @@ import { createMatrix } from "./matrix.js";
 import { createModel } from "./model.js";
 import { createPanel } from "./panel.js";
 import { windowAround } from "./projection.js";
-import { HOME_WINDOW, NATURKUNDE_SLUG, readState, resetFilters, rolesOf, writeState } from "./state.js";
+import { HOME_WINDOW, NATURKUNDE_SLUG, configureOrigins, readState, resetFilters, rolesOf, writeState } from "./state.js";
 import { UNDATED_COL, colYears } from "./timescale.js";
 
 const app = document.getElementById("main");
@@ -53,6 +53,7 @@ async function main() {
   }
   // A bin whose place is missing from places cannot be drawn; it is left out, not guessed.
   data.bins = data.bins.filter((b) => Object.hasOwn(data.places, b.place) && Array.isArray(b.o));
+  configureOrigins(data.meta);
   const roles = rolesOf(data.meta);
   const model = createModel(data, roles);
   const domain = model.yearDomain();
@@ -184,13 +185,23 @@ async function main() {
 
   /** The selected record's proposal, as a line from its mark to the proposal ring. */
   function linkOf(v) {
-    if (!state.rec || !state.bin) return null;
-    const rec = model.recordsOf(state.bin)?.find((r) => r.id === state.rec);
+    if (!state.rec || !(state.bin || state.openPlace)) return null;
+    const binIds = state.openPlace ? model.shownBinsOf(state.openPlace, state).map((b) => b.id) : [state.bin];
+    let rec = null;
+    let b = null;
+    for (const id of binIds) {
+      rec = model.recordsOf(id)?.find((r) => r.id === state.rec) ?? null;
+      if (rec) {
+        b = model.binById.get(id);
+        break;
+      }
+    }
     const pr = rec?.proposal;
     if (!pr) return null;
-    const b = model.binById.get(state.bin);
-    if (v.mode === "points") return { fromKey: `${state.bin}@${rec.y}`, toKey: `ring:${pr.place}@${rec.y}` };
-    return { fromKey: state.bin, toKey: `ring:${pr.place}@${b.y0}` };
+    // Karte draws one mark per place, Würfel one per place and year (or bin).
+    if (state.view === "karte") return { fromKey: `place:${b.place}`, toKey: `ringplace:${pr.place}` };
+    if (v.mode === "points") return { fromKey: `${b.id}@${rec.y}`, toKey: `ring:${pr.place}@${rec.y}` };
+    return { fromKey: b.id, toKey: `ring:${pr.place}@${b.y0}` };
   }
 
   const pending = new Set();
@@ -210,11 +221,13 @@ async function main() {
     band.update(v.band, state, state.bin ? (state.year ?? model.binById.get(state.bin)?.y0 ?? null) : null);
     matrix.update(v.matrix, state);
     if (state.view === "liste") list.update(v, state);
-    else cube.setData({ groups: v.groups, rings: v.rings, dim: v.dim, mode: v.mode, openBin: state.bin, openYear: state.year, from: state.from, to: state.to, link: linkOf(v) });
+    else cube.setData({ groups: v.groups, rings: v.rings, dim: v.dim, mode: v.mode, openBin: state.bin, openYear: state.year, openPlace: state.openPlace, from: state.from, to: state.to, link: linkOf(v) });
     note.hidden = v.shown > 0 || v.rings.length > 0 || state.view === "liste";
-    app.classList.toggle("is-open", !!state.bin);
-    matrixEl.hidden = !!state.bin;
+    const opened = !!(state.bin || state.openPlace);
+    app.classList.toggle("is-open", opened);
+    matrixEl.hidden = opened;
     writeState(state);
+    if (state.openPlace) return panel.showPlace(state.openPlace, state);
     if (state.bin) return panel.show(state.bin, state.year, state);
     panel.hide();
     return Promise.resolve();
@@ -225,13 +238,27 @@ async function main() {
     if (g.ring) {
       // A proposal ring opens its records' own mark and selects the first record, so the line shows.
       if (!g.recs.length) return;
+      const keyOf = (r) => (g.kind === "place" ? model.binById.get(r.bin)?.place : `${r.bin}|${r.year}`);
       const by = new Map();
-      for (const r of g.recs) by.set(`${r.bin}|${r.year}`, [...(by.get(`${r.bin}|${r.year}`) ?? []), r]);
+      for (const r of g.recs) by.set(keyOf(r), [...(by.get(keyOf(r)) ?? []), r]);
       const best = [...by.values()].sort((a, b) => b.length - a.length)[0];
-      state.bin = best[0].bin;
-      state.year = best[0].year;
+      if (g.kind === "place") {
+        state.openPlace = model.binById.get(best[0].bin)?.place ?? null;
+        state.bin = null;
+        state.year = null;
+      } else {
+        state.openPlace = null;
+        state.bin = best[0].bin;
+        state.year = best[0].year;
+      }
       state.rec = best[0].id;
+    } else if (g.kind === "place") {
+      state.openPlace = g.place;
+      state.bin = null;
+      state.year = null;
+      state.rec = null;
     } else {
+      state.openPlace = null;
       state.bin = g.bin;
       state.year = g.year;
       state.rec = null;
@@ -241,6 +268,7 @@ async function main() {
     panel.focusClose();
   }
   function close() {
+    state.openPlace = null;
     state.bin = null;
     state.year = null;
     state.rec = null;
@@ -254,7 +282,7 @@ async function main() {
     opener = null;
   }
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && state.bin) {
+    if (e.key === "Escape" && (state.bin || state.openPlace)) {
       e.preventDefault();
       close();
     }

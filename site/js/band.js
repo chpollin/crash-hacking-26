@@ -11,6 +11,7 @@
  * but the band's own range.
  */
 import { h, num } from "./dom.js";
+import { OI } from "./state.js";
 import { EARLY, NB, bucketYears, layout } from "./timescale.js";
 
 const color = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#000";
@@ -97,8 +98,11 @@ export function createBand({ domain, onChange }) {
       const bx = L.bx(i);
       const bw = L.bw(i);
       const pad = bw > 4 ? 0.5 : 0;
-      const [inst, auth, agent] = data.placed[i];
-      const conf = inst + auth;
+      const v = data.placed[i];
+      const at = (key) => (OI[key] >= 0 ? (v[OI[key]] ?? 0) : 0);
+      const agent = at("agent");
+      const rule = at("rule");
+      const conf = at("institution") + at("authority");
       ctx.globalAlpha = fade("karte");
       if (conf > 0) {
         const hc = Math.max(1, conf * kTop);
@@ -112,6 +116,16 @@ export function createBand({ domain, onChange }) {
         ctx.lineWidth = 1.2;
         ctx.setLineDash([2, 1.5]);
         ctx.strokeRect(bx + pad + 0.6, base - hc - ha + 0.6, Math.max(0.5, bw - 2 * pad - 1.2), ha - 1.2);
+        ctx.setLineDash([]);
+      }
+      // Places a text rule found: a dotted ink outline on top, unchecked like the LLM's.
+      if (rule > 0) {
+        const below = (conf + agent) * kTop + (agent > 0 ? 2 : 0);
+        const hr = Math.max(2, rule * kTop);
+        ctx.strokeStyle = c.ink;
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([1, 1.5]);
+        ctx.strokeRect(bx + pad + 0.6, base - below - hr + 0.6, Math.max(0.5, bw - 2 * pad - 1.2), hr - 1.2);
         ctx.setLineDash([]);
       }
       const n = data.unplaced[i];

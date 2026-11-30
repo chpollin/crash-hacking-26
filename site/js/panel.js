@@ -6,7 +6,7 @@
  * only where the export filled it (the object rights allow it), with its attribution.
  */
 import { glyph, h, num, safeUrl, years } from "./dom.js";
-import { ORIGINS, hiddenSlugs, originIndex } from "./state.js";
+import { OI, ORIGINS, hiddenSlugs, originIndex } from "./state.js";
 
 const GRANULARITY = { country: "Staat", region: "Region", settlement: "Stadt", district: "Stadtteil", street: "Straße", building: "Gebäude", address: "Adresse" };
 const FIELD = { spatial: "Feld Ort", subject: "Schlagwort", description: "Beschreibung", title: "Titel", creator: "Urheber" };
@@ -15,12 +15,13 @@ const local = (s) => String(s ?? "").replace(/^kp:/, "").replace(/^.*\//, "");
 
 function originWord(pl) {
   const k = originIndex(pl.origin);
-  if (k === 2) return pl.humanVerified ? "LLM-Vorschlag, geprüft" : "LLM-Vorschlag, ungeprüft";
+  if (k === OI.agent) return pl.humanVerified ? "LLM-Vorschlag, geprüft" : "LLM-Vorschlag, ungeprüft";
+  if (k === OI.rule) return pl.humanVerified ? "Textregel, geprüft" : "Textregel, ungeprüft";
   return k >= 0 ? ORIGINS[k].label : "Herkunft unbekannt";
 }
 const glyphOf = (pl) => {
   const k = originIndex(pl.origin);
-  if (k === 2) return pl.humanVerified ? "llmOk" : "llm";
+  if (k === OI.agent) return pl.humanVerified ? "llmOk" : "llm";
   return k >= 0 ? ORIGINS[k].glyph : null;
 };
 
@@ -30,29 +31,39 @@ function sourcePlace(also) {
   return own.length ? `Institution nennt: ${[...new Set(own.map((a) => a.name))].join(", ")}` : null;
 }
 
-/** Producer and run of a placement, as evidence: a run is named, a collection only in the title. */
+/**
+ * How the place was made, in words (walk-through on S1: the authority supplies coordinates, not
+ * the attribution, so "Normdatei" alone misled): a rule is named ("per Regel gazetteer-text"),
+ * an LLM run by its id ("LLM-Lauf stub-string-match"), an institution's own statement adds
+ * nothing. Producer and run ids stay as evidence in the title.
+ */
 function evidence(pl) {
-  const run = pl.run ? local(pl.run) : null;
-  const title = [pl.producer ? `Erzeugt von ${pl.producer}` : null, pl.run ? `Lauf ${pl.run}` : null].filter(Boolean).join(" · ") || null;
-  return { text: run ? `Lauf ${run}` : null, title };
+  const producer = String(pl.producer ?? "");
+  let text = null;
+  // An institution's own statement adds nothing, even where a mapping rule (rule:kp-spatial-…)
+  // turned its field into the statement; field and verbatim already say where it stands.
+  const own = originIndex(pl.origin) === OI.institution;
+  if (producer.startsWith("rule:") && !own) text = `per Regel ${producer.slice(5)}`;
+  else if (originIndex(pl.origin) === OI.agent && (pl.run || producer.includes("run/"))) text = `LLM-Lauf ${local(pl.run || producer)}`;
+  const title = [producer ? `Erzeugt von ${producer}` : null, pl.run ? `Lauf ${pl.run}` : null].filter(Boolean).join(" · ") || null;
+  return { text, title };
 }
 
 function entry(rec, places, target, onRec, showProvider) {
   const pl = rec.placement ?? {};
   const k = originIndex(pl.origin);
   const ev = evidence(pl);
-  const parts = [originWord(pl), fieldWord(pl.sourceField), pl.verbatim ? `„${pl.verbatim}“` : null];
-  if (k === 2 && Array.isArray(pl.span)) parts.push(`Zeichen ${pl.span[0]}–${pl.span[1]}`);
-  // A finer LLM placement must not hide the place the source itself names (independent check,
-  // 2026-11-30): the institution's own place follows in the same line.
-  if (k === 2) parts.push(sourcePlace(rec.also));
+  const parts = [originWord(pl), ev.text, fieldWord(pl.sourceField), pl.verbatim ? `„${pl.verbatim}“` : null];
+  if (Array.isArray(pl.span)) parts.push(`Zeichen ${pl.span[0]}–${pl.span[1]}`);
+  // A place found in text (LLM or rule) must not hide the place the source itself names
+  // (independent check, 2026-11-30): the institution's own place follows in the same line.
+  if (k >= 0 && k !== OI.institution) parts.push(sourcePlace(rec.also));
   const g = glyphOf(pl);
   const place = h(
     "p",
     { class: "rec-place" },
     g ? glyph(g, 12) : null,
     h("span", { title: ev.title, text: parts.filter(Boolean).join(" · ") }),
-    ev.text ? h("span", { class: "rec-ev", title: ev.title, text: ev.text }) : null,
   );
   const pr = rec.proposal;
   const proposal =
@@ -107,47 +118,68 @@ function entry(rec, places, target, onRec, showProvider) {
 export function createPanel({ container, model, onClose, onRec, onZoomPlace }) {
   let token = 0;
 
-  function head(b, year, count, provider = null) {
-    const p = model.places[b.place] ?? { name: b.place };
+  function head(placeId, when, count, provider = null) {
+    const p = model.places[placeId] ?? { name: placeId };
     const authority = safeUrl(p.sameAs);
     // A link to the authority made by a rule (exact label) is a proposal and says so.
     const linkNote = p.sameAsStatus === "proposal" ? "Normdatei-Zuordnung über gleichen Namen, ungeprüft" : "Normdatei-Eintrag";
     const name = authority ? h("a", { href: authority, title: linkNote, text: p.name }) : p.name;
-    const parts = [GRANULARITY[p.granularity] ?? p.granularity, year !== null ? String(year) : years(b.y0, b.y1), count === null ? null : `${num(count)} ${count === 1 ? "Datensatz" : "Datensätze"}`, provider].filter(Boolean);
+    const parts = [GRANULARITY[p.granularity] ?? p.granularity, when, count === null ? null : `${num(count)} ${count === 1 ? "Datensatz" : "Datensätze"}`, provider].filter(Boolean);
     return h(
       "header",
       { class: "rec-head" },
       h("h2", { id: "records-title" }, name),
       h("button", { type: "button", class: "close", "aria-label": "Datensätze schließen", title: "Schließen (Esc)", text: "×", onclick: onClose }),
-      h("p", { class: "rec-meta" }, `${parts.join(" · ")} · `, h("button", { type: "button", class: "text-btn", text: "Hierher zoomen", onclick: () => onZoomPlace(b.place) })),
+      h("p", { class: "rec-meta" }, `${parts.join(" · ")} · `, h("button", { type: "button", class: "text-btn", text: "Hierher zoomen", onclick: () => onZoomPlace(placeId) })),
     );
   }
 
+  /** Fill the drawer with records once their bin files are loaded. */
+  async function fill(placeId, binIds, state, whenOf, filterYear) {
+    const mine = ++token;
+    container.hidden = false;
+    const missing = binIds.filter((id) => !model.loaded(id));
+    if (missing.length) container.replaceChildren(head(placeId, whenOf([]), null), h("p", { class: "more", text: "Datensätze werden geladen …" }));
+    await Promise.all(binIds.map((id) => model.load(id)));
+    if (mine !== token) return;
+    const f = { ...state, hidden: hiddenSlugs(state, model.meta) };
+    const recs = binIds.flatMap((id) => model.recordsUnder(model.binById.get(id), f, filterYear)).sort((x, y) => (x.y ?? 0) - (y.y ?? 0));
+    const keepScroll = container.scrollTop;
+    const hadFocus = container.contains(document.activeElement) ? document.activeElement : null;
+    const focusKey = hadFocus?.closest("li")?.id ?? null;
+    // A provider shared by every listed record stands once in the head.
+    const provs = new Set(recs.map((r) => r.providerName ?? r.provider));
+    const shared = provs.size === 1 ? [...provs][0] : null;
+    container.replaceChildren(
+      head(placeId, whenOf(recs), recs.length, shared),
+      recs.length ? h("ul", { class: "rec-list" }, recs.map((r) => entry(r, model.places, r.id === state.rec, onRec, !shared))) : h("p", { class: "more", text: "Keine Datensätze für diese Auswahl." }),
+    );
+    container.scrollTop = keepScroll;
+    if (focusKey) document.getElementById(focusKey)?.querySelector("button")?.focus({ preventScroll: true });
+    else if (hadFocus?.classList.contains("close")) container.querySelector(".close")?.focus();
+    if (state.rec) document.getElementById(`rec-${state.rec}`)?.scrollIntoView({ block: "nearest" });
+  }
+
   return {
-    /** Show the records of a bin, or of one year of it, under the filters. */
-    async show(binId, year, state) {
+    /** Show the records of a bin, or of one year of it, under the filters (Würfel and Liste). */
+    show(binId, year, state) {
       const b = model.binById.get(binId);
-      if (!b) return;
-      const mine = ++token;
-      container.hidden = false;
-      if (!model.loaded(binId)) container.replaceChildren(head(b, year, null), h("p", { class: "more", text: "Datensätze werden geladen …" }));
-      await model.load(binId);
-      if (mine !== token) return;
-      const recs = model.recordsUnder(b, { ...state, hidden: hiddenSlugs(state, model.meta) }, year);
-      const keepScroll = container.scrollTop;
-      const hadFocus = container.contains(document.activeElement) ? document.activeElement : null;
-      const focusKey = hadFocus?.closest("li")?.id ?? null;
-      // A provider shared by every listed record stands once in the head.
-      const provs = new Set(recs.map((r) => r.providerName ?? r.provider));
-      const shared = provs.size === 1 ? [...provs][0] : null;
-      container.replaceChildren(
-        head(b, year, recs.length, shared),
-        recs.length ? h("ul", { class: "rec-list" }, recs.map((r) => entry(r, model.places, r.id === state.rec, onRec, !shared))) : h("p", { class: "more", text: "Keine Datensätze für diese Auswahl." }),
+      if (!b) return Promise.resolve();
+      return fill(b.place, [binId], state, () => (year !== null ? String(year) : years(b.y0, b.y1)), year);
+    },
+    /** Show the records of one place over all its shown bins (Karte). */
+    showPlace(placeId, state) {
+      const ids = model.shownBinsOf(placeId, state).map((b) => b.id);
+      return fill(
+        placeId,
+        ids,
+        state,
+        (recs) => {
+          const ys = recs.map((r) => r.y).filter(Number.isFinite);
+          return ys.length ? years(Math.min(...ys), Math.max(...ys)) : null;
+        },
+        null,
       );
-      container.scrollTop = keepScroll;
-      if (focusKey) document.getElementById(focusKey)?.querySelector("button")?.focus({ preventScroll: true });
-      else if (hadFocus?.classList.contains("close")) container.querySelector(".close")?.focus();
-      if (state.rec) document.getElementById(`rec-${state.rec}`)?.scrollIntoView({ block: "nearest" });
     },
     hide() {
       token++;

@@ -70,7 +70,8 @@ export function createMatrix({ onCell }) {
     const line = lines[r];
     const y = colYears(c);
     const when = y === null ? "ohne Jahr" : y[0] === null ? "vor 1400" : years(y[0], y[1]);
-    return `${line.label}, ${when}: ${num(line.cells[c])} Datensätze`;
+    const n = line.cells[c];
+    return `${line.label}, ${when}: ${num(n)} ${Math.round(n) === 1 ? "Datensatz" : "Datensätze"}`;
   };
 
   function draw() {
@@ -163,6 +164,8 @@ export function createMatrix({ onCell }) {
     body.hidden = lines.length === 0;
     rowsEl.replaceChildren(...lines.map((l) => h("li", { title: l.label, class: l.rest ? "rest" : null, text: l.label })));
     if (cursor && !lines[cursor[0]]) cursor = null;
+    // A cell announced before the data changed may no longer hold that count.
+    live.textContent = cursor && document.activeElement === canvas ? cellText(cursor[0], cursor[1]) : "";
     draw();
   }
 
@@ -186,7 +189,10 @@ export function createMatrix({ onCell }) {
     tip.style.left = `${Math.max(4, Math.min(x - tip.offsetWidth / 2, plot.clientWidth - tip.offsetWidth - 4))}px`;
     tip.style.top = `${Math.max(0, (p[0] + 1) * ROW_H + 4)}px`;
   });
-  canvas.addEventListener("pointerleave", () => (tip.hidden = true));
+  canvas.addEventListener("pointerleave", () => {
+    tip.hidden = true;
+    if (document.activeElement !== canvas) live.textContent = "";
+  });
   canvas.addEventListener("click", (e) => {
     const p = pick(e);
     if (p) cursor = p;
@@ -198,7 +204,10 @@ export function createMatrix({ onCell }) {
     if (cursor) live.textContent = cellText(cursor[0], cursor[1]);
     draw();
   });
-  canvas.addEventListener("blur", draw);
+  canvas.addEventListener("blur", () => {
+    live.textContent = "";
+    draw();
+  });
   canvas.addEventListener("keydown", (e) => {
     if (!cursor) return;
     const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];

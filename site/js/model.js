@@ -19,7 +19,7 @@
  * (the natural history specimens unless their chip is pressed) are left out of every count.
  */
 import { NB, NCOL, UNDATED_COL, bucketOf, colOfBucket } from "./timescale.js";
-import { hiddenSlugs, originIndex, roleIndexIn, slugOf } from "./state.js";
+import { OI, ORIGINS, hiddenSlugs, originIndex, roleIndexIn, slugOf } from "./state.js";
 
 export const POINT_MAX = 2000;
 
@@ -63,6 +63,8 @@ export function createModel(data, roles) {
   const recordsOf = (id) => (loaded(id) ? cache.get(id) : null);
 
   const sum = (a) => a.reduce((x, y) => x + y, 0);
+  /** A count per origin, in the order of meta.originOrder. */
+  const zeros = () => ORIGINS.map(() => 0);
   const asSet = (ignore) => new Set([].concat(ignore ?? []));
   /** Provider test under the filters; `ignoreChoice` leaves out the reader's choice, never the hidden slugs. */
   const provTest = (f, ignoreChoice) => (s) => !f.hidden.has(s) && (ignoreChoice || !f.providers || f.providers.has(s));
@@ -75,7 +77,7 @@ export function createModel(data, roles) {
    */
   function vector(b, f, ignore = null) {
     const ig = asSet(ignore);
-    const zero = { o: [0, 0, 0], n: 0, approx: false };
+    const zero = { o: zeros(), n: 0, approx: false };
     if (f.place && b.place !== f.place) return zero;
     let approx = false;
     if (!ig.has("time") && (f.from !== null || f.to !== null)) {
@@ -84,7 +86,7 @@ export function createModel(data, roles) {
       if (b.y1 < lo || b.y0 > hi) return zero;
       if (b.y0 < lo || b.y1 > hi) approx = true;
     }
-    let o = b.o.slice(0, 3);
+    let o = ORIGINS.map((_, k) => b.o[k] ?? 0);
     const test = provTest(f, ig.has("provider"));
     const entries = Object.entries(b.prov ?? {});
     if (entries.some(([s]) => !test(s))) {
@@ -168,7 +170,7 @@ export function createModel(data, roles) {
     let rings = [];
     let shown = 0;
     let approx = false;
-    const llmOn = f.origins[2];
+    const llmOn = OI.agent >= 0 && f.origins[OI.agent];
     if (points) {
       const ringBy = new Map();
       for (const [b] of S) {
@@ -177,13 +179,13 @@ export function createModel(data, roles) {
           const y = Number.isFinite(rec.y) ? rec.y : b.y0;
           let g = byYear.get(y);
           if (!g) {
-            g = { key: `${b.id}@${y}`, bin: b.id, place: b.place, y, y0: y, y1: y, year: y, o: [0, 0, 0], ok: 0, n: 0, approx: false, spans: [] };
+            g = { key: `${b.id}@${y}`, bin: b.id, place: b.place, y, y0: y, y1: y, year: y, o: zeros(), ok: 0, n: 0, approx: false, spans: [] };
             byYear.set(y, g);
           }
           const pl = rec.placement ?? {};
           const k = originIndex(pl.origin);
           if (k >= 0) g.o[k] += 1;
-          if (k === 2 && pl.humanVerified) g.ok += 1;
+          if (k === OI.agent && pl.humanVerified) g.ok += 1;
           g.n += 1;
           // A record whose span is longer than its drawn year rises as a thin line to its end.
           if (Number.isFinite(rec.begin) && Number.isFinite(rec.end) && rec.end > rec.begin) g.spans.push([rec.begin, rec.end, k]);
@@ -222,7 +224,7 @@ export function createModel(data, roles) {
     const dim = bins.filter((b) => !shownIds.has(b.id));
 
     // Facet counts under the other filters; from records where loaded, else from the vectors.
-    const originCounts = [0, 0, 0];
+    const originCounts = zeros();
     const roleCounts = roles.map(() => 0);
     let originApprox = false;
     let roleApprox = false;
@@ -254,7 +256,7 @@ export function createModel(data, roles) {
     }
 
     // Time band: records on the map per bucket by origin, under every filter but time.
-    const placedHist = Array.from({ length: NB }, () => [0, 0, 0]);
+    const placedHist = Array.from({ length: NB }, zeros);
     let bandApprox = false;
     for (const b of C) {
       const recs = exactC ? recordsOf(b.id) : null;
@@ -290,7 +292,9 @@ export function createModel(data, roles) {
       if (!timeSet) neither += u.undated;
     }
     // Placed records without a year are not in the bins; meta.unplacedBy counts them per
-    // provider, so they follow the provider filter.
+    // provider, so they follow the provider and time filters but not the origin, role and place
+    // filters. A deliberate shortcut: the origin and role chip counts are of the records on the
+    // map and never include these; a per-origin and per-role count would need new export keys.
     const placeOnly = timeSet ? 0 : placeOnlyAll;
 
     const composition = { placeDate: shown, dateOnly, placeOnly, neither, approx };
@@ -347,7 +351,10 @@ export function createModel(data, roles) {
           for (const [s, x] of entries) add(s, colOfBucket(bucketOf(b.y0)), ((Array.isArray(x) ? sum(x) : x) / tot) * v.n);
         }
       }
-    } else if (teil !== "ort") {
+    } else if (teil === "ort") {
+      // Placed but undated: only the undated column, by provider.
+      for (const u of unplaced) add(u.slug, UNDATED_COL, u.placeOnly);
+    } else {
       for (const u of unplaced) {
         if (teil !== "weder") for (const [y, c] of u.years) add(u.slug, colOfBucket(bucketOf(y)), c);
         if (teil !== "datum") add(u.slug, UNDATED_COL, u.undated);
@@ -369,5 +376,11 @@ export function createModel(data, roles) {
     return [lo, hi];
   }
 
-  return { meta, places, bins, binById, first, last, binYears, hasRoles, roles, maxBinN, load, loaded, recordsOf, recordsUnder, compute, yearDomain, providerName };
+  /** Bins of one place with shown records under the filters (the drawer of an opened place). */
+  function shownBinsOf(place, state) {
+    const f = { ...state, hidden: hiddenSlugs(state, meta) };
+    return bins.filter((b) => b.place === place && vector(b, f).n > 0);
+  }
+
+  return { shownBinsOf, meta, places, bins, binById, first, last, binYears, hasRoles, roles, maxBinN, load, loaded, recordsOf, recordsUnder, compute, yearDomain, providerName };
 }

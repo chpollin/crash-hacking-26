@@ -7,16 +7,37 @@
  * chosen part of the composition bar, absent = all), herkunft (i,a,l; absent = all), rolle
  * (role codes; absent = every role but the publication place), von, bis (years), bestand
  * (provider slugs, absent = all), naturkunde=1 (show the natural history specimens, hidden by
- * default), ort (place key), bin (opened bin id), jahr (year of an opened place-year mark),
+ * default), ort (place filter, a place key), offen (place opened in the Karte view; `ort` is
+ * the filter, so the opened place has its own key), bin (opened bin id, Würfel and Liste), jahr
+ * (year of an opened place-year mark),
  * rec (record id), fenster (lon0,lat0,lon1,lat1 of the map window, absent = Central Europe).
  */
 
-/** Origin of a placement; the glyph is the key of the marks (filled, filled with ring, hollow dashed). */
-export const ORIGINS = [
-  { code: "i", label: "Institution", glyph: "inst" },
-  { code: "a", label: "Normdatei", glyph: "auth" },
-  { code: "l", label: "LLM-Vorschlag", glyph: "llm" },
-];
+/**
+ * Origins of a placement by their key in meta.originOrder; the glyph is the key of the marks:
+ * filled (institution), filled with a ring (authority), hollow dashed in the LLM colour (LLM
+ * proposal), hollow dotted in ink (a deterministic text rule, decision ORIGIN-RULE).
+ */
+const ORIGIN_INFO = {
+  institution: { code: "i", label: "Institution", glyph: "inst" },
+  authority: { code: "a", label: "Normdatei", glyph: "auth" },
+  agent: { code: "l", label: "LLM-Vorschlag", glyph: "llm" },
+  rule: { code: "t", label: "Textregel", glyph: "rule" },
+};
+const DEFAULT_ORIGIN_ORDER = ["institution", "authority", "agent"];
+/**
+ * The origins in the order of a bin's `o` counts. Filled once from the data by
+ * configureOrigins before anything else reads it; every module indexes origins through it.
+ */
+export const ORIGINS = [];
+/** Index of each origin key in ORIGINS, -1 when the export has no such origin. */
+export const OI = { institution: -1, authority: -1, agent: -1, rule: -1 };
+
+export function configureOrigins(meta) {
+  const order = Array.isArray(meta.originOrder) && meta.originOrder.length ? meta.originOrder : DEFAULT_ORIGIN_ORDER;
+  ORIGINS.splice(0, ORIGINS.length, ...order.map((key, i) => ({ key, ...(ORIGIN_INFO[key] ?? { code: `o${i}`, label: key, glyph: "inst" }) })));
+  for (const k of Object.keys(OI)) OI[k] = order.indexOf(k);
+}
 
 /** Place roles by their key in meta.roleOrder; the order itself always comes from the data. */
 const ROLE_INFO = {
@@ -49,13 +70,10 @@ export const VIEWS = ["karte", "wuerfel", "liste"];
 /** Default map window, Central Europe (operator's decision): lon 5 to 20, lat 45 to 55.5. */
 export const HOME_WINDOW = Object.freeze([5, 45, 20, 55.5]);
 
-/** Index of a placement origin; `llm-agent` counts as agent. */
+/** Index of a placement origin in ORIGINS; `llm-agent` counts as agent. */
 export function originIndex(o) {
   const s = String(o ?? "").replace(/^kp:/, "");
-  if (s === "institution") return 0;
-  if (s === "authority") return 1;
-  if (s === "agent" || s === "llm-agent") return 2;
-  return -1;
+  return ORIGINS.findIndex((x) => x.key === (s === "llm-agent" ? "agent" : s));
 }
 
 /** Index of a place role from a predicate; an unknown predicate counts as unassigned. */
@@ -121,7 +139,8 @@ export function readState(data, ctx) {
     providers: listed.length && listed.length < known.length ? new Set(listed) : null,
     naturkunde: q.get("naturkunde") === "1",
     place: Object.hasOwn(data.places, q.get("ort") ?? "") ? q.get("ort") : null,
-    bin: binIds.has(q.get("bin") ?? "") ? q.get("bin") : null,
+    openPlace: Object.hasOwn(data.places, q.get("offen") ?? "") ? q.get("offen") : null,
+    bin: binIds.has(q.get("bin") ?? "") && !q.get("offen") ? q.get("bin") : null,
     year: q.get("jahr") !== null && Number.isInteger(jahr) ? jahr : null,
     rec: q.get("rec") || null,
     window: readWindow(q.get("fenster")),
@@ -146,9 +165,10 @@ export function writeState(state) {
       bestand: state.providers ? [...state.providers].join(",") : null,
       naturkunde: state.naturkunde ? 1 : null,
       ort: state.place,
+      offen: state.openPlace,
       bin: state.bin,
       jahr: state.bin ? state.year : null,
-      rec: state.bin ? state.rec : null,
+      rec: state.bin || state.openPlace ? state.rec : null,
       fenster: state.window.every((v, i) => v === HOME_WINDOW[i]) ? null : state.window.map(round3).join(","),
     };
     // Commas stay literal, so lists and the window read as written (fenster=5,45,20,55.5).

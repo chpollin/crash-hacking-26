@@ -5,6 +5,7 @@
  * records stand at the institution's place).
  */
 import { h, num, replaceKeepingFocus, years } from "./dom.js";
+import { OI, ORIGINS } from "./state.js";
 
 const SHOWN = 200;
 
@@ -16,7 +17,7 @@ export function createList({ model, onOpen }) {
     "table",
     { class: "marks" },
     h("caption", { class: "visually-hidden", text: "Marken auf der Karte" }),
-    h("thead", {}, h("tr", {}, ["Ort", "Jahre", "Datensätze", "Institution", "Normdatei", "LLM"].map((t, i) => h("th", { scope: "col", class: i > 1 ? "num" : null, text: t })))),
+    h("thead", {}, h("tr", {}, ["Ort", "Jahre", "Datensätze", ...ORIGINS.map((o) => o.label)].map((t, i) => h("th", { scope: "col", class: i > 1 ? "num" : null, text: t })))),
     tbody,
   );
   const element = h("div", { class: "list-view" }, table, more);
@@ -32,7 +33,7 @@ export function createList({ model, onOpen }) {
         const first = g.ring
           ? h("td", { text: `${name} (LLM-Vorschlag, ungeprüft)` })
           : h("td", {}, h("button", { type: "button", class: "list-btn", "data-key": g.key, "aria-current": current ? "true" : null, onclick: (e) => onOpen(g, e.currentTarget) }, name));
-        const o = g.ring ? [0, 0, g.n] : g.o;
+        const o = g.ring ? ORIGINS.map((_, k) => (k === OI.agent ? g.n : 0)) : g.o;
         return h(
           "tr",
           {},
@@ -42,7 +43,7 @@ export function createList({ model, onOpen }) {
           o.map((x) => h("td", { class: "num", text: num(x) })),
         );
       });
-      replaceKeepingFocus(tbody, rows.length ? rows : [h("tr", {}, h("td", { colspan: "6", class: "more", text: "Keine Datensätze für diese Auswahl." }))]);
+      replaceKeepingFocus(tbody, rows.length ? rows : [h("tr", {}, h("td", { colspan: String(3 + ORIGINS.length), class: "more", text: "Keine Datensätze für diese Auswahl." }))]);
       more.textContent = items.length > SHOWN ? `und ${num(items.length - SHOWN)} weitere` : "";
     },
   };

@@ -355,6 +355,12 @@
     background: var(--ground);
     max-inline-size: 15rem;
   }
+  .role-chip {
+    display: contents;
+  }
+  .role-select {
+    display: none;
+  }
   .search {
     position: relative;
     display: flex;
@@ -718,6 +724,13 @@
     }
     .map-tools {
       display: none;
+    }
+    .role-chip {
+      display: none;
+    }
+    .role-select {
+      display: block;
+      max-inline-size: 11rem;
     }
     .search {
       margin: 0;

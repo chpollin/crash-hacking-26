@@ -22,7 +22,7 @@
  * properties of css/tokens.css at draw time.
  */
 import { h, num, years } from "./dom.js";
-import { HOME_WINDOW } from "./state.js";
+import { HOME_WINDOW, OI, ORIGINS } from "./state.js";
 import { createProjection, zoomWindow } from "./projection.js";
 
 const DEG = Math.PI / 180;
@@ -43,6 +43,8 @@ const DWELL_MS = 90;
 const GRACE_MS = 220;
 const ZOOM_STEP = 0.7;
 const RELAX_MAX = 600;
+/** Largest nudge of a place mark away from its true position in the top view, in px. */
+const NUDGE_MAX = 12;
 const FONT = '500 12px "Inter", system-ui, sans-serif';
 const FONT_STRONG = '600 12px "Inter", system-ui, sans-serif';
 const FONT_SMALL = '500 11px "Inter", system-ui, sans-serif';
@@ -67,7 +69,30 @@ export function createCube(options) {
   let timeH = 2.4;
   let proj = createProjection([...HOME_WINDOW]);
   const europe = createProjection([...HOME_WINDOW]);
-  let data = { groups: [], rings: [], items: [], dim: [], mode: "bins", openBin: null, openYear: null, from: null, to: null, link: null };
+  let data = { groups: [], rings: [], yearItems: [], placeItems: [], dim: [], mode: "bins", openBin: null, openYear: null, openPlace: null, from: null, to: null, link: null };
+
+  /** Marks summed per place over all shown years, for the top view. */
+  function perPlace(list, ring) {
+    const by = new Map();
+    for (const g of list) {
+      let a = by.get(g.place);
+      if (!a) {
+        a = { key: `${ring ? "ringplace" : "place"}:${g.place}`, kind: "place", ring, place: g.place, n: 0, o: ORIGINS.map(() => 0), ok: 0, approx: false, y: 0, y0: g.y0, y1: g.y1, year: null, spans: [], bins: [], recs: [] };
+        by.set(g.place, a);
+      }
+      a.n += g.n;
+      a.ok += g.ok ?? 0;
+      if (g.o) g.o.forEach((v, k) => (a.o[k] += v));
+      a.approx ||= !!g.approx;
+      a.y += g.y * g.n;
+      a.y0 = Math.min(a.y0, g.y0);
+      a.y1 = Math.max(a.y1, g.y1);
+      if (g.bin && !a.bins.includes(g.bin)) a.bins.push(g.bin);
+      if (g.recs) a.recs.push(...g.recs);
+    }
+    for (const a of by.values()) a.y /= a.n || 1;
+    return [...by.values()];
+  }
   let screen = [];
   let pointed = null;
   let basemap = null;
@@ -206,57 +231,68 @@ export function createCube(options) {
   }
 
   /**
-   * Offsets that push the discs of the top view apart around their place, computed once per
-   * data, window and size (not per pointer move).
+   * Offsets for the top view, where every place has one mark at its true position: marks of
+   * different places that overlap are nudged apart by at most NUDGE_MAX px, and a nudged mark
+   * keeps a hairline to its true position (walk-through on S1: a fan of year discs carried Wien's
+   * marks from Hallein to Budapest, so marks read as other places). A ring and a mark of the
+   * same place share their position. Computed once per data, window and size.
    */
-  function relaxFor(items, rMax, maxN) {
+  function declutter(items, rMax, maxN) {
     const key = `${width}x${heightPx}|${proj.win.join(",")}`;
     if (relaxed && relaxed.items === items && relaxed.key === key) return relaxed.off;
     const P = projectorFor(CAMERAS.karte.yaw, CAMERAS.karte.pitch);
     const yF = toY(first);
-    const byPlace = new Map();
+    const discs = new Map();
     for (const g of items) {
-      const list = byPlace.get(g.place) ?? [];
-      list.push(g);
-      byPlace.set(g.place, list);
-    }
-    const discs = [];
-    for (const list of byPlace.values()) {
-      list.sort((a, b) => b.n - a.n || a.y - b.y);
-      const p = places[list[0].place];
+      const d = discs.get(g.place);
+      const r = radius(g.n, maxN, rMax);
+      if (d) {
+        d.r = Math.max(d.r, r);
+        d.keys.push(g.key);
+        continue;
+      }
+      const p = places[g.place];
       const [x, z] = proj.toXZ(p.lon, p.lat);
       const a = P(x, yF, z);
-      list.forEach((g, i) => {
-        const ang = i * 2.399963;
-        const rr = Math.sqrt(i) * 5;
-        discs.push({ g, ax: a.x, ay: a.y, x: a.x + Math.cos(ang) * rr, y: a.y + Math.sin(ang) * rr, r: radius(g.n, maxN, rMax) });
-      });
+      discs.set(g.place, { keys: [g.key], ax: a.x, ay: a.y, x: a.x, y: a.y, r });
     }
-    if (discs.length <= RELAX_MAX) {
-      for (let it = 0; it < 140; it++) {
-        for (const d of discs) {
-          d.x += (d.ax - d.x) * 0.04;
-          d.y += (d.ay - d.y) * 0.04;
-        }
-        for (let i = 0; i < discs.length; i++)
-          for (let j = i + 1; j < discs.length; j++) {
-            const a = discs[i];
-            const b = discs[j];
+    const list = [...discs.values()];
+    if (list.length <= RELAX_MAX) {
+      for (let it = 0; it < 60; it++) {
+        let moved = false;
+        for (let i = 0; i < list.length; i++)
+          for (let j = i + 1; j < list.length; j++) {
+            const a = list[i];
+            const b = list[j];
             const dx = b.x - a.x;
             const dy = b.y - a.y;
-            const dist = Math.hypot(dx, dy) || 0.01;
-            const min = a.r + b.r + 1.5;
-            if (dist < min) {
-              const push = (min - dist) / 2;
-              a.x -= (dx / dist) * push;
-              a.y -= (dy / dist) * push;
-              b.x += (dx / dist) * push;
-              b.y += (dy / dist) * push;
-            }
+            const dist = Math.hypot(dx, dy);
+            const min = a.r + b.r + 1;
+            if (dist >= min) continue;
+            // Coinciding places part along a fixed direction, so the result does not flicker.
+            const ux = dist > 0.01 ? dx / dist : 1;
+            const uy = dist > 0.01 ? dy / dist : 0;
+            const push = (min - dist) / 2;
+            a.x -= ux * push;
+            a.y -= uy * push;
+            b.x += ux * push;
+            b.y += uy * push;
+            moved = true;
           }
+        for (const d of list) {
+          const ox = d.x - d.ax;
+          const oy = d.y - d.ay;
+          const len = Math.hypot(ox, oy);
+          if (len > NUDGE_MAX) {
+            d.x = d.ax + (ox / len) * NUDGE_MAX;
+            d.y = d.ay + (oy / len) * NUDGE_MAX;
+          }
+        }
+        if (!moved) break;
       }
     }
-    const off = new Map(discs.map((d) => [d.g.key, [d.x - d.ax, d.y - d.ay]]));
+    const off = new Map();
+    for (const d of list) for (const k of d.keys) off.set(k, [d.x - d.ax, d.y - d.ay]);
     relaxed = { items, key, off };
     return off;
   }
@@ -384,10 +420,12 @@ export function createCube(options) {
     }
 
     // Marks and rings: positions, then drawn far to near.
-    const items = data.items;
-    const rMax = data.mode === "points" ? R_POINT : R_BIN;
-    const maxN = data.mode === "points" ? Math.max(1, ...items.map((g) => g.n)) : model.maxBinN;
-    const off = t > 0 ? relaxFor(items, rMax, maxN) : null;
+    // Karte: one mark per place over all shown years; Würfel: one per place and year (or bin).
+    const topMarks = snap === "karte";
+    const items = topMarks ? data.placeItems : data.yearItems;
+    const rMax = topMarks ? R_BIN : data.mode === "points" ? R_POINT : R_BIN;
+    const maxN = topMarks || data.mode === "points" ? Math.max(1, ...items.map((g) => g.n)) : model.maxBinN;
+    const off = t > 0 ? declutter(items, rMax, maxN) : null;
     screen = items.map((g) => {
       const p = places[g.place];
       const [x, z] = proj.toXZ(p.lon, p.lat);
@@ -419,7 +457,7 @@ export function createCube(options) {
       for (const s of screen) {
         const a = { x: s.x - s.ox, y: s.y - s.oy };
         anchors.set(s.g.place, a);
-        if (Math.hypot(s.ox, s.oy) > s.r) line([a, s]);
+        if (Math.hypot(s.ox, s.oy) > 1) line([a, s]);
       }
       ctx.fillStyle = c.ink;
       for (const a of anchors.values()) {
@@ -438,7 +476,7 @@ export function createCube(options) {
       for (const i of order) {
         const s = screen[i];
         for (const [b0, b1, k] of s.g.spans ?? []) {
-          ctx.strokeStyle = k === 2 ? c.llm : c.ink;
+          ctx.strokeStyle = k === OI.agent ? c.llm : c.ink;
           line([P(s.fx, toY(b0), s.fz), P(s.fx, toY(Math.min(b1, last) + 0.999), s.fz)]);
         }
       }
@@ -536,28 +574,53 @@ export function createCube(options) {
     text(name, q.x + 6, q.y - 5, strong ? FONT_STRONG : FONT, strong ? c.accentText : c.ink);
   }
 
-  /** The disc of a mark: filled for stated or confirmed placements, hollow dashed for LLM proposals. */
+  /** Count of a mark by origin key; 0 when the export has no such origin. */
+  const by = (g, key) => (OI[key] >= 0 ? (g.o[OI[key]] ?? 0) : 0);
+
+  /**
+   * The disc of a mark: filled for stated or confirmed placements (a ring around it when an
+   * authority file placed some), and outer hollow rings for what is unchecked: dashed in the LLM
+   * colour for LLM proposals, dotted in ink for places a text rule found.
+   */
   function mark(s, c) {
     const { x, y, r, g } = s;
     const n = g.n || 1;
-    const prop = Math.max(0, g.o[2] - (g.ok ?? 0));
-    const conf = Math.max(0, n - prop);
-    if (prop > 0) {
+    const prop = Math.max(0, by(g, "agent") - (g.ok ?? 0));
+    const rule = by(g, "rule");
+    const hollow = prop + rule;
+    const conf = Math.max(0, n - hollow);
+    if (hollow > 0) {
       ctx.beginPath();
       ctx.arc(x, y, r, 0, 2 * Math.PI);
       ctx.fillStyle = c.ground;
       ctx.fill();
+    }
+    if (prop > 0) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, 2 * Math.PI);
       ctx.setLineDash([3, 2]);
       ctx.strokeStyle = c.llm;
       ctx.lineWidth = 1.6;
       ctx.stroke();
       ctx.setLineDash([]);
     }
+    if (rule > 0) {
+      ctx.beginPath();
+      ctx.arc(x, y, prop > 0 ? Math.max(2, r - 2.6) : r, 0, 2 * Math.PI);
+      ctx.setLineDash([0.1, 2.6]);
+      ctx.lineCap = "round";
+      ctx.strokeStyle = c.ink;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.lineCap = "butt";
+    }
     if (conf > 0.01) {
-      const rc = prop > 0 ? Math.max(1.8, r * Math.sqrt(conf / n) - 1.8) : r;
-      const auth = g.o[1] > 0;
+      const inset = (prop > 0 ? 1.8 : 0) + (rule > 0 ? 2.6 : 0);
+      const rc = hollow > 0 ? Math.max(1.8, r * Math.sqrt(conf / n) - inset) : r;
+      const auth = by(g, "authority") > 0;
       const rf = auth ? Math.max(1.5, rc - 2.6) : rc;
-      const inkN = g.o[0] + g.o[1];
+      const inkN = by(g, "institution") + by(g, "authority");
       const okN = g.ok ?? 0;
       if (okN > 0 && inkN > 0) {
         const a1 = -Math.PI / 2 + (2 * Math.PI * inkN) / (inkN + okN);
@@ -579,7 +642,7 @@ export function createCube(options) {
         ctx.fillStyle = okN > 0 ? c.llm : c.ink;
         ctx.fill();
       }
-      if (prop === 0 && !auth) {
+      if (hollow === 0 && !auth) {
         ctx.strokeStyle = c.ground;
         ctx.lineWidth = 1;
         ctx.stroke();
@@ -652,7 +715,12 @@ export function createCube(options) {
     ctx.strokeRect(cx - w / 2, cy - hh / 2, w, hh);
   }
 
-  const isOpen = (g) => !g.ring && data.openBin !== null && g.bin === data.openBin && (data.openYear === null || g.year === data.openYear);
+  const isOpen = (g) => {
+    if (g.ring) return false;
+    if (data.openPlace) return g.place === data.openPlace;
+    if (g.kind === "place") return data.openBin !== null && g.bins.includes(data.openBin);
+    return data.openBin !== null && g.bin === data.openBin && (data.openYear === null || g.year === data.openYear);
+  };
 
   function nearest(event) {
     const r = canvas.getBoundingClientRect();
@@ -679,10 +747,11 @@ export function createCube(options) {
       const verified = g.ok >= g.n;
       return [`${p?.name ?? g.place} · ${when}`, `${num(g.n)} ${g.n === 1 ? "LLM-Vorschlag" : "LLM-Vorschläge"}, ${verified ? "geprüft" : "ungeprüft"}; ${g.n === 1 ? "der Datensatz steht" : "die Datensätze stehen"} am Ort der Institution`];
     }
-    const prop = Math.max(0, g.o[2] - (g.ok ?? 0));
+    const prop = Math.max(0, by(g, "agent") - (g.ok ?? 0));
     const parts = [
-      [g.o[0], "Institution"],
-      [g.o[1], "Normdatei"],
+      [by(g, "institution"), "Institution"],
+      [by(g, "authority"), "Normdatei"],
+      [by(g, "rule"), "Textregel, ungeprüft"],
       [g.ok ?? 0, "LLM, geprüft"],
       [prop, "LLM-Vorschlag, ungeprüft"],
     ]
@@ -902,7 +971,7 @@ export function createCube(options) {
     zoomBy,
     /** New marks and state; keeps the camera. */
     setData(next) {
-      data = { ...next, items: [...next.groups, ...next.rings] };
+      data = { ...next, yearItems: [...next.groups, ...next.rings], placeItems: [...perPlace(next.groups, false), ...perPlace(next.rings, true)] };
       pointed = null;
       tip.hidden = true;
       draw();
