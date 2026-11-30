@@ -20,7 +20,7 @@ related: [project, architecture, pipeline, data-model, journal]
 
 # Operators
 
-The project runs as a Research Mission Control on the agentic level. One research coordinator and two AI operators, `backend` and `frontend`, work in parallel, each in its own Claude Code session on Opus 5.5. Board, lane contracts and reporting rules are in `mission-control/`, the working rules in `CLAUDE.md`. This document fixes who owns what.
+During the initial build, one research coordinator and two AI operators, `backend` and `frontend`, worked in parallel in separate Claude Code sessions on Opus 5.5. Their [handover](../mission-control/handover/) records the close of that phase. The [journal](journal.md#open) lists current work. The original responsibilities follow below.
 
 ## Roles
 

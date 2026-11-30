@@ -92,6 +92,16 @@ Authority vocabularies differ by provider. GND covers nearly all records of Wien
 
 ![Which authority vocabularies does each collection link to?](figures/03-vocabularies.svg)
 
+### Object types in the OPEN workspace
+
+Of the 770,175 records in the S3 workspace, 272,675 have no entry in the [object-type mapping](../site/workspace_types.json) for their supplied types. Three collections account for 205,220 of those records. The counts below come from the catalogue and its detail shards in build `9cee96f037c57d56483b4233`. Each source literal counts once per object. One object can supply several languages.
+
+| Collection | Objects with undetermined type | What the source supplies |
+|---|---:|---|
+| Albertina | 70,434 | 65,489 carry the literal `Klebebandseite`. Establish whether the research comparison concerns the album page or the work mounted on it. [Example record](https://kulturpool.at/objekte/ffb41a94-1835-4a51-8edf-339372ad09a3) |
+| Wien Museum | 70,095 | 44,318 have no `dc:type` literal. Of the records with literals, 5,635 carry `Periodika/Zeitschriften/Zeitungen`. [Example record](https://kulturpool.at/objekte/4225b105-4312-478f-8a90-a49a79db5924) |
+| MAK | 64,691 | 9,004 carry `Ornamentstich` and 9,004 carry `ornamental engraving`. Count distinct IDs when assessing a bilingual rule. [Example record](https://kulturpool.at/objekte/0c7c6a47-726a-48ba-a13a-658e7b3b5004) |
+
 ## Fields read against their EDM meaning
 
 Kulturpool's guide to EDM (wissen.kulturpool.at, book "Europeana Data Model (EDM)", read 2026-11-30) defines the place and time fields. At least one of `dc:subject`, `dcterms:spatial`, `dcterms:temporal` and `dc:type` is mandatory, the fields below are otherwise recommended, and ISO 8601 is recommended for dates. The column Observed use is this profile's reading of the values.

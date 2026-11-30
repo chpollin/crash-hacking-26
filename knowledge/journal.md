@@ -22,11 +22,20 @@ related: [project, specification, plan, data-model, operators]
 
 ## Open
 
-- The human operator's questions are in the [decision register](plan.md#open).
-- Full-holding storage, provenance migration and scale verification remain open. Current graph storage and provenance are described in the [data model](data-model.md#storage). The [rendering measurements](cube-reference.md#measured-limits) cover specific devices and data.
-- The closed backend and frontend collaboration is recorded in the [handover](../mission-control/handover/) and in the entries below.
+- Full OPEN workspace hosting and the human operator's desktop review remain open. Mobile review is deferred. [Decision register](plan.md#open), [recorded checks](testing.md#collection-workspace).
+- The full-holding graph storage and provenance migration remain open. [Graph storage](data-model.md#storage), [provenance contract](data-model.md#provenance-in-prov-o-and-web-annotation).
 
 ## Entries
+
+### 2026-11-30 Distinguish evidence roles and repair workspace navigation
+
+The same source role code can describe a place or a date. Explorer now distinguishes “Depicted place” from “Depicted period” when filtering objects. Collections, Map, the cube and Explorer share the English role names. A [browser test](../tests/site/workspace-explorer-browser.cjs) selects each role and checks the exact matching record.
+
+The desktop review reproduced a page turn that left the first new result above the viewport. The [workspace acceptance test](../tests/site/workspace-browser.cjs) now checks the new first row and keyboard focus in both directions. An incomplete collection index could also survive a retry in the browser cache. [Repository tests](../tests/site/workspace-data.test.mjs) cover refetching the affected collection while reusing complete collections.
+
+### 2026-11-30 Reconcile documentation after the collection workspace
+
+The public S2 release record, local workspace tests and CLOSE-01 reports refer to different revisions of the project. The README and index now link to the build and verification for each interface. The open hosting decision uses the S3 workspace shard size, and the workspace test record identifies the desktop viewport. The closed lane reports retain the state at CLOSE-01. Evidence for this repository curation comes from `219a0e3`, `8c9a4fa`, `72062ce`, the workspace browser harness and the local S2 and S3 readback reports.
 
 ### 2026-11-30 Build the local collection workspace
 

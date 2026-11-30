@@ -50,3 +50,29 @@ test("a failed or stale detail shard can be retried without losing known basket 
   delete bodies["detail.json"].buildVersion;
   assert.equal((await repo.loadDetail(object)).title, "Test");
 });
+
+test("retry revalidates the shards of an incomplete collection", async ({ mock }) => {
+  const catalog = {
+    buildVersion: "v1",
+    collections: [
+      { id: "a", count: 2, index: ["a-1.json", "a-2.json"] },
+      { id: "b", count: 1, index: ["b-1.json"] },
+    ],
+  };
+  const bodies = {
+    "a-1.json": [{ id: "a1", collectionId: "a" }],
+    "a-2.json": [],
+    "b-1.json": [{ id: "b1", collectionId: "b" }],
+  };
+  const calls = [];
+  mock.method(globalThis, "fetch", async (url, options) => {
+    calls.push([url, options?.cache]);
+    return new Response(JSON.stringify({ buildVersion: "v1", objects: bodies[url.slice(5)] }));
+  });
+  const repo = createRepository(catalog);
+  await assert.rejects(repo.loadIndex(["a", "b"]), /Incomplete collection index/);
+  bodies["a-2.json"] = [{ id: "a2", collectionId: "a" }];
+  calls.length = 0;
+  assert.equal((await repo.loadIndex(["a", "b"])).objects.size, 3);
+  assert.deepEqual(calls, [["data/a-1.json", "no-cache"], ["data/a-2.json", "no-cache"]]);
+});

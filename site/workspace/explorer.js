@@ -1,15 +1,11 @@
 import { fold, h, replaceKeepingFocus, safeUrl } from "../shared/dom.js";
 import { intersectsTime, UNKNOWN_TYPE, validTime } from "./selection.js";
+import { dateRoles, originName, personRoles, placeRoles, roleLabel } from "./labels.js";
 
 const MISSING = "No information";
 const PAGE_SIZE = 30;
 const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
-const roleNames = { depicted: "Depicted place", production: "Place of production", institution: "Institution location", creator: "Creator", unknown: "Undetermined", undetermined: "Undetermined" };
-const word = (value) => roleNames[value] ?? value ?? MISSING;
-const originNames = { institution: "Institution", authority: "Authority record", rule: "Rule", llm: "Model", unknown: "Undetermined" };
-const originName = (value) => originNames[value] ?? value ?? MISSING;
-const placeRoles = { creation: "Place of creation", publication: "Place of publication", current: "Current location" };
-const dateRoles = { creation: "Creation", publication: "Publication", depicted: "Depicted period", collecting: "Collecting", acquisition: "Acquisition" };
+const statusName = value => value === "unknown" ? "Undetermined" : value ?? MISSING;
 const reviewName = (value) => value === true ? "Yes" : value === false ? "No" : MISSING;
 const yearText = (time) => validTime(time)
   ? (time.start === time.end ? String(time.start) : `${time.start}–${time.end}`)
@@ -31,20 +27,20 @@ function sourceValue(value) {
   return typeof value === "object" ? JSON.stringify(value) : String(value);
 }
 
-function assertions(entries, roleName = word) {
+function assertions(entries, roles = personRoles) {
   if (!entries?.length) return h("p", { text: MISSING });
   return h("ul", { class: "ws-evidence" }, entries.map((entry) => h("li", {},
     h("strong", { text: entry.label ?? entry.id ?? MISSING }),
     h("dl", {},
-      datum("Role", roleName(entry.role)),
+      datum("Role", roleLabel(roles, entry.role)),
       datum("Source field", entry.sourceField),
       datum("Source wording", entry.value),
       datum("Assertion origin", originName(entry.origin)),
-      datum("Assertion status", word(entry.status)),
+      datum("Assertion status", statusName(entry.status)),
       datum("Assertion reviewed by a person", reviewName(entry.review)),
       entry.producer ? datum("Assertion producer", sourceValue(entry.producer)) : null,
       entry.run ? datum("Extraction run", sourceValue(entry.run)) : null,
-      datum("Identity match status", word(entry.identity?.status ?? entry.identityStatus)),
+      datum("Identity match status", statusName(entry.identity?.status ?? entry.identityStatus)),
       entry.identity?.uri ? datum("Identity match source", sourceLink(entry.identity.uri, entry.identity.uri) || entry.identity.uri) : null,
       entry.identity?.origin ? datum("Identity match origin", originName(entry.identity.origin)) : null,
       entry.identity?.producer ? datum("Identity match producer", sourceValue(entry.identity.producer)) : null,
@@ -98,13 +94,13 @@ function detailNodes(detail, row, typeName) {
       datum("Object rights", sourceLink(detail.rightsUrl, detail.rights || detail.rightsUrl) || detail.rights),
       datum("Metadata rights", sourceLink(detail.metadataRights, detail.metadataRights) || detail.metadataRights || MISSING),
       datum("Dating", yearText(detail.time)),
-      datum("Dating role", dateRoles[detail.time?.role] ?? word(detail.time?.role)),
+      datum("Dating role", roleLabel(dateRoles, detail.time?.role)),
       datum("Dating origin", originName(detail.time?.origin)),
-      datum("Dating status", word(detail.time?.status)),
+      datum("Dating status", statusName(detail.time?.status)),
       datum("Dating reviewed by a person", reviewName(detail.time?.review)),
       datum("Original dating", sourceValue(detail.rawDate))),
     h("h3", { text: "Object type evidence" }), typeEvidence(detail, typeName),
-    h("h3", { text: "Place assertions" }), assertions(detail.places, (role) => placeRoles[role] ?? word(role)),
+    h("h3", { text: "Place assertions" }), assertions(detail.places, placeRoles),
     h("h3", { text: "Person assertions" }),
     !detail.people?.length && rawPersonFields
       ? h("p", { text: "No identified person. See original fields." })
@@ -152,7 +148,11 @@ export function renderExplorer(ctx) {
   const known = new Map(basketObjects.map((row) => [row.id, row]));
   const base = mode === "basket" ? [...basket].map((id) => known.get(id) ?? { id, unavailable: true })
     : mode === "focus" ? objects.filter(({ id }) => focused.has(id)) : objects;
-  const roles = (row) => [row.time?.role, ...[...(row.places ?? []), ...(row.people ?? [])].map((entry) => entry.role)].filter(Boolean);
+  const roles = row => [
+    ...(row.time?.role ? [roleLabel(dateRoles, row.time.role)] : []),
+    ...(row.places ?? []).filter(entry => entry.role).map(entry => roleLabel(placeRoles, entry.role)),
+    ...(row.people ?? []).filter(entry => entry.role).map(entry => roleLabel(personRoles, entry.role)),
+  ];
   const origins = (row) => [row.time?.origin, ...[...(row.places ?? []), ...(row.people ?? [])].map((entry) => entry.origin)].filter(Boolean);
   const rows = base.map((row) => ({
     ...row,
@@ -164,7 +164,7 @@ export function renderExplorer(ctx) {
   const facets = [
     ["Collection", (id) => collections.get(id) ?? id],
     ["Object type", typeName],
-    ["Role", (id) => id === "depicted" ? word(id) : dateRoles[id] ?? word(id)],
+    ["Role", label => label],
     ["Origin", originName]
   ].map(([label, names], i) => {
     const values = new Set(rows.flatMap((row) => row.facetValues[i]).filter(Boolean));
@@ -219,7 +219,7 @@ export function renderExplorer(ctx) {
     const titleContent = row.unavailable ? title : button(title, () => open(row), { class: "ws-explorer-title", "data-key": `record-${row.id}` });
     const badge = row.unavailable ? "Unavailable in this data release"
       : !active.has(row.id) ? "Outside the working set" : null;
-    const places = [...new Set((row.places ?? []).map(({ label, role }) => `${label ?? MISSING} (${placeRoles[role] ?? word(role)})`))];
+    const places = [...new Set((row.places ?? []).map(({ label, role }) => `${label ?? MISSING} (${roleLabel(placeRoles, role)})`))];
     function toggle() {
       if (remembered) ctx.unmark([row.id]);
       else ctx.mark([row.id]);
@@ -250,7 +250,13 @@ export function renderExplorer(ctx) {
     replaceKeepingFocus(body, matches.length
       ? matches.slice(offset, offset + PAGE_SIZE).map(tableRow)
       : [h("tr", {}, h("td", { class: "ws-explorer-empty", colspan: 6, text: invalidDates ? "Check the date range." : "No objects match." }))]);
-    const move = (delta) => { page += delta; draw(false); };
+    const move = (delta) => {
+      page += delta;
+      draw(false);
+      const first = body.rows[0];
+      first?.scrollIntoView({ block: "start", inline: "nearest" });
+      (first?.querySelector(".ws-explorer-title") ?? first?.querySelector("button"))?.focus({ preventScroll: true });
+    };
     replaceKeepingFocus(paging, pages > 1 ? [
       button("Previous", () => move(-1), { disabled: page === 0, "data-key": "prev" }),
       h("span", { text: `Page ${page + 1} of ${pages}` }),

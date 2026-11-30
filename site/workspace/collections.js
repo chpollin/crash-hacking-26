@@ -1,3 +1,4 @@
+import { dateRoles, personRoles, placeRoles, roleLabel } from "./labels.js";
 import { h, num, safeUrl } from "../shared/dom.js";
 import { candidateSelection, collectionPart, evaluateCandidateSummaries, evaluateSelection, fieldProfile } from "./selection.js";
 
@@ -27,27 +28,8 @@ const CONNECTIONS = [
   ["person", "Shared person"],
   ["period", "Both represented in the selected period"],
 ];
-const PLACE_ROLES = [
-  ["depicted", "Depicted place"],
-  ["creation", "Place of creation"],
-  ["current", "Current location"],
-  ["publication", "Place of publication"],
-];
-const ROLE_LABELS = new Map([
-  ...PLACE_ROLES,
-  ["creator", "Creator"],
-  ["contributor", "Contributor"],
-  ["subject", "Catalogue subject"],
-  ["production", "Production"],
-  ["dating", "Dating"],
-  ["collecting", "Collecting"],
-  ["acquisition", "Acquisition"],
-  ["unassigned", "Unassigned"],
-  ["unknown", "Unknown role"],
-  ["undetermined", "Undetermined"],
-  ["any", "All roles"],
-]);
-const roleLabel = (role) => ROLE_LABELS.get(role) ?? role ?? "Unknown role";
+const PLACE_ROLES = ["depicted", "creation", "current", "publication"].map(id => [id, placeRoles[id]]);
+const connectionRoles = { person: personRoles, place: placeRoles, period: dateRoles };
 const countOf = (count, label) => `${num(count)} ${label}${count === 1 ? "" : "s"}`;
 const selectedCount = (draft) => Object.keys(draft.collections).length;
 const own = (obj, key) => Object.hasOwn(obj, key);
@@ -125,16 +107,16 @@ function checkbox(key, label, checked, action) {
     h("input", { type: "checkbox", checked, "data-key": key, onchange: e => action(e.target.checked) }), label);
 }
 
-function evidenceText(claim, catalog) {
+function evidenceText(claim, catalog, kind) {
   const mapping = catalog.mappings?.find(entry => entry.type === claim.id);
   if (claim.id && Object.keys(claim).every(key => key === "id" || key === "label")) {
     return mapping?.ruleId ?? catalog.mappingVersion;
   }
   if (Number.isInteger(claim.start) && Number.isInteger(claim.end)) {
     const date = claim.start === claim.end ? claim.start : `${claim.start}–${claim.end}`;
-    return `${date}, ${roleLabel(claim.role)}`;
+    return `${date}, ${roleLabel(dateRoles, claim.role)}`;
   }
-  return [roleLabel(claim.role), claim.origin && `source ${claim.origin}`,
+  return [roleLabel(connectionRoles[kind] ?? placeRoles, claim.role), claim.origin && `source ${claim.origin}`,
     claim.status && `statement ${claim.status}`, claim.identityStatus && `identity ${claim.identityStatus}`,
     claim.review === true ? "Human reviewed" : claim.review === false ? "Awaiting human review" : claim.review]
     .filter(Boolean).join(" / ");
@@ -292,7 +274,7 @@ export function renderCollections({ container, catalog, work, previousView, inde
   async function showField(row, field, stats, selected, activeIndex) {
     const resolvedLabel = field.id === "date" ? "with a normalized date" : "with a resolved entity";
     const source = h("div", {},
-      h("p", { text: `Role / ${roleLabel(field.role)}` }),
+      h("p", { text: `Role / ${roleLabel(field.id === "date" ? dateRoles : connectionRoles[field.id] ?? placeRoles, field.role)}` }),
       h("p", { text: `Source fields / ${(field.sources ?? []).join(", ")}` }),
       h("p", { text: `${countOf(stats.present, "object")} with a value, ${num(stats.resolved)} ${resolvedLabel}` }));
     if (!stats.present) return detailsDialog(field.label, source);
@@ -334,9 +316,8 @@ export function renderCollections({ container, catalog, work, previousView, inde
     }))];
     const roleChoices = {
       place: PLACE_ROLES,
-      person: [["", "Any person role"], ["creator", "Creator"], ["contributor", "Contributor"], ["subject", "Catalogue subject"]],
-      period: [["", "Choose a dating role"], ["creation", "Creation"], ["publication", "Publication"],
-        ["collecting", "Collecting"], ["acquisition", "Acquisition"], ["depicted", "Depicted time"], ["dating", "Dating"]],
+      person: [["", "Any person role"], ...Object.entries(personRoles)],
+      period: [["", "Choose a dating role"], ...Object.entries(dateRoles)],
     };
     if (roleChoices[kind]) {
       parts.push(selectControl("connection-role", kind === "period" ? "Dating role" : "Role", roleChoices[kind],
@@ -419,7 +400,7 @@ export function renderCollections({ container, catalog, work, previousView, inde
             }
           }
           list.append(h("li", {}, h("strong", { text: object?.title ?? id }),
-            evidence.map(claim => h("p", { text: evidenceText(claim, catalog) })),
+            evidence.map(claim => h("p", { text: evidenceText(claim, catalog, draft.connection?.kind) })),
             keyedButton(`source-${id}`, "Show object source", getSource), source));
         }
       }

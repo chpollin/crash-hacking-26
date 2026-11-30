@@ -136,7 +136,7 @@ The register of decisions of the human operator. Each entry is dated; the journa
 
 ## Milestones for the stable S2 demo
 
-The release target is the existing S2 selection. The following acceptance criteria are a proposed work sequence. Each milestone ends with a check by someone who did not implement it.
+This sequence was proposed for stabilising the S2 demo. The [release record](journal.md#2026-11-30-publish-the-verified-s2-milestone) identifies the revision and the independent public checks performed. Use the [workspace acceptance cases](testing.md#collection-workspace) for the later local interface.
 
 | Milestone | Work | Acceptance evidence |
 |---|---|---|
@@ -145,17 +145,25 @@ The release target is the existing S2 selection. The following acceptance criter
 | 3. Readable map | Implement geographic clipping for the flat map, distinguish offscreen records from plotted places, group records at a shared location and simplify repeated interface labels. | Burghausen stays visibly labelled when its five records open. Distant places cannot appear or receive focus as local neighbours. Controls and the overview do not obscure interactive marks. Complete the selection and return by keyboard, on a narrow screen and on desktop. |
 | 4. Release candidate | Build the static site with its data, verify image attribution and the English interface, and exercise the published directory layout. | From a clean build, open the home page, an English deep link, a legacy link and a record with provenance. Check that each required asset and detail file loads. Record the source revision and data version, then apply the release decision and repeat the smoke test at the public URL. |
 
-The larger hosting decision, full-holding tiles, additional cube views and further live model runs can be planned after the S2 demo is stable.
-
 ## Open
 
-Questions that stay with the human operator after the principles; the details the orchestrator derived from them are in the journal entry of 2026-11-30 "Details derived from the principles".
+### Desktop release
 
-- Where the export of the full material is hosted; frontend's plan keeps it well under 1 GB as served (`mission-control/handover/frontend-phase-2.md`).
-- Review of the Phase 1 choices built as recommended and of the open points for the UI feedback session ([site/DESIGN.md](../site/DESIGN.md)).
+- Choose a host for the full OPEN collection workspace and verify its delivery under the host's limits. The local S3 workspace files total about 2.62 GB before HTTP compression, including object detail shards fetched on demand. The earlier phase 2 sizing proposal covered a different export. [Local sizes and desktop measurements](testing.md#local-workspace-export-size).
+- Review the desktop collection workspace with the human operator. Existing checks cover the selection and provenance cases. Mobile review is deferred. Earlier interface questions remain in the [site design](../site/DESIGN.md#open-points). [Workspace acceptance cases](testing.md#collection-workspace).
+- Measure network transfer and redraw costs for large working sets on the chosen host. The local browser run provides the Map and Space-time cube baseline. [S3 desktop measurements](testing.md#s3-desktop-workspace-measurements).
+
+### Source curation
+
+- Review entity typing in the source records by provider. Workspace person connections require a source authority URI and explicit person typing or biographical evidence. Review how much this evidence covers before considering any additional source rule. [Entity evidence](data.md#entities-and-linking-fields), [person projection](../site/workspace_people.py).
 - Content acceptance of [data.md](data.md) and [api.md](api.md).
-- Personas and user stories in [specification.md](specification.md#epics-and-user-stories).
-- Larger LLM runs on the cluster beyond S1 (access is set up).
-- New views: cube floors other than the map (proposed: collections as tiles, object type × origin) and a view of all records (proposed: point cloud, columns over Europe, holding overview).
+- Review the [unmapped object types](data.md#object-types-in-the-open-workspace) in Albertina, Wien Museum and MAK. These three providers account for three quarters of records with undetermined type in the OPEN workspace.
+- Review the existing [personas and user stories](specification.md#epics-and-user-stories) with collection researchers.
+- Decide the scope of further live cluster runs after the two frozen S2 runs. [S2 replay](pipeline.md#rebuild-the-expanded-s2-site).
 - A refinement of the place roles by collection type, which backend will propose after a sample check; until then the decided default (Place roles) stays.
-- Whether themes and periods become graph entities.
+
+### Research proposals for later milestones
+
+- Try other cube floors, such as collection tiles or object type by origin, once a research question and source fields support that comparison.
+- Assess the proposed holding-wide overview, point cloud and columns over Europe against questions that the existing workspace leaves unanswered.
+- Decide whether themes and periods should become graph entities and whether the full nightly holding needs a different storage and provenance model. [Graph storage](data-model.md#storage).

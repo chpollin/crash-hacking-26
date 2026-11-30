@@ -124,12 +124,30 @@ async function pagedIds(page, expected) {
   await rows.first().waitFor();
   const found = [];
   const next = button(page.locator(".ws-explorer-pages"), "Next");
+  const previous = button(page.locator(".ws-explorer-pages"), "Previous");
+  const initialId = await rows.first().getAttribute("data-record-id");
+  const firstResultVisible = () => rows.first().evaluate((row) => {
+    const pane = row.closest(".workspace-main").getBoundingClientRect();
+    const bounds = row.getBoundingClientRect();
+    return bounds.top >= pane.top - 1 && bounds.bottom <= pane.bottom + 1
+      && row.contains(document.activeElement);
+  });
+  let changedPage = false;
   while (true) {
     found.push(...await rows.evaluateAll(items => items.map(row => row.dataset.recordId)));
     if (!(await next.count()) || !(await next.isEnabled())) break;
     await next.click();
+    changedPage = true;
+    assert.ok(await firstResultVisible(), "Next reveals and focuses the first result");
   }
   assert.deepEqual(found.sort(), [...expected].sort(), "Explorer IDs across every page");
+  if (changedPage) {
+    while (await previous.isEnabled()) {
+      await previous.press("Enter");
+      assert.ok(await firstResultVisible(), "Previous reveals and focuses the first result");
+    }
+    assert.equal(await rows.first().getAttribute("data-record-id"), initialId);
+  }
 }
 
 // Independently spell out the synthetic evidence and expected IDs from §8.

@@ -176,9 +176,9 @@ Test inputs: `tests/site/fixtures/graph-stub.jsonl` (Graz Museum, coordinates vi
 
 ## Open points
 
-The plans for phases 1 to 3 are snapshots in [mission-control/handover/](../mission-control/handover/frontend.md); the lane's state, open bugs and commands are in [handover/frontend.md](../mission-control/handover/frontend.md).
+The current [open decisions](../knowledge/plan.md#open) cover the four-view collection workspace. The questions below refer to the earlier Map, cube and Explore interface. Its [frontend handover](../mission-control/handover/frontend.md) preserves the evidence and commands from that phase.
 
-### For the human operator's review (feedback session)
+### Earlier interface feedback
 
 - Place search: a chosen place becomes the chip "Place: Graz" and the map zooms to it; the drawer opens only from a mark. Recommended in the phase 1 plan (D1) and accepted by the orchestrator, not built; the alternative is to zoom and open the drawer without filtering.
 - Place status in four words: "On the map" (placed, dated), "Place without year" (placed, undated), "Name only" (place statement without coordinate or placing statement), "Without place". Recommended (D3) and accepted by the orchestrator, not built; the approved three words would call the placed undated records "On the map", although no view draws them there.

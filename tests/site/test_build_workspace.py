@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -70,7 +71,7 @@ def test_full_index_resolves_nonplaced_objects_and_survives_failed_rebuild(
     graph, nodes = _graph(tmp_path)
     out = tmp_path / "data"
     monkeypatch.setattr(workspace, "INDEX_SIZE", 2)
-    monkeypatch.setattr(workspace, "DETAIL_SIZE", 2)
+    monkeypatch.setattr(workspace, "DETAIL_SIZE", 1)
 
     manifest = workspace.build(graph, out)
     provider = manifest["collections"][0]
@@ -84,6 +85,7 @@ def test_full_index_resolves_nonplaced_objects_and_survives_failed_rebuild(
     }
     expected = {"A1": ["a", 0], "A2": ["a", 0], "A3": ["a", 1]}
     assert ids == expected
+    detail_pages = {"A1": 0, "A2": 1, "A3": 2}
 
     for identifier, (_, page) in ids.items():
         index = _read(out, provider["index"][page])
@@ -92,6 +94,7 @@ def test_full_index_resolves_nonplaced_objects_and_survives_failed_rebuild(
         packed = next(item for item in index["objects"] if item[0] == identifier)
         row = dict(zip(workspace.INDEX_FIELDS, packed, strict=True))
         assert not row["places"] and row["time"] is None
+        assert row["detail"] == detail_pages[identifier]
         detail = _read(out, provider["details"][row["detail"]])
         assert detail["buildVersion"] == manifest["buildVersion"]
         assert (
@@ -99,13 +102,22 @@ def test_full_index_resolves_nonplaced_objects_and_survives_failed_rebuild(
             == f"https://example.test/{identifier}"
         )
 
-    original = (out / "workspace.json").read_bytes()
+    paths = [
+        *manifest["ids"].values(),
+        *provider["index"],
+        *provider["details"],
+        provider["candidates"],
+    ]
+    original = {name: (out / name).read_bytes() for name in ["workspace.json", *paths]}
+    for name in paths:
+        assert Path(name).stem.endswith(f"-{sha256(original[name]).hexdigest()[:32]}")
+
     assert workspace.build(graph, out) == manifest
-    assert (out / "workspace.json").read_bytes() == original
+    assert {name: (out / name).read_bytes() for name in original} == original
     _write(graph, [*nodes, nodes[-1]])
     with pytest.raises(workspace.site.Refused, match="1 records failed"):
         workspace.build(graph, out)
-    assert (out / "workspace.json").read_bytes() == original
+    assert {name: (out / name).read_bytes() for name in original} == original
     assert _read(out, "workspace-errors.json") == [
         {"id": "A3", "error": "duplicate Kulturpool identifier"},
     ]

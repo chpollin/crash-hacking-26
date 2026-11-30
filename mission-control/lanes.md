@@ -1,6 +1,6 @@
 # Lanes
 
-One section per lane. The contract stays fixed once approved; the operator keeps its report block current.
+The contracts and reports record the operator lanes through CLOSE-01 on 30 November 2026. For work since the lanes closed, see the [project journal](../knowledge/journal.md#open).
 
 ## DATA-01
 

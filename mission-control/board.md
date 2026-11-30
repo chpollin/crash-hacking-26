@@ -1,6 +1,6 @@
 # Board
 
-Research Mission Control of crash-hacking-26. The lane contracts are in [lanes.md](lanes.md), ownership and write paths in `knowledge/operators.md`.
+Research Mission Control record through CLOSE-01 on 30 November 2026. The lane states and verification below describe the operator collaboration at close. Later S2 release and local collection workspace work is recorded in the [project journal](../knowledge/journal.md). The lane contracts are in [lanes.md](lanes.md), and ownership and write paths are in the [operator guide](../knowledge/operators.md).
 
 ## Lanes
 

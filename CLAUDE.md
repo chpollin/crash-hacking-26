@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Agent instructions for crash-hacking-26, "Found in Space and Time (by a team of AI agents)". The work runs as a Research Mission Control with an orchestrator and two AI operators, `backend` and `frontend`; roles and write paths are in `knowledge/operators.md`.
+Agent instructions for crash-hacking-26, "Found in Space and Time (by a team of AI agents)". Current work is recorded in [the journal](knowledge/journal.md#open). The [mission-control handover](mission-control/handover/) documents the earlier backend and frontend collaboration.
 
 ## Read order
 
@@ -9,7 +9,7 @@ Everyone: the section Open of `knowledge/journal.md`, `knowledge/INDEX.md`, then
 | Role | Reads next |
 |---|---|
 | `backend` | `knowledge/data-model.md`, `pipeline.md`, `reconciliation.md`, `benchmark.md`, `case-catalogue.md`, `data.md`, `relations.md`, `testing.md`; its contract in `mission-control/lanes.md` |
-| `frontend` | `site/DESIGN.md`, `knowledge/specification.md`, `data-model.md` (Record, Site export), `architecture.md` (Scale); its contract in `mission-control/lanes.md` |
+| `frontend` | [Current workspace design](site/DESIGN.md#collection-workspace), [build](knowledge/pipeline.md#build-the-collection-workspace), [desktop acceptance](knowledge/testing.md#collection-workspace), `knowledge/specification.md`, `knowledge/data-model.md` and `knowledge/architecture.md` |
 | orchestrator | `mission-control/board.md`, `mission-control/lanes.md`, `knowledge/operators.md`, the whole of `knowledge/` |
 
 ## Rules

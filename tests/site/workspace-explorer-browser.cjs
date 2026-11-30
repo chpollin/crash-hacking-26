@@ -44,7 +44,8 @@ async function main() {
       }
       const objects = Array.from({ length: 34 }, (_, id) => ({
         id: String(id), title: `Object ${id}`, collectionId: "c", types: ["photo"],
-        time: id === 33 ? { start: 1900, end: 1902 } : null,
+        time: id === 33 ? { start: 1900, end: 1902 }
+          : id === 1 ? { start: 1901, end: 1901, role: "depicted" } : null,
         places: id === 33 ? [{ label: "Graz", role: "depicted" }] : []
       }));
       const basket = new Set(["33"]);
@@ -84,6 +85,9 @@ async function main() {
     await page.getByRole("checkbox", { name: "Depicted place" }).check();
     assert.deepEqual(await row.evaluateAll((rows) => rows.map((r) => r.dataset.recordId)), ["33"]);
     await page.getByRole("checkbox", { name: "Depicted place" }).uncheck();
+    await page.getByRole("checkbox", { name: "Depicted period" }).check();
+    assert.deepEqual(await row.evaluateAll((rows) => rows.map((r) => r.dataset.recordId)), ["1"]);
+    await page.getByRole("checkbox", { name: "Depicted period" }).uncheck();
     await page.getByRole("spinbutton", { name: "From year" }).fill("1902");
     assert.deepEqual(await row.evaluateAll((rows) => rows.map((r) => r.dataset.recordId)), ["33"]);
     await page.getByRole("spinbutton", { name: "From year" }).fill("1903");

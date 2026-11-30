@@ -118,9 +118,9 @@ A separate desktop Chromium session accessed the local HTTP server on port 8775.
 
 ## Collection workspace
 
-The independent local readback reproduced the build fingerprints for S2 and S3. For S3 it matched all 770,175 object IDs across the source, graph, object index, details, ID directory and historical export. It also checked 202,003 person-claim references against their source records and the bounds of 32,597 candidate groups. The generated reports are `data/site/qa/workspace-s2-readback.json` and `data/site/qa/workspace-s3-readback.json`.
+The checks recorded here apply to the local workspace at `72062ce`. The independent readback reproduced build fingerprints `2e0d34839b76a5ed38a3dc67` for S2 and `9cee96f037c57d56483b4233` for S3. For S3 it matched all 770,175 object IDs across the source, graph, object index, details, ID directory and historical export. It also checked 202,003 person-claim references against their source records and the bounds of 32,597 candidate groups. The generated reports are `data/site/qa/workspace-s2-readback.json` and `data/site/qa/workspace-s3-readback.json`.
 
-The constructed selection checks use the A/B/C case from the collection workspace specification. They test profiles, exact shared keys across all selected collections, distinct IDs despite duplicate evidence, map and cube coverage, date bounds, focus and basket membership. The desktop Chromium checks also exercised URL navigation and reload, keyboard focus, tooltip actions and recovery from missing detail and index shards.
+The [constructed selection checks](../tests/site/workspace-browser.cjs) use three collections with known memberships to test profiles, exact shared keys across all selected collections, distinct IDs despite duplicate evidence, map and cube coverage, date bounds, focus and basket membership. The Chromium harness uses a 1280 × 800 viewport and also exercises URL navigation and reload, keyboard focus, tooltip actions and recovery from missing detail and index shards. Mobile review is deferred. Public delivery remains unverified for the workspace.
 
 The workspace Python checks passed for export integrity and evidence projection, and the site JavaScript unit suite passed for the shared selection, routes, data loading and geography.
 
@@ -134,11 +134,16 @@ Run the Python provenance and export checks and the JavaScript unit suite from t
 
 ```powershell
 python -m pytest -q tests/site/test_build_workspace.py tests/site/test_workspace_evidence.py tests/site/test_workspace_people.py
+python -X utf8 site/verify_workspace.py S2
+python -X utf8 site/verify_workspace.py S3
 node --test tests/site/*.test.mjs
 node tests/site/workspace-browser.cjs site/data data/site/full-open/data
+node tests/site/workspace-explorer-browser.cjs
 ```
 
 Set `NODE_PATH` when Playwright is installed outside the checkout and `CHROMIUM_EXECUTABLE_PATH` when using a local Chromium executable. The [build recipe](pipeline.md#build-the-collection-workspace) prepares both inputs.
+
+The [readback tool](../site/verify_workspace.py) reads the frozen nightly archive in `data/raw/records_export_full.tar.gz`. Use `--archive PATH` for another local copy. It compares all OPEN ID and provider pairs with S3 and checks that every sampled S2 pair occurs in the archive. For S2 it takes the sample membership from the saved sample file.
 
 ### Local workspace export size
 

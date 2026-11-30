@@ -1,0 +1,22 @@
+// The same catalogue code can describe a place or a date.
+export const placeRoles = {
+  depicted: "Depicted place", creation: "Place of creation", current: "Current location",
+  publication: "Place of publication", find: "Findspot", production: "Place of production",
+  institution: "Institution location",
+};
+export const dateRoles = {
+  creation: "Creation", publication: "Publication", collecting: "Collecting",
+  acquisition: "Acquisition", depicted: "Depicted period", dating: "Dating",
+};
+export const personRoles = { creator: "Creator", contributor: "Contributor", subject: "Catalogue subject" };
+const origins = { institution: "Institution", authority: "Authority record", rule: "Rule", llm: "Model", unknown: "Unknown" };
+
+export function roleLabel(roles, value) {
+  if (value === "unknown" || value == null) return "Unspecified role";
+  if (value === "any") return "All roles";
+  return Object.hasOwn(roles, value) ? roles[value] : value;
+}
+
+export function originName(value) {
+  return Object.hasOwn(origins, value) ? origins[value] : value ?? "No information";
+}

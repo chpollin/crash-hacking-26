@@ -1,3 +1,4 @@
+import { dateRoles, originName, placeRoles, roleLabel } from "./labels.js";
 import { fitCanvas, h, icon, num, token, years } from "../shared/dom.js";
 import { HOME_WINDOW } from "../shared/state.js";
 import { createProjection } from "../geo/projection.js";
@@ -7,21 +8,8 @@ const DEG = Math.PI / 180;
 const PAGE_SIZE = 24;
 const START_CAMERA = { yaw: -18 * DEG, pitch: 32 * DEG, zoom: 1 };
 const CUBE_CAMERA = { ...START_CAMERA, pitch: 22 * DEG };
-const ROLES = {
-  depicted: "Depicted place",
-  creation: "Place of creation",
-  publication: "Place of publication",
-  current: "Current location",
-  find: "Findspot",
-  unknown: "Unspecified role",
-};
-const ORIGINS = { institution: "Institution", authority: "Authority record", rule: "Rule", llm: "Model", unknown: "Unknown" };
-const roleName = (role) => ROLES[role ?? "unknown"] ?? role;
-const datingRoleName = (role) => ({
-  creation: "Creation", publication: "Publication", depicted: "Depicted period",
-  collecting: "Collecting", acquisition: "Acquisition",
-})[role] ?? roleName(role);
-const originName = (origin) => ORIGINS[origin ?? "unknown"] ?? origin;
+const roleName = role => roleLabel(placeRoles, role);
+const datingRoleName = role => roleLabel(dateRoles, role);
 const collectionOrder = (a, b) => a.collectionId.localeCompare(b.collectionId);
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 

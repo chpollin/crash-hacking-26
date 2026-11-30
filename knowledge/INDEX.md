@@ -43,14 +43,15 @@ Knowledge base of crash-hacking-26, following the Promptotyping document functio
 | [operators.md](operators.md) | Governance | Which operator owns which package and which paths? |
 | [journal.md](journal.md) | Provenance | What is open, and how did we get here? Read its section Open first. |
 
-Outside this folder: [site/DESIGN.md](../site/DESIGN.md) (design and export contract of the site), `mission-control/board.md` and `lanes.md` (lane states, contracts and reports; closed lanes in `lanes-history.md`), `vault/HOME.md` (knowledge layer), `reference/cube/` (scripts and results behind cube-reference.md), `pitch/one-pager.md`, `knowledge/examples/` (ten records for modelling), `knowledge/figures/` (figures of the holding, described in data.md).
+The [site design](../site/DESIGN.md#collection-workspace) describes the interface and export. The [coordination board](../mission-control/board.md) records the close of the operator lanes. The [vault home](../vault/HOME.md) introduces the generated knowledge layer, and [the data profile](data.md) explains the figures in `knowledge/figures/`.
 
 ## Reading paths
 
-- **Onboarding.** journal.md › Open, project.md, plan.md, specification.md, data-model.md: what is open, what the project is, what is decided, what it must do and in which shape.
+- Start with [open work](journal.md#open), then read the [project charter](project.md), [decisions](plan.md#decisions), [requirements](specification.md) and [graph contract](data-model.md).
 - **Checking a point in the cube.** data-model.md (statement, origin, placement), pipeline.md (which stage made it), reconciliation.md (how its place was linked), testing.md (what is checked): the chain from the point back to its record.
 - **Judging an LLM value.** case-catalogue.md (its case group), benchmark.md (prompt, judges, scores), data-model.md › Judged sample.
-- **Rebuilding the S2 release.** [Pipeline run order](pipeline.md#rebuild-the-expanded-s2-site), [site design](../site/DESIGN.md) and [testing](testing.md) describe construction and verification.
+- Rebuild the [published S2 demo](pipeline.md#rebuild-the-expanded-s2-site) from the frozen source and model runs. The [release record](journal.md#2026-11-30-publish-the-verified-s2-milestone) identifies the deployed revision.
+- Build the [local collection workspace](pipeline.md#build-the-collection-workspace) for S2 or S3. See the [workspace export](../site/DESIGN.md#workspace-export) and [acceptance checks](testing.md#collection-workspace).
 - **Understanding a decision.** plan.md › Decisions, then the journal entry of its date.
 
 ## Terms

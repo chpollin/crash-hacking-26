@@ -26,6 +26,8 @@ What the artefact is to do for the people who explore the Kulturpool holding wit
 
 ### Functional requirements
 
+The [collection workspace decision](plan.md#display-and-design) governs the current local interface. FR-06, FR-07 and FR-10 document the Explore controls in the public S2 demo.
+
 - **FR-01 Graph.** One JSON-LD graph holds every Kulturpool record of the material ([plan.md](plan.md#material)), also those without place or date, with its normalised time spans and its place statements, each carrying its provenance, as [data-model.md](data-model.md) defines.
 - **FR-02 Places.** Every distinct place label is reconciled once through the cascade of [reconciliation.md](reconciliation.md); places carry granularity, authority identifiers, their enclosing places and coordinates from an authority record only ([data-model.md](data-model.md#entities)).
 - **FR-03 Relations.** Relations carry type, basis, evidence and the weakest origin of their evidence and of the rule that matched the key; every evidence id resolves in the graph.
@@ -36,10 +38,11 @@ What the artefact is to do for the people who explore the Kulturpool holding wit
 - **FR-08 Semantic zooming.** Zooming in changes the unit from countries over cities and districts to streets and single records; a record never appears finer than its own place.
 - **FR-09 Knowledge layer.** `vault/` holds one generated note per place, person, theme, period and collection, each listing the statements it rests on; collection notes carry their figures.
 - **FR-10 Compare collections.** In Explore, two named collections share a decade axis and count or percentage scale. Activating a populated decade opens the matching collection and period. The two series are distinguishable by name and shape as well as by accent. Missing dates and places remain in the breakdown.
+- **FR-11 Collection workspace.** Collections opens one applied set of Kulturpool IDs across Map, Space-time cube and Explorer. A shared key must occur in every selected collection subset under the active evidence rules. Geographic marks open their exact record IDs in Explorer, and basket membership survives a change of working set. [Workspace design](../site/DESIGN.md#collection-workspace), [acceptance cases](testing.md#collection-workspace).
 
 ### Non-functional requirements
 
-- **NFR-01 Static.** The site runs on GitHub Pages without a server, without a runtime CDN and with vendored libraries.
+- **NFR-01 Static.** The site runs from static files and serves its vendored libraries locally. The S2 demo runs on GitHub Pages. Hosting for the full OPEN collection workspace remains open. [Hosting decision](plan.md#open).
 - **NFR-02 Scale.** The site stays fluid with all records of the material; rendering technology per [architecture.md](architecture.md#scale).
 - **NFR-03 Repeatability.** The pipeline gives identical output on the same sample, with frozen lookups, temperature 0 and logged runs.
 - **NFR-04 Rights.** Metadata are CC0; a preview image is shown only where the rights of the digital object allow it (table in [plan.md](plan.md#material)). Kulturpool, the institutions and DHinfra.at are named.

@@ -37,6 +37,7 @@ export function createRepository(catalog) {
   const collections = new Map(catalog.collections.map(row => [row.id, row]));
   const pending = new Map();
   const cache = new Map();
+  const revalidate = new Set();
   let latestIndex;
 
   function read(path) {
@@ -51,8 +52,10 @@ export function createRepository(catalog) {
       return result;
     }
     if (!pending.has(path)) {
-      pending.set(path, fetchJSON("data/" + path).then(body => {
+      const options = revalidate.has(path) ? { cache: "no-cache" } : undefined;
+      pending.set(path, fetchJSON("data/" + path, options).then(body => {
         if (body?.buildVersion !== catalog.buildVersion) throw new Error("Collection data version mismatch");
+        revalidate.delete(path);
         cache.set(path, body);
         if (cache.size > 48) cache.delete(cache.keys().next().value);
         return body;
@@ -98,8 +101,19 @@ export function createRepository(catalog) {
     const chunks = selected.flatMap(row => row.index.map(path => ({ collectionId: row.id, path })));
     const rows = await mapLimited(chunks, indexRows);
     const index = createSelectionIndex(rows.flat());
-    for (const row of selected) {
-      if ((index.collections.get(row.id)?.size ?? 0) !== row.count) throw new Error("Incomplete collection index");
+    const incomplete = new Set(selected
+      .filter(row => (index.collections.get(row.id)?.size ?? 0) !== row.count)
+      .map(row => row.id));
+    if (incomplete.size) {
+      // The catalogue has collection totals, so the exact incomplete shard is unknown.
+      chunks.forEach(({ collectionId, path }, i) => {
+        if (!incomplete.has(collectionId)) return;
+        const cached = cache.get(path);
+        if (cached && cached.objects !== rows[i]) return;
+        cache.delete(path);
+        revalidate.add(path);
+      });
+      throw new Error("Incomplete collection index");
     }
     return index;
   }
