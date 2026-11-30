@@ -138,6 +138,24 @@ A gold item is a confirmed value (status `confirmed`, `kp:humanVerified` true) f
 
 Run ids are deterministic (derived from the configuration), and `prov:startedAtTime` is null for them, so that a rerun gives a byte-identical graph. Collections are nodes `kp:collection/<slug>` with the provider name. Stage summaries (`summary.json`) are build output and not part of the contract.
 
+## Provenance in PROV-O and Web Annotation
+
+Decided on 2026-11-30 after the pattern of Klawiter-Rescue (`pipeline/print_volumes/schema/print-context.jsonld` there). The fields above stay the working names; the graph expresses them in standard vocabulary so that any RDF tool can read and check the provenance. Migration happens in backend's refactoring; until then the `kp:` fields are valid.
+
+| Concept | Standard form | Replaces or explains |
+|---|---|---|
+| Where a value stands in the record | `oa:hasSource` (the record) and `oa:hasSelector` with an `oa:TextPositionSelector` (`oa:start`, `oa:end`, `oa:exact`) | `kp:span`, `kp:verbatim` |
+| A rule or a prompt version | node of type `prov:Plan` with `kp:algorithmVersion` and `kp:sourceSha256` (rule) or `kp:promptSha256` (prompt) | the rule or prompt id in `kp:producer` |
+| A run of a rule set or an LLM | `prov:Activity` with `prov:qualifiedAssociation` (`prov:agent` as `prov:SoftwareAgent`, `prov:hadPlan`) and `prov:used` for every input file with its SHA-256 | `kp:run` |
+| A value | `prov:wasGeneratedBy` the activity; type `kp:VerbatimValue` when it quotes the record, `kp:DerivedValue` when a rule or an authority derived it (EDTF date, coordinate, normalised name) with `prov:wasDerivedFrom` its basis | `kp:origin` stays as the summary the cube counts |
+| A person's decision | `prov:Activity` with the person as `prov:Agent` (`prov:Person`), `prov:endedAtTime`, the decision (confirm, correct, reject, missing value) and the value it is about; a correction is a new value with `prov:wasRevisionOf` the proposal, which stays in the graph | `kp:humanVerified` becomes true only through such a node; gold standard lines are written as these decisions |
+
+Checks in stage 7, run per shard: every term is defined in `schema/context.jsonld`; a JSON-LD to RDF round trip keeps every node; SHACL shapes in `schema/shapes.ttl` (every value has a generating activity, every activity a plan and an agent, every LLM value status `proposal` unless a person's decision confirms it, every coordinate a `prov:wasDerivedFrom` an authority); a SPARQL constraint that every `oa:exact` equals the text of its source field at `oa:start`–`oa:end`. Deliberately broken copies must fail. RDF libraries (`rdflib`, `pyshacl`) are admitted for validation only, not for the build.
+
+## Storage
+
+The graph is stored in shards, one per holding institution as in the Kulturpool export, and a large institution further in shards of at most 50,000 records, each JSON Lines, gzip-compressed: `data/graph/<sample>/records/<collection-slug>-<n>.jsonl.gz`. Entities, relations and runs stay in their own files. A `manifest.json` lists every shard with record count and SHA-256, and an `index.jsonl.gz` maps every record id to its shard. Build, validation and relations run shard by shard, never over all records in memory. A shard is rebuilt only when its input (the institution's export file) or the pipeline configuration changed.
+
 ## Site export
 
 The export the cube reads is derived from this graph and specified by the `cube` operator in `site/DESIGN.md`, section Export contract. It must keep, for every placed record, the statement that places it with its origin and producer, so that the cube can show how a place was made.
