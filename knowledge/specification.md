@@ -13,7 +13,7 @@ A knowledge layer that represents what agents know about the OPEN Kulturpool hol
 
 ## Space-time cube
 
-Geography on the ground plane, time on the vertical axis, one point or column per record or per aggregated group. Selecting a point shows the record, the entity notes and the origin of its placement. Filters by collection, theme and origin, including a view that shows only agent-made placements.
+Geography on the ground plane, time on the vertical axis, one point or column per record or per aggregated group. The map covers Central Europe and extends to Europe; places outside are compressed towards the edge. Selecting a point shows the record, the entity notes and the origin of its placement. Filters by collection, theme and origin, including a view that shows only agent-made placements. Records without a place have their own view next to the map, showing how many there are per collection and how they spread over time.
 
 ## Trust check
 

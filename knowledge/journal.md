@@ -9,8 +9,7 @@
 Operator state is kept in `mission-control/board.md` and `mission-control/lanes.md`.
 
 ### Human operator
-- Set `DHINFRA_API_KEY` and `DHINFRA_BASE_URL`; read model IDs, rate limit, token budget and JSON schema support in the DHinfra console.
-- Approve the download of the Kulturpool nightly export (about 676 MB).
+- Set up cluster access later: `DHINFRA_API_KEY` and `DHINFRA_BASE_URL`, model IDs, rate limit, token budget and JSON schema support from the DHinfra console.
 - Create the GitHub repository and push.
 
 ## 2026-11-30
@@ -22,3 +21,4 @@ Operator state is kept in `mission-control/board.md` and `mission-control/lanes.
 - The Kulturpool API page states that metadata are CC0; object rights govern only images. The metadata of every record may therefore be used; images are shown only where the object rights allow it.
 - Work split into operator packages, recorded in [operators.md](operators.md); revised the same day to four operators (data, spacetime, network, cube) run as a Research Mission Control with board and lanes in `mission-control/`.
 - Plan set by the operator for the pitch: all records with a free object licence (OPEN), analysis of data and API in `knowledge/`, place reconciliation, normalised time and place for every record, a map with time on the vertical axis, and a network of records whose relation types are still to be determined. One-pager in `pitch/one-pager.md`.
+- Decisions by the operator, recorded in [plan.md](plan.md): stepwise samples S0 to S3; the nightly export is downloaded into the repository's `data/raw/`; records without a place get their own view; place roles, time semantics and relation types wait for the profile of the data; the map covers Central Europe and Europe; cluster access follows later. The question to the organisers about publishing cluster-derived data is dropped, because the operator settles it on site.

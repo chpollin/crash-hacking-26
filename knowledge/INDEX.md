@@ -9,6 +9,7 @@ Knowledge base of crash-hacking-26. Read in this order.
 | [architecture.md](architecture.md) | Which stages turn records into the cube, and what does the cluster offer? |
 | [data-model.md](data-model.md) | What is the JSON-LD contract between pipeline, layer and site? |
 | [specification.md](specification.md) | What must the layer and the cube do, and how is Trust checked? |
+| [plan.md](plan.md) | In which sample stages and order is the data processed, and what is decided? |
 | [operators.md](operators.md) | Which operator owns which package and which paths? |
 | [journal.md](journal.md) | What is open, and how did we get here? |
 
