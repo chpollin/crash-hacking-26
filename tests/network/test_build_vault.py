@@ -18,9 +18,7 @@ def test_vault_notes_are_valid_deterministic_and_attributed(tmp_path: Path) -> N
     )
     texts = []
     for name in ("a", "b"):
-        build_vault(
-            tmp_path / "network", tmp_path / name, tmp_path / "none", tmp_path / "none"
-        )
+        build_vault(tmp_path / "network", tmp_path / name, tmp_path / "none")
         texts.append(
             {
                 p.relative_to(tmp_path / name): p.read_text(encoding="utf-8")
@@ -58,38 +56,46 @@ def test_vault_from_merged_graph_cites_values_and_embeds_figures(
 ) -> None:
     """Built from the merged mode, notes carry the values the graph lacks and embed the data operator's figures."""
     build(tmp_path / "network", graph=[FX / "graph-mini"], source=FX / "S-graph.jsonl")
-    overview = tmp_path / "overview"
-    overview.mkdir()
-    (overview / "01-place-and-date.svg").write_text(
-        '<svg aria-label="Place and date?"/>', encoding="utf-8"
+    figures = tmp_path / "figures"
+    (figures / "collections" / "albertina").mkdir(parents=True)
+    (figures / "01-place-and-date.svg").write_text("<svg/>", encoding="utf-8")
+    (figures / "03-vocabularies.svg").write_text("<svg/>", encoding="utf-8")
+    (figures / "collections" / "albertina" / "time.svg").write_text(
+        "<svg/>", encoding="utf-8"
     )
-    per = tmp_path / "collections"
-    (per / "albertina").mkdir(parents=True)
-    (per / "albertina" / "time.svg").write_text(
-        '<svg aria-label="When?"/>', encoding="utf-8"
-    )
-    manifest = {
+    index = {
+        "overview": [
+            {
+                "file": "01-place-and-date.svg",
+                "title": "Place and date?",
+                "caption": "Kulturpool.",
+            },
+            {"file": "03-vocabularies.svg", "title": "Not on HOME", "caption": "x"},
+        ],
         "collections": {
-            "Albertina": {
-                "slug": "albertina",
-                "figures": {
-                    "time": "albertina/time.svg",
-                    "places": "albertina/places.svg",
+            "kp:collection/albertina": [
+                {
+                    "file": "collections/albertina/time.svg",
+                    "title": "When?",
+                    "caption": "Albertina in Kulturpool.",
                 },
-            }
-        }
+                {
+                    "file": "collections/albertina/places.svg",
+                    "title": "Where?",
+                    "caption": "x",
+                },
+            ]
+        },
     }
-    (per / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-    result = build_vault(tmp_path / "network", tmp_path / "vault", overview, per)
+    (figures / "index.json").write_text(json.dumps(index), encoding="utf-8")
+    result = build_vault(tmp_path / "network", tmp_path / "vault", figures)
     vault = tmp_path / "vault"
     assert result["figures"]["overview"] == 1 and result["figures"]["collections"] == 1
     assert any(m.endswith("places.svg") for m in result["figures"]["missing"])
     assert (vault / "figures" / "collections" / "albertina" / "time.svg").exists()
     home = (vault / "HOME.md").read_text(encoding="utf-8")
-    assert (
-        "![[figures/overview/01-place-and-date.svg]]" in home
-        and "Place and date?" in home
-    )
+    assert "![[figures/01-place-and-date.svg]]" in home and "Place and date?" in home
+    assert "03-vocabularies" not in home
     albertina = (vault / "collections" / "Albertina.md").read_text(encoding="utf-8")
     assert (
         "![[figures/collections/albertina/time.svg]]" in albertina
@@ -101,3 +107,23 @@ def test_vault_from_merged_graph_cites_values_and_embeds_figures(
         "subject",
         "kp:timeSpan",
     }
+
+
+def test_collection_figures_match_by_graph_id_or_harvest_slug() -> None:
+    from build_vault import Note, collection_figures
+
+    per = {
+        "kp:collection/o-landes-kultur-gmbh": ["a"],
+        "kp:collection/albertina": ["b"],
+    }
+    assert collection_figures(
+        per,
+        Note(
+            "kp:collection/ooe-landes-kultur-gmbh",
+            "collection",
+            "OÖ Landes-Kultur GmbH",
+        ),
+    ) == ["a"]
+    assert collection_figures(
+        per, Note("kp:collection/albertina", "collection", "Albertina")
+    ) == ["b"]

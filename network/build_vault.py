@@ -4,8 +4,7 @@ Script pipeline regime: run from the repository root after network/build.py, sta
 
 Reads <network>/records.jsonl with cited.jsonl (statements the graph lacks, cited by field and value; absent in older
 builds), entities.jsonl, correspondence.jsonl, hubs.json and summary.json, and the figure index
-the data operator's figures (knowledge/figures/ for HOME, data/figures/collections/manifest.json per collection,
-interface FIGURES-01) when they exist, and writes
+the data operator's figure index knowledge/figures/index.json (interface FIGURES-01) when it exists, and writes
 deterministic, overwritable notes into vault/places, vault/persons, vault/themes, vault/periods and
 vault/collections, one map of content per folder, and vault/HOME.md. The hand-maintained files of the vault
 (CLAUDE.md, Decision Log.md, decisions/) are never touched. A note in a
@@ -21,14 +20,13 @@ note (frontmatter, summary, related) with a statements table in the grounded-vau
 source record, source field, verbatim, origin, status, human verified). Lists are capped at LIST_CAP rows with
 the total stated. No preview image is embedded.
 
-Usage: python network/build_vault.py [--network DIR] [--vault DIR] [--figures DIR] [--collection-figures DIR]
+Usage: python network/build_vault.py [--network DIR] [--vault DIR] [--figures DIR]
 """
 
 from __future__ import annotations
 
 import argparse
 import collections
-import html
 import json
 import re
 import sys
@@ -37,7 +35,6 @@ from pathlib import Path
 
 NETWORK = Path("data/network")
 FIGURES = Path("knowledge/figures")
-COLLECTION_FIGURES = Path("data/figures/collections")
 # Overview figures for HOME, as agreed with the data operator (FIGURES-01).
 OVERVIEW = (
     "01-place-and-date.svg",
@@ -477,15 +474,6 @@ def _home(notes: dict[str, Note], summary: dict, figures: list) -> str:
     return "\n".join(lines)
 
 
-def _caption(svg: Path) -> str:
-    """The question an SVG of the data operator answers, from its aria-label."""
-    m = re.search(
-        r'aria-label="([^"]*)"',
-        svg.read_text(encoding="utf-8", errors="replace")[:4000],
-    )
-    return html.unescape(m.group(1)) if m else svg.stem
-
-
 def _copy(src: Path, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     data = src.read_bytes()
@@ -493,40 +481,49 @@ def _copy(src: Path, dest: Path) -> None:
         dest.write_bytes(data)
 
 
-def _figures(
-    vault: Path, overview_dir: Path, collection_dir: Path
-) -> tuple[list, dict, list]:
-    """Copy the data operator's figures into vault/figures and return (overview, per collection name, missing).
+def harvest_slug(name: str) -> str:
+    """Provider slug of scripts/harvest_open.py, which keys the figure index; the graph's collection ids
+    transliterate umlauts and can differ from it."""
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
-    Interface FIGURES-01: knowledge/figures/<OVERVIEW> for HOME, and data/figures/collections/manifest.json, keyed
-    by dataProvider name with one SVG per figure kind. Obsidian cannot reach files outside the vault root, so the
-    figures are copied (generated, unversioned)."""
+
+def _figures(vault: Path, figures: Path) -> tuple[list, dict, list]:
+    """Copy the data operator's figures into vault/figures and return (overview, per index key, missing).
+
+    Interface FIGURES-01: knowledge/figures/index.json with "overview" and "collections" ({"kp:collection/<slug>":
+    [{"file", "title", "caption"}]}), paths relative to knowledge/figures. HOME shows the OVERVIEW subset. Obsidian
+    cannot reach files outside the vault root, so the figures are copied (generated, unversioned)."""
+    index_path = figures / "index.json"
+    if not index_path.exists():
+        return [], {}, [str(index_path)]
+    index = json.loads(index_path.read_text(encoding="utf-8"))
     missing: list[str] = []
-    overview = []
-    for name in OVERVIEW:
-        src = overview_dir / name
-        if not src.exists():
-            missing.append(str(src))
-            continue
-        _copy(src, vault / "figures" / "overview" / name)
-        overview.append({"file": f"overview/{name}", "caption": _caption(src)})
-    per_collection: dict[str, list] = {}
-    manifest = collection_dir / "manifest.json"
-    if manifest.exists():
-        index = json.loads(manifest.read_text(encoding="utf-8"))
-        for provider, entry in sorted(index.get("collections", {}).items()):
-            items = []
-            for _kind, rel in sorted(entry.get("figures", {}).items()):
-                src = collection_dir / rel
-                if not src.exists():
-                    missing.append(str(src))
-                    continue
-                _copy(src, vault / "figures" / "collections" / rel)
-                items.append({"file": f"collections/{rel}", "caption": _caption(src)})
-            per_collection[provider] = items
-    else:
-        missing.append(str(manifest))
+
+    def take(items: list) -> list:
+        kept = []
+        for item in items:
+            src = figures / item["file"]
+            if not src.exists():
+                missing.append(str(src))
+                continue
+            _copy(src, vault / "figures" / item["file"])
+            kept.append(item)
+        return kept
+
+    overview = take(
+        [i for i in index.get("overview", []) if Path(i["file"]).name in OVERVIEW]
+    )
+    per_collection = {
+        key: take(items) for key, items in sorted(index.get("collections", {}).items())
+    }
     return overview, per_collection, missing
+
+
+def collection_figures(per_collection: dict, note: Note) -> list:
+    """Figures of a collection note: by its graph id, else by the harvest slug of its name."""
+    return per_collection.get(note.eid) or per_collection.get(
+        f"kp:collection/{harvest_slug(note.name)}", []
+    )
 
 
 def _figure_lines(items: list) -> list[str]:
@@ -535,7 +532,7 @@ def _figure_lines(items: list) -> list[str]:
         lines += [
             f"![[figures/{item['file']}]]",
             "",
-            item["caption"],
+            f"{item.get('title', '')} {item.get('caption', '')}".strip(),
             "",
         ]
     return lines
@@ -547,12 +544,7 @@ def _write(path: Path, text: str) -> None:
         path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def build_vault(
-    network: Path,
-    vault: Path,
-    figures: Path = FIGURES,
-    collection_figures: Path = COLLECTION_FIGURES,
-) -> dict:
+def build_vault(network: Path, vault: Path, figures: Path = FIGURES) -> dict:
     for name in (
         "records.jsonl",
         "entities.jsonl",
@@ -568,14 +560,19 @@ def build_vault(
     summary = json.loads((network / "summary.json").read_text(encoding="utf-8"))
     hubs = json.loads((network / "hubs.json").read_text(encoding="utf-8"))["hubs"]
     notes, letters, corr = _select(network, entities)
-    overview, per_collection, missing = _figures(vault, figures, collection_figures)
+    overview, per_collection, missing = _figures(vault, figures)
     _assign_stems(notes)
     written: set[Path] = set()
     for note in notes.values():
         path = vault / FOLDER[note.kind] / f"{note.stem}.md"
         text = (
             _collection_note(
-                note, notes, entities, summary, hubs, per_collection.get(note.name, [])
+                note,
+                notes,
+                entities,
+                summary,
+                hubs,
+                collection_figures(per_collection, note),
             )
             if note.kind == "collection"
             else _entity_note(note, notes, entities, corr, letters)
@@ -614,11 +611,8 @@ def main() -> int:
     ap.add_argument("--network", type=Path, default=NETWORK)
     ap.add_argument("--vault", type=Path, default=VAULT)
     ap.add_argument("--figures", type=Path, default=FIGURES)
-    ap.add_argument("--collection-figures", type=Path, default=COLLECTION_FIGURES)
     args = ap.parse_args()
-    result = build_vault(
-        args.network, args.vault, args.figures, args.collection_figures
-    )
+    result = build_vault(args.network, args.vault, args.figures)
     sys.stdout.reconfigure(encoding="utf-8")
     print(json.dumps(result, indent=1))
     return 0
