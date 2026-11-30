@@ -5,7 +5,7 @@ Script pipeline regime: run from the repository root after network/build.py, sta
 Reads data/network/records.jsonl, entities.jsonl, correspondence.jsonl, hubs.json and summary.json, and writes
 deterministic, overwritable notes into vault/places, vault/persons, vault/themes, vault/periods and
 vault/collections, one map of content per folder, and vault/HOME.md. The hand-maintained files of the vault
-(CLAUDE.md, AGENTS.md, TAG-TAXONOMY.md, VAULT-OPERATIONS.md, Vault Operations/) are never touched. A note in a
+(CLAUDE.md, Decision Log.md, decisions/) are never touched. A note in a
 generated folder is deleted only when it carries the generated-by marker and is no longer produced, so a
 person's own note placed there survives.
 
@@ -13,7 +13,7 @@ Scope, as the NETWORK-01 brief sets it: every entity a Graz Museum record names 
 subjects, persons, themes, decade periods), one collection note per provider, and every Wienbibliothek person
 with at least MIN_LETTERS letters as sender or addressee.
 
-Note form, as vault/Vault Operations/Conventions/Convention Entity Notes.md defines it: research-vault entity
+Note form, as vault/CLAUDE.md defines it: research-vault entity
 note (frontmatter, summary, related) with a statements table in the grounded-vault assertion form (claim,
 source record, source field, verbatim, origin, status, human verified). Lists are capped at LIST_CAP rows with
 the total stated. No preview image is embedded.
@@ -236,7 +236,7 @@ def _entity_note(
         f"# {note.name}",
         "",
         "> [!info] Generated note",
-        f"> Built by `{GENERATOR}` from Kulturpool metadata (CC0). Do not edit; record a correction as a decision note, see [[Convention Entity Notes]].",
+        f"> Built by `{GENERATOR}` from Kulturpool metadata (CC0). Do not edit; record a correction as a decision note, see [[CLAUDE#Corrections]].",
         "",
     ]
     providers = ", ".join(
@@ -413,7 +413,7 @@ def _home(notes: dict[str, Note], summary: dict) -> str:
         "",
     ]
     lines += [
-        "Knowledge layer of crash-hacking-26: one note per place, person, theme, period and collection, built from the metadata that Kulturpool aggregates from Austrian holding institutions. Every statement names the record, the source field and the verbatim string it rests on. Rules for agents stand in [[CLAUDE]], the note form in [[Convention Entity Notes]].",
+        "Knowledge layer of crash-hacking-26: one note per place, person, theme, period and collection, built from the metadata that Kulturpool aggregates from Austrian holding institutions. Every statement names the record, the source field and the verbatim string it rests on. Rules for agents and the note form stand in [[CLAUDE]], the reasons for this form in [[Decision Log]].",
         "",
         "## Collections",
         "",
@@ -433,10 +433,7 @@ def _home(notes: dict[str, Note], summary: dict) -> str:
         "",
         "## Operations",
         "",
-        "- [[CLAUDE]], rules for agents",
-        "- [[VAULT-OPERATIONS]], task types, roles, glossary",
-        "- [[TAG-TAXONOMY]], tag vocabulary",
-        "- [[Convention Entity Notes]], [[Convention Frontmatter Field Profiles]], [[Convention Curation Round]]",
+        "- [[CLAUDE]], rules, note form and corrections",
         "- [[Decision Log]]",
     ]
     lines += ["", "## Acknowledgement", "", ACKNOWLEDGEMENT, ""]

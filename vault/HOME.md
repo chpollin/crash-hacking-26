@@ -7,7 +7,7 @@ generated-by: network/build_vault.py
 
 # HOME
 
-Knowledge layer of crash-hacking-26: one note per place, person, theme, period and collection, built from the metadata that Kulturpool aggregates from Austrian holding institutions. Every statement names the record, the source field and the verbatim string it rests on. Rules for agents stand in [[CLAUDE]], the note form in [[Convention Entity Notes]].
+Knowledge layer of crash-hacking-26: one note per place, person, theme, period and collection, built from the metadata that Kulturpool aggregates from Austrian holding institutions. Every statement names the record, the source field and the verbatim string it rests on. Rules for agents and the note form stand in [[CLAUDE]], the reasons for this form in [[Decision Log]].
 
 ## Collections
 
@@ -59,10 +59,7 @@ Records come from Kulturpool (https://kulturpool.at), metadata under CC0, held b
 
 ## Operations
 
-- [[CLAUDE]], rules for agents
-- [[VAULT-OPERATIONS]], task types, roles, glossary
-- [[TAG-TAXONOMY]], tag vocabulary
-- [[Convention Entity Notes]], [[Convention Frontmatter Field Profiles]], [[Convention Curation Round]]
+- [[CLAUDE]], rules, note form and corrections
 - [[Decision Log]]
 
 ## Acknowledgement
