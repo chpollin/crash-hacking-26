@@ -42,7 +42,10 @@ GRANULARITY = [
     "building",
     "address",
 ]
-ORIGINS = ["institution", "authority", "llm-agent"]  # tie order and order of `o`
+# Order of `o`; `rule` (data-model.md, ORIGIN-RULE of 2026-11-30) is appended so the earlier
+# positions keep their meaning. Ties prefer the source, then the authority, then a rule, then a model.
+ORIGINS = ["institution", "authority", "llm-agent", "rule"]
+TIE_ORDER = ["institution", "authority", "rule", "llm-agent"]
 ROLES = [
     "kp:depictedPlace",
     "kp:creationPlace",
@@ -184,7 +187,7 @@ def placement(record: dict, places: dict, rule: str = "finest") -> dict | None:
         if p is None or p["lat"] is None:
             continue
         gran = -GRANULARITY.index(p["granularity"])
-        origin = ORIGINS.index(s["kp:origin"])
+        origin = TIE_ORDER.index(s["kp:origin"])
         rank = (origin, gran, i) if rule == "trusted" else (gran, origin, i)
         if best_rank is None or rank < best_rank:
             best, best_rank = s, rank
@@ -216,7 +219,7 @@ def build(graph: Path, out: Path, bin_years: int, rule: str = "finest") -> dict:
     bins: dict[str, dict] = {}
     providers: dict[str, dict] = {}
     unplaced_by: dict[str, dict] = {}
-    origins = [0, 0, 0]
+    origins = [0] * len(ORIGINS)
     roles = [0] * len(ROLES)
     total = placed = undated = 0
     # Four disjoint parts of all records (yardstick rule 38): drawn place and date, date only,
@@ -291,7 +294,7 @@ def build(graph: Path, out: Path, bin_years: int, rule: str = "finest") -> dict:
                     "y0": y0,
                     "y1": y0 + bin_years - 1,
                     "n": 0,
-                    "o": [0, 0, 0],
+                    "o": [0] * len(ORIGINS),
                     "r": [0] * len(ROLES),
                     "prov": {},
                     "_pid": stmt["kp:object"],
@@ -425,8 +428,10 @@ def build(graph: Path, out: Path, bin_years: int, rule: str = "finest") -> dict:
                 "institution": origins[0],
                 "authority": origins[1],
                 "agent": origins[2],
+                "rule": origins[3],
             },
             "roles": roles,
+            "originOrder": ["institution", "authority", "agent", "rule"],
             "roleOrder": [
                 "depicted",
                 "creation",

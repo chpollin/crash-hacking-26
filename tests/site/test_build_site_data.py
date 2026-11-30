@@ -65,12 +65,8 @@ def test_counts_are_consistent() -> None:
         assert sum(b["prov"].values()) == b["n"], b
         assert (out / "bins" / f"{b['id']}.json").exists()
         assert b["place"] in res["places"]
-    totals = [sum(b["o"][i] for b in bins) for i in range(3)]
-    assert totals == [
-        m["origins"]["institution"],
-        m["origins"]["authority"],
-        m["origins"]["agent"],
-    ]
+    totals = [sum(b["o"][i] for b in bins) for i in range(len(bsd.ORIGINS))]
+    assert totals == [m["origins"][k] for k in m["originOrder"]]
     assert [sum(b["r"][i] for b in bins) for i in range(len(bsd.ROLES))] == m["roles"]
     assert sum(m["roles"]) == m["placed"]
     assert m["acknowledgement"] == bsd.ACKNOWLEDGEMENT
@@ -276,6 +272,20 @@ def test_unplaced_parts_do_not_overlap() -> None:
         and ub["n"] - sum(ub["years"].values()) - ub["placeOnly"] == 1
     )
     assert sum(c.values()) == m["records"]
+
+
+def test_rule_origin_is_counted_apart() -> None:
+    """A gazetteer-rule statement (origin `rule`) is its own origin, fourth in `o`."""
+    nodes = _stub_nodes()
+    rec = next(n for n in nodes if n.get("@type") == "schema:CreativeWork")
+    for st in rec["kp:statements"]:
+        st["kp:origin"] = "rule"
+        st["kp:status"] = "proposal"
+    res, out = _build(_write(nodes))
+    assert res["meta"]["origins"]["rule"] == 1
+    assert sum(b["o"][3] for b in res["bins"]) == 1
+    r = next(r for r in _bin_records(out) if r["id"] == rec["schema:identifier"])
+    assert r["placement"]["origin"] == "rule"
 
 
 if __name__ == "__main__":

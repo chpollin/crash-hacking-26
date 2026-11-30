@@ -1,6 +1,6 @@
 # Site design: space-time cube
 
-Design document of the cube under `site/`, owned by the operator `cube` (lanes `CUBE-01`, `CUBE-02`). It holds the design as built, the export contract of `site/data/` (only here; `knowledge/data-model.md` points to it), the checks and the human operator's feedback. The decisions themselves live in the decision register [knowledge/plan.md, Decisions so far](../knowledge/plan.md#decisions-so-far); this document keeps only their consequences for the site.
+Design document of the cube under `site/`, owned by the operator `cube` (lanes `CUBE-01`, `CUBE-02`). It holds the design as built, the export contract of `site/data/` (only here; `knowledge/data-model.md` points to it), the checks and the human operator's feedback. The decisions themselves live in the decision register [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions); this document keeps only their consequences for the site.
 
 ## Agent briefing
 
@@ -10,7 +10,7 @@ Run: `python -X utf8 site/build_site_data.py --graph data/graph/<sample>` (or no
 
 ## Decisions and their consequences for the site
 
-Source: [knowledge/plan.md, Decisions so far](../knowledge/plan.md#decisions-so-far), and the acceptance of CUBE-02 ("B mit C-Elementen") in `mission-control/lanes.md`.
+Source: [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions), and the acceptance of CUBE-02 ("B mit C-Elementen") in `mission-control/lanes.md`.
 
 | Decision | Consequence in the site |
 |---|---|
@@ -22,6 +22,7 @@ Source: [knowledge/plan.md, Decisions so far](../knowledge/plan.md#decisions-so-
 | OÖ Landes-Kultur specimens filtered out by default | chip "Naturkunde-Belege" unpressed; URL `naturkunde=1` shows them |
 | Publication places as their own layer | role `kp:publicationPlace`, fifth entry of `r` (`meta.roleOrder`); chip "Erscheinungsort" unpressed by default |
 | Relation types deferred | no relation control yet |
+| Origin `rule` for gazetteer-text placements | its own origin chip and mark (hollow, distinguishable from the LLM ring); the placement line says "per Regel <name>" |
 
 ## Design as built (CUBE-01, commit 85ef88a and later)
 
@@ -44,14 +45,15 @@ Built by `site/build_site_data.py` from graph JSONL/JSON-LD (one file or a folde
   "meta": {"generated": "<ISO>", "source": "<input path>", "stub": false, "binYears": 10, "placementRule": "finest",
            "records": 924, "placed": 290, "unplaced": 634, "undated": 372, "years": [1500, 2023],
            "composition": {"placeDate": 290, "dateOnly": 262, "placeOnly": 112, "neither": 260},
-           "origins": {"institution": 264, "authority": 26, "agent": 0},
+           "origins": {"institution": 264, "authority": 26, "agent": 0, "rule": 0},
+           "originOrder": ["institution", "authority", "agent", "rule"],
            "roles": [109, 9, 30, 121, 21], "roleOrder": ["depicted", "creation", "current", "unassigned", "publication"],
            "unplacedBy": {"<slug>": {"n": 15, "years": {"1889": 3}, "placeOnly": 2}},
            "providers": {"<slug>": {"name": "Graz Museum", "records": 315, "placed": 315}},
            "acknowledgement": "<DHinfra.at sentence>", "attribution": "<Kulturpool line>"},
   "places": {"<placeKey>": {"name", "granularity", "lat", "lon", "sameAs", "sameAsStatus", "geoFrom"}},
   "bins": [{"id": "<placeKey>-1880", "place": "<placeKey>", "y0": 1880, "y1": 1889, "n": 12,
-            "o": [<institution>, <authority>, <agent>], "r": [<one count per roleOrder entry>], "prov": {"<slug>": 12}}],
+            "o": [<one count per originOrder entry>], "r": [<one count per roleOrder entry>], "prov": {"<slug>": 12}}],
   "proposals": [{"place": "<placeKey>", "y0": 1880, "n": 3}]
 }
 ```
@@ -59,7 +61,7 @@ Built by `site/build_site_data.py` from graph JSONL/JSON-LD (one file or a folde
 - `composition` parts are disjoint and sum to `records`. In `unplacedBy`, `n` = dated without place (`years`) + placed but undated (`placeOnly`) + neither.
 - `proposals` holds finer LLM proposals of placed records; it is filled only under `--placement trusted`.
 - `bins/<id>.json`: `{"bin", "records": [{"id", "title", "provider", "providerName", "url", "kp", "preview", "rights", "attribution", "retrieved", "begin", "end", "timeOrigin", "timeField", "y", "placement": {"place", "predicate", "origin", "status", "sourceField", "verbatim", "span", "run", "producer", "humanVerified"}, "proposal": {…} | null, "also": [{"place", "name", "origin", "status", "sourceField", "verbatim"}]}]}`. `kp` is `https://kulturpool.at/objekte/<uuid>`; `preview` is null unless the object rights allow showing the image.
-- Placement rule `finest`: of a record's place statements whose place has authority coordinates, the finest granularity wins, ties institution, authority, agent. Rule `trusted` (origin first) stays for comparison.
+- Placement rule `finest`: of a record's place statements whose place has authority coordinates, the finest granularity wins, ties institution, authority, rule, agent. Origin `rule` (a deterministic rule found the place in free text, e.g. a gazetteer match) is appended as the fourth entry of `o` and drawn in proposal style, distinguishable from the LLM. Rule `trusted` (origin first) stays for comparison.
 
 Test inputs: `tests/site/fixtures/graph-stub.jsonl` (Graz Museum, coordinates via GND → Wikidata, frozen in `wikidata-coords.json`; its LLM statements are a string-match stand-in, run `kp:run/stub-string-match`); `data/site/stub-graph/` = that stub plus all other OPEN search documents without place statements (`tests/site/fixtures/make_open_stub.py`). Real input: `data/graph/S0`, `S1`; the site switches to S2 when it exists.
 
