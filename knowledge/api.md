@@ -238,6 +238,8 @@ The full list of terms and mappings is in `object.context.summary` of the probe 
 
 ## Export (nightly dataset)
 
+*Observed* in the export downloaded on 2026-11-30 (dated 26 November 2026, 87 JSON Lines files): each line is `{"kp_id", "src_id", "institution_id", "pipeline_id", "content"}` with the EDM aggregation in compact keys in `content`. The export carries no `edmRightsReusePolicy`, `dateMin`, `dateMax` or `previewImage`; these exist only in the search form. What each form has and lacks, and how they join, is in [data.md](data.md), Sources.
+
 *Docs* (`/reference/datensets/`): a daily regenerated full export at the stable URL `https://s3.kpool.at/nightly/records_export_full.tar.gz`, "currently about 650 MB"; range requests supported; `Last-Modified` indicates a new export. The archive holds one `.jsonl` file per data-delivering institution; each line is one EDM JSON-LD record with the structure of the object endpoint's `metadata`. The example in the docs uses prefixed keys (`dc:title`, `edm:dataProvider`) and `{lang, value}` objects, which differs from the compact keys of `/v2/object`; the docs warn that the structure varies.
 
 *Observed* (`export`):

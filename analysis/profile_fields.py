@@ -217,7 +217,12 @@ def _precision(lo_rest: list[int], years: int, hi_rest: list[int], same: bool) -
 
 def _date_example(doc: dict, lo_year: int, hi_year: int) -> dict:
     fields = {f: doc.get(f) for f in DATE_TEXT_FIELDS if is_filled(doc.get(f))}
-    return {"id": doc.get("id"), "provider": doc.get("dataProvider"), "years": [lo_year, hi_year], **fields}
+    return {
+        "id": doc.get("id"),
+        "provider": doc.get("dataProvider"),
+        "years": [lo_year, hi_year],
+        **fields,
+    }
 
 
 class DateStats:
@@ -264,7 +269,9 @@ class DateStats:
             self.inverted += hi < lo
             self.max_jan1_midnight += hi_rest == [1, 1, 0]
             self.max_ends.update([_end_kind(hi_rest)])
-            self.precision.update([_precision(lo_rest, hi_year - lo_year, hi_rest, lo == hi)])
+            self.precision.update(
+                [_precision(lo_rest, hi_year - lo_year, hi_rest, lo == hi)]
+            )
             if lo_year < SUSPECT_BEFORE or hi < lo or hi_year - lo_year > SUSPECT_SPAN:
                 self.suspect += 1
                 if len(self.suspect_examples) < 10:
