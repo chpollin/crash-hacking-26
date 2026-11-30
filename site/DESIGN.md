@@ -122,10 +122,17 @@ Test inputs: `tests/site/fixtures/graph-stub.jsonl` (Graz Museum, coordinates vi
 
 ## Open questions for the human operator
 
-1. Karte view: the marks of one place's years are fanned out around it, and at Central Europe scale Wien's fan reaches the Graz label. Proposal: in Karte one mark per place (all years), the years in the band and the Würfel view.
-2. Default window: Central Europe (decided) or fitted to the shown data when it is much smaller (the Graz stub)?
-3. "Nur Ort" (place label without coordinates in a date-less record): does it need a list of the labels to reconcile?
-4. Compressed time scale before 1800: acceptable, or linear with the early centuries folded into one slot?
+1. Origin colours: the approved scheme (Colour semantics above, FIGURES-02) or the orchestrator's proposal with a hue per origin. The approved scheme stays until the human operator decides.
+
+Answered on 2026-11-30 by the orchestrator from the adopted principles ([plan.md](../knowledge/plan.md#principles), [journal.md › Details derived from the principles](../knowledge/journal.md)), each revisable by the human operator:
+
+- Karte: one mark per place with the years in the band (built since a7a35d4).
+- Default window: Central Europe, also for small data (built).
+- "Nur Ort": a list of the place labels without coordinates (to build).
+- Time scale: the compressed scale before 1800 stays (built).
+- Rendering: canvas aggregates stay; WebGL only for single points at S3 scale.
+- Records sharing one image count singly and are marked (to build).
+- Origin chips: `rule` splits into "Link durch Regel" (on by default) and "Ort aus Text" (off) by `placement.ruleKind`; LLM proposals off by default (to build).
 
 ## Operator feedback
 
