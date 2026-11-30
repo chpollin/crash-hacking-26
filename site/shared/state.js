@@ -3,7 +3,7 @@
  * entry (history.replaceState), so a link reproduces the view, including an opened mark and
  * record, and the back button leaves the page instead of stepping through its settings.
  *
- * Address: ansicht (karte|wuerfel|liste, absent = karte), teil (karte|datum|ort|weder: the
+ * Address: ansicht (a registered view id, absent = the first one), teil (karte|datum|ort|weder: the
  * chosen part of the composition bar, absent = all), herkunft (i,a,l; absent = all), rolle
  * (role codes; absent = every role but the publication place), von, bis (years), bestand
  * (provider slugs, absent = all), naturkunde=1 (show the natural history specimens, hidden by
@@ -66,7 +66,6 @@ export const PARTS = [
 /** Natural history specimens (decision DECISIONS-02): hidden by default, shown with a chip. */
 export const NATURKUNDE_SLUG = "ooe-landes-kultur-gmbh";
 
-export const VIEWS = ["karte", "wuerfel", "liste"];
 /** Default map window, Central Europe (operator's decision): lon 5 to 20, lat 45 to 55.5. */
 export const HOME_WINDOW = Object.freeze([5, 45, 20, 55.5]);
 
@@ -109,7 +108,8 @@ function readWindow(value) {
  * State from the address, checked against the data so a stale link cannot select what does
  * not exist.
  * @param {any} data  bins.json
- * @param {{roles: any[], years: [number, number]}} ctx  roles from rolesOf, year domain of all records
+ * @param {{roles: any[], years: [number, number], views: string[]}} ctx  roles from rolesOf, year
+ *   domain of all records, ids of the registered views (the first is the default)
  */
 export function readState(data, ctx) {
   const q = new URLSearchParams(location.search);
@@ -128,7 +128,7 @@ export function readState(data, ctx) {
   const jahr = Number(q.get("jahr"));
   const teil = q.get("teil");
   return {
-    view: VIEWS.includes(view) ? view : "karte",
+    view: ctx.views.includes(view) ? view : ctx.views[0],
     teil: PARTS.some((p) => p.code === teil) ? teil : null,
     origins: flags(q.get("herkunft"), ORIGINS, ORIGINS.map(() => true)),
     roles: flags(q.get("rolle"), ctx.roles, defaultRoles(ctx.roles)),
@@ -139,11 +139,13 @@ export function readState(data, ctx) {
     providers: listed.length && listed.length < known.length ? new Set(listed) : null,
     naturkunde: q.get("naturkunde") === "1",
     place: Object.hasOwn(data.places, q.get("ort") ?? "") ? q.get("ort") : null,
-    openPlace: Object.hasOwn(data.places, q.get("offen") ?? "") ? q.get("offen") : null,
+    // The opened unit of a view: a place key, or `in:<place>` for "irgendwo in" (geographic view).
+    openPlace: Object.hasOwn(data.places, (q.get("offen") ?? "").replace(/^in:/, "")) ? q.get("offen") : null,
     bin: binIds.has(q.get("bin") ?? "") && !q.get("offen") ? q.get("bin") : null,
     year: q.get("jahr") !== null && Number.isInteger(jahr) ? jahr : null,
     rec: q.get("rec") || null,
     window: readWindow(q.get("fenster")),
+    defaultView: ctx.views[0],
   };
 }
 
@@ -156,7 +158,7 @@ export function writeState(state) {
   clearTimeout(pendingWrite);
   pendingWrite = setTimeout(() => {
     const p = {
-      ansicht: state.view === "karte" ? null : state.view,
+      ansicht: state.view === state.defaultView ? null : state.view,
       teil: state.teil,
       herkunft: codes(state.origins, ORIGINS, ORIGINS.map(() => true)),
       rolle: codes(state.roles, state.roleList, state.roleDefault),

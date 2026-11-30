@@ -1,0 +1,34 @@
+/**
+ * View registry: the page has one figure area, and a view is a module that draws its figure
+ * there and calls back into the shared selection. Shared parts (composition bar, filter row,
+ * time band, matrix, drawer, URL state) stay the same whichever view is shown.
+ *
+ *   registerView({
+ *     id,                          // URL value of `ansicht` (the first registered view is the default)
+ *     label,                       // word on the view switch
+ *     mount(container, ctx),       // draw into container; ctx is below
+ *     unmount(),                   // leave the container to the next view
+ *     update(state, v),            // redraw for the state and model.compute(state)
+ *     resolveOpen?(key, state),    // `offen=<key>` → {placeId, binIds, somewhere?} for the drawer
+ *     zoomToPlace?(placeId),       // "Hierher zoomen" and the place search, where the view has space
+ *     focusTarget?(),              // where focus returns when the drawer closes
+ *   })
+ *
+ *   ctx = {
+ *     model,                       // shared model (shared/model.js): counts, bins, record files
+ *     store: {state, set(patch), subscribe(fn)},   // set() merges, writes the URL and refreshes
+ *     open({offen?, bin?, year?, rec?, opener?}), // open records in the drawer
+ *     refresh(),                   // recompute and redraw everything (coalesced per frame)
+ *   }
+ *
+ * Views register on import, before the page starts (site/main.js imports them).
+ */
+const views = [];
+
+export function registerView(view) {
+  if (!view || !view.id || views.some((v) => v.id === view.id)) throw new Error(`view ${view?.id} invalid or registered twice`);
+  views.push(view);
+}
+
+export const listViews = () => views.slice();
+export const viewById = (id) => views.find((v) => v.id === id) ?? null;

@@ -1,4 +1,4 @@
-/* Layout and components of the page. Values come from css/tokens.css. */
+/* Layout and components shared by every view. Values come from shared/tokens.css. */
 
 @layer reset {
   *,
@@ -116,6 +116,10 @@
   }
   .filters {
     grid-area: filters;
+  }
+  .view {
+    position: absolute;
+    inset: 0;
   }
   .stage-wrap {
     grid-area: stage;
@@ -385,47 +389,6 @@
     border-color: var(--accent);
   }
 
-  /* Figure. */
-  .stage,
-  .list-wrap {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-  }
-  .list-wrap {
-    overflow: auto;
-    padding: var(--space-3) var(--space-5);
-  }
-  .scene-wrap,
-  .scene {
-    position: absolute;
-    inset: 0;
-  }
-  .scene {
-    touch-action: none;
-    cursor: grab;
-  }
-  .scene:active {
-    cursor: grabbing;
-  }
-  .scene:focus-visible {
-    outline-offset: -2px;
-  }
-  .map-tools {
-    position: absolute;
-    inset-block-start: var(--space-3);
-    inset-inline-end: var(--space-3);
-    display: flex;
-    gap: var(--space-1);
-  }
-  .map-tools button {
-    min-inline-size: 1.9rem;
-    block-size: 1.9rem;
-    background: var(--ground);
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius);
-    padding: 0 0.45rem;
-  }
   .tip {
     position: absolute;
     pointer-events: none;
@@ -463,25 +426,6 @@
     text-underline-offset: 2px;
   }
 
-  /* Liste. */
-  .marks {
-    border-collapse: collapse;
-    inline-size: 100%;
-  }
-  .marks th,
-  .marks td {
-    text-align: start;
-    padding: 0.25rem 0.5rem 0.25rem 0;
-    border-block-end: 1px solid var(--hairline);
-  }
-  .marks th {
-    color: var(--muted);
-    font-weight: 500;
-    font-size: var(--step--1);
-  }
-  .marks .num {
-    text-align: end;
-  }
   .list-btn {
     display: flex;
     justify-content: space-between;
@@ -491,11 +435,6 @@
     background: none;
     border: 0;
     padding: 0.2rem 0;
-  }
-  .marks .list-btn {
-    color: var(--accent-text);
-    text-decoration: underline;
-    text-underline-offset: 2px;
   }
   .list-btn[aria-current="true"] {
     font-weight: 600;
@@ -721,9 +660,6 @@
     .chip {
       block-size: 1.75rem;
       padding: 0 0.5rem;
-    }
-    .map-tools {
-      display: none;
     }
     .role-chip {
       display: none;

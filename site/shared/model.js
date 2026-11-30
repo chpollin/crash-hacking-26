@@ -10,9 +10,9 @@
  * page then says „ungefähr“. Where the bin file is loaded, the count comes from its records and
  * is exact.
  *
- * Point mode (small selections): when the shown records total at most POINT_MAX, the shown
- * bins' files are loaded and every record is drawn at its own year; records of one place and
- * year become one mark.
+ * This model is shared by every view and knows nothing of maps: it returns one entry per shown
+ * bin (`binVecs`), and each view aggregates those into its own units. When the bins of the time
+ * axis hold at most POINT_MAX records, their files are loaded so band and counts are exact.
  *
  * Origin, role and place are properties of a placement, so those filters narrow the records on
  * the map only; records without a place are narrowed by provider and time. Hidden providers
@@ -39,27 +39,36 @@ export function createModel(data, roles) {
   const maxBinN = Math.max(1, ...bins.map((b) => b.n), ...proposals.map((p) => p.n));
   const roleIndex = (pred) => roleIndexIn(roles, pred);
 
+  const failed = new Set();
+  const fetchBin = (id) =>
+    fetch(`data/bins/${encodeURIComponent(id)}.json`).then((r) => {
+      if (!r.ok) throw new Error(`${r.status}`);
+      return r.json();
+    });
   function load(id) {
     if (cache.has(id)) return Promise.resolve(cache.get(id));
-    const p = fetch(`data/bins/${encodeURIComponent(id)}.json`)
-      .then((r) => {
-        if (!r.ok) throw new Error(`${r.status}`);
-        return r.json();
-      })
+    if (failed.has(id)) return Promise.resolve([]);
+    const p = fetchBin(id)
+      // One retry: a busy server may refuse a burst of requests.
+      .catch(() => new Promise((ok) => setTimeout(ok, 500)).then(() => fetchBin(id)))
       .then((d) => {
         const recs = Array.isArray(d.records) ? d.records : [];
         cache.set(id, recs);
         return recs;
       })
       .catch(() => {
-        // A missing bin file leaves the bin drawn from its counts; it is not retried.
-        cache.set(id, []);
+        // A bin file that does not load leaves the bin counted and drawn from bins.json; it is
+        // neither retried again nor taken as empty.
+        cache.delete(id);
+        failed.add(id);
         return [];
       });
     cache.set(id, p);
     return p;
   }
   const loaded = (id) => Array.isArray(cache.get(id));
+  /** Loaded, or given up on: nothing more will come for this bin. */
+  const settled = (id) => loaded(id) || failed.has(id);
   const recordsOf = (id) => (loaded(id) ? cache.get(id) : null);
 
   const sum = (a) => a.reduce((x, y) => x + y, 0);
@@ -140,7 +149,7 @@ export function createModel(data, roles) {
 
   /**
    * Everything the page shows for a filter state.
-   * @param {any} state  from js/state.js
+   * @param {any} state  from state.js
    */
   function compute(state) {
     const f = { ...state, hidden: hiddenSlugs(state, meta) };
@@ -160,65 +169,38 @@ export function createModel(data, roles) {
         totalC += w.n;
       }
     }
-    // Load what lets the page count and draw exactly: the bins of the whole time axis when they
-    // are few, else the shown bins when they are few.
-    const need = totalC <= POINT_MAX ? C.map((b) => b.id) : totalS <= POINT_MAX ? S.map(([b]) => b.id) : [];
-    const points = totalS <= POINT_MAX && S.every(([b]) => loaded(b.id));
+    // Load what lets the page count exactly: the bins of the whole time axis when they are few
+    // (band and composition); a view may ask for more through its own loading (the geographic
+    // view's record level).
+    const need = totalC <= POINT_MAX ? C.map((b) => b.id).filter((id) => !settled(id)) : [];
     const exactC = totalC <= POINT_MAX && C.every((b) => loaded(b.id));
 
-    const groups = [];
-    let rings = [];
+    // One entry per shown bin: counts by origin under the filters, exact where the bin file is
+    // loaded, and its records then. Views aggregate these into their own units.
+    const binVecs = [];
     let shown = 0;
     let approx = false;
-    const llmOn = OI.agent >= 0 && f.origins[OI.agent];
-    if (points) {
-      const ringBy = new Map();
-      for (const [b] of S) {
-        const byYear = new Map();
-        for (const rec of recordsUnder(b, f)) {
-          const y = Number.isFinite(rec.y) ? rec.y : b.y0;
-          let g = byYear.get(y);
-          if (!g) {
-            g = { key: `${b.id}@${y}`, bin: b.id, place: b.place, y, y0: y, y1: y, year: y, o: zeros(), ok: 0, n: 0, approx: false, spans: [] };
-            byYear.set(y, g);
-          }
+    for (const [b, v] of S) {
+      const recs = loaded(b.id) ? recordsUnder(b, f) : null;
+      let o = v.o;
+      let n = v.n;
+      let ok = 0;
+      let approxB = v.approx;
+      if (recs) {
+        o = zeros();
+        for (const rec of recs) {
           const pl = rec.placement ?? {};
           const k = originIndex(pl.origin);
-          if (k >= 0) g.o[k] += 1;
-          if (k === OI.agent && pl.humanVerified) g.ok += 1;
-          g.n += 1;
-          // A record whose span is longer than its drawn year rises as a thin line to its end.
-          if (Number.isFinite(rec.begin) && Number.isFinite(rec.end) && rec.end > rec.begin) g.spans.push([rec.begin, rec.end, k]);
-          // A finer LLM proposal that does not position the record: a hollow ring at its place.
-          const pr = rec.proposal;
-          if (llmOn && pr && Object.hasOwn(places, pr.place) && pr.status !== "rejected") {
-            const key = `ring:${pr.place}@${y}`;
-            let r = ringBy.get(key);
-            if (!r) {
-              r = { key, ring: true, place: pr.place, y, y0: y, y1: y, year: y, n: 0, ok: 0, recs: [] };
-              ringBy.set(key, r);
-            }
-            r.n += 1;
-            if (pr.humanVerified) r.ok += 1;
-            r.recs.push({ bin: b.id, id: rec.id, year: y });
-          }
+          if (k >= 0) o[k] += 1;
+          if (k === OI.agent && pl.humanVerified) ok += 1;
         }
-        for (const g of byYear.values()) {
-          groups.push(g);
-          shown += g.n;
-        }
+        n = recs.length;
+        approxB = false;
       }
-      rings = [...ringBy.values()];
-    } else {
-      for (const [b, v] of S) {
-        groups.push({ key: b.id, bin: b.id, place: b.place, y: (b.y0 + b.y1 + 1) / 2, y0: b.y0, y1: b.y1, year: null, o: v.o, ok: 0, n: v.n, approx: v.approx, spans: [] });
-        shown += v.n;
-        approx ||= v.approx;
-      }
-      if (llmOn)
-        rings = proposals
-          .filter((p) => (!f.place || p.place === f.place) && (f.to === null || p.y0 <= f.to) && (f.from === null || p.y0 + binYears - 1 >= f.from))
-          .map((p) => ({ key: `ring:${p.place}@${p.y0}`, ring: true, place: p.place, y: p.y0 + binYears / 2, y0: p.y0, y1: p.y0 + binYears - 1, year: null, n: p.n, ok: 0, recs: [] }));
+      if (n <= 0) continue;
+      binVecs.push({ b, o, n, ok, approx: approxB, recs });
+      shown += n;
+      approx ||= approxB;
     }
     const shownIds = new Set(S.map(([b]) => b.id));
     const dim = bins.filter((b) => !shownIds.has(b.id));
@@ -301,9 +283,7 @@ export function createModel(data, roles) {
     const matrix = matrixFor(f, C, exactC);
 
     return {
-      mode: points ? "points" : "bins",
-      groups,
-      rings,
+      binVecs,
       dim,
       shown,
       approx,
@@ -382,5 +362,11 @@ export function createModel(data, roles) {
     return bins.filter((b) => b.place === place && vector(b, f).n > 0);
   }
 
-  return { shownBinsOf, meta, places, bins, binById, first, last, binYears, hasRoles, roles, maxBinN, load, loaded, recordsOf, recordsUnder, compute, yearDomain, providerName };
+  /** Shown bins under the filters (vector > 0), for views that resolve their own units. */
+  function shownBins(state) {
+    const f = { ...state, hidden: hiddenSlugs(state, meta) };
+    return bins.filter((b) => vector(b, f).n > 0);
+  }
+
+  return { settled, shownBins, proposals, shownBinsOf, meta, places, bins, binById, first, last, binYears, hasRoles, roles, maxBinN, load, loaded, recordsOf, recordsUnder, compute, yearDomain, providerName };
 }

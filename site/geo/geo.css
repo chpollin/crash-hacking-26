@@ -1,0 +1,93 @@
+/* The geographic view (Karte, Würfel, Liste): its figure, zoom control and table. Colours
+   come from shared/tokens.css; the layers are those declared there. */
+
+@layer components {
+  .geo {
+    position: absolute;
+    inset: 0;
+  }
+  .stage,
+  .list-wrap {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .list-wrap {
+    overflow: auto;
+    padding: var(--space-3) var(--space-5);
+  }
+  .scene-wrap,
+  .scene {
+    position: absolute;
+    inset: 0;
+  }
+  .scene {
+    touch-action: none;
+    cursor: grab;
+  }
+  .scene:active {
+    cursor: grabbing;
+  }
+  .scene:focus-visible {
+    outline-offset: -2px;
+  }
+  .map-tools {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-end: var(--space-3);
+    display: flex;
+    gap: var(--space-1);
+  }
+  .map-tools button {
+    min-inline-size: 1.9rem;
+    block-size: 1.9rem;
+    background: var(--ground);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    padding: 0 0.45rem;
+  }
+  /* The level in use, named where the zoom acts: what one mark counts. */
+  .level-name {
+    align-self: center;
+    font-size: var(--step--1);
+    color: var(--muted);
+    background: var(--ground);
+    padding: 0 var(--space-1);
+    margin-inline-end: var(--space-1);
+  }
+  .map-tools.is-list {
+    display: none;
+  }
+
+  /* Liste. */
+  .marks {
+    border-collapse: collapse;
+    inline-size: 100%;
+  }
+  .marks th,
+  .marks td {
+    text-align: start;
+    padding: 0.25rem 0.5rem 0.25rem 0;
+    border-block-end: 1px solid var(--hairline);
+  }
+  .marks th {
+    color: var(--muted);
+    font-weight: 500;
+    font-size: var(--step--1);
+  }
+  .marks .num {
+    text-align: end;
+  }
+  .marks .list-btn {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  @media (max-width: 45rem) {
+    /* A phone zooms by pinching; the control keeps only the name of the level. */
+    .map-tools button {
+      display: none;
+    }
+  }
+}

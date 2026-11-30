@@ -83,7 +83,7 @@ function svg(tag, attrs) {
  * The glyph of a placement origin, the key of the marks: inst = filled ink disc, auth = filled
  * disc with an outer ring, llm = hollow dashed ring in the LLM colour (a proposal), rule =
  * hollow dotted ring in ink (a place a text rule found, unchecked), llmOk =
- * filled LLM disc (a confirmed LLM placement). Colours come from css/tokens.css.
+ * filled LLM disc (a confirmed LLM placement). Colours come from shared/tokens.css.
  */
 export function glyph(kind, size = 14) {
   const c = size / 2;

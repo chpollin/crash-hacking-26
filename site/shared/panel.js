@@ -113,12 +113,12 @@ function entry(rec, places, target, onRec, showProvider) {
 
 /**
  * @param {{container: HTMLElement, model: any, onClose: () => void, onRec: (id: string|null) => void,
- *   onZoomPlace: (id: string) => void}} options
+ *   onZoomPlace: (id: string) => void, canZoom: () => boolean}} options
  */
-export function createPanel({ container, model, onClose, onRec, onZoomPlace }) {
+export function createPanel({ container, model, onClose, onRec, onZoomPlace, canZoom }) {
   let token = 0;
 
-  function head(placeId, when, count, provider = null) {
+  function head(placeId, when, count, provider = null, somewhere = false) {
     const p = model.places[placeId] ?? { name: placeId };
     const authority = safeUrl(p.sameAs);
     // A link to the authority made by a rule (exact label) is a proposal and says so.
@@ -128,18 +128,24 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace }) {
     return h(
       "header",
       { class: "rec-head" },
-      h("h2", { id: "records-title" }, name),
+      // "Irgendwo in": the unit holds only records placed at this coarse place, no finer one.
+      h("h2", { id: "records-title" }, somewhere ? "irgendwo in " : null, name),
       h("button", { type: "button", class: "close", "aria-label": "Datensätze schließen", title: "Schließen (Esc)", text: "×", onclick: onClose }),
-      h("p", { class: "rec-meta" }, `${parts.join(" · ")} · `, h("button", { type: "button", class: "text-btn", text: "Hierher zoomen", onclick: () => onZoomPlace(placeId) })),
+      h(
+        "p",
+        { class: "rec-meta" },
+        parts.join(" · "),
+        canZoom() ? [" · ", h("button", { type: "button", class: "text-btn", text: "Hierher zoomen", onclick: () => onZoomPlace(placeId) })] : null,
+      ),
     );
   }
 
   /** Fill the drawer with records once their bin files are loaded. */
-  async function fill(placeId, binIds, state, whenOf, filterYear) {
+  async function fill(placeId, binIds, state, whenOf, filterYear, somewhere = false) {
     const mine = ++token;
     container.hidden = false;
     const missing = binIds.filter((id) => !model.loaded(id));
-    if (missing.length) container.replaceChildren(head(placeId, whenOf([]), null), h("p", { class: "more", text: "Datensätze werden geladen …" }));
+    if (missing.length) container.replaceChildren(head(placeId, whenOf([]), null, null, somewhere), h("p", { class: "more", text: "Datensätze werden geladen …" }));
     await Promise.all(binIds.map((id) => model.load(id)));
     if (mine !== token) return;
     const f = { ...state, hidden: hiddenSlugs(state, model.meta) };
@@ -151,7 +157,7 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace }) {
     const provs = new Set(recs.map((r) => r.providerName ?? r.provider));
     const shared = provs.size === 1 ? [...provs][0] : null;
     container.replaceChildren(
-      head(placeId, whenOf(recs), recs.length, shared),
+      head(placeId, whenOf(recs), recs.length, shared, somewhere),
       recs.length ? h("ul", { class: "rec-list" }, recs.map((r) => entry(r, model.places, r.id === state.rec, onRec, !shared))) : h("p", { class: "more", text: "Keine Datensätze für diese Auswahl." }),
     );
     container.scrollTop = keepScroll;
@@ -167,18 +173,18 @@ export function createPanel({ container, model, onClose, onRec, onZoomPlace }) {
       if (!b) return Promise.resolve();
       return fill(b.place, [binId], state, () => (year !== null ? String(year) : years(b.y0, b.y1)), year);
     },
-    /** Show the records of one place over all its shown bins (Karte). */
-    showPlace(placeId, state) {
-      const ids = model.shownBinsOf(placeId, state).map((b) => b.id);
+    /** Show the records of a set of bins as one unit (a view's opened mark), e.g. a city with its districts. */
+    showSet({ placeId, binIds, somewhere = false }, state) {
       return fill(
         placeId,
-        ids,
+        binIds,
         state,
         (recs) => {
           const ys = recs.map((r) => r.y).filter(Number.isFinite);
           return ys.length ? years(Math.min(...ys), Math.max(...ys)) : null;
         },
         null,
+        somewhere,
       );
     },
     hide() {

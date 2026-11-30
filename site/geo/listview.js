@@ -1,11 +1,11 @@
 /**
- * Liste, the text equivalent of the marks on map and cube: one table row per shown mark with
- * place, years, count and the counts by placement origin. A row's place button opens the mark
- * exactly like a click on it; proposal rings are listed with their count and no button (their
- * records stand at the institution's place).
+ * Liste, the text equivalent of the map's marks at the current zoom level: one table row per
+ * display unit (or single record at the record level) with place, years, count and the counts
+ * by placement origin. A row's button opens the unit exactly like a click on its mark; proposal
+ * rings are listed with their count and no button (their records stand at their own place).
  */
-import { h, num, replaceKeepingFocus, years } from "./dom.js";
-import { OI, ORIGINS } from "./state.js";
+import { h, num, replaceKeepingFocus, years } from "../shared/dom.js";
+import { OI, ORIGINS } from "../shared/state.js";
 
 const SHOWN = 200;
 
@@ -24,12 +24,14 @@ export function createList({ model, onOpen }) {
 
   return {
     element,
-    update(v, state) {
-      const items = [...v.groups, ...v.rings].sort((a, b) => b.n - a.n || a.y - b.y);
+    /** @param {any[]} list  units, records and rings of the geographic marks */
+    update(list, state) {
+      const items = [...list].sort((a, b) => b.n - a.n || a.y - b.y);
       const rows = items.slice(0, SHOWN).map((g) => {
-        const name = model.places[g.place]?.name ?? g.place;
+        const place = model.places[g.place]?.name ?? g.place;
+        const name = g.kind === "record" ? `${g.rec?.title || "ohne Titel"} (${model.places[g.own]?.name ?? g.own})` : g.somewhere ? `irgendwo in ${place}` : place;
         const when = g.year !== null ? String(g.year) : years(g.y0, g.y1);
-        const current = !g.ring && state.bin === g.bin && (state.year === null || state.year === g.year);
+        const current = !g.ring && state.openPlace === g.unitKey && (g.kind !== "record" || state.rec === g.rec?.id);
         const first = g.ring
           ? h("td", { text: `${name} (LLM-Vorschlag, ungeprüft)` })
           : h("td", {}, h("button", { type: "button", class: "list-btn", "data-key": g.key, "aria-current": current ? "true" : null, onclick: (e) => onOpen(g, e.currentTarget) }, name));

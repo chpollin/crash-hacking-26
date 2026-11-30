@@ -1,6 +1,6 @@
 /**
  * The time band, full width at the foot (design variant B): a mirrored histogram on the shared
- * time scale of js/timescale.js. Records on the map stand above the baseline (ink, LLM
+ * time scale of timescale.js. Records on the map stand above the baseline (ink, LLM
  * placements hollow in the LLM colour), records without place below it (light fill with an
  * outline); after a gap the undated pair, drawn with the same area per record as the decade
  * bars. Each half has its own scale, named by its largest value at the left edge, because the

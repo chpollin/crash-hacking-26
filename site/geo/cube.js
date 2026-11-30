@@ -1,7 +1,7 @@
 /**
  * The one figure of the page on a canvas, in two camera positions of the same object: Karte
  * (top down, the default) and Würfel (oblique, time rising). Places lie on the floor
- * (js/projection.js), one disc per mark with its area by record count.
+ * (projection.js), one disc per mark with its area by record count.
  *
  * Encoding (decision CUBE-02, after variant C): filled ink disc = placed by the institution;
  * filled disc with an outer ring = placed through an authority file; hollow dashed ring in the
@@ -19,10 +19,10 @@
  * arrow keys move the window, in Würfel they turn the cube.
  *
  * Canvas instead of SVG, so thousands of marks stay fluid. Colours are read from the custom
- * properties of css/tokens.css at draw time.
+ * properties of shared/tokens.css at draw time.
  */
-import { h, num, years } from "./dom.js";
-import { HOME_WINDOW, OI, ORIGINS } from "./state.js";
+import { h, num, safeUrl, years } from "../shared/dom.js";
+import { HOME_WINDOW, OI } from "../shared/state.js";
 import { createProjection, zoomWindow } from "./projection.js";
 
 const DEG = Math.PI / 180;
@@ -36,13 +36,17 @@ const MARGIN = { left: 46, right: 18, top: 18, bottom: 26 };
 const NAMED_PLACES = 5;
 /** Largest disc radius in px for bins and for single place-years. */
 const R_BIN = 18;
-const R_POINT = 12;
 const R_MIN = 3;
 const PICK_PX = 10;
 const DWELL_MS = 90;
 const GRACE_MS = 220;
 const ZOOM_STEP = 0.7;
 const RELAX_MAX = 600;
+/** Land und Region: larger, translucent density discs. */
+const R_DENSITY = 30;
+/** Record level: the packed records of one unit stay within this radius; thumbnails from this step on. */
+const PACK_MAX = 46;
+const THUMB_STEP = 18;
 /** Largest nudge of a place mark away from its true position in the top view, in px. */
 const NUDGE_MAX = 12;
 const FONT = '500 12px "Inter", system-ui, sans-serif';
@@ -69,30 +73,33 @@ export function createCube(options) {
   let timeH = 2.4;
   let proj = createProjection([...HOME_WINDOW]);
   const europe = createProjection([...HOME_WINDOW]);
-  let data = { groups: [], rings: [], yearItems: [], placeItems: [], dim: [], mode: "bins", openBin: null, openYear: null, openPlace: null, from: null, to: null, link: null };
-
-  /** Marks summed per place over all shown years, for the top view. */
-  function perPlace(list, ring) {
-    const by = new Map();
-    for (const g of list) {
-      let a = by.get(g.place);
-      if (!a) {
-        a = { key: `${ring ? "ringplace" : "place"}:${g.place}`, kind: "place", ring, place: g.place, n: 0, o: ORIGINS.map(() => 0), ok: 0, approx: false, y: 0, y0: g.y0, y1: g.y1, year: null, spans: [], bins: [], recs: [] };
-        by.set(g.place, a);
-      }
-      a.n += g.n;
-      a.ok += g.ok ?? 0;
-      if (g.o) g.o.forEach((v, k) => (a.o[k] += v));
-      a.approx ||= !!g.approx;
-      a.y += g.y * g.n;
-      a.y0 = Math.min(a.y0, g.y0);
-      a.y1 = Math.max(a.y1, g.y1);
-      if (g.bin && !a.bins.includes(g.bin)) a.bins.push(g.bin);
-      if (g.recs) a.recs.push(...g.recs);
+  let data = { units: [], cells: [], records: [], rings: [], dim: [], level: 0, recordLevel: false, openBin: null, openYear: null, openUnit: null, from: null, to: null, link: null };
+  /** Preview images of the record level, by URL: {img, ok}; loaded lazily, kept for the session. */
+  const thumbs = new Map();
+  let thumbRedraw = 0;
+  function thumb(url) {
+    let t = thumbs.get(url);
+    if (!t) {
+      const img = new Image();
+      t = { img, ok: null };
+      img.decoding = "async";
+      img.onload = () => {
+        t.ok = true;
+        cancelAnimationFrame(thumbRedraw);
+        thumbRedraw = requestAnimationFrame(draw);
+      };
+      // A failed image falls back to the mark.
+      img.onerror = () => (t.ok = false);
+      img.src = url;
+      thumbs.set(url, t);
     }
-    for (const a of by.values()) a.y /= a.n || 1;
-    return [...by.values()];
+    return t.ok ? t.img : null;
   }
+  /** Transition between levels: start positions by item key and the start time. */
+  let lastSig = null;
+  let lastBinPos = new Map();
+  let anim = null;
+  const ANIM_MS = 300;
   let screen = [];
   let pointed = null;
   let basemap = null;
@@ -310,6 +317,7 @@ export function createCube(options) {
       line: color("--map-line"),
       river: color("--map-river"),
       llm: color("--llm"),
+      grey: color("--noplace-line"),
     };
   }
 
@@ -421,18 +429,31 @@ export function createCube(options) {
 
     // Marks and rings: positions, then drawn far to near.
     // Karte: one mark per place over all shown years; Würfel: one per place and year (or bin).
+    // Karte: one mark per display unit; Würfel: per unit and decade; at the record level
+    // single records packed at their unit.
     const topMarks = snap === "karte";
-    const items = topMarks ? data.placeItems : data.yearItems;
-    const rMax = topMarks ? R_BIN : data.mode === "points" ? R_POINT : R_BIN;
-    const maxN = topMarks || data.mode === "points" ? Math.max(1, ...items.map((g) => g.n)) : model.maxBinN;
-    const off = t > 0 ? declutter(items, rMax, maxN) : null;
-    screen = items.map((g) => {
-      const p = places[g.place];
-      const [x, z] = proj.toXZ(p.lon, p.lat);
-      const q = P(x, toY(g.y), z);
-      const o = off?.get(g.key) ?? [0, 0];
-      return { x: q.x + o[0] * t, y: q.y + o[1] * t, depth: q.depth, r: radius(g.n, maxN, rMax), g, fx: x, fz: z, ox: o[0] * t, oy: o[1] * t };
-    });
+    const aggregates = [...(topMarks ? data.units : data.cells), ...data.rings];
+    const items = [...data.records, ...aggregates];
+    const rMax = data.level === 0 && !data.recordLevel ? R_DENSITY : R_BIN;
+    // At the record level a remaining aggregate (outside the window) is sized against the
+    // largest packed unit too, so one record far away does not get the largest disc.
+    const perUnit = new Map();
+    for (const g of data.records) perUnit.set(g.unitKey, (perUnit.get(g.unitKey) ?? 0) + 1);
+    const maxN = Math.max(1, ...aggregates.map((g) => g.n), ...perUnit.values());
+    const off = t > 0 ? declutter(aggregates, rMax, maxN) : null;
+    const pack = packRecords(data.records);
+    screen = items
+      .filter((g) => places[g.place])
+      .map((g) => {
+        const p = places[g.place];
+        const [x, z] = proj.toXZ(p.lon, p.lat);
+        const q = P(x, toY(g.y), z);
+        const pk = pack.get(g.key);
+        const o = pk ? [pk.dx, pk.dy] : (off?.get(g.key) ?? [0, 0]);
+        const r = pk ? pk.r : radius(g.n, maxN, rMax);
+        return { x: q.x + o[0] * t, y: q.y + o[1] * t, depth: q.depth, r, g, fx: x, fz: z, ox: o[0] * t, oy: o[1] * t, thumb: pk?.thumb ?? false };
+      });
+    animate();
 
     // Bins outside the filters stay as faint context.
     ctx.fillStyle = c.line;
@@ -482,10 +503,18 @@ export function createCube(options) {
       }
       ctx.globalAlpha = 1;
     }
+    const density = data.level === 0 && !data.recordLevel;
     for (const i of order) {
       const s = screen[i];
       if (s.g.ring) ring(s, c);
-      else mark(s, c);
+      else if (s.g.kind === "record") recordMark(s, c);
+      else if (s.g.somewhere) somewhere(s, c);
+      else {
+        // Land und Region: translucent density discs, so neighbours stay visible below.
+        if (density) ctx.globalAlpha = 0.6;
+        mark(s, c);
+        ctx.globalAlpha = 1;
+      }
     }
 
     // Opened marks: accent ring.
@@ -572,6 +601,124 @@ export function createCube(options) {
     ctx.fillStyle = strong ? c.accentText : c.muted;
     ctx.fill();
     text(name, q.x + 6, q.y - 5, strong ? FONT_STRONG : FONT, strong ? c.accentText : c.ink);
+  }
+
+  /**
+   * Positions of single records around their unit in the top view: a sunflower whose radius
+   * stays within PACK_MAX px, so a unit's records never spread over other places. Records get a
+   * preview thumbnail once there is room for one.
+   */
+  function packRecords(records) {
+    const out = new Map();
+    const byUnit = new Map();
+    for (const g of records) byUnit.set(g.unitKey, [...(byUnit.get(g.unitKey) ?? []), g]);
+    for (const list of byUnit.values()) {
+      list.sort((a, b) => a.y - b.y);
+      const step = Math.min(THUMB_STEP + 2, PACK_MAX / (0.6 * Math.sqrt(list.length) + 0.4));
+      const withThumb = step >= THUMB_STEP;
+      list.forEach((g, i) => {
+        const rr = i === 0 ? 0 : step * 0.62 * Math.sqrt(i + 0.5);
+        const ang = i * 2.399963;
+        out.set(g.key, { dx: Math.cos(ang) * rr, dy: Math.sin(ang) * rr, r: Math.max(2.5, step / 2 - 0.5), thumb: withThumb });
+      });
+    }
+    return out;
+  }
+
+  /**
+   * Level transition: when the level (or the record level) changes, every mark starts at the
+   * mean old position of its bins, so children move out of their parent and merge back into it
+   * (about ANIM_MS, eased). Reduced motion skips it.
+   */
+  function animate() {
+    const sig = `${data.level}|${data.recordLevel}|${snap}`;
+    const now = performance.now();
+    if (sig !== lastSig && lastSig !== null && lastBinPos.size && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const from = new Map();
+      for (const s of screen) {
+        let sx = 0;
+        let sy = 0;
+        let k = 0;
+        for (const id of s.g.bins ?? []) {
+          const p = lastBinPos.get(id);
+          if (p) {
+            sx += p.x;
+            sy += p.y;
+            k += 1;
+          }
+        }
+        if (k) from.set(s.g.key, { x: sx / k, y: sy / k });
+      }
+      anim = { t0: now, from };
+    }
+    lastSig = sig;
+    if (anim) {
+      const p = Math.min(1, (now - anim.t0) / ANIM_MS);
+      const e = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
+      for (const s of screen) {
+        const f = anim.from.get(s.g.key);
+        if (!f) continue;
+        s.x = f.x + (s.x - f.x) * e;
+        s.y = f.y + (s.y - f.y) * e;
+      }
+      if (p < 1) requestAnimationFrame(draw);
+      else anim = null;
+    }
+    if (!anim) {
+      const acc = new Map();
+      for (const s of screen)
+        for (const id of s.g.bins ?? []) {
+          const a = acc.get(id) ?? { x: 0, y: 0, k: 0 };
+          a.x += s.x;
+          a.y += s.y;
+          a.k += 1;
+          acc.set(id, a);
+        }
+      lastBinPos = new Map([...acc].map(([id, a]) => [id, { x: a.x / a.k, y: a.y / a.k }]));
+    }
+  }
+
+  /** A single record: its preview where there is room and the image loads, else its mark. */
+  function recordMark(s, c) {
+    const src = s.thumb ? safeUrl(s.g.rec?.preview) : null;
+    const img = src ? thumb(src) : null;
+    if (!img) {
+      mark(s, c);
+      return;
+    }
+    const size = s.r * 2;
+    const k = s.g.o.findIndex((v) => v > 0);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(s.x - s.r, s.y - s.r, size, size);
+    ctx.clip();
+    const ar = img.naturalWidth / (img.naturalHeight || 1);
+    const w = ar >= 1 ? size * ar : size;
+    const hh = ar >= 1 ? size : size / ar;
+    ctx.drawImage(img, s.x - w / 2, s.y - hh / 2, w, hh);
+    ctx.restore();
+    // The frame keeps the origin encoding: ink for stated, dashed LLM colour, dotted ink for a rule.
+    const proposal = k === OI.agent && !s.g.ok;
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = proposal ? c.llm : c.ink;
+    ctx.setLineDash(proposal ? [3, 2] : k === OI.rule ? [0.1, 2.6] : []);
+    ctx.lineCap = k === OI.rule ? "round" : "butt";
+    ctx.strokeRect(s.x - s.r, s.y - s.r, size, size);
+    if (k === OI.authority) ctx.strokeRect(s.x - s.r - 2, s.y - s.r - 2, size + 4, size + 4);
+    ctx.setLineDash([]);
+    ctx.lineCap = "butt";
+  }
+
+  /** "Irgendwo in <Ort>": a solid grey ring around the mark of a place coarser than the level. */
+  function somewhere(s, c) {
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, 2 * Math.PI);
+    ctx.fillStyle = c.ground;
+    ctx.fill();
+    ctx.strokeStyle = c.grey;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    mark({ ...s, r: Math.max(2, s.r - 4) }, c);
   }
 
   /** Count of a mark by origin key; 0 when the export has no such origin. */
@@ -717,9 +864,9 @@ export function createCube(options) {
 
   const isOpen = (g) => {
     if (g.ring) return false;
-    if (data.openPlace) return g.place === data.openPlace;
-    if (g.kind === "place") return data.openBin !== null && g.bins.includes(data.openBin);
-    return data.openBin !== null && g.bin === data.openBin && (data.openYear === null || g.year === data.openYear);
+    if (data.openUnit) return g.kind === "record" ? g.key === `rec:${data.openRec}` || (!data.openRec && g.unitKey === data.openUnit) : g.unitKey === data.openUnit;
+    if (data.openBin === null) return false;
+    return (g.bins ?? []).includes(data.openBin) && (data.openYear === null || g.year === null || g.year === data.openYear);
   };
 
   function nearest(event) {
@@ -743,6 +890,14 @@ export function createCube(options) {
   function tipText(g) {
     const p = places[g.place];
     const when = g.year !== null ? String(g.year) : years(g.y0, g.y1);
+    if (g.kind === "record") {
+      const own = places[g.own]?.name ?? g.own;
+      const r = g.rec ?? {};
+      return [r.title || "ohne Titel", `${own} · ${years(r.begin ?? g.year, r.end)}`];
+    }
+    if (g.somewhere) {
+      return [`irgendwo in ${p?.name ?? g.place} · ${when}`, `${g.approx ? "ungefähr " : ""}${num(g.n)} ${g.n === 1 ? "Datensatz" : "Datensätze"} ohne feineren Ort`];
+    }
     if (g.ring) {
       const verified = g.ok >= g.n;
       return [`${p?.name ?? g.place} · ${when}`, `${num(g.n)} ${g.n === 1 ? "LLM-Vorschlag" : "LLM-Vorschläge"}, ${verified ? "geprüft" : "ungeprüft"}; ${g.n === 1 ? "der Datensatz steht" : "die Datensätze stehen"} am Ort der Institution`];
@@ -971,7 +1126,7 @@ export function createCube(options) {
     zoomBy,
     /** New marks and state; keeps the camera. */
     setData(next) {
-      data = { ...next, yearItems: [...next.groups, ...next.rings], placeItems: [...perPlace(next.groups, false), ...perPlace(next.rings, true)] };
+      data = { ...next };
       pointed = null;
       tip.hidden = true;
       draw();

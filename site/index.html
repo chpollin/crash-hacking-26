@@ -7,9 +7,10 @@
     <meta name="description" content="Offen lizenzierte Objekte aus Kulturpool nach Ort und Zeit." />
     <link rel="icon" href="data:," />
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/tokens.css" />
-    <link rel="stylesheet" href="css/app.css" />
-    <script type="module" src="js/app.js"></script>
+    <link rel="stylesheet" href="shared/tokens.css" />
+    <link rel="stylesheet" href="shared/app.css" />
+    <link rel="stylesheet" href="geo/geo.css" />
+    <script type="module" src="main.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Zum Inhalt</a>
@@ -19,23 +20,13 @@
         <p class="lede">Offen lizenzierte Objekte nach Ort und Zeit.</p>
       </div>
       <span class="stub-tag" id="stub-tag" hidden title="Testdaten: echte Datensätze des Graz Museum, Koordinaten aus Wikidata. Die LLM-Vorschläge sind ein Wortabgleich ohne Modell, nicht die Ausgabe der Pipeline.">Stub-Daten</span>
-      <div class="views" id="views" role="group" aria-label="Ansicht">
-        <button type="button" data-view="karte" aria-pressed="true">Karte</button>
-        <button type="button" data-view="wuerfel" aria-pressed="false">Würfel</button>
-        <button type="button" data-view="liste" aria-pressed="false">Liste</button>
-      </div>
+      <div class="views" id="views" role="group" aria-label="Ansicht"></div>
     </header>
     <main class="app" id="main" tabindex="-1">
       <section class="comp" id="comp" aria-label="Zusammensetzung aller Datensätze"></section>
       <div class="filters" id="filters"></div>
       <section class="stage-wrap" id="stage-wrap" aria-label="Karte">
-        <div class="stage" id="stage"></div>
-        <div class="list-wrap" id="list" hidden></div>
-        <div class="map-tools" id="map-tools">
-          <button type="button" id="zoom-in" aria-label="Hineinzoomen" title="Hineinzoomen">+</button>
-          <button type="button" id="zoom-out" aria-label="Herauszoomen" title="Herauszoomen">−</button>
-          <button type="button" id="zoom-home" title="Zurück zu Mitteleuropa">Mitteleuropa</button>
-        </div>
+        <div class="view" id="view"></div>
       </section>
       <aside class="side" id="matrix" aria-label="Bestand und Zeit"></aside>
       <aside class="drawer" id="drawer" aria-labelledby="records-title" hidden></aside>
