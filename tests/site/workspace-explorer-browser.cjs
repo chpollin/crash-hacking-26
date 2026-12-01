@@ -107,11 +107,10 @@ async function main() {
     assert.equal(await page.locator(".ws-object-metadata details[open]").count(), 0);
     assert.deepEqual(await page.locator('tr[data-record-id="33"] + tr .ws-source-types li').allTextContents(),
       ["Fotografie", "Unmapped"]);
-    await page.getByText("Record evidence", { exact: true }).click();
-    assert.equal(await page.getByText("type-photo", { exact: true }).count(), 1);
+    await page.getByRole("heading", { name: "Catalogue interpretation" }).waitFor();
+    assert.equal(await page.locator(".ws-object-card details").count(), 0);
     assert.equal(await page.getByText("Unclassified", { exact: true }).count(), 0);
-    assert.equal(await page.getByText("Gratz", { exact: true }).count(), 1);
-    assert.equal(await page.getByText("proposed", { exact: true }).count(), 1);
+    await page.locator(".ws-interpretation").getByText(/Gratz.*Proposed identity match/).waitFor();
     assert.equal(await page.locator(".ws-explorer-detail").locator("img").count(), 0);
     await page.keyboard.press("Escape");
     assert.equal(await page.getByRole("button", { name: "Object 33", exact: true }).evaluate((el) => el === document.activeElement), true);

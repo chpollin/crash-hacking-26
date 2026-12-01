@@ -1,11 +1,8 @@
-import { h, safeUrl } from "../shared/dom.js";
+import { h, icon, safeUrl } from "../shared/dom.js";
 import { dateRoles, MISSING, originName, personRoles, placeRoles, roleLabel, yearText } from "./labels.js";
 
-const statusName = value => value === "unknown" ? "Undetermined" : value ?? MISSING;
-const reviewName = (value) => value === true ? "Yes" : value === false ? "No" : MISSING;
-
 function datum(label, value) {
-  return [h("dt", { text: label }), h("dd", {}, value ?? MISSING)];
+  return [h("dt", {}, label), h("dd", {}, value ?? MISSING)];
 }
 
 function sourceLink(url, label) {
@@ -13,48 +10,47 @@ function sourceLink(url, label) {
   return href && h("a", { href, text: label });
 }
 
-function sourceValue(value) {
-  if (value == null || value === "") return MISSING;
-  if (Array.isArray(value)) return value.length ? value.map(sourceValue).join("; ") : MISSING;
-  return typeof value === "object" ? JSON.stringify(value) : String(value);
+function assertionNotes(entry) {
+  const identity = entry.identity ?? {};
+  const notes = [];
+  if (entry.value && entry.value !== entry.label) notes.push(`Catalogue wording “${entry.value}”`);
+  if (entry.status === "proposed" || entry.status === "doubted") notes.push(`${entry.status === "doubted" ? "Disputed" : "Proposed"} assertion`);
+  else if (entry.review === true) notes.push("Assertion reviewed");
+  if (entry.producer?.startsWith?.("rule:provider-spatial-")) notes.push("Place role assigned by collection rule");
+  const match = identity.status ?? entry.identityStatus;
+  if (match === "proposed" || match === "doubted") notes.push(`${match === "doubted" ? "Disputed" : "Proposed"} identity match`);
+  else if (identity.review === true) notes.push("Identity reviewed");
+  return notes.join(". ");
 }
 
-function assertions(entries, roles = personRoles) {
-  if (!entries?.length) return h("p", { text: MISSING });
-  return h("ul", { class: "ws-evidence" }, entries.map((entry) => h("li", {},
-    h("strong", { text: entry.label ?? entry.id ?? MISSING }),
-    h("dl", {},
-      datum("Role", roleLabel(roles, entry.role)),
-      datum("Source field", entry.sourceField),
-      datum("Source wording", entry.value),
-      datum("Assertion origin", originName(entry.origin)),
-      datum("Assertion status", statusName(entry.status)),
-      datum("Assertion reviewed by a person", reviewName(entry.review)),
-      entry.producer ? datum("Assertion producer", sourceValue(entry.producer)) : null,
-      entry.run ? datum("Extraction run", sourceValue(entry.run)) : null,
-      datum("Identity match status", statusName(entry.identity?.status ?? entry.identityStatus)),
-      entry.identity?.uri ? datum("Identity match source", sourceLink(entry.identity.uri, entry.identity.uri) || entry.identity.uri) : null,
-      entry.identity?.origin ? datum("Identity match origin", originName(entry.identity.origin)) : null,
-      entry.identity?.producer ? datum("Identity match producer", sourceValue(entry.identity.producer)) : null,
-      entry.identity?.uri ? datum("Identity match reviewed by a person", reviewName(entry.identity.review)) : null,
-      entry.coordinateSource ? datum("Coordinate source", sourceLink(entry.coordinateSource, entry.coordinateSource) || entry.coordinateSource) : null,
-      entry.ref ? datum("Evidence reference", sourceValue(entry.ref)) : null))));
-}
-
-function typeEvidence(detail, typeName) {
-  const raw = detail.rawTypes ?? [];
-  const mapped = detail.typeEvidence ?? [];
-  if (!raw.length) return h("p", { text: MISSING });
-  return h("ul", { class: "ws-evidence" }, raw.map(({ sourceField, value }) => {
-    const rule = mapped.find((entry) => entry.sourceField === sourceField && entry.value === value);
-    return h("li", {}, h("strong", { text: value }), h("dl", {},
-      datum("Source field", sourceField),
-      rule ? datum("Mapped type", typeName(rule.id)) : null,
-      rule ? datum("Mapping rule", rule.ruleId) : null,
-      rule?.provider ? datum("Rule scope", rule.provider === "*" ? "All collections" : rule.provider) : null));
+function linkedAssertions(entries, roles) {
+  return entries?.length && h("ul", { class: "ws-claim-list" }, entries.map(entry => {
+    const label = entry.label || entry.value || entry.id || MISSING;
+    const role = roleLabel(roles, entry.role);
+    const notes = assertionNotes(entry);
+    return h("li", {}, sourceLink(entry.identity?.uri, label) || label,
+      ` — ${role}`, notes && h("small", { class: "ws-field-note", text: notes }));
   }));
 }
 
+function interpretation(detail, typeName) {
+  const types = new Map();
+  for (const { id, value } of detail.typeEvidence ?? []) {
+    if (!types.has(id)) types.set(id, new Set());
+    types.get(id).add(value);
+  }
+  const typeList = types.size ? h("ul", { class: "ws-claim-list" }, [...types].map(([id, terms]) =>
+    h("li", {}, typeName(id), h("small", { class: "ws-field-note", text: `Mapped from ${[...terms].join(", ")}` }))))
+    : detail.rawTypes?.length ? "No matching type rule" : null;
+  const rows = [
+    ["object-type", "Object type", typeList],
+    ["rolle", "Place", linkedAssertions(detail.places, placeRoles)],
+    ["person", "Person", linkedAssertions(detail.people, personRoles)],
+  ].filter(([, , value]) => value);
+  return rows.length ? h("section", { class: "ws-interpretation" },
+    h("h3", { text: "Catalogue interpretation" }),
+    h("dl", {}, rows.flatMap(([symbol, label, value]) => datum(h("span", {}, icon(symbol), label), value)))) : null;
+}
 function previewRights(url, credit) {
   if (!url) return false;
   const { hostname, pathname } = new URL(url);
@@ -162,8 +158,6 @@ export function detailNodes(detail, row, typeName) {
     const wording = originalValues(values);
     return wording.length ? datum(label, wording.join(", ")) : [];
   });
-  const rawPersonFields = ["creator", "contributor", "subject"].some((key) =>
-    detail.originalFields?.[key]?.some((value) => String(value ?? "").trim()));
   const objectRights = safeUrl(detail.rightsUrl);
   const metadataRights = safeUrl(detail.metadataRights);
   const visibleRights = [
@@ -172,37 +166,18 @@ export function detailNodes(detail, row, typeName) {
         || rightsName(objectRights, detail.rights)),
     metadataRights && datum("Metadata rights", sourceLink(metadataRights, rightsName(metadataRights) || "Rights statement")),
   ];
-  const evidence = h("details", {}, h("summary", { text: "Record evidence" }),
-    h("dl", {},
-      datum("Kulturpool ID", sourceLink(detail.kulturpoolUrl, row.id) || row.id),
-      datum("Object rights", sourceLink(detail.rightsUrl, detail.rights || detail.rightsUrl) || detail.rights),
-      datum("Metadata rights", sourceLink(detail.metadataRights, detail.metadataRights) || detail.metadataRights || MISSING),
-      datum("Dating", yearText(detail.time)),
-      datum("Dating role", roleLabel(dateRoles, detail.time?.role)),
-      datum("Dating origin", originName(detail.time?.origin)),
-      datum("Dating status", statusName(detail.time?.status)),
-      datum("Dating reviewed by a person", reviewName(detail.time?.review)),
-      datum("Original dating", sourceValue(detail.rawDate))),
-    h("h3", { text: "Object type evidence" }),
-    rawTypes.length && !detail.typeEvidence?.length && h("p", { text: "No matching type rule." }),
-    typeEvidence(detail, typeName),
-    h("h3", { text: "Place assertions" }), assertions(detail.places, placeRoles),
-    h("h3", { text: "Person assertions" }),
-    !detail.people?.length && rawPersonFields
-      ? h("p", { text: "No identified person. See original fields." })
-      : assertions(detail.people),
-    h("h3", { text: "Original fields" }),
-    h("dl", {}, Object.entries(detail.originalFields ?? {}).flatMap(([key, value]) => datum(key, sourceValue(value)))),
-    ["statements", "timeSpans"].some((key) => detail[key]?.length)
-      ? h("details", {}, h("summary", { text: "Full statement evidence" }),
-        h("ol", {}, ["statements", "timeSpans"].flatMap((key) =>
-          (detail[key] ?? []).map((statement) => h("li", {}, h("pre", { text: JSON.stringify(statement, null, 2) })))))) : null
-  );
+  const evidenceFile = h("a", {
+    download: `${row.id}.json`,
+    href: "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ ...detail, id: row.id }, null, 2)),
+    text: "Evidence (JSON)",
+  });
   return [h("div", { class: "ws-object-card" }, preview,
     h("div", { class: "ws-object-metadata" },
       !preview && h("p", { class: "ws-preview-note", text: "No image preview available." }),
-      h("dl", { class: "ws-object-summary" }, typeSummary, dating, summary, ...visibleRights),
+      h("div", { class: "ws-object-fields" },
+        h("section", {}, h("h3", { text: "Catalogue metadata" }),
+          h("dl", { class: "ws-object-summary" }, typeSummary, dating, summary, ...visibleRights)),
+        interpretation(detail, typeName)),
       h("div", { class: "ws-object-links" }, !preview && sourceLink(detail.sourceUrl, "Open original record"),
-        sourceLink(detail.kulturpoolUrl, "View in Kulturpool")),
-      evidence))];
+        sourceLink(detail.kulturpoolUrl, "View in Kulturpool"), evidenceFile)))];
 }

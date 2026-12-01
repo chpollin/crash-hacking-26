@@ -1,4 +1,4 @@
-import { fitCanvas, h, num, token, years } from "../shared/dom.js";
+import { fitCanvas, h, icon, num, token, years } from "../shared/dom.js";
 import { categoryCube } from "./category-cube-model.js";
 import { cubeYearFilter } from "./geography-model.js";
 import { bookmarkButton } from "./bookmark.js";
@@ -6,6 +6,7 @@ import { clamp, CUBE_CAMERA, DEG, paintCategoryFrame, pickGeographyMark } from "
 import { unclassifiedType } from "./labels.js";
 
 const button = (text, onclick) => h("button", { type: "button", text, onclick });
+const tool = (label, glyph, onclick) => h("button", { type: "button", "data-tip": label, "aria-label": label, onclick }, glyph);
 const total = ids => `${num(ids.size)} ${ids.size === 1 ? "object" : "objects"}`;
 
 export function cubeFloorControl(ctx, floor) {
@@ -32,18 +33,31 @@ export function renderCategoryCube(ctx) {
   const tooltip = h("p", { class: "wg-tooltip", role: "tooltip", hidden: true });
   const chart = h("div", { class: "wg-scene", role: "group", "aria-label": "Object types plotted by catalogue year" }, canvas, tooltip);
   const panel = h("section", { class: "wg-focus", "aria-label": "Selected object type and period", hidden: true });
-  const count = h("p", { class: "wg-coverage", text: `${num(model.shown.size)} of ${total(model.population)} shown` });
-  const coverage = h("div", { class: "wg-scope" }, h("strong", { text: scope }), count);
+  const count = h("p", { class: "wg-coverage", text: model.shown.size === model.population.size
+    ? total(model.shown) : `${num(model.shown.size)} of ${total(model.population)} shown` });
+  const undated = model.undated.size > 0 && h("button", {type: "button", class: "wg-undated",
+    text: `${num(model.undated.size)} undated`,
+    onclick: () => ctx.openFocus({ ids: [...model.undated], label: "Undated", view: "cube" })});
+  const coverage = h("div", { class: "wg-scope" }, h("strong", { text: scope }), count, undated);
 
-  const selectType = h("select", { id: "wg-category-type", onchange: updatePeriods },
+  const selectType = h("select", { id: "wg-category-type", onchange: () => { updatePeriods(); if (active) inspectGroup(); } },
     model.cells.map(cell => h("option", { value: cell.type, text: `${label(cell.type)} (${num(cell.visible.size)})` })));
-  const selectPeriod = h("select", { id: "wg-category-period" });
-  const inspect = button("Inspect selection", () => {
+  const selectPeriod = h("select", { id: "wg-category-period", onchange: () => { if (active) inspectGroup(); } });
+  const inspect = button("Inspect selection", inspectGroup);
+  function inspectGroup() {
     const cell = model.cells.find(cell => cell.type === selectType.value);
     if (!cell) return;
     const group = cell.groups.get(selectPeriod.value);
-    openGroup(group ?? { key: cell.type, type: cell.type, ids: cell.visible });
-  });
+    if (!cell.visible.size) {
+      active = null;
+      panel.hidden = true;
+      ctx.setFocus(null);
+      redraw();
+      return;
+    }
+    openGroup(group ?? { key: cell.type, type: cell.type, ids: cell.visible }, false,
+      document.activeElement !== selectType && document.activeElement !== selectPeriod);
+  }
   function updatePeriods() {
     const cell = model.cells.find(cell => cell.type === selectType.value);
     const groups = [...(cell?.groups.values() ?? [])].sort((a, b) => a.start - b.start || a.end - b.end);
@@ -59,27 +73,48 @@ export function renderCategoryCube(ctx) {
     return { ids: [...group.ids], label: name, groupKey: group.key, view: "cube" };
   }
 
-  function openGroup(group, restore = false) {
+  function openGroup(group, restore = false, focusPanel = true) {
     if (!group?.ids.size) return;
     active = group;
+    if (selectType.value !== group.type) {
+      selectType.value = group.type;
+      updatePeriods();
+    }
+    selectPeriod.value = group.start == null ? "" : group.key;
     const focus = selection(group);
     if (!restore) ctx.setFocus(focus);
-    const close = button("Close", () => {
+    const close = tool("Close", icon("close"), () => {
       active = null;
       panel.hidden = true;
       ctx.setFocus(null);
       inspect.focus({ preventScroll: true });
       redraw();
     });
-    panel.replaceChildren(...[h("div", { class: "wg-focus-head" }, h("h2", { text: focus.label }), close),
-      h("p", { text: total(group.ids) }),
+    const row = group.ids.size === 1 ? index.objects.get(focus.ids[0]) : null;
+    const record = row && h("div", { class: "wg-category-record" });
+    panel.replaceChildren(...[h("div", { class: "wg-focus-head" }, h("h2", { text: row?.title || focus.label }), close),
+      row && h("p", { class: "wg-source-summary", text: [collections.get(row.collectionId), focus.label].filter(Boolean).join(" · ") }),
       group.proposed && h("p", { text: "Proposed catalogue date" }),
-      button(group.ids.size === 1 ? "View object" : "View objects",
+      h("div", { class: "wg-actions" }, button(row ? "Open in Explore" : `View ${total(group.ids)}`,
         () => ctx.openFocus({ ...focus, recordId: group.ids.size === 1 ? focus.ids[0] : null })),
-      bookmarkButton({ ...ctx, ids: focus.ids, title: focus.label })].filter(Boolean));
+        bookmarkButton({ ...ctx, ids: focus.ids, title: row?.title || focus.label })), record].filter(Boolean));
     panel.hidden = false;
-    if (!restore) close.focus({ preventScroll: true });
+    if (!restore && focusPanel) close.focus({ preventScroll: true });
     redraw();
+    if (row) loadRecord();
+    async function loadRecord() {
+      record.replaceChildren(h("p", {role: "status", text: "Loading record…"}));
+      try {
+        const [detail, {detailNodes}] = await Promise.all([ctx.loadDetail(row), import("./record-detail.js")]);
+        if (!detail) throw new Error("Missing record");
+        if (ctx.signal?.aborted || active !== group || !record.isConnected) return;
+        record.replaceChildren(...detailNodes(detail, { ...row, collectionName: collections.get(row.collectionId) }, label));
+      } catch {
+        if (!ctx.signal?.aborted && active === group && record.isConnected) {
+          record.replaceChildren(h("p", {role: "status", text: "The record could not be loaded."}), button("Retry", loadRecord));
+        }
+      }
+    }
   }
 
   function redraw() {
@@ -153,26 +188,24 @@ export function renderCategoryCube(ctx) {
   h("button", { type: "submit", text: "Apply years" }),
   (requested.from != null || requested.to != null) &&
     button("Reset years", () => ctx.changeGeographyOptions({ cubeFrom: null, cubeTo: null })));
-  const rangeLabel = from == null ? `Through ${to}` : to == null
+  const rangeLabel = from == null && to == null ? "Years" : from == null ? `Through ${to}` : to == null
     ? `From ${from}` : from > to ? "No overlapping years" : years(from, to);
   const summary = h("div", { class: "wg-summary" }, coverage, cubeFloorControl(ctx, "types"),
-    h("details", { class: "wg-years" }, h("summary", { text: from == null && to == null ? "Years" : `Year filter: ${rangeLabel}` }),
+    h("details", { class: "wg-years" }, h("summary", { text: rangeLabel, "aria-label": `Year filter, ${rangeLabel}` }),
       h("div", { class: "wg-legend-content" }, yearForm)),
     h("label", { class: "wg-proposals-toggle" }, h("input", { type: "checkbox", checked: requested.withoutPlace,
       onchange: event => ctx.changeGeographyOptions({ cubeUnplaced: event.currentTarget.checked }) }), "Without an eligible place"),
-    model.undated.size > 0 && button(`Undated (${num(model.undated.size)})`,
-      () => ctx.openFocus({ ids: [...model.undated], label: "Undated", view: "cube" })),
     ctx.searchBackLink);
   const stage = h("section", { class: "wg-stage wg-category", "aria-label": "Object type cube" }, summary,
     h("div", { class: "wg-plot" }, chart), panel,
     h("div", { class: "wg-category-controls" },
       h("label", {}, "Object type", selectType), h("label", {}, "Catalogue period", selectPeriod), inspect,
-      h("div", { class: "wg-actions", role: "group", "aria-label": "Camera controls" },
-        button("Rotate left", () => changeCamera(-15 * DEG, 0, 1)),
-        button("Rotate right", () => changeCamera(15 * DEG, 0, 1)),
-        button("Zoom in", () => changeCamera(0, 0, 1.25)), button("Zoom out", () => changeCamera(0, 0, 0.8)))),
+      h("div", { class: "wg-actions wg-camera", role: "group", "aria-label": "Camera controls" },
+        tool("Rotate left", "↶", () => changeCamera(-15 * DEG, 0, 1)),
+        tool("Rotate right", "↷", () => changeCamera(15 * DEG, 0, 1)),
+        tool("Zoom in", icon("plus"), () => changeCamera(0, 0, 1.25)), tool("Zoom out", icon("minus"), () => changeCamera(0, 0, 0.8)))),
     h("p", { class: "wg-category-note", text: model.cells.length
-      ? "Floor areas show type counts across all years. Objects with several types belong to each type and count once in the total."
+      ? "Floor area counts objects per type across all years. An object can have several types."
       : "Choose collections or a search to see object types." }));
 
   stage.addEventListener("keydown", event => {
@@ -187,9 +220,6 @@ export function renderCategoryCube(ctx) {
       const group = cell.groups.get(ctx.focus.groupKey) ??
         (cell.type === ctx.focus.groupKey ? { key: cell.type, type: cell.type, ids: cell.visible } : null);
       if (group) {
-        selectType.value = cell.type;
-        updatePeriods();
-        if (group.start != null) selectPeriod.value = group.key;
         openGroup(group, true);
         break;
       }

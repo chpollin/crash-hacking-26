@@ -331,7 +331,7 @@ async function checkSearch(page, origin, release, setFailure) {
     assert.equal(await facts.getByText("1510", { exact: true }).count(), 1);
     await facts.getByText("From the institution", { exact: true }).waitFor();
     await albertinaCard.getByRole("link", { name: "Image rights: Public Domain Mark" }).waitFor();
-    assert.equal(await albertinaCard.locator("details").first().getAttribute("open"), null);
+    assert.equal(await albertinaCard.locator("details").count(), 0);
     await albertina.locator(".ws-search-record").press("Enter");
     assert.equal(await rows(page).count(), 30);
     assert.equal(await mak.locator(".ws-search-result").count(), 1);
@@ -352,7 +352,7 @@ async function checkSearch(page, origin, release, setFailure) {
     assert.equal(await summary.getByText("AÖMV/15932", { exact: true }).count(), 1);
     assert.equal(await summary.getByText("Current location", { exact: true }).count(), 0);
     assert.equal(await art.getByRole("link", { name: "Open original record" }).count(), 1);
-    const date = art.locator(".ws-field-note").filter({ hasText: "Catalogue wording" });
+    const date = summary.locator(".ws-field-note").filter({ hasText: "Catalogue wording" });
     await date.waitFor();
     assert.match(await date.innerText(), /2\. Hälfte 18\. Jh\./);
     await page.screenshot({ path: path.join(output, "s3-explore-object-desktop.png") });
@@ -469,7 +469,8 @@ async function examine(browser, { origin, release, data }) {
       assert.ok(choices.length > 1);
       const another = choices.find(id => id && id !== choices[0]);
       await works.selectOption(another);
-      const openRecord = collections.getByRole("link", { name: "Open in Explore", exact: true });
+      const selectedTitle = await works.locator("option:checked").textContent();
+      const openRecord = collections.locator(".karl-cube figcaption").getByRole("link", { name: selectedTitle, exact: true });
       const recordUrl = new URL(await openRecord.getAttribute("href"), origin);
       assert.equal(recordUrl.searchParams.get("record"), another);
       assert.equal(recordUrl.searchParams.get("q"), query);
@@ -483,6 +484,20 @@ async function examine(browser, { origin, release, data }) {
       await page.waitForURL(exploreUrl);
       await expectCount(page, 51);
       await checkItineraryNavigation(page, origin);
+      const work = JSON.stringify({ collections: { albertina: null } });
+      await open(page, origin, { view: "explore", scope: "work-search", work, q: query });
+      await expectCount(page, 20);
+      const input = queryInput(page);
+      await input.fill("Gra");
+      const choicesList = page.locator("#ws-search-suggestions");
+      await choicesList.getByRole("option", { name: "graf", exact: true })
+        .getByText("346 results", { exact: true }).waitFor();
+      assert.deepEqual(await choicesList.getByRole("option").evaluateAll(items =>
+        items.map(item => item.getAttribute("aria-label"))), ["Search for “Gra”", "Graben", "graf"]);
+      await input.press("ArrowDown");
+      await input.press("ArrowDown");
+      await input.press("Enter");
+      await expectCount(page, 212);
     }
     if (data && JSON.parse(await fs.readFile(path.join(data, "workspace.json"), "utf8")).search.prefixes) {
       const work = JSON.stringify({ collections: { [workingCollection]: null } });

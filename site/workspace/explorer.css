@@ -218,9 +218,19 @@
   .ws-image-unavailable { padding-block-end: var(--space-2); border-block-end: 1px solid var(--hairline); }
   .ws-object-card figure,
   .ws-object-metadata { min-inline-size: 0; }
-  .ws-object-metadata { max-inline-size: 72ch; }
-
-  .ws-object-card summary { cursor: pointer; }
+  .ws-object-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: var(--space-4);
+    max-inline-size: 88rem;
+  }
+  .ws-object-fields section { min-inline-size: 0; overflow-wrap: anywhere; }
+  .ws-object-fields h3 { margin: 0 0 var(--space-2); font-size: 1rem; }
+  .ws-interpretation dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-3); margin: 0; }
+  .ws-interpretation dt span { display: inline-flex; align-items: center; gap: .35rem; }
+  .ws-interpretation dd { margin: 0; }
+  .ws-claim-list { margin: 0; padding: 0; list-style: none; }
+  .ws-claim-list li + li { margin-block-start: var(--space-1); }
 
   .ws-object-links {
     display: flex;
@@ -237,14 +247,6 @@
   }
 
   .ws-explorer-detail .ws-object-summary dd { margin: 0; }
-
-  .ws-explorer-detail pre {
-    white-space: pre-wrap;
-  }
-
-  .ws-evidence {
-    padding-inline-start: var(--space-5);
-  }
 
   @media (min-width: 56rem) {
     .ws-explorer table {

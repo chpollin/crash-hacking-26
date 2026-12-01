@@ -154,12 +154,13 @@ export function renderSearch({
     event.preventDefault();
     submit();
   } },
-    (scopeSummary || scopeLink) && h("div", { class: "ws-search-label" }, scopeSummary, searchMode, scopeLink),
-    h("div", { class: "ws-search-query" }, h("div", { class: "ws-search-combobox" },
+    h("div", { class: "ws-search-query" },
+      (scopeSummary || scopeLink) && h("div", { class: "ws-search-label" }, scopeSummary, searchMode, scopeLink),
+      h("div", { class: "ws-search-combobox" },
       h("label", { class: "visually-hidden", for: input.id, text: searchScopeLabel ?? "Search objects" }), input, listbox),
       h("div", { class: "ws-search-buttons" },
         h("button", { class: "ws-search-submit", type: "submit", text: "Find", "data-search-key": "submit" }), reset)),
-    refinement, h("div", { class: "ws-search-count" }, status), yearRange);
+    refinement, yearRange, h("div", { class: "ws-search-count" }, status));
   container.append(h("section", { class: "ws-search", "aria-label": "Search objects" },
     form, actions, results, more));
 
@@ -193,7 +194,8 @@ export function renderSearch({
     const value = input.value.trim();
     const show = () => {
       if (normalizeSearch(value).length < 2) return;
-      suggestions = [value, ...searchSuggestions(catalog, value, suggestionLabels)];
+      const candidates = [value, ...searchSuggestions(catalog, value, suggestionLabels)];
+      suggestions = [...candidates];
       const counts = suggestions.map(() => h("span", { class: "ws-suggestion-count" }));
       const entries = suggestions.map((label, index) => {
         const variants = index > 0 && searchUsesVariants(catalog, label);
@@ -203,7 +205,7 @@ export function renderSearch({
           "aria-label": index === 0 ? `Search for “${label}”` : label,
           "aria-description": kind,
           onpointerdown: event => event.preventDefault(),
-          onclick: () => choose(index),
+          onclick: () => choose(suggestions.indexOf(label)),
         }, modeIcon(variants), h("span", {}, index === 0 ? `Search for “${label}”` : label,
           (index === 0 || variants) && h("small", { class: "ws-suggestion-kind", text: kind })), counts[index]);
       });
@@ -217,13 +219,21 @@ export function renderSearch({
         const controller = new AbortController();
         countRequest = controller;
         const current = controller.signal;
-        for (const [index, query] of suggestions.entries()) {
+        for (const [index, query] of candidates.entries()) {
           if (current.aborted || signal?.aborted || generation !== suggestionGeneration) break;
           if (query.includes("*")) continue;
           try {
             const mode = index === 0 ? "text" : undefined;
             const { records } = await searchRecords(catalog, { ...state, query, mode }, { signal: current, allowedIds });
             if (current.aborted || signal?.aborted || generation !== suggestionGeneration) break;
+            if (index > 0 && !records.length) {
+              const activeLabel = suggestions[activeOption];
+              suggestions = suggestions.filter(label => label !== query);
+              entries[index].remove();
+              activeOption = suggestions.indexOf(activeLabel);
+              if (activeOption < 0) input.removeAttribute("aria-activedescendant");
+              continue;
+            }
             const label = `${num(records.length)} ${records.length === 1 ? "result" : "results"}`;
             counts[index].textContent = label;
             entries[index].setAttribute("aria-description",
@@ -437,8 +447,9 @@ export function renderSearch({
       if (!group.list) {
         group.list = h("ul", { role: "list", "aria-label": group.name });
         results.append(h("section", { class: "ws-search-group", "data-collection": record.collectionId },
-          h("h2", {}, group.name, h("span", { class: "num", "data-tip": "Results in this collection" }, num(group.records.length),
-            h("span", { class: "visually-hidden", text: group.records.length === 1 ? " result" : " results" }))),
+          state.collection !== group.id && h("h2", {}, group.name, groups.size > 1 &&
+            h("span", { class: "num", "data-tip": "Results in this collection" }, num(group.records.length),
+              h("span", { class: "visually-hidden", text: group.records.length === 1 ? " result" : " results" }))),
           groupHeadings(group), group.list));
       }
       const row = resultRow(record);
@@ -468,7 +479,7 @@ export function renderSearch({
     for (const select of refinement.querySelectorAll("select")) {
       for (const option of select.options) {
         const count = facets?.[select.name].get(option.value);
-        option.textContent = count ? `${option.dataset.label} (${num(count)})` : option.dataset.label;
+        option.textContent = count && !option.selected ? `${option.dataset.label} (${num(count)})` : option.dataset.label;
       }
     }
     for (const [value, button] of dateButtons) {

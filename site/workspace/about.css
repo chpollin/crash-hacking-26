@@ -13,7 +13,7 @@
 
   .ws-home-intro {
     display: grid;
-    grid-template-areas: "opening" "cube" "controls";
+    grid-template-areas: "opening" "cube";
     align-items: center;
     max-inline-size: 80rem;
     margin-inline: auto;
@@ -23,7 +23,6 @@
   }
 
   .ws-home-intro .karl-cube { grid-area: cube; }
-  .ws-home-intro .karl-controls { grid-area: controls; margin-block-start: calc(-1 * clamp(1.25rem, 3vw, 3rem)); }
 
   .ws-home-intro .ws-about-docs {
     align-items: center;
@@ -110,7 +109,7 @@
   @media (min-width: 46rem) {
     .ws-home-intro {
       grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
-      grid-template-areas: "opening cube" "opening controls";
+      grid-template-areas: "opening cube";
     }
     .ws-about-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
@@ -120,16 +119,5 @@
     }
 
     .ws-about-opening h2 { font-size: clamp(2rem, 12cqi, 4.35rem); }
-  }
-
-  @media (min-width: 64rem) {
-    .ws-home-intro {
-      grid-template-areas: "opening cube" "controls cube";
-      grid-template-rows: auto 1fr;
-      row-gap: 1.5rem;
-      align-items: start;
-    }
-
-    .ws-home-intro .karl-controls { margin-block-start: 0; }
   }
 }

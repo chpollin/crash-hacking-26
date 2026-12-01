@@ -657,12 +657,13 @@ async function checkS3(page, local) {
   const example = "a154f11c-d10e-46e2-b0cf-adfa95a7ec12";
   await key(page, "record-" + example).click();
   const detail = page.locator(".ws-explorer-detail");
-  await detail.getByText("Record evidence", { exact: true }).click();
-  const reference = detail.getByText(real.S3.statementRefs[example], { exact: true });
-  await reference.scrollIntoViewIfNeeded();
-  await detail.getByText("No identified person. See original fields.", { exact: true }).waitFor();
-  await detail.getByText(/Kienzl, Wilhelm.*d-nb\.info\/gnd\/118777149/).waitFor();
-  await detail.getByText(/Mahler, Gustav.*d-nb\.info\/gnd\/118576291/).waitFor();
+  await detail.getByRole("heading", { name: "Catalogue interpretation" }).waitFor();
+  const data = await detail.getByRole("link", { name: "Evidence (JSON)" }).getAttribute("href");
+  const evidence = JSON.parse(decodeURIComponent(data.slice(data.indexOf(",") + 1)));
+  assert.ok(evidence.places.some(place => place.ref === real.S3.statementRefs[example]));
+  assert.equal(evidence.people?.length ?? 0, 0);
+  assert.match(JSON.stringify(evidence.originalFields), /118777149/);
+  assert.match(JSON.stringify(evidence.originalFields), /118576291/);
   await screenshot(page, "s3-graz-evidence");
 }
 

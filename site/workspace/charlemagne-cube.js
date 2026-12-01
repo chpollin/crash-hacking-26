@@ -1,4 +1,4 @@
-import { h } from "../shared/dom.js";
+import { h, icon } from "../shared/dom.js";
 
 const catalogue = new URL("./charlemagne-works.json", import.meta.url);
 const siteRoot = new URL("../", import.meta.url);
@@ -22,22 +22,18 @@ function picture(work, alt, onerror) {
 function displaySelection(panel, work) {
   const params = new URLSearchParams(search);
   params.set("record", work.id);
-  const title = h("h4", { text: work.title });
-  const image = picture(work, work.title, event => {
-    event.currentTarget.replaceWith(h("span", { class: "karl-missing", text: "Image unavailable" }));
-  });
+  const title = h("a", { href: "?" + params, text: work.title, title: "Open in Explore" });
   const caption = [work.date || "Undated", work.museum].filter(Boolean).join(" — ");
   const rightsLabel = work.rightsLabel || (new URL(work.rights).pathname.startsWith("/publicdomain/mark/")
     ? "Public Domain Mark" : "Image rights");
   const links = h("div", { class: "karl-links" },
-    h("a", { href: work.source, text: "Source record" }),
-    h("a", { href: work.rights, text: rightsLabel }),
-    h("a", { href: "?" + params, text: "Open in Explore" }));
-  panel.replaceChildren(h("div", { class: "karl-detail-image" }, image),
-    h("div", { class: "karl-detail-copy" }, title,
+    h("a", { href: work.source, "aria-label": "Source record", "data-tip": "Source record" }, icon("external", 16)),
+    h("a", { href: work.rights, "aria-label": rightsLabel, "data-tip": rightsLabel }, icon("rights", 16)));
+  panel.replaceChildren(
+    h("div", { class: "karl-detail-copy" }, h("h4", {}, title),
       h("p", { text: caption }),
       work.relation === "Catalogue subject" && h("p", { text: "The catalogue lists Charlemagne as a subject." }),
-      work.credit && work.credit !== work.museum && h("p", { text: work.credit }), links));
+      work.credit && work.credit !== work.museum && h("p", { text: work.credit })), links);
 }
 
 function rotateWithPointer(stage, rotate) {
@@ -72,13 +68,13 @@ function rotateWithPointer(stage, rotate) {
   }, true);
 }
 
-function drawCube(root, controls, works) {
+function drawCube(root, works) {
   const timed = works.filter(dated);
   const undated = works.filter(work => !dated(work));
   const min = Math.min(...timed.map(work => work.min));
   const max = Math.max(...timed.map(work => work.max));
   const yearHeight = year => min === max ? 50 : 82 - 64 * (year - min) / (max - min);
-  const detail = h("div", { class: "karl-detail", "aria-live": "polite" });
+  const detail = h("figcaption", { class: "karl-detail", "aria-live": "polite" });
   const select = h("select", { class: "karl-select", "aria-label": "Select a work" });
   for (const [label, group] of [["Dated works", timed], ["Undated works", undated]]) {
     if (group.length) select.append(h("optgroup", { label },
@@ -166,28 +162,26 @@ function drawCube(root, controls, works) {
   const instructions = timed.length
     ? "Height follows the catalogue date. Date ranges sit at their midpoint. Drag to rotate."
     : "The catalogue gives no dates for these works.";
-  root.replaceChildren(h("div", { class: "karl-heading" }, h("h3", { text: "Charlemagne in the collections" }), timed.length ? turns : null),
+  const picker = h("label", { class: "karl-picker" }, h("span", { text: `Works (${works.length}) ▾`, "aria-hidden": "true" }), select);
+  root.replaceChildren(h("div", { class: "karl-heading" }, h("h3", { text: "Charlemagne in the collections" }),
+    h("div", { class: "karl-tools" }, picker, timed.length ? turns : null)),
     timed.length ? stage : null, undated.length ? undatedRow : null,
-    h("p", { class: "karl-note", text: instructions }));
-  controls.replaceChildren(select, detail);
-  controls.hidden = false;
+    h("p", { class: "karl-note", text: instructions }), detail);
   choose(works.find(work => work.id === "127023c9-4579-4255-85e8-5b27357eebce") || works[0]);
 }
 
 export function charlemagneCube() {
   const root = h("figure", { class: "karl-cube", "aria-label": "Charlemagne in the collections", "aria-busy": "true" },
     h("p", { text: "Loading collection images…" }));
-  const controls = h("div", { class: "karl-controls", hidden: true });
   const ready = fetch(catalogue).then(response => {
     if (!response.ok) throw new Error("Image catalogue unavailable");
     return response.json();
   }).then(works => {
     if (!Array.isArray(works) || !works.length) throw new Error("Empty image catalogue");
-    drawCube(root, controls, works);
-    return controls.querySelector(".karl-detail-image img")?.decode().catch(() => {});
+    drawCube(root, works);
   }).catch(() => {
     root.replaceChildren(h("p", { text: "Collection images could not be loaded." }),
       h("a", { href: searchUrl, text: "Explore the catalogue records" }));
   }).finally(() => root.removeAttribute("aria-busy"));
-  return { figure: root, controls, ready };
+  return { figure: root, ready };
 }

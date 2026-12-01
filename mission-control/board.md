@@ -1,5 +1,19 @@
 # Board
 
+## Plan for the integrated local release
+
+| Milestone | Owner | Acceptance in the local workspace |
+|---|---|---|
+| 1. Find a useful result | Explore | In a selected collection set, type `Gra`. Check each suggested search against its actual result IDs under the same filters and search mode. For Revolution in 1848, show the selected institution and the 2,656 total once, fit the filters on one wide-screen row and retain keyboard sorting on mobile. |
+| 2. Understand one object | Object detail and Cube | Open the Wienbibliothek leaflet `846381dc-e3f1-4f76-8780-357a958142e5`. Show the original type, the mapped type and the source of the place and date inline. In the type cube a single record opens with its own title, catalogue metadata and eligible image. Check a record without a usable image and rapid selection changes. |
+| 3. Follow the selection across views | Research Coordinator | Start at Collections, open an image in Explore, select a cube group, open the exact IDs in Explore, save to Basket and return. Check keyboard, desktop and narrow viewport. Verify that the type, period and detail panel describe the same selection. Compare the packaged frontend against the same full OPEN dataset. |
+
+Sources and Enrichment continues the [data model and pipeline migration](../knowledge/data-model.md) in parallel. Carry the original wording, producing run and review status through the graph and exports. The [full OPEN comparison](../knowledge/testing.md#collection-workspace) provides the reference for object IDs and changes to dates and places. Public hosting of the full dataset follows local review and a hosting decision.
+
+The visual review includes one dense case: choose Print in 1632 within a three-collection type cube and locate the same selection in the figure, controls and detail panel. If the marks remain difficult to distinguish, prototype grouping them by decade at overview scale. Before adopting it, verify that each group opens the exact underlying object IDs and retains the original catalogue intervals.
+
+The start page now houses the 38-work image cube and the collections grid. The selected work's caption links to Explore and gives access to the source and image rights. The six undated works have their own strip beneath the time axis. Both the itinerary and the 1848 example open in the existing workspace views. The table below records the earlier integrated baseline.
+
 ## Integrated local workspace, 1 December 2026
 
 The acceptance dataset is full OPEN build `22fa4ac4305126b9c6c6ec56`. It covers 770,175 distinct Kulturpool IDs across 35 collections. The project keeps the public S2 pilot and the preceding local acceptance baseline available for comparison. Christopher requested local desktop acceptance before choosing a public data host.

@@ -100,6 +100,22 @@
     max-inline-size: 100%;
   }
 
+  .wg-category .wg-focus {
+    align-self: start;
+    max-block-size: 100%;
+    min-block-size: 0;
+  }
+  .wg-category .wg-category-record .ws-object-card { grid-template-columns: minmax(0, 1fr); }
+  .wg-category .ws-object-preview img { max-block-size: 14rem; }
+  .wg-category .wg-undated {
+    padding-inline: 0;
+    background: transparent;
+    border: 0;
+    color: var(--accent-text);
+    text-decoration: underline;
+  }
+  .wg-category-controls .wg-camera { margin-inline-start: auto; }
+
   .wg-category-note {
     grid-area: 4 / 1 / 5 / -1;
     color: var(--muted);
@@ -556,6 +572,7 @@
   @container (max-width: 39rem) {
     .wg-category .wg-focus {
       grid-area: 4 / 1 / 5 / -1;
+      max-block-size: min(43dvh, 23rem);
     }
 
     .wg-category-note {

@@ -25,7 +25,7 @@ function hackathonCredit() {
 }
 
 export function renderHomeIntro({ container, itineraryLink, revolutionLink }) {
-  const { figure, controls, ready } = charlemagneCube();
+  const { figure, ready } = charlemagneCube();
   container.append(h("header", { class: "ws-home-intro" },
     h("div", { class: "ws-about-opening" },
       h("h2", { id: "workspace-about-title" }, "Space Time ", h("br"), "Kultur(pool)Cube"),
@@ -33,7 +33,7 @@ export function renderHomeIntro({ container, itineraryLink, revolutionLink }) {
       h("p", { class: "ws-about-docs" },
         h("a", { class: "ws-home-browse", href: "#collection-selection", text: "Browse collections" }),
         itineraryLink, revolutionLink)),
-    figure, controls));
+    figure));
   return ready;
 }
 
