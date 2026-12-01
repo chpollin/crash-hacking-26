@@ -271,7 +271,7 @@ def run(sample: str, out: Path | None = None) -> dict:
         "byBasis": dict(basis),
         "claimsFile": published.name,
         "claimsSha256": claim_digest,
-        "reviewStatus": "awaiting-human-review",
+        "reviewStatus": "not-human-reviewed",
         "countingUnit": "catalogue object UUID",
     }
     manifest = {
