@@ -10,19 +10,10 @@
     font: inherit;
   }
 
-  .ws-explorer button,
-  .ws-explorer select,
-  .ws-explorer input:not([type="checkbox"]) {
-    min-block-size: 2rem;
-  }
-
   .ws-explorer button:not(.ws-explorer-title),
   .ws-explorer select,
   .ws-explorer input:not([type="checkbox"]) {
     padding-inline: var(--space-2);
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius);
-    background: var(--ground);
     color: var(--ink);
   }
 

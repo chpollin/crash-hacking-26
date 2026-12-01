@@ -1,4 +1,9 @@
-import { UNKNOWN_TYPE } from "./selection.js";
+import { UNKNOWN_TYPE, validTime } from "./selection.js";
+
+export const MISSING = "No information";
+export const yearText = (time) => validTime(time)
+  ? (time.start === time.end ? String(time.start) : `${time.start}–${time.end}`)
+  : MISSING;
 
 export const unclassifiedType = { id: UNKNOWN_TYPE, label: "Unclassified", icon: UNKNOWN_TYPE };
 

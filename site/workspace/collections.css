@@ -62,15 +62,7 @@
 
   .collection-page :where(button, input:not([type="checkbox"]), select),
   .collection-dialog button {
-    min-block-size: 2rem;
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius);
-    background: var(--ground);
     padding: .3rem .55rem;
-  }
-
-  .collection-page input[type="checkbox"] {
-    accent-color: var(--accent);
   }
 
   .collection-page button:not(:disabled, [aria-disabled="true"]):hover,

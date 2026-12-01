@@ -236,6 +236,14 @@ async function checkCollections(page, local) {
   const panel = await inspect(page, "A");
   await key(panel, "field-A-depicted").waitFor();
   await dismiss(page, "profile-A");
+  await inspect(page, "A");
+  // Move focus before the browser delivers the queued close event.
+  const nextFocus = await panel.evaluate(dialog => new Promise(resolve => {
+    dialog.addEventListener("close", () => resolve(document.activeElement?.dataset.key), { once: true });
+    dialog.querySelector('[data-key="collection-inspection-close"]').click();
+    document.querySelector('[data-key="selection-B"]').focus();
+  }));
+  assert.equal(nextFocus, "selection-B", "A delayed close event preserves subsequent navigation");
   assert.deepEqual(dataPaths(local), ["/data/workspace.json"]);
   await screenshot(page, "fixture-collections");
   await selection.press("Space");
@@ -280,6 +288,7 @@ async function checkCollections(page, local) {
   await page.locator(".collection-footer").getByText(/No qualifying key/).waitFor();
   assert.equal(await key(page, "collection-open-full").isEnabled(), false);
   await key(page, "selection-C").click();
+  await page.waitForFunction(() => !document.querySelector('[data-key="collection-open-full"]').disabled);
   await key(page, "collection-open-full").press("Enter");
   await nav(page, "Explorer").click();
   await ids(page, ["A1", "A2", "B1", "B2"]);

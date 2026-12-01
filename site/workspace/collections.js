@@ -1,26 +1,10 @@
-import { dateRoles, personRoles, placeRoles, roleLabel, unclassifiedType } from "./labels.js";
-import { h, num, safeUrl } from "../shared/dom.js";
-import { candidateSelection, collectionPart, evaluateCandidateSummaries, evaluateSelection, fieldProfile } from "./selection.js";
-
-const OBJECT_GLYPHS = {
-  photo: "M2 3h12v10H2z M3 11l3-3 2 2 2-3 3 4 M5 6h.1",
-  photograph: "M2 3h12v10H2z M3 11l3-3 2 2 2-3 3 4 M5 6h.1",
-  image: "M2 3h12v10H2z M3 11l3-3 2 2 2-3 3 4 M5 6h.1",
-  text: "M4 2h6l2 2v10H4z M6 7h4 M6 10h4",
-  letter: "M2 4h12v8H2z M2 4l6 4 6-4",
-  postcard: "M2 4h12v8H2z M8 5v6 M4 7h2 M4 9h2 M11 6h1",
-  drawing: "M3 13l1-4 7-7 3 3-7 7-4 1z M4 9l3 3",
-  print: "M3 2h10v12H3z M5 5h6 M5 8h6 M5 11h6",
-  book: "M2 3h5l1 1 1-1h5v9H9l-1 1-1-1H2z M8 4v9",
-  poster: "M1 3h14 M1 13h14 M3 3v10 M13 3v10 M5 6h6 M5 9h6",
-  map: "M2 4l4-1 4 1 4-1v9l-4 1-4-1-4 1z M6 3v9 M10 4v9",
-  painting: "M2 2h12v12H2z M4 4h8v8H4z M5 10l2-2 2 2 2-3",
-  specimen: "M3 12c0-5 3-8 10-9 0 6-4 9-10 9z M3 13l6-6",
-  sound: "M3 9h3l4 4V3L6 7H3z M12 6l1 2-1 2",
-  video: "M2 4h8v8H2z M10 7l4-3v8l-4-3",
-  object: "M8 2 2 5v6l6 3 6-3V5z M2 5l6 3 6-3 M8 8v6",
-  undetermined: "M4 2h8l2 2v8l-2 2H4l-2-2V4z M6 6a2 2 0 1 1 3 2l-1 1 M8 11h.1",
-};
+import { dateRoles, personRoles, placeRoles, unclassifiedType } from "./labels.js";
+import { h, num } from "../shared/dom.js";
+import { candidateSelection, collectionPart, evaluateSelection, fieldProfile } from "./selection.js";
+import { checkbox, countOf, keyedButton, restoreFocus, selectControl } from "./collection-controls.js";
+import { createCollectionEvidence } from "./collection-evidence.js";
+import { typeFigure } from "./collection-type-figure.js";
+import { candidatePreview, participantCounts, summarizeProfile } from "./collection-candidates.js";
 
 const CONNECTIONS = [
   ["type", "Same object type"],
@@ -29,98 +13,9 @@ const CONNECTIONS = [
   ["period", "Both represented in the selected period"],
 ];
 const PLACE_ROLES = ["depicted", "creation", "current", "publication"].map(id => [id, placeRoles[id]]);
-const connectionRoles = { person: personRoles, place: placeRoles, period: dateRoles };
-const countOf = (count, label) => `${num(count)} ${label}${count === 1 ? "" : "s"}`;
 const selectedCount = (draft) => Object.keys(draft.collections).length;
 const own = (obj, key) => Object.hasOwn(obj, key);
-const MAX_GLYPHS = 8;
 const PAGE_SIZE = 12;
-
-function svg(tag, attributes, children = []) {
-  const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
-  element.append(...children);
-  return element;
-}
-
-function summarizeProfile(summary, types) {
-  const profile = { total: 0, fields: Object.create(null), types: Object.create(null) };
-  const wanted = new Set(types);
-  for (const group of summary.profiles) {
-    const membership = group.types.length ? group.types : ["undetermined"];
-    if (!membership.some(id => wanted.has(id))) continue;
-    profile.total += group.count;
-    for (const id of membership) profile.types[id] = (profile.types[id] ?? 0) + group.count;
-    for (const [id, stats] of Object.entries(group.profile)) {
-      const field = profile.fields[id] ??= { present: 0, resolved: 0 };
-      field.present += stats.present;
-      field.resolved += stats.resolved;
-      field.example ??= stats.example;
-    }
-  }
-  return profile;
-}
-
-function typeGlyph(path, fraction) {
-  function shape() {
-    return svg("path", { d: path, fill: "none", stroke: "currentColor", "stroke-width": 1.65,
-      "stroke-linecap": "round", "stroke-linejoin": "round" });
-  }
-  const glyph = svg("svg", { viewBox: "0 0 16 16", width: 14, height: 14, "aria-hidden": "true" }, [shape()]);
-  if (fraction < 1) {
-    const filled = svg("g", { class: "collection-glyph-fill" }, [shape()]);
-    filled.style.clipPath = `inset(0 ${100 - fraction * 100}% 0 0)`;
-    glyph.classList.add("collection-glyph-part");
-    glyph.append(filled);
-  }
-  return glyph;
-}
-
-function typeFigure(catalog, collectionTypes, counts, pending) {
-  if (pending) return h("span", { class: "collection-muted", text: "Updating…" });
-  return h("ul", { class: "collection-types", role: "list" }, collectionTypes.map(type => {
-    const count = counts[type.id] ?? 0;
-    const units = count / catalog.pictogramUnit;
-    const marks = Array.from({ length: Math.min(MAX_GLYPHS, Math.ceil(units)) }, (_, i) =>
-      typeGlyph(OBJECT_GLYPHS[type.icon] ?? OBJECT_GLYPHS[type.id] ?? OBJECT_GLYPHS.object,
-        Math.min(1, units - i)));
-    if (units > MAX_GLYPHS) marks.push(h("span", { text: "…" }));
-    return h("li", {},
-      h("span", { text: type.label }),
-      h("span", { class: "collection-glyphs", "aria-hidden": "true" }, marks),
-      h("span", { class: "num", text: num(count) }));
-  }));
-}
-
-function keyedButton(key, label, action, attrs = {}) {
-  return h("button", { type: "button", "data-key": key, onclick: action, ...attrs }, label);
-}
-
-function selectControl(key, label, choices, value, action) {
-  return h("label", {}, h("span", { text: label }),
-    h("select", { "data-key": key, onchange: e => action(e.target.value) },
-      choices.map(([id, name]) => h("option", { value: id, selected: id === value, text: name }))));
-}
-
-function checkbox(key, label, checked, action) {
-  return h("label", { class: "collection-check" },
-    h("input", { type: "checkbox", checked, "data-key": key, onchange: e => action(e.target.checked) }), label);
-}
-
-function evidenceText(claim, catalog, kind) {
-  const mapping = catalog.mappings?.find(entry => entry.type === claim.id);
-  if (claim.id && Object.keys(claim).every(key => key === "id" || key === "label")) {
-    return mapping?.ruleId ?? catalog.mappingVersion;
-  }
-  if (Number.isInteger(claim.start) && Number.isInteger(claim.end)) {
-    const date = claim.start === claim.end ? claim.start : `${claim.start}–${claim.end}`;
-    return `${date}, ${roleLabel(dateRoles, claim.role)}`;
-  }
-  return [roleLabel(connectionRoles[kind] ?? placeRoles, claim.role), claim.origin && `source ${claim.origin}`,
-    claim.status && `statement ${claim.status}`, claim.identityStatus && `identity ${claim.identityStatus}`,
-    claim.review === true ? "Human reviewed" : claim.review === false ? "Awaiting human review" : claim.review]
-    .filter(Boolean).join(" / ");
-}
 
 export function renderCollections({ container, catalog, work, previousView, index,
   loadIndex, loadCandidates, lookup, loadDetail, commit, cancel, signal }) {
@@ -140,7 +35,6 @@ export function renderCollections({ container, catalog, work, previousView, inde
   let inspectionKey;
   const inspectionDialog = h("dialog", { class: "collection-dialog collection-inspection",
     "aria-labelledby": "collection-inspection-title" });
-  const fieldDialog = h("dialog", { class: "collection-dialog", "aria-labelledby": "collection-dialog-title" });
   const body = h("div", { class: "collection-page" });
   const rows = [...catalog.collections].sort((a, b) => a.name.localeCompare(b.name, "en"));
   const rowsById = new Map(rows.map(row => [row.id, row]));
@@ -152,18 +46,19 @@ export function renderCollections({ container, catalog, work, previousView, inde
   const hasWork = () => selectedCount(draft) > 0;
   const isDirty = () => JSON.stringify(draft) !== JSON.stringify(baseline);
   const stale = current => signal?.aborted || current !== revision;
-  container.replaceChildren(body, inspectionDialog, fieldDialog);
+  const evidence = createCollectionEvidence({ inspectionDialog, catalog, names, labels, loadIndex, lookup, loadDetail, typesFor });
+  container.replaceChildren(body, inspectionDialog, evidence.dialog);
 
-  function restoreFocus(root, key) {
-    const target = key ? [...root.querySelectorAll("[data-key]")].find(node => node.dataset.key === key) : null;
-    target?.focus({ preventScroll: true });
-    return Boolean(target);
+  function closeInspection() {
+    const opener = inspectionKey === "all" ? "keys-all" : `profile-${inspectionKey}`;
+    inspectionKey = null;
+    inspectionDialog.close();
+    restoreFocus(body, opener);
   }
 
-  inspectionDialog.addEventListener("close", () => {
-    if (inspectionDialog.open) return;
-    restoreFocus(body, inspectionKey === "all" ? "keys-all" : `profile-${inspectionKey}`);
-    inspectionKey = null;
+  inspectionDialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    closeInspection();
   });
 
   function change(update, { keepKeys = false } = {}) {
@@ -241,23 +136,9 @@ export function renderCollections({ container, catalog, work, previousView, inde
     const current = revision;
     previews.set(id, { loading: true });
     drawInspection();
-    async function readPreview() {
-      const types = typesFor(id);
-      const collections = { ...draft.collections, [id]: types };
-      const selections = Object.keys(collections);
-      const currentWork = { ...draft, scope: "full", keys: null };
-      if (loadCandidates && selections.every(key => rowsById.get(key)?.candidates)) {
-        const data = new Map(await Promise.all(selections.map(async key => [key, await getSummary(key)])));
-        const result = evaluateCandidateSummaries(data, { ...currentWork, collections });
-        if (result.reason === "incomplete") throw new Error("Incomplete connection summary");
-        return { result, summary: true, profile: types ? summarizeProfile(data.get(id), types) : null };
-      }
-      const loaded = await loadIndex(selections);
-      const result = candidateSelection(loaded, currentWork, id, types);
-      const profile = types ? fieldProfile(loaded, collectionPart(loaded, id, types)) : null;
-      return { result, index: loaded, profile };
-    }
-    readPreview().then(state => {
+    const selections = [...Object.keys(draft.collections), id];
+    const loadSummary = loadCandidates && selections.every(key => rowsById.get(key)?.candidates) ? getSummary : null;
+    candidatePreview({ id, draft, types: typesFor(id), loadIndex, loadSummary }).then(state => {
       if (stale(current)) return;
       previews.set(id, state);
       if (state.profile) subsetProfiles.set(id, { types: typesFor(id), profile: state.profile });
@@ -268,70 +149,6 @@ export function renderCollections({ container, catalog, work, previousView, inde
       drawInspection();
       if (inspectionKey === id) loadInspectionProfile();
     });
-  }
-
-  function closePanel() {
-    fieldDialog.close();
-  }
-
-  let evidenceOrigin;
-  fieldDialog.addEventListener("close", () => {
-    if (inspectionDialog.open && !fieldDialog.open) restoreFocus(inspectionDialog, evidenceOrigin);
-  });
-
-  function detailsDialog(title, source) {
-    evidenceOrigin = document.activeElement?.dataset.key;
-    fieldDialog.replaceChildren(h("h2", { id: "collection-dialog-title", text: title }), source,
-      keyedButton("collection-dialog-close", "Close", closePanel, { autofocus: true }));
-    if (!fieldDialog.open) fieldDialog.showModal();
-  }
-
-  function objectSource(detail, title) {
-    const href = safeUrl(detail?.sourceUrl ?? detail?.kulturpoolUrl ?? detail?.source ?? detail?.url);
-    return href ? h("a", { href, text: detail.title ?? title }) : h("span", { text: title });
-  }
-
-  function evidenceSource(id, row, detail, sourceField, value) {
-    return h("div", { class: "collection-example" },
-      h("p", { class: "collection-muted", text: sourceField ?? "" }),
-      h("p", { text: value }),
-      objectSource(detail, row?.title ?? id));
-  }
-
-  async function showField(row, field, stats, selected, activeIndex) {
-    const resolvedLabel = field.id === "date" ? "with a normalized date" : "with a resolved entity";
-    const source = h("div", {},
-      h("p", { text: `Role / ${roleLabel(field.id === "date" ? dateRoles : connectionRoles[field.id] ?? placeRoles, field.role)}` }),
-      h("p", { text: `Source fields / ${(field.sources ?? []).join(", ")}` }),
-      h("p", { text: `${countOf(stats.present, "object")} with a value, ${num(stats.resolved)} ${resolvedLabel}` }));
-    if (!stats.present) return detailsDialog(field.label, source);
-    const example = stats.example;
-    const output = h("div", { "aria-live": "polite", text: "Loading an original value…" });
-    source.append(output);
-    detailsDialog(field.label, source);
-    async function load() {
-      try {
-        let object = example?.id && (activeIndex?.objects.get(example.id) ?? (await lookup?.([example.id]))?.[0]);
-        if (!object) {
-          const usedIndex = activeIndex ?? await loadIndex([row.id]);
-          const ids = selected ?? collectionPart(usedIndex, row.id, typesFor(row.id));
-          const id = [...ids].find(id => usedIndex.objects.get(id)?.fields.includes(field.id));
-          object = usedIndex.objects.get(id);
-        }
-        const detail = await loadDetail(object);
-        const original = detail.fieldExamples?.[field.id] ?? example;
-        if (!output.isConnected) return;
-        const sourceField = original?.sourceField ?? field.sources?.find(key => detail.originalFields?.[key] != null);
-        const raw = original?.value ?? detail.originalFields?.[sourceField];
-        const value = Array.isArray(raw) ? raw[0] : raw;
-        const display = typeof value === "string" ? value : value == null ? "Original value unavailable" : JSON.stringify(value);
-        output.replaceChildren(evidenceSource(object.id, object, detail, sourceField, display));
-      } catch {
-        if (output.isConnected) output.replaceChildren("The original value could not be loaded.",
-          keyedButton("retry-field", "Retry", load));
-      }
-    }
-    load();
   }
 
   function setupConnection() {
@@ -388,52 +205,6 @@ export function renderCollections({ container, catalog, work, previousView, inde
         }))));
   }
 
-  function evidenceDialog(descriptor, loaded) {
-    const content = h("div");
-    for (const [cid, objects] of descriptor.parts) {
-      const entries = objects instanceof Map
-        ? objects.entries() : objects.examples.map(example => [example.id, example.claims]).values();
-      const count = objects instanceof Map ? objects.size : objects.count;
-      const list = h("ul", { class: "collection-evidence", role: "list" });
-      const more = keyedButton(`more-${cid}`, "Show more objects", nextPage);
-      function nextPage() {
-        for (let i = 0; i < PAGE_SIZE; i++) {
-          const item = entries.next();
-          if (item.done) {
-            if (document.activeElement === more) list.lastElementChild?.querySelector("button")?.focus();
-            more.remove();
-            break;
-          }
-          const [id, evidence] = item.value;
-          const object = loaded?.objects.get(id);
-          const source = h("div");
-          async function getSource() {
-            source.textContent = "Loading object source…";
-            try {
-              const record = object ?? (await lookup([id]))[0];
-              const detail = await loadDetail(record);
-              const typeRules = (detail.typeEvidence ?? []).filter(entry => entry.type === descriptor.id
-                || entry.typeId === descriptor.id || entry.id === descriptor.id);
-              if (source.isConnected) source.replaceChildren(objectSource(detail, id),
-                ...typeRules.map(entry => h("p", { text: [entry.sourceField, entry.sourceValue ?? entry.value, entry.ruleId]
-                  .filter(Boolean).join(" / ") })));
-            } catch {
-              if (source.isConnected) source.replaceChildren("Object source could not be loaded. ",
-                keyedButton(`retry-source-${id}`, "Retry", getSource));
-            }
-          }
-          list.append(h("li", {}, h("strong", { text: object?.title ?? id }),
-            evidence.map(claim => h("p", { text: evidenceText(claim, catalog, draft.connection?.kind) })),
-            keyedButton(`source-${id}`, "Show object source", getSource), source));
-        }
-      }
-      content.append(h("section", {}, h("h3", { text: `${names.get(cid)} (${num(count)})` }),
-        !(objects instanceof Map) && h("p", { class: "collection-muted", text: "Examples from the source records" }), list, more));
-      nextPage();
-    }
-    detailsDialog(labels.get(descriptor.id) ?? descriptor.label, content);
-  }
-
   function sharedKeys(id, result, loaded, selectable) {
     const initial = Math.min(shownSharedKeys.get(id) ?? PAGE_SIZE, result.shared.size);
     const list = h("ul", { class: "collection-shared-keys", role: "list" });
@@ -449,7 +220,7 @@ export function renderCollections({ container, catalog, work, previousView, inde
           change(() => { draft.keys = [...keys]; }, { keepKeys: true });
         }) : h("strong", { text: label });
         list.append(h("li", {}, selection, h("span", { class: "collection-muted", text: counts }),
-          keyedButton(`evidence-${id}-${key}`, "Evidence", () => evidenceDialog(descriptor, loaded))));
+          keyedButton(`evidence-${id}-${key}`, "Evidence", () => evidence.showKey(descriptor, loaded, draft.connection?.kind))));
       });
     }
     let shown = initial;
@@ -498,23 +269,11 @@ export function renderCollections({ container, catalog, work, previousView, inde
     }
     if (!result.valid) return h("p", { class: "collection-candidate collection-muted",
       text: `0 shared keys / ${explanation(result.reason)}` });
-    const shared = [...result.shared.values()];
-    const completeCounts = !state.summary || shared.length === 1;
-    const participantCounts = new Map([...result.parts].map(([cid]) => [cid, new Set()]));
-    if (!state.summary) {
-      for (const descriptor of shared) {
-        for (const [cid, objects] of descriptor.parts) {
-          for (const id of objects.keys()) participantCounts.get(cid).add(id);
-        }
-      }
-    }
-    const counts = completeCounts && [...result.parts.keys()].map(cid => {
-      const count = state.summary ? shared[0].parts.get(cid).count : participantCounts.get(cid).size;
-      return `${names.get(cid)} (${num(count)})`;
-    }).join(", ");
+    const participants = participantCounts(result, state.summary);
+    const counts = participants && [...participants].map(([cid, count]) => `${names.get(cid)} (${num(count)})`).join(", ");
     const count = countOf(result.shared.size, "shared key");
     const countStatus = h("p", { "aria-live": "polite",
-      text: completeCounts ? `${count} / participating objects in ${counts}` : `${count} / object counts by key below` });
+      text: counts ? `${count} / participating objects in ${counts}` : `${count} / object counts by key below` });
     async function countParticipants() {
       const current = revision;
       countStatus.textContent = "Counting unique participating objects…";
@@ -531,7 +290,7 @@ export function renderCollections({ container, catalog, work, previousView, inde
     }
     return h("div", { class: "collection-candidate" },
       countStatus,
-      !completeCounts && keyedButton(`count-unique-${id}`, "Count unique participating objects", countParticipants),
+      !counts && keyedButton(`count-unique-${id}`, "Count unique participating objects", countParticipants),
       sharedKeys(id, result, state.index, false));
   }
 
@@ -592,7 +351,7 @@ export function renderCollections({ container, catalog, work, previousView, inde
     const title = row?.name ?? "Shared keys";
     inspectionDialog.replaceChildren(
       h("h2", { id: "collection-inspection-title", text: title }),
-      keyedButton("collection-inspection-close", "Close", () => inspectionDialog.close(), { autofocus: true }),
+      keyedButton("collection-inspection-close", "Close", closeInspection, { autofocus: true }),
       row ? collectionDetails(row, result) :
         result?.shared.size ? sharedKeys("all", result, exact, true) : h("p", { text: "No shared keys available." }));
     if (focus && !restoreFocus(inspectionDialog, focus)) restoreFocus(inspectionDialog, "collection-inspection-close");
@@ -609,7 +368,7 @@ export function renderCollections({ container, catalog, work, previousView, inde
       return h("ul", { class: "collection-fields", role: "list" }, fields.map(field => {
         const stats = (profile?.fields ?? row.profile)[field.id] ?? { present: 0, resolved: 0 };
         return h("li", {},
-          keyedButton(`field-${id}-${field.id}`, field.label, () => showField(row, field, stats, ids, availableIndex)),
+          keyedButton(`field-${id}-${field.id}`, field.label, () => evidence.showField(row, field, stats, ids, availableIndex)),
           h("span", { class: "num", text: `${num(stats.present)} / ${num(count)}` }),
           h("meter", { min: 0, max: count, value: stats.present, "aria-label": field.label }));
       }));
@@ -754,7 +513,7 @@ export function renderCollections({ container, catalog, work, previousView, inde
   refresh();
   return () => {
     revision++;
-    if (fieldDialog.open) fieldDialog.close();
+    if (evidence.dialog.open) evidence.dialog.close();
     if (inspectionDialog.open) inspectionDialog.close();
   };
 }

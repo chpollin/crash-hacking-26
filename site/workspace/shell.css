@@ -69,6 +69,14 @@
 }
 
 @layer components {
+  :where(.collection-page, .collection-dialog, .wg-stage, .ws-explorer)
+    :where(button, select, input:not([type="checkbox"])) {
+    min-block-size: 2rem;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    background: var(--ground);
+  }
+
   .workspace-nav a,
   .workspace-tools > a {
     display: inline-flex;

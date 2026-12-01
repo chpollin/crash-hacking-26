@@ -24,11 +24,7 @@
   }
 
   .wg-stage button {
-    min-block-size: 2rem;
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius);
     padding: var(--space-1) var(--space-2);
-    background: var(--ground);
   }
 
   .wg-stage button:where(:hover, :focus-visible) {
@@ -51,13 +47,9 @@
   }
 
   .wg-role select {
-    min-block-size: 2rem;
     min-inline-size: 0;
     max-inline-size: 100%;
     padding: var(--space-1);
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius);
-    background: var(--ground);
   }
 
   .wg-legend[open] {
