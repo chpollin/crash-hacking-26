@@ -318,25 +318,32 @@ export function paintGeographyFrame(paint, {
     }
   }
   if (isCube) drawTimeMarks(paint, timeBatch, screen, moving);
-  const labelCandidates = sorted.slice().sort((a, b) => places.get(b.placeId).ids.size - places.get(a.placeId).ids.size);
+  drawPlaceLabels(paint, project, sorted, places, w, ht);
+  return screen;
+}
+
+function drawPlaceLabels(paint, project, projectedPlaces, places, width, height) {
+  const candidates = projectedPlaces.slice()
+    .sort((a, b) => places.get(b.placeId).ids.size - places.get(a.placeId).ids.size);
   paint.font = '500 12px "Inter", sans-serif';
   paint.textBaseline = "top";
   paint.textAlign = "left";
   paint.fillStyle = token("--ink");
   const labels = [];
-  for (const { placeId, x, z } of labelCandidates.slice(0, w < 480 ? 5 : 12)) {
+  const limit = width < 480 ? 5 : 12;
+  for (const { placeId, x, z } of candidates) {
     const point = project(x, 0, z);
-    const text = places.get(placeId).label;
-    const labelW = paint.measureText(text).width;
     const left = point.x + 6;
     const top = point.y + 7;
-    if (left + labelW > w - 3 || top + 14 > ht - 3 || left < 3 || top < 2) continue;
-    if (labels.some((label) => Math.abs(label.top - top) < 14 &&
-        label.left < left + labelW + 7 && left < label.left + label.width + 7)) continue;
-    labels.push({ top, left, width: labelW });
+    if (point.x < 0 || point.y < 0 || left >= width - 3 || top + 14 > height - 3) continue;
+    const text = places.get(placeId).label;
+    const labelWidth = paint.measureText(text).width;
+    if (left + labelWidth > width - 3 || labels.some((label) => Math.abs(label.top - top) < 14 &&
+        label.left < left + labelWidth + 7 && left < label.left + label.width + 7)) continue;
+    labels.push({ top, left, width: labelWidth });
     paint.fillText(text, left, top);
+    if (labels.length === limit) break;
   }
-  return screen;
 }
 
 export function pickGeographyMark(screen, x, y) {
