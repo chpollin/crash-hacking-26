@@ -1,7 +1,7 @@
 ---
 title: Journal
 project:
-  name: crash-hacking-26 (Found in Space and Time)
+  name: crash-hacking-26 (Space Time (Kulturpool) Cube)
   repository: https://github.com/chpollin/crash-hacking-26
 status: draft
 language: en
@@ -27,6 +27,16 @@ related: [project, specification, plan, data-model, operators]
 - The full-holding graph storage and provenance migration remain open. [Graph storage](data-model.md#storage), [provenance contract](data-model.md#provenance-in-prov-o-and-web-annotation).
 
 ## Entries
+
+### 2026-12-01 Reconcile the knowledge base after the workspace refactor
+
+Codex checked the geographic filters and time axis against the refactored workspace, linked the shared controls and documented the proposal index in the regular export. The [presentation regression](testing.md#presentation-link-regression) records the verified links and the comparison of the new index with three existing collection indexes. The [Vienna publication-place case](data.md#vienna-publication-places-18401855) gives the count and scope of the 1848 cluster.
+
+### 2026-12-01 Curate the project vault and presentation workspace
+
+The operator selected the Wienbibliothek geographic cube as the sole Home example. Earlier presentation candidates remain documented as reference cases. The project index now leads from a plotted point or a proposed place to its underlying evidence. The [S2 vault inventory](../vault/HOME.md), [workspace design](../site/DESIGN.md#collection-workspace) and [Explore browser check](../tests/site/proposal-filter-browser.cjs) identify the data and interface examined in this curation.
+
+The S2 vault contains 235 entity notes and five maps of content. Rebuilding it from the frozen network corrected 13 stale notes. A second build reproduced all 702 generated files byte for byte. The check matched all 1,674 visible assertion rows to their S2 source evidence and resolved all 7,088 wiki links and embeds. The figure generator now labels the A3 provider figures as covering all rights classes. The 69% gazetteer estimate comes from a provider-weighted review of 100 matches. The [data profile](data.md#places-named-in-title-or-subject) gives the review method.
 
 ### 2026-12-01 Reconcile the operator reports with the local acceptance build
 

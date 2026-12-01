@@ -1,7 +1,7 @@
 ---
 title: Data
 project:
-  name: crash-hacking-26 (Found in Space and Time)
+  name: crash-hacking-26 (Space Time (Kulturpool) Cube)
   repository: https://github.com/chpollin/crash-hacking-26
 status: draft
 language: en
@@ -43,7 +43,7 @@ A provider is a holding institution as named in the aggregation's `dataProvider`
 
 The S2 sample includes all 35 providers with OPEN records in the November export. Ten contribute their entire OPEN holding and the other 25 contribute 300 records each. Across the 7,892 sampled objects, 5,014 have a date and 3,090 have a primary placement. These groups overlap at 2,333 objects. Twelve providers have no object with both a date and a placement. Of those twelve, eight have placed objects without dates. Four providers have no placed object in S2.
 
-The local full OPEN graph has 631,954 dated records and 188,371 placed records. Its site export counts 177,365 with both, 454,589 with a date alone, 11,006 with a place alone and 127,215 with neither. These are counts before interface filters. Three providers have no primary placement in this build: Museum für Dorfkultur Großengersdorf, Museum Horn and Universität für angewandte Kunst Wien. The [build recipe](pipeline.md#build-a-local-full-open-site) identifies the authority and model inputs used for this graph.
+The historical geographic export in `data/site/full-open/site-audit.json` counts 631,954 dated records and 188,371 placed records. It counts 177,365 with both, 454,589 with a date alone, 11,006 with a place alone and 127,215 with neither before interface filters. Three providers have no primary placement in this build: Museum für Dorfkultur Großengersdorf, Museum Horn and Universität für angewandte Kunst Wien. The [build recipe](pipeline.md#build-a-local-full-open-site) identifies the graph inputs. The [collection workspace coverage](#place-coverage-in-the-full-open-workspace) uses the later export and counts records eligible under the stated display settings.
 
 ## Sources
 
@@ -236,6 +236,27 @@ How these findings enter the graph is set in the journal, [Details derived from 
 
 The expanded S2 graph has 3,090 placed records out of 7,892. A comparison by Kulturpool ID with the preceding five-record pilot graph found 31 additional placements. The qualified institutional labels account for 24 and the DeepSeek extension for seven, with disjoint record sets. All 31 already had an institution-supplied date. Primary dates were identical across the two graphs. These totals describe the graph before the site's origin, role, collection and other filters. The [qualified label evidence](reconciliation.md#qualified-source-labels-in-s2) and [frozen DeepSeek extension](../pipeline/frozen/deepseek-s2-extension/README.md) document the selection and its provenance.
 
+### Place coverage in the full OPEN workspace
+
+The local presentation uses full OPEN build `22fa4ac4305126b9c6c6ec56` from the 26 November 2026 export. The table counts distinct catalogue IDs with all place roles and proposals enabled and no year filter. The map requires eligible coordinates. The geographic cube additionally requires an eligible catalogue date. Each distinct place ID produces one group on the map. A record can belong to several groups. [Selection rules](../site/workspace/selection.js) and [geographic grouping](../site/workspace/geography-model.js).
+
+| Collection | Catalogue objects | Objects on the map | Distinct mapped places | Objects in the geographic cube |
+|---|---:|---:|---:|---:|
+| Internationale Gustav Mahler Gesellschaft | 1,752 | 1,500 | 91 | 1,496 |
+| Wienbibliothek im Rathaus | 166,012 | 93,795 | 184 | 90,211 |
+
+The Mahler collection profile counts 1,387 objects with a resolved place field. The map draws these records and 113 additional objects with proposed places. All 1,500 have an unspecified place role. The earlier view showing 113 objects drew only the proposals. At Leipzig, 92 objects have an asserted place statement and identity, and ten have a proposed statement and identity. For example, the gazetteer rule found “Leipzig” in the description of record `65d31bcf-8760-4d4c-850d-ed1f484a0df8`. Neither the mention nor the coordinates establish that a performance took place there.
+
+### Vienna publication places, 1840–1855
+
+The [Vienna presentation link](../site/workspace/presentation-examples.js) selects the Wienbibliothek geographic cube, its publication-place layer and catalogue dates intersecting 1840–1855, with proposed evidence switched off. In build `22fa4ac4305126b9c6c6ec56` it plots 3,027 distinct catalogue objects at 57 place IDs. The exact-year Wien group for 1848 contains 2,266 objects. The concentration describes this catalogue selection. The separate “Revolution” full-text search has its own scope and count. [Geographic grouping](../site/workspace/geography-model.js), [browser verification](testing.md#presentation-link-regression), [publication-place source field](#place-roles-per-provider).
+
+### How Explore counts proposals
+
+Each matching catalogue ID counts once. In the same local build, 179,793 objects have a rule-based place proposal. One of these also has an LLM proposal on the same value. No workspace record has a proposed dating from either method. That count includes additional exported time spans as well as the primary dating. Rule normalization of an asserted institutional date leaves its review status intact. These counts describe the evidence available in Explore, including its archived Rome claim. [Export and indexing](pipeline.md#package-the-public-workspace-for-two-hosts), [matching rules](../site/workspace/proposal-filter.js).
+
+For Albertina record `4231bb7f-6bcc-4e66-8985-bb038b396067`, DeepSeek extracted “Rom” from the first three characters of the Marcellus-Theater title and proposed the depicted-place role. The rule `gnd-unqualified-name` linked that value to GND 4050471-2, which supplies the coordinates. Both proposals retain their own producer and remain unreviewed. Explore adds this frozen S2 claim to the matching full OPEN record. [Archived claim and source span](../site/workspace/rome-evidence.json), [frozen model run](../pipeline/frozen/deepseek-s2-extension/README.md) and [browser checks](testing.md#proposal-filter-checks).
+
 ### Labels and granularity
 
 `analysis/eda.py` reads every value of `spatial` and `coverage` and classifies their 14,505 distinct labels, placeholders and MAK's `coverage` dates included, by ordered patterns into granularity classes (`data/analysis/eda_S3.md`, with counts per class). A comma-separated label takes its finest component, so "Wien, Künstlerhaus" counts as a building, and street names without a generic suffix ("Schottenring") fall into the settlement class. By number of values the classes are settlement ("Wien", "Gemeinde Reith"), date in a place field (MAK `coverage` "1701-1800"), district ("1. Bezirk: Innere Stadt, Wien"), placeholder ("o.O.", "unbekannt", "[S.l.]"), country, building ("Kunstsalon Pisko"), region ("Galizien"), address ("Wien 1., Wipplingerstraße 34") and street. Settlements carry most place values, and the Vienna districts of the Wien Museum are the only finer level with volume. The class is an upper bound: in an agentic review (an agent, not a person) of 60 distinct labels, 10 were classed wrongly, almost all of them regions or buildings without a listed name or German suffix ("Sudetenland", "Maria am Gestade"), and one French phrase from a letter ("Ce lundi"); the date classes were wrong for 2 of 60 sampled strings. Labels in square brackets were supplied by the cataloguer, mostly at Wienbibliothek and the Volkskundemuseum. Only a small share of `spatial` values carries an authority URI, and the Freud Museum `coverage` places carry GeoNames ids.
@@ -265,7 +286,7 @@ All 1,577 `kp:depictedPlace` statements in the S3 graph come from the Kunstsamml
 | Wien Museum | district strings in two fifths of the records | not stated |
 | Volkskundemuseum Wien | places and regions, "unbekannt" in 5,064 records | not stated |
 | Kunstsammlungen der Akademie | prefixed labels | stated in the label |
-| Internationale Gustav Mahler Gesellschaft | concert cities | event place |
+| Internationale Gustav Mahler Gesellschaft | city names in concert records | possible event place in the source profile. The workspace exports the role as unknown. See [Mahler map coverage](#place-coverage-in-the-full-open-workspace). |
 | Österreichische Galerie Belvedere, Künstlerhaus-Archiv | exhibition venues | exhibition place |
 | READ-COOP SCE | cadastral municipalities | mapped area of the cadastral sheet |
 | Graz Museum | "Graz" in every record, the specific places in `subject` | depicted |
@@ -286,7 +307,7 @@ The profiling work package DATA-03, which examined date-field conflicts, date ro
 
 Most title hits fall to Albertina ("Beschrifteter Grundriss vom Marsfeld in Paris"), MAK ("… auf der Weltausstellung in Paris 1867"), Wien Museum and the Salzburg Museum ("Stempel, Städtische Leihhaus-Direktion Salzburg"), a few hundred each to the Jüdisches Museum and OÖ Landes-Kultur ("Ditrichum crispatissimum (Müll.Hal.) Paris", a false hit).
 
-The matches include homonyms. "Paris", "Hall" and "Frauenfeld" are author names in the OÖ taxa, "Leiden" stands in "Leiden Christi", "Horn", "Hagen" and "Fulda" are surnames, "Quelle", "Sommer" and "Essen" common nouns. An agentic review (an agent, not a person) of 100 matched records, stratified by provider, found a place of the record in 66, a real place in another sense in 15 (a title such as "Erzherzog von Österreich", a saint's epithet, the flight to Egypt) and a homonym in 19. Weighted by provider, this sample estimates that 69 % of the analysis matches name a place of the record, highest for the Salzburg Museum (8 of 8) and MAK (18 of 23), zero for OÖ Landes-Kultur (0 of 8). Names outside the holding's vocabulary are not found at all. These findings shaped the pipeline rule (homonym and context filters, OÖ specimens left out) and the order in which the LLM step sees only records the rule leaves without a place. Text places appear as rule proposals, off by default (journal, [Details derived from the principles](journal.md#2026-11-30-details-derived-from-the-principles)).
+The matches include homonyms. "Paris", "Hall" and "Frauenfeld" are author names in the OÖ taxa, "Leiden" stands in "Leiden Christi", "Horn", "Hagen" and "Fulda" are surnames, "Quelle", "Sommer" and "Essen" common nouns. An agentic review (an agent, not a person) of 100 matched records, stratified by provider, found a place of the record in 66, a real place in another sense in 15 (a title such as "Erzherzog von Österreich", a saint's epithet, the flight to Egypt) and a homonym in 19. Weighted by provider, this sample estimates that 69 % of the analysis matches name a place of the record, highest for the Salzburg Museum (8 of 8) and MAK (18 of 23), zero for OÖ Landes-Kultur (0 of 8). Names outside the holding's vocabulary are not found at all. These findings shaped the pipeline rule (homonym and context filters, OÖ specimens left out) and the order in which the LLM step sees only records the rule leaves without a place. The [S2 pilot decision](journal.md#2026-11-30-details-derived-from-the-principles) initially hid places inferred from text. In the full OPEN workspace, new geographic selections show them in the applicable place layer. See [place coverage](#place-coverage-in-the-full-open-workspace).
 
 ![Where could each record's place come from?](figures/08-place-sources.svg)
 

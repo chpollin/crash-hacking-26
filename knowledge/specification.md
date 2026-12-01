@@ -1,7 +1,7 @@
 ---
 title: Specification
 project:
-  name: crash-hacking-26 (Found in Space and Time)
+  name: crash-hacking-26 (Space Time (Kulturpool) Cube)
   repository: https://github.com/chpollin/crash-hacking-26
 status: draft
 language: en
@@ -36,7 +36,7 @@ The [collection workspace decision](plan.md#display-and-design) governs the curr
 - **FR-06 Counts and gaps.** Filters shows the number of matching records and the total. Expand the count to inspect exclusions. Explore exposes records without dates or places by collection and retains links to their source records.
 - **FR-07 Filters and layers.** Collection, origin, object type (EDM category, exact source type string or absence of a usable source type), place role (publication places as a layer of their own) and time range; specimens of OÖ Landes-Kultur are off by default. The state of selection and filters lives in the URL, so that it survives switching views. Applying one object type criterion must yield the same eligible record IDs in Map, Space-time cube and Explore wherever those views represent the same subset. It must also constrain their counts and record details, including applicable undated and unplaced subsets. See the [record contract](data-model.md#record) and [testing](testing.md).
 - **FR-08 Semantic zooming.** Zooming in changes the unit from countries over cities and districts to streets and single records; a record never appears finer than its own place.
-- **FR-09 Knowledge layer.** `vault/` holds one generated note per place, person, theme, period and collection, each listing the statements it rests on; collection notes carry their figures.
+- **FR-09 Knowledge layer.** `vault/` provides a generated note for each selected entity. The generator includes every collection in the graph and selects other entities under the [vault selection rules](../vault/CLAUDE.md#what-the-vault-is). Entity notes cite their records and collection notes include their figures.
 - **FR-10 Compare collections.** In Explore, two named collections share a decade axis and count or percentage scale. Activating a populated decade opens the matching collection and period. The two series are distinguishable by name and shape as well as by accent. Missing dates and places remain in the breakdown.
 - **FR-11 Collection workspace.** Collections opens one applied set of Kulturpool IDs across Map, Space-time cube and Explorer. A shared key must occur in every selected collection subset under the active evidence rules. Geographic marks open their exact record IDs in Explorer, and basket membership survives a change of working set. [Workspace design](../site/DESIGN.md#collection-workspace), [acceptance cases](testing.md#collection-workspace).
 
@@ -150,7 +150,7 @@ Derivation: plan.md › LLM judges, [benchmark.md](benchmark.md).
 
 *As a collection historian, I want to explore the records without a place by collection, object type or theme over time, so that most of the holding is not invisible.*
 
-The local geographic cube places records by coordinates and catalogue date. Its camera controls are `3D`, `From above` and `Time axis`. It opens at 1500–2026 and offers `Show all years` when eligible dates extend beyond that window. [Workspace implementation](../site/workspace/geography.js).
+The local geographic cube places records by coordinates and catalogue date. Its camera controls are `3D`, `From above` and `Time axis`. The time axis follows the eligible dates in the active selection. Search bounds and the geographic year filter can narrow that range. [Geographic model](../site/workspace/geography-model.js), [filter resolution](../site/workspace/geography-options.js), [camera controls](../site/workspace/geography-controls.js).
 
 The proposed cube selector offers one full-size view at a time. Switching between `Places`, `Object types` and `Correspondence` retains the collection or search selection and the time window. Each cube reports how many distinct selected objects it can display. Selecting a mark opens the contributing object IDs in Explore.
 
@@ -177,6 +177,10 @@ Status (agent, 2026-12-01). The source-reading prototype is available locally. G
 Derivation: FR-03, [relations.md](relations.md) (correspondence).
 
 ## Range of functions
+
+The local full OPEN workspace opens on Home. Collections selects the working set, Explore filters records and opens their evidence, and Map and Space-time cube display eligible objects. The geographic cube groups by place and the categorical cube by object type. Explore can filter proposals by field and method. When both methods are selected, the record must contain a single matching value with both kinds of evidence. The open card marks that value. [Current workspace design](../site/DESIGN.md#collection-workspace), [filter acceptance test](../tests/site/proposal-filter-browser.cjs).
+
+The table below records the earlier S2 pilot and its planned extensions.
 
 | View | Purpose | Data basis | State |
 |---|---|---|---|

@@ -300,7 +300,7 @@ def _entity_note(
         )
     if note.n_statements > LIST_CAP:
         lines.append(
-            f"\n{LIST_CAP} of {note.n_statements} statements shown; the full set is in `data/network/records.jsonl`."
+            f"\n{LIST_CAP} of {note.n_statements} statements shown. The network build for [[HOME]] holds the full set in `records.jsonl` and, where present, `cited.jsonl`. Join the two by record ID."
         )
     lines += ["", *_records_section(note, notes, entities)]
     lines += ["## Connections", ""]
@@ -440,8 +440,7 @@ def _built_from(summary: dict) -> str:
     records = sum(p.get("records", 0) for p in summary.get("providers", {}).values())
     return (
         f"Built on {summary.get('built', 'an unrecorded date')} from {source}, {records} records. "
-        "The record counts of the collections below belong to this build and are not the full holdings of the institutions. "
-        "The figures are the data operator's and name the record set they were drawn from in their captions."
+        "Each collection count gives the number of distinct catalogue records in this build."
     )
 
 
@@ -462,7 +461,7 @@ def _home(notes: dict[str, Note], summary: dict, figures: list) -> str:
         "",
     ]
     lines += [
-        "Knowledge layer of crash-hacking-26: one note per place, person, theme, period and collection, built from the metadata that Kulturpool aggregates from Austrian holding institutions. Every statement names the record, the source field and the verbatim string it rests on. Rules for agents and the note form stand in [[CLAUDE]], the reasons for this form in [[Decision Log]].",
+        f"This project vault covers the collections in the network build below, the entities named by its Graz Museum records, and correspondents with at least {MIN_LETTERS} letters recorded across sender and addressee roles. Each statement row gives the catalogue record, source field and wording. [[CLAUDE]] explains the evidence and [[Decision Log]] records the design decisions.",
         "",
         _built_from(summary),
         "",
@@ -476,7 +475,10 @@ def _home(notes: dict[str, Note], summary: dict, figures: list) -> str:
         for n in collections_
     ]
     if figures:
-        lines += ["", *_figure_lines(figures)[:-1]]
+        figure_lines = _figure_lines(figures)
+        if scope := figures[0].get("scope"):
+            figure_lines[2:2] = [f"These overview figures use {scope}.", ""]
+        lines += ["", *figure_lines[:-1]]
     lines += ["", "## Maps of content", ""]
     lines += [
         f"- [[{TITLE[k]} MOC]], {counts[k]} notes"
@@ -526,6 +528,11 @@ def _figures(vault: Path, figures: Path) -> tuple[list, dict, list]:
     overview = take(
         [i for i in index.get("overview", []) if Path(i["file"]).name in OVERVIEW]
     )
+    if index.get("stage") and index.get("material"):
+        overview = [
+            {**item, "scope": f"{index['stage']} ({index['material']})"}
+            for item in overview
+        ]
     per_collection = {
         key: take(items) for key, items in sorted(index.get("collections", {}).items())
     }

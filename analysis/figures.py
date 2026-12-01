@@ -757,7 +757,7 @@ def holding_figures(
         list(origin.values()),
         values,
         absolute=False,
-        note="Institution: the institution delivers a place value without an authority URI, to be reconciled; counted here regardless of the weakest-origin rule, which the human operator is still deciding. Authority: the institution's place carries an authority URI. Rule: a place name of the holding found in title or subject, a proposal with 69 % precision. Open for LLM: no place found, what remains for the LLM step; no place in this figure was made by an LLM. No place: not placeable from Kulturpool data (OÖ specimens).",
+        note="Institution counts supplied place values awaiting reconciliation. Authority counts supplied places with an authority URI. Rule counts names from the holding found in a title or subject. A provider-weighted review of 100 such matches estimated that 69% named a place of the record. Open for LLM counts records left for model extraction. No place identifies OÖ specimens without a usable place in this analysis.",
     )
     classes = {}
     for _prop, cls, v in eda["date_class_total"]:
@@ -891,7 +891,7 @@ def collection_figures(
     """Three small figures for one collection: time distribution, completeness, place granularity."""
     t = tokens
     n = eda["records_per_provider"][provider]
-    src = f"Source: analysis/eda.py, sample {stage}, {fmt(n)} OPEN records of {provider}, Kulturpool export of 26 Nov 2026. Figure: analysis/figures.py."
+    src = f"Source: analysis/eda.py, {stage}, {fmt(n)} {MATERIAL['label']} of {provider}, Kulturpool export of 26 Nov 2026. Figure: analysis/figures.py."
     dec = eda["decades"][provider]
     years = sorted(int(k) for k in dec if k.isdigit())
     if years:

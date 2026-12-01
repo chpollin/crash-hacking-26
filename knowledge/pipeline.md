@@ -1,12 +1,12 @@
 ---
 title: Pipeline
 project:
-  name: crash-hacking-26 (Found in Space and Time)
+  name: crash-hacking-26 (Space Time (Kulturpool) Cube)
   repository: https://github.com/chpollin/crash-hacking-26
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 generated-with: Claude Code (Opus 5.5), backend operator
 method:
   name: Promptotyping
@@ -115,7 +115,16 @@ python site/build_model_records.py --graph data/graph/S2 --out site/data --pilot
 
 ### Package the public workspace for two hosts
 
-After building the full workspace, run the following command with a new output directory and the actual HTTPS data root in the last argument.
+For local acceptance, package the full workspace into a new output directory, serve that directory on loopback and open [the packaged workspace](http://127.0.0.1:8852/pages/).
+
+```sh
+node scripts/prepare-pages-release.mjs data/qa-open-date-20261201/site/data data/qa-open-date-20261201/current-local-package
+python -m http.server 8852 --bind 127.0.0.1 --directory data/qa-open-date-20261201/current-local-package
+```
+
+The workspace exporter writes a content-addressed proposal index for each collection. The packager fills in missing indexes for older exports. Explore reads the indexes to find records with proposed places or dates. The same-value test combines methods on an individual claim before grouping by record. [Exporter projection](../site/workspace_proposals.py), [older export indexing](../scripts/index-workspace-proposals.mjs), [matching rules](../site/workspace/proposal-filter.js).
+
+The HTML in `pages/` resolves its versioned catalogue relative to the sibling `data/` directory, including when the package is mounted beneath a URL prefix. To prepare a public release, supply the actual HTTPS data root as the last argument.
 
 ```sh
 node scripts/prepare-pages-release.mjs data/site/full-open/data data/site/public-release https://data.example.invalid/releases/
@@ -150,11 +159,11 @@ python -X utf8 site/build_workspace.py data/graph/S2 --out site/data --source-re
 python -m http.server 8772 --bind 127.0.0.1
 ```
 
-Open [Collections in the S2 site](http://127.0.0.1:8772/site/). After the [local full OPEN build](#build-a-local-full-open-site), add the S3 workspace to its own data directory.
+Open [Collections in the S2 site](http://127.0.0.1:8772/site/?view=collections). After the [local full OPEN build](#build-a-local-full-open-site), add the S3 workspace to its own data directory.
 
 ```powershell
 python -X utf8 site/build_workspace.py data/graph/S3 --out data/site/full-open/data --source-records data/spacetime/S3/records.jsonl --raw-sample S3 --coverage-index data/site/full-open/data/bins.json
 python -m http.server 8775 --bind 127.0.0.1 --directory data/site/full-open
 ```
 
-Open [Collections in the full OPEN site](http://127.0.0.1:8775/). Re-copy the site code with the `robocopy` command above when it changes. The workspace schema, shard layout and role rules are documented in the [site design](../site/DESIGN.md#workspace-export). The [workspace tests](testing.md#collection-workspace) take the two generated data directories as input.
+Open [Collections in the full OPEN site](http://127.0.0.1:8775/?view=collections). Re-copy the site code with the `robocopy` command above when it changes. The workspace schema, shard layout and role rules are documented in the [site design](../site/DESIGN.md#workspace-export). The [workspace tests](testing.md#collection-workspace) take the two generated data directories as input.

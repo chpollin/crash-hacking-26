@@ -1,12 +1,12 @@
 ---
 title: Benchmark
 project:
-  name: crash-hacking-26 (Found in Space and Time)
+  name: crash-hacking-26 (Space Time (Kulturpool) Cube)
   repository: https://github.com/chpollin/crash-hacking-26
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 generated-with: Claude Code (Opus 5.5), backend operator
 method:
   name: Promptotyping
@@ -20,7 +20,7 @@ related: [case-catalogue, data-model, reconciliation, pipeline, data, architectu
 
 # Benchmark
 
-How the project measures what a Large Language Model (LLM) adds to the deterministic rules, decided in [plan.md](plan.md#llm-and-benchmark) (LLM benchmark, LLM judges). Each task has one prompt, each prompt is scored on its own benchmark case groups against the rule that would otherwise decide, and the scores come from LLM judges on the cluster. There is no human gold standard. The runs feed the view "LLM Lab" of the site ([specification.md](specification.md#range-of-functions)).
+How the project measures what a Large Language Model (LLM) adds to the deterministic rules, decided in [plan.md](plan.md#llm-and-benchmark) (LLM benchmark, LLM judges). Each task has one prompt, each prompt is scored on its own benchmark case groups against the rule that would otherwise decide, and the scores come from LLM judges on the cluster. There is no human gold standard. The runs provide the evidence for the planned LLM Lab ([specification.md](specification.md#range-of-functions)).
 
 ## Prompts
 

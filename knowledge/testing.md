@@ -1,7 +1,7 @@
 ---
 title: Testing
 project:
-  name: crash-hacking-26 (Found in Space and Time)
+  name: crash-hacking-26 (Space Time (Kulturpool) Cube)
   repository: https://github.com/chpollin/crash-hacking-26
 status: draft
 language: en
@@ -120,7 +120,7 @@ A separate desktop Chromium session accessed the local HTTP server on port 8775.
 
 The release search exercised in Chromium used 7,892 records in S2 and 770,175 records from 35 collections in S3. In the [desktop search harness](../tests/site/search-browser.cjs) the same Charlemagne query returned one object in S2 and 51 in S3. Keyboard completion, date refinement, empty results, recovery from a missing shard, object navigation, browser Back and reload passed. The S3 alias group included the MAK record with the title “Carl der Grosse” and an Albertina record with “Karolus Magnus”. These results measure textual retrieval.
 
-On S3 the 51 matching objects stayed in Explorer. Eight had an eligible place with all explicit roles enabled, six had a current location and zero had an eligible depicted place. The same numbers qualified for the cube under those three settings. An exact UUID lookup preserved the record ID through all three views. Full-release default depicted-place coverage was zero. Enabling all explicit roles gave 87,816 mappable and 87,028 cube-eligible objects across the release.
+On S3 the 51 matching objects stayed in Explorer. Eight had an eligible place with all explicit roles enabled, six had a current location and zero had an eligible depicted place. The same numbers qualified for the cube under those three settings. An exact UUID lookup preserved the record ID through all three views. With proposals off, the release-wide depicted-place filter used in that run returned zero. Enabling all explicit roles gave 87,816 mappable and 87,028 cube-eligible objects across the release. The [presentation workspace measurements](data.md#place-coverage-in-the-full-open-workspace) include proposals and unspecified roles.
 
 Desktop Chromium at 1280 by 800 pixels used local intercepted file responses. Cold interactive search for Karl der Große took 68 ms and 16 requests for 503,159 uncompressed bytes on S2, and 240 ms and 60 requests for 16,176,866 bytes on S3. Separately, a Node cold-cache retrieval of Wien took 2.81 seconds to read, parse and rank 70,730 S3 results across 1,005 requests for 179,826,347 bytes. Refinements to that same query reuse the ranked results. Browser timings on a remote network remain open. S3 result transfer, especially for common terms, is the main performance limitation.
 
@@ -171,6 +171,16 @@ Set `NODE_PATH` when Playwright is installed outside the checkout and `CHROMIUM_
 
 The [readback tool](../site/verify_workspace.py) reads the frozen nightly archive in `data/raw/records_export_full.tar.gz`. Use `--archive PATH` for another local copy. It compares all OPEN ID and provider pairs with S3 and checks that every sampled S2 pair occurs in the archive. For S2 it takes the sample membership from the saved sample file.
 
+### Proposal filter checks
+
+Run `node tests/site/proposal-filter-browser.cjs http://127.0.0.1:8849/` against the local full OPEN presentation build. The fixture selects photographs from Albertina, Graz Museum, Jüdisches Museum der Stadt Wien, MAK and Museum der Moderne Salzburg, plus all objects from Universität Wien. It expects 21,296 distinct objects and 4,811 with rule-based place proposals. The same selection yields zero LLM places, zero places with both methods on the same value and zero proposed datings. The test opens a marked value, reloads the selection, clears the filters and checks the layout at a width of 360 pixels. A release-wide search with both methods active finds the archived Rome claim, and the card identifies the LLM wording and the GND match. [Browser test](../tests/site/proposal-filter-browser.cjs) and [scope and counting unit](data.md#how-explore-counts-proposals).
+
+### Presentation link regression
+
+The [same browser suite](../tests/site/proposal-filter-browser.cjs) asserts that Home lists one example and that its deep link opens the Wienbibliothek geographic cube with 90,211 of 166,012 objects in data build `22fa4ac4305126b9c6c6ec56`. It also opens the separate Vienna 1848 link, checks 3,027 plotted objects, switches to Map, reloads, visits Explore and returns through browser history. The geographic filters remain in the URL while Explore shows the collection's full record set. [Link definitions](../site/workspace/presentation-examples.js), [interpretation and counts](data.md#vienna-publication-places-18401855).
+
+The regular exporter produced the same proposal rows as the earlier index generator for Albertina (8,816 rows), Internationale Gustav Mahler Gesellschaft (113) and Wienbibliothek im Rathaus (88,891). The comparison covered all detail pages for those three collections in the presentation build.
+
 ### Local workspace export size
 
 The workspace export over the full OPEN graph, source records and raw archive took 9 minutes 26 seconds on the local Windows checkout. The S3 catalogue contained 35 collections and 770,175 records. The table counts files reachable from the generated S3 catalogue.
@@ -211,7 +221,7 @@ The Wienbibliothek map plotted 92,488 of 166,012 objects under the roles and evi
 
 ## How to run
 
-For the local full OPEN acceptance preview, run `node tests/site/full-open-reference-cases.mjs http://127.0.0.1:8848/`. It reads the served catalogue and immutable shards through the workspace loader, checks the five reference IDs under three combinations of place role and proposal visibility, and verifies the associated map and cube group IDs. The image cases cover the devotional print's Public Domain Mark and the Mahler typescript's InC status. A sixth case checks the literal Albertina date and its missing primary interval. The older export fails on that final assertion with 2–1912.
+For the local full OPEN acceptance preview, run `node tests/site/full-open-reference-cases.mjs http://127.0.0.1:8849/`. It reads the served catalogue and immutable shards through the workspace loader, checks the five reference IDs under three combinations of place role and proposal visibility, and verifies the associated map and cube group IDs. The image cases cover the devotional print's Public Domain Mark and the Mahler typescript's InC status. A sixth case checks the literal Albertina date and its missing primary interval. The older export fails on that final assertion with 2–1912.
 
 For the [local full OPEN build](pipeline.md#build-a-local-full-open-site), run `node tests/site/full-open-browser.cjs data/site/full-open full data/open/manifest.json`. To measure the same desktop path on S2, use `node tests/site/full-open-browser.cjs site sample data/open/manifest.json`. Both open Explore in fresh Chromium contexts, read the 35 coverage rows and drill into an Albertina period, decade and record group. The optional harvest manifest supplies independent expected OPEN counts.
 

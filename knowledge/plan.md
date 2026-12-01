@@ -1,7 +1,7 @@
 ---
 title: Plan
 project:
-  name: crash-hacking-26 (Found in Space and Time)
+  name: crash-hacking-26 (Space Time (Kulturpool) Cube)
   repository: https://github.com/chpollin/crash-hacking-26
 status: draft
 language: en
@@ -76,7 +76,11 @@ The register of decisions of the human operator. Each entry is dated; the journa
 | 2026-12-01 | Correspondence role proposals | Keep technically verified writer and addressee proposals labelled as proposals. The data operator records that no scholarly confirmation round is planned for this export. | |
 | 2026-12-01 | Historical itinerary | Give the source-based Charlemagne itinerary its own page. Distinguish the date of the historical event from the catalogue date of a later depiction. | Itineraries in workspace views |
 | 2026-12-01 | Itineraries in workspace views | Load the historical example within Map and Space-time cube. Keep the selected station when changing view and offer a return to the collection data. | |
-| 2026-12-01 | Geographic entry state | Start the map with evidenced place roles. Offer an explicit action to include place suggestions with an unresolved role and show the affected object count for the active selection. | |
+| 2026-12-01 | Geographic entry state | Start the map with evidenced place roles. Offer an explicit action to include place suggestions with an unresolved role and show the affected object count for the active selection. | Visible place layers |
+| 2026-12-01 | Visible place layers | Show all available place roles for new geographic selections in Map and Cube. Identify proposals and places with unresolved roles in the legend. Readers can switch layers independently. Preserve explicit filters in existing links. | |
+| 2026-12-01 | Cube grouping | Offer places and object types. Retire correspondence as a grouping. Existing links retain the collection selection. | |
+| 2026-12-01 | Presentation entry | Keep “Vienna through time in the Wienbibliothek” as the sole example on Home. The cube logo links to Home and the project title appears in the introduction. | |
+| 2026-12-01 | Explore proposal filter | Filter places and datings by rule, model or both methods on the same value. Show the matching value in its record card. | |
 
 ### Material and rights
 
@@ -102,7 +106,7 @@ The register of decisions of the human operator. Each entry is dated; the journa
 
 | Date | Subject | Decision | Later row |
 |---|---|---|---|
-| 2026-11-30 | Placement | The finest place with authority coordinates positions a record, also when an LLM proposed it. Every statement records how it was made (origin, producer, run, verbatim span, status), and the cube marks LLM-made placements visibly. | refined by Placement origin and What a value concerns; LLM placements stay proposals, off by default (principle 2) |
+| 2026-11-30 | Placement | The finest place with authority coordinates positions a record, also when an LLM proposed it. Every statement records how it was made (origin, producer, run, verbatim span, status), and the cube marks LLM-made placements visibly. | refined by Placement origin and What a value concerns; LLM placements retain proposal status. For workspace display see Visible place layers. |
 | 2026-11-30 | Placement origin | The coordinate counts in the weakest-origin chain (statement, link, coordinate). Since every coordinate comes from an authority record, no placement has origin `institution`; the strongest placement origin is `authority`. Whether the institution delivered the place statement or the authority link stays visible as statement and link origin. | |
 | 2026-11-30 | Time axis | A record stands at the begin year of its span; the span is drawn as a vertical line. | |
 | 2026-11-30 | Reproductions | The print or reproduction date places the object; the depicted or original state stands in the detail view. | |
@@ -132,7 +136,7 @@ The register of decisions of the human operator. Each entry is dated; the journa
 | 2026-11-30 | Counts | One total "N von M" in the chip line with a tooltip listing what the filters hide; part counts only where their part is (band halves, undated block, facets); chips read "− …" / "+ …" for removed or added origins. | |
 | 2026-11-30 | Base map | The window is limited to the data extent; places outside get edge markers. A world map can follow later; this part is frontend's choice where the human operator did not choose. | superseded by Europe map |
 | 2026-11-30 | Europe map | The map and the floor of the cube in the main view show the whole of Europe; places outside Europe get edge markers. | start-page part superseded by No demo |
-| 2026-11-30 | No demo | The start page carries no demo cube of a single collection; the views of the whole holding are the entry. | |
+| 2026-11-30 | No demo | The start page carries no demo cube of a single collection; the views of the whole holding are the entry. | Presentation entry |
 | 2026-11-30 | Language | Use English for the interface, project-authored documentation and generated displays. Keep source wording, proper names and attributed quotations as supplied. New links use English URL parameters, and existing German links remain readable. | |
 | 2026-11-30 | Interface copy | Do not use the middle dot in project-authored interface text. Use sentence structure, separate fields or line breaks according to what the reader needs to distinguish. | |
 | 2026-11-30 | Collection workspace | Collections is the default entry, alongside Map, Space-time cube and Explorer. All three result views use one applied set of Kulturpool IDs. A multi-collection connection requires a key shared by every selected subset. Record-level assertion and identity status govern eligibility. The basket persists across working sets. Keep historical links readable. | [Site design](../site/DESIGN.md#collection-workspace) and [acceptance cases](testing.md#collection-workspace). |
@@ -147,7 +151,7 @@ The register of decisions of the human operator. Each entry is dated; the journa
 
 ## Collections and Search
 
-On 1 December 2026 the operator requested Collections as the collection-led home and a second entry point for cross-collection object search, with a shared visual vocabulary, direct selection and less explanatory copy. The [implementation plan](collections-search-plan.md) defines the milestones and acceptance tasks. The [site design](../site/DESIGN.md#collection-workspace) records the resulting interaction and export contracts.
+Collections opens the institution grid directly. Explore searches the chosen collections or the full release. The later Presentation entry decision gives Home its own introduction and cube example. The [implementation plan](collections-search-plan.md) defines the acceptance tasks. The [workspace design](../site/DESIGN.md#collection-workspace) describes how the views share a selection.
 
 ## Milestones for the stable S2 demo
 

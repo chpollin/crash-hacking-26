@@ -1,7 +1,7 @@
 ---
 title: Index
 project:
-  name: crash-hacking-26 (Found in Space and Time)
+  name: crash-hacking-26 (Space Time (Kulturpool) Cube)
   repository: https://github.com/chpollin/crash-hacking-26
 status: draft
 language: en
@@ -50,7 +50,9 @@ The [Collections and Search plan](collections-search-plan.md) distinguishes work
 - For the integrated local version, the [operator synthesis](../mission-control/board.md#integrated-local-workspace-1-december-2026) brings together the data evidence, Explore and Basket checks, geographic selection and cube prototypes. The [project vault reading guide](../vault/CLAUDE.md#reading-the-workspace-evidence) connects the generated entity notes to those findings. The [decision register](plan.md#decisions) identifies Map and Space-time cube as the views for the historical itinerary and distinguishes their event dates from the image cube’s catalogue dates and records the status of correspondence proposals.
 
 - Start with [open work](journal.md#open), then read the [project charter](project.md), [decisions](plan.md#decisions), [requirements](specification.md) and [graph contract](data-model.md).
-- **Checking a point in the cube.** data-model.md (statement, origin, placement), pipeline.md (which stage made it), reconciliation.md (how its place was linked), testing.md (what is checked): the chain from the point back to its record.
+- **What does a point count?** Open the records behind a mark and read the place role and catalogue date. The [Mahler collection example](data.md#place-coverage-in-the-full-open-workspace) accounts for the difference between objects with resolved places and objects plotted with proposals enabled. For an S2 entity note, check the graph identified in [Vault Home](../vault/HOME.md) before comparing counts with Explore.
+- **Why does Explore call this place a proposal?** In the [Rome record](../site/workspace/rome-evidence.json), the model extracted “Rom” from the title. A rule then proposed a GND identity for that value. Compare the [reconciliation cascade](reconciliation.md#cascade) with the [browser check](../tests/site/proposal-filter-browser.cjs), which verifies that the metadata card displays both producers.
+- **Why does Vienna stand out in 1848?** Open the [publication-place case](data.md#vienna-publication-places-18401855) to see the year bounds, evidence rules and count behind the cluster.
 - **Judging an LLM value.** case-catalogue.md (its case group), benchmark.md (prompt, judges, scores), data-model.md › Judged sample.
 - Rebuild the [published S2 demo](pipeline.md#rebuild-the-expanded-s2-site) from the frozen source and model runs. The [release record](journal.md#2026-11-30-publish-the-verified-s2-milestone) identifies the deployed revision.
 - Build the [local collection workspace](pipeline.md#build-the-collection-workspace) for S2 or S3. See the [workspace export](../site/DESIGN.md#workspace-export) and [acceptance checks](testing.md#collection-workspace).
@@ -61,7 +63,7 @@ The [Collections and Search plan](collections-search-plan.md) distinguishes work
 - **Case group**: in the case catalogue, a class of place or time wording defined by its signature, field and provider (for places also whether an authority URI is present); the catalogue holds tens of thousands of them. A benchmark case group aggregates catalogue groups for one prompt; it is the unit by which the judged sample is drawn and scored ([case-catalogue.md](case-catalogue.md), [benchmark.md](benchmark.md#prompts)).
 - **Judged sample**: per benchmark case group a sample whose rule and LLM values LLM judges rate as supported, unsupported or contradicted, never by the producing model (two judges for a rule value, one for an LLM value); an estimate, never a confirmation ([data-model.md](data-model.md#judged-sample), [benchmark.md](benchmark.md)).
 - **Cascade**: the fixed order of tiers by which every distinct place label is reconciled once, from the institution's authority link to a rest that stays open with its reason ([reconciliation.md](reconciliation.md#cascade)).
-- **Knowledge layer**: the generated notes in `vault/`, one per place, person, theme, period and collection.
+- **Knowledge layer**: the generated notes in `vault/` cover all collections in the source graph and selected places, persons, themes and periods. The [vault guide](../vault/CLAUDE.md) explains the selection.
 - **kp:concerns**: what a place or time value is about, `object`, `depicted_object`, `person` or `provenance`; it decides whether the value may place a record in the cube ([data-model.md](data-model.md#statement)).
 - **Kulturpool**: the Austrian cultural heritage aggregator; API at `https://api.kulturpool.at`, nightly export of all records.
 - **Material**: every Kulturpool record. Kulturpool publishes all metadata under CC0; images are shown by their own rights ([plan.md](plan.md#material)).

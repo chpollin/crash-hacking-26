@@ -60,7 +60,7 @@
   {
    "file": "08-place-sources.svg",
    "title": "Where could each record's place come from?",
-   "caption": "Institution: the institution delivers a place value without an authority URI, to be reconciled; counted here regardless of the weakest-origin rule, which the human operator is still deciding. Authority: the institution's place carries an authority URI. Rule: a place name of the holding found in title or subject, a proposal with 69 % precision. Open for LLM: no place found, what remains for the LLM step; no place in this figure was made by an LLM. No place: not placeable from Kulturpool data (OÖ specimens).",
+   "caption": "Institution counts supplied place values awaiting reconciliation. Authority counts supplied places with an authority URI. Rule counts names from the holding found in a title or subject. A provider-weighted review of 100 such matches estimated that 69% named a place of the record. Open for LLM counts records left for model extraction. No place identifies OÖ specimens without a usable place in this analysis.",
    "source": "analysis/eda.py and analysis/time_place_detail.py"
   },
   {

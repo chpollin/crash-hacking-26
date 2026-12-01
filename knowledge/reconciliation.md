@@ -1,12 +1,12 @@
 ---
 title: Reconciliation
 project:
-  name: crash-hacking-26 (Found in Space and Time)
+  name: crash-hacking-26 (Space Time (Kulturpool) Cube)
   repository: https://github.com/chpollin/crash-hacking-26
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 generated-with: Claude Code (Opus 5.5), backend operator
 method:
   name: Promptotyping
@@ -49,7 +49,7 @@ Tiers 2 and 3 adopt a GND id with origin `rule` and status `proposal`, because a
 
 ## One label, one decision
 
-Every distinct label is resolved once, and the decision applies to all records carrying it. A label's decision therefore weighs as many records as carry the label, which is why the report states shares both by labels and weighted by records, and why one wrong decision on a frequent label outweighs many on rare ones. All authority answers are cached under `data/spacetime/cache/` with URL, status and retrieval time, so a rerun sends no request.
+Stage 4 resolves each distinct place key once. Stage 2 uses the supplied authority key when one exists and otherwise derives a key from the cleaned label. Records sharing the key share its stage 4 result. The later [qualified-label expansion](#qualified-source-labels-in-s2) checks the provider, field and exact wording of each mention. [Place keys](../pipeline/places.py), [expansion lookup](../pipeline/reconcile_expansion.py). A label's decision therefore weighs as many records as carry the label, which is why the report states shares both by labels and weighted by records, and why one wrong decision on a frequent label outweighs many on rare ones. All authority answers are cached under `data/spacetime/cache/` with URL, status and retrieval time, so a rerun sends no request.
 
 ## Report
 

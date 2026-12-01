@@ -7,9 +7,9 @@ generated-by: network/build_vault.py
 
 # HOME
 
-Knowledge layer of crash-hacking-26: one note per place, person, theme, period and collection, built from the metadata that Kulturpool aggregates from Austrian holding institutions. Every statement names the record, the source field and the verbatim string it rests on. Rules for agents and the note form stand in [[CLAUDE]], the reasons for this form in [[Decision Log]].
+This project vault covers the collections in the network build below, the entities named by its Graz Museum records, and correspondents with at least 50 letters recorded across sender and addressee roles. Each statement row gives the catalogue record, source field and wording. [[CLAUDE]] explains the evidence and [[Decision Log]] records the design decisions.
 
-Built on 2026-11-30 from the merged graph `data/graph/S2`, 7892 records. The record counts of the collections below belong to this build and are not the full holdings of the institutions. The figures are the data operator's and name the record set they were drawn from in their captions.
+Built on 2026-11-30 from the merged graph `data/graph/S2`, 7892 records. Each collection count gives the number of distinct catalogue records in this build.
 
 ## Collections
 
@@ -53,6 +53,8 @@ Records come from Kulturpool (https://kulturpool.at), metadata under CC0, held b
 
 ## Figures
 
+These overview figures use A3 (records under every rights statement).
+
 ![[figures/01-place-and-date.svg]]
 
 How many records of each collection carry a place, a date, both or neither? 25 largest of 177 collections, sorted by the share with both. Placeholders such as o.O. and dates in coverage count as no place; a date is dateMin or a year in a date field.
@@ -71,7 +73,7 @@ Which periods does each collection cover? Records per start decade, log scale.
 
 ![[figures/08-place-sources.svg]]
 
-Where could each record's place come from? Institution: the institution delivers a place value without an authority URI, to be reconciled; counted here regardless of the weakest-origin rule, which the human operator is still deciding. Authority: the institution's place carries an authority URI. Rule: a place name of the holding found in title or subject, a proposal with 69 % precision. Open for LLM: no place found, what remains for the LLM step; no place in this figure was made by an LLM. No place: not placeable from Kulturpool data (OÖ specimens).
+Where could each record's place come from? Institution counts supplied place values awaiting reconciliation. Authority counts supplied places with an authority URI. Rule counts names from the holding found in a title or subject. A provider-weighted review of 100 such matches estimated that 69% named a place of the record. Open for LLM counts records left for model extraction. No place identifies OÖ specimens without a usable place in this analysis.
 
 ## Maps of content
 

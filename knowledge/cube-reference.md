@@ -1,12 +1,12 @@
 ---
 title: Cube reference
 project:
-  name: crash-hacking-26 (Found in Space and Time)
+  name: crash-hacking-26 (Space Time (Kulturpool) Cube)
   repository: https://github.com/chpollin/crash-hacking-26
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 generated-with: Claude Code (Opus 5.5), regesta operator, condensed by the research coordinator
 method:
   name: Promptotyping
@@ -30,7 +30,7 @@ The regesta cube draws 1,837 placed regesta at 270 places and was accepted by th
 - `js/itinerary.js` (`createCube`) is the cube: hand-written SVG with one `<circle>` per point, an orthographic camera with three snapping views (cube, map and time, labelled “Würfel”, “Karte” and “Zeit” in the reference application), picking, tooltip and the relations of an opened regest. It receives data and all application behaviour as options, which made the port without the rest of the regesta application possible.
 - `js/map.js` (`mapProjection`) fits the floor to the median of the data with a tanh-compressed rim, so outliers stay visible at the edge.
 - `js/filters.js`, `js/selection.js` and `js/url.js` hold the facets in the query string with `replaceState` and evaluate them per row (`passes`).
-- The client holds every regest and, on first need, every text in memory. This project's cube instead reads build-time bins with records fetched on demand (`site/DESIGN.md`, Export contract), which bounds what the client draws by occupied place-time cells instead of records. This difference decides most rows of the table below.
+- The client holds every regest and, on first need, every text in memory. The S2 geographic view used in the comparison below reads prebuilt bins and fetches records for each bin on demand. The collection workspace groups selected records in the browser. [Workspace rendering](architecture.md#scale)
 
 ## Measured limits
 

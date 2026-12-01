@@ -1,12 +1,12 @@
 ---
 title: Data model
 project:
-  name: crash-hacking-26 (Found in Space and Time)
+  name: crash-hacking-26 (Space Time (Kulturpool) Cube)
   repository: https://github.com/chpollin/crash-hacking-26
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 generated-with: Claude Code (Opus 5.5), research coordinator
 method:
   name: Promptotyping
@@ -83,7 +83,7 @@ Stage 7 joins the original `aggregatedCHO` by Kulturpool ID and carries the inst
 }
 ```
 
-- `kp:concerns` (decided 2026-11-30, emitted from backend's follow-up round on) says what the value is about: the object itself (the photograph, the print), an object it depicts or describes (the plate in the photograph), a person (birth, death, residence) or the object's provenance (gift, purchase, inventory). Only a statement with `object`, or a `kp:depictedPlace` with `depicted_object`, may become `kp:placedBy`; the others are kept and shown in the detail view. Time spans carry the same field, and the primary `kp:timeSpan` always concerns the object. A statement whose verbatim value comes from a field of the institution's record defaults to `object` unless its producer sets `kp:concerns` itself. LLM prompts always set it. The gazetteer rule keeps the default because its matches are filtered for person, provenance and imprint contexts; the benchmark measures how often that holds (text places stay off by default).
+- `kp:concerns` (decided 2026-11-30, emitted from backend's follow-up round on) says what the value is about: the object itself (the photograph, the print), an object it depicts or describes (the plate in the photograph), a person (birth, death, residence) or the object's provenance (gift, purchase, inventory). Only a statement with `object`, or a `kp:depictedPlace` with `depicted_object`, may become `kp:placedBy`; the others are kept and shown in the detail view. Time spans carry the same field, and the primary `kp:timeSpan` always concerns the object. A statement whose verbatim value comes from a field of the institution's record defaults to `object` unless its producer sets `kp:concerns` itself. LLM prompts always set it. The gazetteer rule keeps the default because its matches are filtered for person, provenance and imprint contexts; the benchmark measures how often that holds. The [workspace layer decision](plan.md#public-workspace-v1) governs display of these proposals.
 - `kp:origin` says who made the statement. `institution` for values the record carries, including its EDM entity URIs. `authority` for values taken from GND, GeoNames or Wikidata when the record's own value is resolved against them. `rule` for values a deterministic rule found in free text, such as a gazetteer match in title or description; the authority may supply its coordinates, but the claim that the record concerns this place is the rule's. `llm-agent` for anything a model extracted or linked. A link from a place label to an authority record (`schema:sameAs`) made by a matching rule carries origin `rule`, the rule as producer and status `proposal`; a rule never confirms its own match. It becomes `confirmed` only through a person or a rule the human operator has validated and adopted for this kind of decision. The origin of a placement, as the cube and the Trust check count it, is the weakest origin along the chain from the record's statement over the place link to the coordinate.
 - `kp:status` starts as `stated-by-source` for statements with origin `institution` and as `proposal` for those with origin `authority`, `rule` or `llm-agent`; `doubted` marks an institution link whose authority record names another place. Only a person, or a rule the human operator has adopted (`ADOPTED_RULES` in `schema/producers.py`, so far empty), sets `confirmed`; LLM judgements never do (Judged sample).
 - An optional `kp:reconciliationLink` preserves the authority URI and link provenance for the record’s own placing statement. The same URI must occur among the place entity’s `schema:sameAs` entries. Records that name the same place can reach it through different links and producers. `kp:coordinateBridge` records the rule when a GeoNames administrative unit is merged with its same-name settlement. Its origin enters the weakest-link calculation for `kp:placementOrigin`. The coordinate itself retains its authority source.
@@ -108,7 +108,7 @@ Stage 7 joins the original `aggregatedCHO` by Kulturpool ID and carries the inst
 
 `kp:institutionGeo` holds coordinates an institution delivers without an authority link; they are kept, marked as such, and never become `schema:geo`. `kp:within` links a place to the places that enclose it (street within district, district within settlement, settlement within region and country), taken from the authority file or stated by the institution. It lets the cube aggregate a record at every coarser level when zooming out, and show a coarse record honestly at its own level when zooming in.
 
-Persons, periods, themes and collections follow the same pattern with their own types. Coordinates always come from an authority record, never from a model.
+The entity schema allows separate types for persons, periods, themes and collections. The S2 network supplement derives themes and periods for the vault. Their inclusion in the primary graph remains an [open decision](plan.md#open). Coordinates come from an authority record.
 
 ## Relation
 

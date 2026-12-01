@@ -1,5 +1,27 @@
 # Board
 
+## Workspace usability review, 1 December 2026
+
+### Current local acceptance
+
+The working preview uses full OPEN build `22fa4ac4305126b9c6c6ec56` with 770,175 records across 35 collections. The walkthrough at frontend revision `60f45cf` identified ten interaction problems. The following entries refer to the current working tree.
+
+| Area | Result |
+|---|---|
+| Home | The operator's request “alles was gelb ist find ich zu viel” led to a smaller introduction. Selecting one of the 38 works opens its details. The work picker includes the six undated works. The example links follow the introduction. Collections opens directly at the collection selector. |
+| Explore suggestions | In Albertina, entering `Gra` and immediately pressing ArrowDown twice and Enter submits the available full-text action. When counts arrive, Graben (212) and graf (346) become selectable. Each new option appears after the existing choices. [Search regression](../tests/site/search-browser.cjs) |
+| Explore filters | Collection and type filters offer values with matching records. A saved selection with zero hits stays visible and can be cleared. [Search regression](../tests/site/search-browser.cjs) |
+| Return from Explore | The workspace regression checks that Back restores focus on the same geographic group's View object or View objects action, including a return through Basket. [Group navigation regression](../tests/site/workspace-browser.cjs) |
+| Correspondence | The operator retired the correspondence floor. The recipient-focus issue belongs to that earlier prototype. The [source readings](../knowledge/relations.md#dated-wienbibliothek-correspondence-in-the-full-open-export) remain available for research. |
+| Collection coverage | “Catalogue type supplied” measures whether a catalogue supplied its type field. The classification of the same records remains visible in the type list. [Collection cards](../site/workspace/collections.js) |
+| Historical events | The itinerary opens in the workspace Map and Cube. Selecting a station by pointer or keyboard takes focus to its detail. The mobile plot retains enough height for direct selection. [Station regression](../tests/site/itinerary-browser.cjs) |
+| Dense print dates | The exact catalogue year appears before overlapping intervals in the period picker. For 1632 the regression compares the open group against the 31 exact print IDs in the export, within 686 prints whose dates intersect that year. [Type cube regression](../tests/site/workspace-browser.cjs) |
+| Method and rights | The method and rights footer is on Home, immediately after the examples. The separate Collections view opens at the selection. [Home](../site/workspace/about.js) |
+| Basket export | “Download basket (3) as CSV” gives the total that will be exported. A test filters three saved IDs to one visible row, downloads the CSV and checks the contents including all three IDs. [Basket regression](../tests/site/workspace-explorer-browser.cjs) |
+| Empty workspace | Map and Cube direct the reader to choose collections. The empty Basket names Explore, Map and the space-time cube as places to save objects and offers Open Explore. [Workspace regression](../tests/site/workspace-browser.cjs), [Basket regression](../tests/site/workspace-explorer-browser.cjs) |
+
+The 1848 publication-place example contains 2,656 search results. The publication layer plots 2,530 of those records at 39 places. Wien and Prag share eight catalogue records. [Map and itinerary regression](../tests/site/itinerary-browser.cjs)
+
 ## Plan for the integrated local release
 
 Use the [working Collections preview on port 8849](http://127.0.0.1:8849/?view=collections) for current feedback. The independent acceptance checks cover frontend revision `60f45cf` with full OPEN build `22fa4ac4305126b9c6c6ec56`. The [evidence-rich Wienbibliothek leaflet](http://127.0.0.1:8849/?view=explore&scope=search&q=Revolution&record=846381dc-e3f1-4f76-8780-357a958142e5) is a direct entry to the second milestone.
@@ -12,9 +34,7 @@ Use the [working Collections preview on port 8849](http://127.0.0.1:8849/?view=c
 
 Sources and Enrichment continues the [data model and pipeline migration](../knowledge/data-model.md) in parallel. Carry the original wording, producing run and review status through the graph and exports. The [full OPEN comparison](../knowledge/testing.md#collection-workspace) provides the reference for object IDs and changes to dates and places. Public hosting of the full dataset follows local review and a hosting decision.
 
-The visual review includes one dense case: choose Print in 1632 within a three-collection type cube and locate the same selection in the figure, controls and detail panel. If the marks remain difficult to distinguish, prototype grouping them by decade at overview scale. Before adopting it, verify that each group opens the exact underlying object IDs and retains the original catalogue intervals.
-
-The start page now houses the 38-work image cube and the collections grid. The selected work's caption links to Explore and gives access to the source and image rights. The six undated works have their own strip beneath the time axis. Both the itinerary and the 1848 example open in the existing workspace views. The table below records the earlier integrated baseline.
+The start page houses the 38-work image cube and a list of examples. Collections has its own workspace view. The following table records an earlier integrated baseline.
 
 ## Integrated local workspace, 1 December 2026
 

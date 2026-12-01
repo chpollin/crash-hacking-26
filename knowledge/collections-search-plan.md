@@ -1,6 +1,6 @@
 # Collections and Search
 
-Collections is the home page for choosing holdings. Explore combines search, filters and object details in the local workspace. A researcher can search the current selection or the full release by name, subject, phrase or identifier. Map and Space-time cube open their contributing objects in Explore. [Workspace design](../site/DESIGN.md#collection-workspace).
+Collections opens the institution grid. Home introduces the project and links to the Wienbibliothek cube in the full OPEN workspace. Explore combines search, filters and object details in the local workspace. A researcher can search the current selection or the full release by name, subject, phrase or identifier. Map and Space-time cube open their contributing objects in Explore. [Workspace design](../site/DESIGN.md#collection-workspace).
 
 ## 1. Selection and collection profiles
 
