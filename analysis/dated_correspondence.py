@@ -8,6 +8,7 @@ eligibility rule on the stage-three primary span. It reads no site export.
 import gzip
 import hashlib
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -17,6 +18,9 @@ sys.path[:0] = [str(ROOT), str(ROOT / "network"), str(ROOT / "site")]
 from network.build import _export_values, _is_letter, linkable  # noqa: E402
 from network.survey import letter_edges, norm  # noqa: E402
 from workspace_evidence import _time  # noqa: E402
+
+GND_NAMESPACE = re.compile(r"https?://d-nb\.info/gnd/[^/?#\s]+")
+GND_NUMERIC = re.compile(r"https?://d-nb\.info/gnd/[0-9][0-9-]*[0-9X]")
 
 
 def names(cho: dict, field: str) -> dict[str, str | None]:
@@ -28,7 +32,8 @@ def names(cho: dict, field: str) -> dict[str, str | None]:
 
 
 def main() -> None:
-    (source,) = (ROOT / "data/samples_all/S3").glob("wien-bibliothek__*.jsonl.gz")
+    (source,) = (ROOT / "data/samples/S3").glob("wien-bibliothek__*.jsonl.gz")
+    catalogue = ROOT / "data/samples_all/S3" / source.name
     times = ROOT / "data/spacetime/S3/timespans.jsonl"
     counts = Counter()
     examples = {}
@@ -63,6 +68,12 @@ def main() -> None:
                 subjects = {norm(k): v for k, v in reversed(subjects.items())}
                 candidates[rid] = (title, writers, subjects, pairs)
     counts["raw_provider_records"] = len(seen)
+    with gzip.open(catalogue, "rt", encoding="utf-8") as stream:
+        catalogue_ids = {json.loads(line)["kp_id"] for line in stream}
+    if not seen <= catalogue_ids:
+        raise ValueError("OPEN UUID missing from the all-rights catalogue")
+    counts["all_rights_provider_records"] = len(catalogue_ids)
+    counts["catalogue_only"] = len(catalogue_ids - seen)
     counts["with_writer_and_recipient"] = len(candidates)
     pair_counts = Counter()
     acceptance = []
@@ -71,6 +82,12 @@ def main() -> None:
             row = json.loads(line)
             rid = row["id"]
             counts["stage_three_rows"] += 1
+            if rid in catalogue_ids:
+                if rid not in seen:
+                    raise ValueError(
+                        f"Unexpected or duplicate provider UUID in dates: {rid}"
+                    )
+                seen.remove(rid)
             if rid not in candidates:
                 continue
             title, writers, subjects, pairs = candidates.pop(rid)
@@ -85,11 +102,15 @@ def main() -> None:
             counts["multiple_recipients"] += len(recipients) > 1
             counts["recipients_share_surname"] += len(surnames) < len(recipients)
             counts["multiple_writers"] += len({w for w, _ in pairs}) > 1
-            counts["both_gnd_in_at_least_one_pair"] += any(
-                "d-nb.info/gnd/" in (writers[w] or "")
-                and "d-nb.info/gnd/" in (subjects[r] or "")
-                for w, r in pairs
-            )
+            for key, pattern in (
+                ("both_gnd_namespace_in_at_least_one_pair", GND_NAMESPACE),
+                ("both_numeric_gnd_in_at_least_one_pair", GND_NUMERIC),
+            ):
+                counts[key] += any(
+                    pattern.fullmatch(writers[w] or "")
+                    and pattern.fullmatch(subjects[r] or "")
+                    for w, r in pairs
+                )
             pair_counts.update(pairs)
             if ("Suttner, Bertha von", "Glücksmann, Heinrich") in pairs and date[
                 "start"
@@ -111,14 +132,14 @@ def main() -> None:
                         "range": [date["start"], date["end"]],
                     }
                 )
-    if candidates:
-        raise ValueError(f"{len(candidates)} candidate IDs missing from stage three")
+    if seen:
+        raise ValueError(f"{len(seen)} OPEN provider UUIDs missing from stage three")
     with source.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     print(
         json.dumps(
             {
-                "source": source.name,
+                "source": source.relative_to(ROOT).as_posix(),
                 "sha256": digest,
                 "counts": counts,
                 "distinct_label_pairs": len(pair_counts),
