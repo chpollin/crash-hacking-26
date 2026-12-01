@@ -191,7 +191,7 @@ async function checkLegacyLinks(page, origin, expectedId, full) {
   assert.equal(location(page).get("scope"), "collections");
   assert.deepEqual(JSON.parse(location(page).get("work")).collections, { [workingCollection]: null });
   await open(page, origin, { view: "explorer", mode: "basket", work });
-  await page.locator(".ws-explorer-status").filter({ hasText: /^Basket \(0 objects\)$/ }).waitFor();
+  await page.locator(".ws-explorer-status").filter({ hasText: /^0 saved objects, 0 collections$/ }).waitFor();
   assert.equal(location(page).get("view"), "explore");
   assert.equal(location(page).get("mode"), "basket");
 }

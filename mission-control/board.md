@@ -13,7 +13,9 @@ The acceptance dataset is full OPEN build `22fa4ac4305126b9c6c6ec56`. It covers 
 
 The counts answer different questions. Explore can find an object with an unknown place role. Geographic placement requires an eligible role or the explicitly enabled proposal layer. The type cube needs a date for vertical placement. Correspondence needs evidence for the writer, addressee and relevant date. Of the 166,012 OPEN Wienbibliothek objects, 109,478 meet the dated candidate-pair rule. A single catalogue object can represent a bundle of letters. [Full correspondence measurement](../knowledge/relations.md#dated-wienbibliothek-correspondence-in-the-full-open-export).
 
-The previous local acceptance on port 8848 used a frozen frontend. Port 8849 serves the later working frontend. The local release is cut from a Git revision and uses the same full OPEN data build. [Operator ownership](../knowledge/operators.md#current-sessions), [project decisions](../knowledge/plan.md#decisions).
+The About image cube draws on the 51 results for “Karl der Große”. Its local catalogue contains 38 works from five institutions. Thirty-two have dating intervals. The catalogue associates 37 through a title and one through a subject. A researcher can inspect the original record and image rights before interpreting the work as a depiction. The vertical position follows the catalogue dating. Rotation and the positions on the floor help separate images. They supply no evidence of a journey. [Image catalogue](../site/workspace/charlemagne-works.json).
+
+Use the [local release on port 8850](http://127.0.0.1:8850/) for desktop review. It pairs a Git revision with the full OPEN data build. Ports 8848 and 8849 retain the preceding baseline and the working frontend. [Operator ownership](../knowledge/operators.md#current-sessions), [project decisions](../knowledge/plan.md#decisions).
 
 ## Historical close
 

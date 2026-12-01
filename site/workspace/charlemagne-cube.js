@@ -36,6 +36,7 @@ function displaySelection(panel, work) {
   panel.replaceChildren(h("div", { class: "karl-detail-image" }, image),
     h("div", { class: "karl-detail-copy" }, title,
       h("p", { text: caption }),
+      work.relation === "Catalogue subject" && h("p", { text: "The catalogue lists Charlemagne as a subject." }),
       work.credit && work.credit !== work.museum && h("p", { text: work.credit }), links));
 }
 
@@ -103,6 +104,12 @@ function drawCube(root, works) {
     button.style.setProperty("--arrival", (index % 12) * 85 + "ms");
     return { work, x: radius * Math.cos(phase), z: radius * Math.sin(phase), button };
   });
+  const undatedButtons = undated.map(work => h("button", {
+    class: "karl-undated-tile", type: "button", title: work.title, "aria-label": work.title,
+    onclick: () => choose(work),
+  }, picture(work, "", event => { event.currentTarget.parentElement.hidden = true; })));
+  const undatedRow = h("div", { class: "karl-undated", role: "group", "aria-label": "Undated works" },
+    h("span", { text: "Undated" }), ...undatedButtons);
   let angle = .43;
   let selected;
   function projection(x, z) {
@@ -138,6 +145,7 @@ function drawCube(root, works) {
   function choose(work) {
     selected = work;
     select.value = work.id;
+    undatedButtons.forEach((button, index) => button.setAttribute("aria-pressed", String(undated[index] === work)));
     displaySelection(detail, work);
     paint();
   }
@@ -160,7 +168,8 @@ function drawCube(root, works) {
     ? "Height follows the catalogue date. Date ranges sit at their midpoint. Drag to rotate."
     : "The catalogue gives no dates for these works.";
   root.replaceChildren(h("div", { class: "karl-heading" }, h("h3", { text: "Charlemagne in the collections" }), timed.length ? turns : null),
-    timed.length ? stage : null, h("p", { class: "karl-note", text: instructions }), select, detail);
+    timed.length ? stage : null, undated.length ? undatedRow : null,
+    h("p", { class: "karl-note", text: instructions }), select, detail);
   choose(works.find(work => work.id === "127023c9-4579-4255-85e8-5b27357eebce") || works[0]);
 }
 
