@@ -28,4 +28,6 @@ Advance a candidate only to a larger human review if held-out results include at
 
 ## Provenance and replay
 
+The [source evidence pilot](enrichment_review_pilot.py) prepares 12 targeted review cases, six for type and six for place role. Run `python -m analysis.enrichment_review_pilot` to recreate the local file `data/analysis/enrichment-review-pilot.json` from the frozen OPEN records. Six cases carry a candidate assertion and six record abstention. Each includes the raw field path, verbatim quote, offsets, source record fingerprint and a question for the reviewer. All human decisions are open. This set tests the review workflow and supports preparation of the stratified evaluation. The counts from these cases give no corpus-wide precision or recall estimate.
+
 Archive the manifest of UUIDs, strata, split, source digests and raw JSON paths, baseline and candidate mapping versions, prompt text and hash, endpoint model identifier and revision if supplied, run ID, decoding settings including temperature and seed support, raw replies, parse errors and validation outcomes. Cache by payload, model and prompt hash. Keep each label's producer, origin, run, field, verbatim quote, evidence path and proposal status. Record reviewer and adjudication events separately. A human decision is required to confirm a proposal. Replay and score offline from the frozen files.
