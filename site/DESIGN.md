@@ -14,13 +14,17 @@ Map bars group by canonical place and stack unique object counts by collection o
 
 ### Selection and visual hierarchy
 
-The Collections page is a draft. The collection name is a toggle. A check mark and a tinted surface identify selected cards. Activating the name again removes the collection. Readers can choose object types on the card. Opening the selection applies it to the workspace.
+The Collections page is a draft. The collection name is a toggle. A check mark and a tinted surface identify selected cards. Activating the name again removes the collection. Type choices narrow a collection. Clearing the last choice or using Reset types restores every type. Opening the selection applies it to the workspace.
 
 Map and Space-time cube share a different interaction. Activating a mark focuses a group of objects. Its panel offers explicit actions to inspect those objects in Explorer or save them to the basket. Opening details, applying a collection selection and saving objects each have a separate effect. Name the action at the point where it takes place.
 
 On the home page, present all providers in one responsive grid. Each card shows the collection name, object count, represented object types and field coverage. One pictogram identifies each type, including Unclassified. The adjacent number gives its object count. Readers can compare the profiles directly and inspect source evidence in its collection context. Release scope and date belong in Sources and acknowledgements.
 
-The object-type chart repeats those pictograms on a common scale across the catalogue. It uses full collection counts, including every type membership when one object has several types. Choosing a subset keeps the reference scale fixed. Repetition encodes quantity. A partial mark represents the remainder and the type list supplies the exact count, including very small holdings. Indigo shades identify types alongside their shapes. Grey denotes unclassified objects. Teal remains available for interaction states.
+Each type row pairs its exact count with a strip of pictograms on a common catalogue scale. Counts describe the full collection. An object with several types contributes to each applicable row. Collections smaller than one unit show the type icon and exact count alone. Larger collections show repeated marks, with a partial mark for the remainder. Indigo shades and shapes identify types. The grey Unclassified row also gives the share of the collection that lacks a mapped type.
+
+Field coverage shows the percentage of objects in the current subset with a recorded value. Activating the field reveals its numerator and denominator alongside the evidence. Type recorded counts objects with a source type value, including values that have no classification rule.
+
+Collections below one pictogram unit show the type icon and exact count alone. Field coverage uses percentages so readers can compare differently sized collections. Each field opens its exact numerator, denominator and source evidence. “Type recorded” counts records with a source type value. “Unclassified” counts objects outside the mapped categories. An object can meet both conditions.
 
 Collections, Map, Space-time cube and Explorer share the action and focus colours from `shared/tokens.css`. Neutral surfaces identify resting controls. A pale neutral surface signals hover. Teal identifies an active choice, paired with a check mark or an active navigation underline. Keep collection colours for contributions to data marks and their legends. Reserve horizontal rules for region boundaries and scales used to compare values.
 

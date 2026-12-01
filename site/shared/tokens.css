@@ -35,17 +35,17 @@
     --surface-hover: color-mix(in srgb, var(--ink) 4%, var(--ground));
     --surface-selected: color-mix(in srgb, var(--accent) 8%, var(--ground));
     /* Object types in the collection pictograms. Shapes identify each type. */
-    --collection-type-photo: #34358a;
+    --collection-type-photo: #413da4;
     --collection-type-letter: #4a4b70;
     --collection-type-postcard: #6555ae;
-    --collection-type-drawing: #5267ad;
-    --collection-type-print: #29274a;
+    --collection-type-drawing: #596db4;
+    --collection-type-print: #232149;
     --collection-type-book: #414f98;
     --collection-type-poster: #4741a9;
     --collection-type-map: #515c7d;
     --collection-type-painting: #3e3368;
     --collection-type-specimen: #5868b7;
-    --collection-type-undetermined: var(--muted);
+    --collection-type-undetermined: var(--faint);
     /* Placement origins (site/DESIGN.md › Colour semantics). Institution is ink; authority
        blue; rule aqua, always with its dotted or hatched form; everything an LLM made orange,
        hollow dashed for proposals, filled once a person confirmed it. CVD check, CIEDE2000

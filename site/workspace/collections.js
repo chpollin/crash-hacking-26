@@ -4,7 +4,7 @@ import { institutionWebsites } from "./institution-websites.js";
 import { candidateSelection, collectionPart, evaluateSelection, fieldProfile } from "./selection.js";
 import { checkbox, countOf, keyedButton, restoreFocus, selectControl } from "./collection-controls.js";
 import { createCollectionEvidence } from "./collection-evidence.js";
-import { collectionPictogram, pictogramUnit, typeFigure } from "./collection-type-figure.js";
+import { collectionPictogram, objectShare, pictogramUnit, typeFigure } from "./collection-type-figure.js";
 import { candidatePreview, participantCounts, summarizeProfile } from "./collection-candidates.js";
 
 const CONNECTIONS = [
@@ -42,8 +42,9 @@ export function renderCollections({ container, catalog, work, previousView, inde
   const typesByRow = new Map(rows.map(row =>
     [row.id, registeredTypes.filter(type => row.typeCounts[type.id] > 0)]));
   const unit = pictogramUnit(rows);
-  const pictograms = new Map(rows.map(row =>
-    [row.id, collectionPictogram(typesByRow.get(row.id), row.typeCounts, unit)]));
+  const pictograms = new Map(rows.filter(row => row.count >= unit).map(row =>
+    [row.id, new Map(typesByRow.get(row.id).map(type =>
+      [type.id, collectionPictogram(type, row.typeCounts[type.id], unit)]))]));
   const hasWork = () => selectedCount(draft) > 0;
   const isDirty = () => JSON.stringify(draft) !== JSON.stringify(baseline);
   const stale = current => signal?.aborted || current !== revision;
@@ -190,13 +191,16 @@ export function renderCollections({ container, catalog, work, previousView, inde
     if (!categories.length) return null;
     return h("fieldset", { class: "collection-type-picker" },
       h("legend", { text: "Object types" }),
-      checkbox(`whole-${id}`, "All types", types === null, whole => setTypes(id, whole ? null : [])),
-      typeFigure(id, categories, row.typeCounts, types, (type, checked) => {
+      typeFigure({ row, collectionTypes: categories, selected: types, pictograms: pictograms.get(id), change: (type, checked) => {
         const values = new Set(types ?? []);
         if (checked) values.add(type);
         else values.delete(type);
-        setTypes(id, [...values]);
-      }));
+        setTypes(id, values.size ? [...values] : null);
+      } }),
+      types !== null && keyedButton(`reset-types-${id}`, "Reset types", () => {
+        setTypes(id, null);
+        restoreFocus(body, `type-${id}-${types[0] ?? categories[0].id}`);
+      }, { class: "collection-type-reset" }));
   }
 
   function sharedKeys(id, result, loaded, selectable) {
@@ -340,18 +344,22 @@ export function renderCollections({ container, catalog, work, previousView, inde
     const count = types ? profile?.total : row.count;
     const profileError = types && subsetErrors.get(id) === types;
     const host = `field-panel-${id}`;
-    const fields = catalog.fields.map(field => {
-      const stats = (profile?.fields ?? row.profile)[field.id] ?? { present: 0, resolved: 0 };
-      const opener = `field-${id}-${field.id}`;
+    function coverageRow(fieldId, label, present, open) {
+      const opener = `field-${id}-${fieldId}`;
       return h("li", {},
-        keyedButton(opener, field.label, () => evidence.showField(host, opener, row, field, stats, ids, availableIndex),
+        keyedButton(opener, label, () => open(opener),
           { disabled: count == null, "aria-controls": host, "aria-expanded": evidence.expanded(opener),
-            "aria-label": count == null ? null : `${field.label}, ${num(stats.present)} / ${num(count)}` }),
-        h("span", { class: "num", "aria-hidden": "true", text: count == null ? "—" : num(stats.present) }));
+            "aria-label": count == null ? null : `${label}, ${num(present)} / ${num(count)}` }),
+        h("span", { class: "num", "aria-hidden": "true", text: objectShare(present, count) }));
+    }
+    const fields = catalog.fields.map(source => {
+      const field = source.id === "objectType" ? { ...source, label: "Type recorded" } : source;
+      const stats = (profile?.fields ?? row.profile)[field.id] ?? { present: 0, resolved: 0 };
+      return coverageRow(field.id, field.label, stats.present,
+        opener => evidence.showField(host, opener, row, field, stats, count, ids, availableIndex));
     });
     return h("section", { class: "collection-coverage" },
-      h("h3", { "data-key": `coverage-title-${id}`, tabindex: -1 }, "Field coverage ", count != null &&
-        h("span", { class: "collection-coverage-total", text: `of ${num(count)}` })),
+      h("h3", { "data-key": `coverage-title-${id}`, tabindex: -1, text: "Field coverage" }),
       h("ul", { class: "collection-fields", role: "list" }, fields),
       count == null && (profileError || (included && error))
         ? h("p", { class: "collection-muted", text: "Field coverage could not be loaded." }) : null,
@@ -385,6 +393,7 @@ export function renderCollections({ container, catalog, work, previousView, inde
           change(() => {
             if (included) {
               if (types) candidateTypes.set(id, types);
+              else candidateTypes.delete(id);
               delete draft.collections[id];
             } else {
               exact = state?.index ?? exact;
@@ -403,7 +412,6 @@ export function renderCollections({ container, catalog, work, previousView, inde
           text: types && count != null ? `${num(row.count)} sampled from ${num(row.fullOpenRecords)} OPEN objects` : `of ${num(row.fullOpenRecords)} OPEN` }),
         fullTyped && count != null && h("span", { class: "collection-open-coverage", "aria-hidden": "true",
           text: `of ${num(row.fullOpenRecords)} OPEN` }))),
-      pictograms.get(id),
       editTypes(row),
       fieldCoverage(row, data),
       !included && candidate(row, state));

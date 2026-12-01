@@ -178,7 +178,7 @@ async function fixture() {
     object("B2", ["photo"], [claim("vienna")], 1920),
     object("C1", ["photo"], [claim("vienna")], 1930),
   ];
-  const collections = await Promise.all(["A", "B", "C"].map(async (id, colorIndex) => {
+  const collections = await Promise.all(["A", "B", "C", "D"].map(async (id, colorIndex) => {
     const objects = records.filter(record => record.collectionId === id);
     const index = `${id}-index.json`;
     const detail = `${id}-detail.json`;
@@ -194,7 +194,7 @@ async function fixture() {
       present: objects.filter(record => record.fields.includes(field)).length,
       resolved: objects.filter(record => record.resolvedFields.includes(field)).length,
     }]));
-    return { id, name: id, institution: id, color: ["#8b2033", "#206c87", "#624095"][colorIndex],
+    return { id, name: id, institution: id, color: ["#8b2033", "#206c87", "#624095", "#405055"][colorIndex],
       count: objects.length, typeCounts, profile, index: [index], details: [detail] };
   }));
   const directory = Object.fromEntries(records.map(record => [record.id, [record.collectionId, 0]]));
@@ -212,10 +212,13 @@ async function fixture() {
 
 const dataPaths = local => local.requests.filter(item => item.path.startsWith("/data/")).map(item => item.path);
 
-async function checkCloud(card, unit, expected) {
-  const figure = card.locator(".collection-pictogram");
-  await figure.waitFor();
-  assert.equal(await figure.getAttribute("data-unit"), String(unit));
+async function checkCloud(card, unit, expected, showMarks = true) {
+  assert.equal(await card.locator(".collection-pictogram-group:not(.collection-types li *)").count(), 0);
+  const figure = card.locator(".collection-types");
+  if (!showMarks) {
+    assert.equal(await card.locator(".collection-pictogram-mark").count(), 0);
+    return;
+  }
   const groups = await figure.locator(".collection-pictogram-group").evaluateAll(items => items.map(group => ({
     type: group.dataset.type,
     count: Number(group.dataset.count),
@@ -260,6 +263,12 @@ async function checkCollections(page, local) {
   await key(a, "type-A-photo").waitFor();
   await checkCloud(a, 1, { photo: 2, letter: 1 });
   await checkCloud(collection(page, "B"), 1, { photo: 2, letter: 0 });
+  const empty = collection(page, "D");
+  assert.match(await empty.locator(".collection-object-count").innerText(), /0 objects/);
+  assert.equal(await empty.locator(".collection-pictogram-mark").count(), 0);
+  await empty.locator(".collection-fields li").first().getByText("—", { exact: true }).waitFor();
+  assert.equal(await page.locator('[data-key^="whole-"]').count(), 0);
+  assert.equal(await a.locator("input:checked").count(), 0);
   assert.equal(await page.getByRole("dialog").count(), 0);
   assert.deepEqual(dataPaths(local), ["/data/workspace.json"]);
   await screenshot(page, "fixture-collections");
@@ -268,19 +277,25 @@ async function checkCollections(page, local) {
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.key), "selection-A");
 
   await key(a, "type-A-photo").press("Space");
+  await key(a, "reset-types-A").press("Enter");
+  await key(a, "reset-types-A").waitFor({ state: "hidden" });
+  assert.equal(await key(a, "type-A-photo").isChecked(), false);
+  await key(a, "type-A-letter").check();
+  await key(a, "type-A-letter").uncheck();
+  await key(a, "reset-types-A").waitFor({ state: "hidden" });
+  assert.equal(await a.locator(".collection-object-count").innerText(), "3 objects");
+  await key(a, "type-A-photo").press("Space");
   assert.equal(await key(a, "type-A-photo").isChecked(), true);
-  for (const [field, ratio] of [["place", "2 / 2"], ["date", "1 / 2"], ["depicted", "1 / 2"]]) {
+  for (const [field, percentage] of [["place", "100%"], ["date", "50%"], ["depicted", "50%"]]) {
     const row = a.locator("li").filter({ has: key(page, "field-A-" + field) });
-    await row.getByText(ratio.split(" / ")[0], { exact: true }).waitFor();
-    assert.ok((await key(a, "field-A-" + field).getAttribute("aria-label")).includes(ratio));
+    await row.getByText(percentage, { exact: true }).waitFor();
   }
-  await a.getByRole("heading", { name: /Field coverage.*of 2/i }).waitFor();
   await checkCloud(a, 1, { photo: 2, letter: 1 });
   await screenshot(page, "fixture-collection-details");
   assert.equal(dataPaths(local).some(path => /detail|[BC]-index/.test(path)), false);
   await key(a, "field-A-depicted").press("Enter");
   const field = a.locator(".collection-inline-evidence");
-  await field.getByText("1 object with a value, 1 with a resolved entity").waitFor();
+  await field.getByText("1 / 2 objects with a value, 1 with a resolved entity").waitFor();
   await field.getByText("Graz", { exact: true }).waitFor();
   assert.equal(await field.getByRole("link", { name: "A1" }).getAttribute("href"), "https://example.invalid/A1");
   assert.equal(dataPaths(local).filter(path => path === "/data/A-detail.json").length, 1);
@@ -363,6 +378,9 @@ async function checkSelection(page, local, full) {
   assert.equal(await collectionA.locator(".collection-object-count").innerText(), "2 objects");
   assert.equal(await page.locator(".collection-selected-names").innerText(), "Selected: A, B");
   await screenshot(page, "fixture-collection-selection");
+  const committedWork = new URL(page.url()).searchParams.get("work");
+  await key(collectionA, "reset-types-A").press("Enter");
+  assert.equal(new URL(page.url()).searchParams.get("work"), committedWork);
   await selection.press("Enter");
   assert.equal(await selection.getAttribute("aria-pressed"), "false");
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.key), "selection-A");
@@ -486,6 +504,7 @@ async function checkSelection(page, local, full) {
 async function checkS2(page, local) {
   await page.goto(local.url);
   await checkRealCatalogue(page, local, "s2", "300", /137,747/);
+  const initialDetails = dataPaths(local).filter(path => path.includes("/detail-")).length;
   const second = real.S2.collections[1];
   for (const id of real.S2.collections) {
     const panel = collection(page, id);
@@ -511,10 +530,10 @@ async function checkS2(page, local) {
   await evidence.press("Enter");
   const inline = page.locator(".collection-footer .collection-inline-evidence");
   await inline.getByRole("heading", { name: "Albertina (11)", exact: true }).waitFor();
-  assert.equal(dataPaths(local).some(path => path.includes("/detail-")), false);
+  assert.equal(dataPaths(local).filter(path => path.includes("/detail-")).length, initialDetails);
   await inline.locator('[data-key^="source-"]').first().press("Enter");
   await inline.getByRole("link").first().waitFor();
-  assert.equal(dataPaths(local).filter(path => path.includes("/detail-")).length, 1);
+  assert.equal(dataPaths(local).filter(path => path.includes("/detail-")).length, initialDetails + 1);
   assert.equal(await page.getByRole("dialog").count(), 0);
   await button(inline, "Close").press("Enter");
   await page.waitForFunction(expected => document.activeElement?.dataset.key === expected, opener);
@@ -619,10 +638,7 @@ async function checkRealCatalogue(page, local, release, count, labelCount) {
   const legend = page.locator(".collection-pictogram-legend");
   assert.equal(await legend.count(), 1);
   assert.ok((await legend.innerText()).includes(unit.toLocaleString("en")));
-  assert.deepEqual(await page.locator(".collection-pictogram").evaluateAll(figures =>
-    [...new Set(figures.map(figure => Number(figure.dataset.unit)))]), [unit]);
-  assert.equal(await page.locator(".collection-pictogram").count(), 35);
-  await checkCloud(collection(page, "austrian-centre-for-digital-humanities"), unit, { undetermined: 5 });
+  await checkCloud(collection(page, "austrian-centre-for-digital-humanities"), unit, { undetermined: 5 }, release === "s2");
   if (release === "s3") {
     await checkCloud(collection(page, "ooe-landes-kultur-gmbh"), unit, { specimen: 184713 });
   }
@@ -642,14 +658,27 @@ async function checkRealCatalogue(page, local, release, count, labelCount) {
   for (const [type, count] of Object.entries(expectedTypes)) {
     const row = albertina.locator(".collection-types li").filter({ has: key(page, "type-albertina-" + type) });
     await row.locator("svg path").first().waitFor({ state: "attached" });
-    await row.getByText(count, { exact: true }).waitFor();
+    assert.ok((await row.innerText()).includes(count), "Exact count for " + type);
   }
   const dateRow = albertina.locator("li").filter({ has: key(page, "field-albertina-date") });
-  await dateRow.getByText(expectedDate.split(" / ")[0], { exact: true }).waitFor();
+  await dateRow.getByText(release === "s2" ? "87%" : "85%", { exact: true }).waitFor();
   assert.ok((await key(albertina, "field-albertina-date").getAttribute("aria-label")).includes(expectedDate));
-  await albertina.getByRole("heading", { name: new RegExp("Field coverage.*of " + count, "i") }).waitFor();
+  const recordedRow = albertina.locator(".collection-fields li").filter({ has: key(page, "field-albertina-objectType") });
+  await recordedRow.getByRole("button", { name: /Type recorded/ }).waitFor();
+  await recordedRow.getByText("100%", { exact: true }).waitFor();
+  const unknown = albertina.locator(".collection-types li").filter({ has: key(page, "type-albertina-undetermined") });
+  assert.match(await unknown.innerText(), release === "s2" ? /48%/ : /51%/);
+  const small = collection(page, "austrian-centre-for-digital-humanities");
+  await small.locator(".collection-fields li").filter({ has: key(page, "field-austrian-centre-for-digital-humanities-objectType") }).getByText("100%", { exact: true }).waitFor();
   assert.equal(await page.locator(".collection-page [aria-haspopup=dialog]").count(), 0);
   assert.deepEqual(dataPaths(local), ["/data/workspace.json"]);
+  const recordedKey = "field-austrian-centre-for-digital-humanities-objectType";
+  await key(small, recordedKey).press("Enter");
+  const source = small.locator(".collection-inline-evidence");
+  await source.getByText("5 / 5 objects with a value, 0 with a normalized type", { exact: true }).waitFor();
+  await source.getByText("edm:type", { exact: true }).waitFor();
+  await source.getByText("TEXT", { exact: true }).waitFor();
+  await dismiss(page, recordedKey);
 }
 async function measureS3(page, local, dataRoot) {
   const manifest = JSON.parse(await fs.readFile(path.join(dataRoot, "workspace.json"), "utf8"));

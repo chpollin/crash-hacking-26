@@ -1,7 +1,7 @@
 import { h, num, safeUrl } from "../shared/dom.js";
 import { dateRoles, personRoles, placeRoles, roleLabel } from "./labels.js";
 import { collectionPart } from "./selection.js";
-import { countOf, keyedButton, restoreFocus } from "./collection-controls.js";
+import { keyedButton, restoreFocus } from "./collection-controls.js";
 
 const connectionRoles = { person: personRoles, place: placeRoles, period: dateRoles };
 const PAGE_SIZE = 12;
@@ -72,12 +72,15 @@ export function createCollectionEvidence({ root, catalog, names, labels, loadInd
       objectSource(detail, row?.title ?? id));
   }
 
-  function showField(host, opener, row, field, stats, selected, activeIndex) {
-    const resolvedLabel = field.id === "date" ? "with a normalized date" : "with a resolved entity";
+  function showField(host, opener, row, field, stats, total, selected, activeIndex) {
+    const resolvedLabel = {
+      date: "with a normalized date",
+      objectType: "with a normalized type",
+    }[field.id] ?? "with a resolved entity";
     const source = h("div", {},
       h("p", { text: `Role / ${roleLabel(field.id === "date" ? dateRoles : connectionRoles[field.id] ?? placeRoles, field.role)}` }),
       h("p", { text: `Source fields / ${(field.sources ?? []).join(", ")}` }),
-      h("p", { text: `${countOf(stats.present, "object")} with a value, ${num(stats.resolved)} ${resolvedLabel}` }));
+      h("p", { text: `${num(stats.present)} / ${num(total)} objects with a value, ${num(stats.resolved)} ${resolvedLabel}` }));
     if (!stats.present) return show(host, opener, field.label, source);
     const example = stats.example;
     const output = h("div", { "aria-live": "polite", text: "Loading an original value…" });

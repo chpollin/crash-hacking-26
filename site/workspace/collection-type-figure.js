@@ -1,4 +1,5 @@
 import { h, num } from "../shared/dom.js";
+import { UNKNOWN_TYPE } from "./selection.js";
 
 const OBJECT_GLYPHS = {
   photo: "M2 3h12v10H2z M3 11l3-3 2 2 2-3 3 4 M5 6h.1",
@@ -17,7 +18,7 @@ const OBJECT_GLYPHS = {
   sound: "M3 9h3l4 4V3L6 7H3z M12 6l1 2-1 2",
   video: "M2 4h8v8H2z M10 7l4-3v8l-4-3",
   object: "M8 2 2 5v6l6 3 6-3V5z M2 5l6 3 6-3 M8 8v6",
-  undetermined: "M4 2h8l2 2v8l-2 2H4l-2-2V4z M6 6a2 2 0 1 1 3 2l-1 1 M8 11h.1",
+  undetermined: "M8 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z M5.5 8h5",
 };
 
 function svg(tag, attributes, children = []) {
@@ -51,6 +52,14 @@ export function pictogramUnit(collections) {
   return [1, 2, 5, 10].map(step => step * magnitude).find(unit => unit >= target);
 }
 
+export function objectShare(count, total) {
+  if (!total) return "—";
+  const percent = Math.round(count / total * 100);
+  if (percent === 0 && count > 0) return "<1%";
+  if (percent === 100 && count < total) return ">99%";
+  return `${percent}%`;
+}
+
 function pictogramMark(type, fraction = 1) {
   const mark = glyphFor(type);
   mark.classList.add("collection-pictogram-mark");
@@ -66,28 +75,27 @@ function pictogramMark(type, fraction = 1) {
   return mark;
 }
 
-export function collectionPictogram(collectionTypes, counts, unit) {
-  if (!collectionTypes.length) return null;
-  return h("figure", { class: "collection-pictogram", "aria-hidden": "true", "data-unit": unit },
-    collectionTypes.map(type => {
-      const count = counts[type.id];
-      const remainder = count % unit;
-      const marks = Array.from({ length: Math.floor(count / unit) }, () => pictogramMark(type));
-      if (remainder) marks.push(pictogramMark(type, remainder / unit));
-      return colorType(h("span", { class: count < unit
-        ? "collection-pictogram-group collection-pictogram-subunit"
-        : "collection-pictogram-group", "data-type": type.id, "data-count": count }, marks), type);
-    }));
+export function collectionPictogram(type, count, unit) {
+  const remainder = count % unit;
+  const marks = Array.from({ length: Math.floor(count / unit) }, () => pictogramMark(type));
+  if (remainder) marks.push(pictogramMark(type, remainder / unit));
+  const group = colorType(h("span", { class: count < unit
+    ? "collection-pictogram-group collection-pictogram-subunit"
+    : "collection-pictogram-group", "data-type": type.id, "data-count": count }, marks), type);
+  return h("span", { class: "collection-pictogram", "aria-hidden": "true", "data-unit": unit }, group);
 }
 
-export function typeFigure(id, collectionTypes, counts, selected, change) {
+export function typeFigure({ row, collectionTypes, selected, pictograms, change }) {
   return h("ul", { class: "collection-types", role: "list" }, collectionTypes.map(type => {
-    const count = counts[type.id] ?? 0;
+    const count = row.typeCounts[type.id];
     return h("li", {}, colorType(h("label", { class: "collection-type-option", "data-type": type.id },
-      h("input", { type: "checkbox", checked: selected?.includes(type.id), "data-key": `type-${id}-${type.id}`,
+      h("input", { type: "checkbox", checked: selected?.includes(type.id), "data-key": `type-${row.id}-${type.id}`,
         onchange: event => change(type.id, event.target.checked) }),
       glyphFor(type),
       h("span", { class: "collection-type-label", text: type.label }),
-      h("span", { class: "num", text: num(count) })), type));
+      h("span", { class: "num", text: num(count) }),
+      type.id === UNKNOWN_TYPE && row.count > 0 && h("span", { class: "collection-type-share",
+        text: `${objectShare(count, row.count)} of objects` })), type),
+      pictograms?.get(type.id));
   }));
 }
