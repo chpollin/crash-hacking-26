@@ -44,6 +44,7 @@ The project principles stand in [plan.md](plan.md#principles). The stages add th
 | 4 | reconcile | `pipeline/reconcile.py` | cleaned place labels | place entities with authority id and coordinates, frozen lookups | backend |
 | 5 | text places and times | `pipeline/extract.py` | records without a structured place; for times, records without a primary span | proposals from a deterministic gazetteer match, then the frozen LLM values of the benchmark run (`extract/llm.jsonl`, `llm-times.jsonl`, `llm-entities.jsonl`) | backend |
 | 6 | relations | `network/build.py` | records and entities of stages 1 to 5 | `data/network/<sample>/relations.jsonl`, groups, hubs; the relation set and its measures are in [relations.md](relations.md) | backend |
+| opt-in | correspondence role proposals | `pipeline/correspondence_roles.py` | frozen source rows | separate JSON-LD claim file and manifest under `data/spacetime/<sample>/correspondence-roles/`. See [participant claims](relations.md#participant-claims-and-the-counting-unit). | backend |
 | 7 | merge and validate | `pipeline/build.py` | stages 1 to 6 | `data/graph/<sample>/*.jsonld` shards plus `summary.json` | backend |
 | 7a | report | `pipeline/measure.py` | the outputs of stages 1 to 5 under `data/spacetime/<sample>/` and the graph's `summary.json` | `data/spacetime/<sample>/report.json` and `report.md`: what each enrichment step adds per provider, and placements by origin as the merged graph counts them | backend |
 | 8 | layer | `network/build_vault.py` | `data/network/` | entity notes in `vault/` | backend |
