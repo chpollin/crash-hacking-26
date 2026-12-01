@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Agent instructions for crash-hacking-26, "Found in Space and Time (by a team of AI agents)". Current work is recorded in [the journal](knowledge/journal.md#open). The [mission-control handover](mission-control/handover/) documents the earlier backend and frontend collaboration.
+Agent instructions for crash-hacking-26, "Found in Space and Time (by a team of AI agents)". Current work is recorded in [the journal](knowledge/journal.md#open). Read the [current contracts](mission-control/lanes.md#current-contracts) and [operator ownership](knowledge/operators.md#current-sessions) for active assignments. The [mission-control handover](mission-control/handover/) documents the earlier backend and frontend collaboration.
 
 ## Read order
 
@@ -8,9 +8,9 @@ Everyone: the section Open of `knowledge/journal.md`, `knowledge/INDEX.md`, then
 
 | Role | Reads next |
 |---|---|
-| `backend` | `knowledge/data-model.md`, `pipeline.md`, `reconciliation.md`, `benchmark.md`, `case-catalogue.md`, `data.md`, `relations.md`, `testing.md`; its contract in `mission-control/lanes.md` |
-| `frontend` | [Current workspace design](site/DESIGN.md#collection-workspace), [build](knowledge/pipeline.md#build-the-collection-workspace), [desktop acceptance](knowledge/testing.md#collection-workspace), `knowledge/specification.md`, `knowledge/data-model.md` and `knowledge/architecture.md` |
-| orchestrator | `mission-control/board.md`, `mission-control/lanes.md`, `knowledge/operators.md`, the whole of `knowledge/` |
+| Data Operator | `knowledge/data-model.md`, `pipeline.md`, `reconciliation.md`, `benchmark.md`, `case-catalogue.md`, `data.md`, `relations.md`, `testing.md`; its contract in `mission-control/lanes.md` |
+| Both frontend operators | [Current workspace design](site/DESIGN.md#collection-workspace), [build](knowledge/pipeline.md#build-the-collection-workspace), [desktop acceptance](knowledge/testing.md#collection-workspace), `knowledge/specification.md`, `knowledge/data-model.md` and `knowledge/architecture.md` |
+| Research Coordinator | `mission-control/board.md`, `mission-control/lanes.md`, `knowledge/operators.md`, the whole of `knowledge/` |
 
 ## Rules
 
@@ -31,7 +31,7 @@ Everyone: the section Open of `knowledge/journal.md`, `knowledge/INDEX.md`, then
   | Design and export contract of the site | `site/DESIGN.md` (frontend) |
   | Knowledge about one place, person, theme, period or collection | generated note in `vault/`, never hand-edited |
   | Method knowledge that holds beyond this project | proposal to the orchestrator, who hands it to a vault session of the human operator |
-  | State of a lane, verification, what is open | the lane's report block in `mission-control/lanes.md` and its board row |
+  | State of a lane, verification, what is open | the active contract and its evidence in `mission-control/lanes.md` and its board row |
   | What happened when | `knowledge/journal.md` (orchestrator) and the commit history |
 
 - **Write paths.** Write only inside your package's paths (`knowledge/operators.md`). `knowledge/data-model.md`, `schema/context.jsonld` and this file change only through the orchestrator; an operator proposes in its lane report. `templates/` stays untouched.

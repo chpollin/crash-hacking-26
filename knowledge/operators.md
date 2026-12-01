@@ -22,6 +22,17 @@ related: [project, architecture, pipeline, data-model, journal]
 
 During the initial build, one research coordinator and two AI operators, `backend` and `frontend`, worked in parallel in separate Claude Code sessions on Opus 5.5. Their [handover](../mission-control/handover/) records the close of that phase. The [journal](journal.md#open) lists current work. The original responsibilities follow below.
 
+## Current sessions
+
+| Session | Durable responsibility |
+|---|---|
+| Research Coordinator | Cross-view contracts, shared routing and selection, integration, board and journal. Assign one writer when several lanes need the same file. |
+| Data Operator — Sources and Enrichment | Sources, modelling, normalization, enrichment provenance and data regression checks. |
+| Frontend Operator — Collections and Explore | Collection selection UI, search, Explorer results, record detail, basket and their desktop checks. |
+| Frontend Operator — Map and Cube | Geographic views, spatial and temporal encodings, plotting diagnostics, rendering performance and geographic checks. |
+
+[Active assignments](../mission-control/lanes.md#current-contracts) identify each writer for this round. The November packages below describe the initial collaboration.
+
 ## Roles
 
 - **Research coordinator** (working address `orchestrator`). Owns the shared contracts, decides data model proposals, checks returned results against their evidence, integrates them, and keeps the board current. It does not build inside an operator's paths.

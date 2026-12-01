@@ -4,7 +4,7 @@
 
 crash-hacking-26 is a project for CRASH 2026, the Cultural Heritage Advanced Search Hackathon in Graz (30 November and 1 December 2026), in the focus area Trust. It places the records of Kulturpool on a map of Europe with time rising above it, and shows for every point how its place and its date were made. The question behind it is how knowledge that AI agents produce about a cultural heritage holding can be represented so that every point stays traceable to its source.
 
-The first day's work was done by AI agents, a research coordinator and two operators for backend and frontend, under the direction of a human operator. The handovers record where the lanes stood when that collaboration ended on 30 November 2026. For work since the close and the current open questions, start with the journal. [Coordination snapshot](mission-control/board.md), [journal](knowledge/journal.md#open).
+The first day's work was done by AI agents, a research coordinator and two operators for backend and frontend, under the direction of a human operator. The handovers record where the lanes stood when that collaboration ended on 30 November 2026. Coordination resumed on 1 December with separate operators for data, discovery and geographic views. [Current assignments](mission-control/board.md), [journal](knowledge/journal.md#open).
 
 ## The material
 
@@ -50,7 +50,7 @@ Six working principles guide the project ([knowledge/plan.md](knowledge/plan.md#
 
 The published S2 demo uses the deterministic sample. Explore presents collection chronologies and gives access to dated, undated, placed and unplaced objects. Map, Space-time cube and Explore share filters and record provenance. The release uses both frozen DeepSeek runs alongside qualified institutional place-name matches. [Public demo](https://chpollin.github.io/crash-hacking-26/), [release record](knowledge/journal.md#2026-11-30-publish-the-verified-s2-milestone), [offline rebuild](knowledge/pipeline.md#rebuild-the-expanded-s2-site).
 
-The local collection workspace opens with Collections and offers a shared working set across Map, Space-time cube and Explorer. Readers can compare selected types across collections, open objects connected by an eligible common key and keep records in a browser basket. The workspace has been built and checked locally on S2 and S3. [Build and entry points](knowledge/pipeline.md#build-the-collection-workspace), [verification and measurements](knowledge/testing.md#collection-workspace), [open work](knowledge/journal.md#open).
+The local collection workspace opens with Collections and offers a shared working set across Map, Space-time cube and Explorer. Search queries the release index and can open a matching object in Explorer. [Collections and Search](knowledge/collections-search-plan.md). Readers can compare selected types across collections, open objects connected by an eligible common key and keep records in a browser basket. The workspace has been built and checked locally on S2 and S3. [Build and entry points](knowledge/pipeline.md#build-the-collection-workspace), [verification and measurements](knowledge/testing.md#collection-workspace), [open work](knowledge/journal.md#open).
 
 ## Running it
 

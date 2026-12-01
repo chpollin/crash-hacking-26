@@ -1,5 +1,21 @@
 # Lanes
 
+## Current contracts
+
+Each operator returns its evidence, actual changes, remaining doubt and a candidate refactor with its regression check. The coordinator updates the board for this round.
+
+- **DATA-02** owns the data profile correction in `knowledge/data.md`. Bind counts to the S3 build and source evidence. Preserve unresolved place roles.
+- **EXPLORE-01** owns the Search and Explorer section of `site/DESIGN.md`. Distinguish current routes from the proposed merged view. Preserve existing local edits.
+- **GEO-01** owns the geographic acceptance section of `knowledge/testing.md`. Exercise actual geographic selection logic and identify where a refactor would change coverage.
+
+The coordinator assigned GEO-01 a follow-up in `site/workspace/selection.js` to share the explicit-role predicate between geographic rendering and connection selection. Independent verification covered the full frontend unit suite. The next discovery refactor concerns the distinction between the selected collections and the full set of search matches. The next data pilot concerns source-grounded place roles and biographical counterexamples.
+
+### Integration sequence
+
+Inventory the release, local working tree and full OPEN data separately. Trace affected claims to an export, source record, implementation or executable test. Correct the canonical knowledge documents. Refactor in bounded changes with one writer per file. Compare before and after against the same examples, run cross-view desktop checks and record remaining decisions in the project journal. Human review decides scholarly interpretation and UI acceptance.
+
+## Historical contracts
+
 The contracts and reports record the operator lanes through CLOSE-01 on 30 November 2026. For work since the lanes closed, see the [project journal](../knowledge/journal.md#open).
 
 ## DATA-01

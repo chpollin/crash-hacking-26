@@ -1,5 +1,17 @@
 # Board
 
+## Current round, 1 December 2026
+
+| Lane | Operator | Commission | State |
+|---|---|---|---|
+| DATA-02 | Sources and Enrichment | S3 source fields, 8,815 proposed objects and explicit-role eligibility. | done, data profile at `20a5cdf` checked against [source sample](../analysis/albertina-place-sample.md) |
+| EXPLORE-01 | Collections and Explore | Scope of main navigation, result links and record links. | done, local [design record](../site/DESIGN.md) checked against routing; merge is pending |
+| GEO-01 | Map and Cube | Place-key filtering documented at `936a68f`. Shared place-role predicate tested. | done, coordinator reran 65 frontend unit tests |
+
+[Current contracts](lanes.md#current-contracts) and [ownership](../knowledge/operators.md#current-sessions). The Research Coordinator integrates the evidence and updates these rows.
+
+## Historical close
+
 Research Mission Control record through CLOSE-01 on 30 November 2026. The lane states and verification below describe the operator collaboration at close. Later S2 release and local collection workspace work is recorded in the [project journal](../knowledge/journal.md). The lane contracts are in [lanes.md](lanes.md), and ownership and write paths are in the [operator guide](../knowledge/operators.md).
 
 ## Lanes

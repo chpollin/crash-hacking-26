@@ -22,10 +22,16 @@ related: [project, specification, plan, data-model, operators]
 
 ## Open
 
+- Continue the evidence-led refactor cycle for data, discovery and geographic views. [Current assignments](../mission-control/board.md#current-round-1-december-2026) and [integration sequence](../mission-control/lanes.md#integration-sequence).
+
 - Full OPEN workspace hosting and the human operator's desktop review remain open. Mobile review is deferred. [Decision register](plan.md#open), [recorded checks](testing.md#collection-workspace).
 - The full-holding graph storage and provenance migration remain open. [Graph storage](data-model.md#storage), [provenance contract](data-model.md#provenance-in-prov-o-and-web-annotation).
 
 ## Entries
+
+### 2026-12-01 Reopen Research Mission Control
+
+Collections and object discovery have a separate frontend owner from Map and Cube. The data operator retains ownership of source interpretation and enrichment. The first curation round checks claims against the local S3 export and interface. [Responsibilities](operators.md#current-sessions).
 
 ### 2026-12-01 Add object search and revise the collection selection
 
