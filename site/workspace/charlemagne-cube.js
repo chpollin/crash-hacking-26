@@ -30,6 +30,7 @@ function displaySelection(panel, work) {
     h("a", { href: work.source, "aria-label": "Source record", "data-tip": "Source record" }, icon("external", 16)),
     h("a", { href: work.rights, "aria-label": rightsLabel, "data-tip": rightsLabel }, icon("rights", 16)));
   panel.replaceChildren(
+    ...(!dated(work) ? [picture(work, work.title)] : []),
     h("div", { class: "karl-detail-copy" }, h("h4", {}, title),
       h("p", { text: caption }),
       work.relation === "Catalogue subject" && h("p", { text: "The catalogue lists Charlemagne as a subject." }),
@@ -76,6 +77,7 @@ function drawCube(root, works) {
   const yearHeight = year => min === max ? 50 : 82 - 64 * (year - min) / (max - min);
   const detail = h("figcaption", { class: "karl-detail", "aria-live": "polite" });
   const select = h("select", { class: "karl-select", "aria-label": "Select a work" });
+  select.append(h("option", { value: "", disabled: true, selected: true, text: "Select a work" }));
   for (const [label, group] of [["Dated works", timed], ["Undated works", undated]]) {
     if (group.length) select.append(h("optgroup", { label },
       group.map(work => h("option", { value: work.id, text: work.title }))));
@@ -99,12 +101,6 @@ function drawCube(root, works) {
       picture(work, "", event => { event.currentTarget.parentElement.hidden = true; }));
     return { work, x: radius * Math.cos(phase), z: radius * Math.sin(phase), button };
   });
-  const undatedButtons = undated.map(work => h("button", {
-    class: "karl-undated-tile", type: "button", title: work.title, "aria-label": work.title,
-    onclick: () => choose(work),
-  }, picture(work, "", event => { event.currentTarget.parentElement.hidden = true; })));
-  const undatedRow = h("div", { class: "karl-undated", role: "group", "aria-label": "Undated works" },
-    h("span", { text: "Undated" }), ...undatedButtons);
   let angle = .43;
   let selected;
   function projection(x, z) {
@@ -140,7 +136,6 @@ function drawCube(root, works) {
   function choose(work) {
     selected = work;
     select.value = work.id;
-    undatedButtons.forEach((button, index) => button.setAttribute("aria-pressed", String(undated[index] === work)));
     displaySelection(detail, work);
     paint();
   }
@@ -156,18 +151,9 @@ function drawCube(root, works) {
     if (!Number.isFinite(year)) continue;
     stage.append(h("span", { class: "karl-year", style: "top:" + yearHeight(year) + "%", text: String(year) }));
   }
-  const turns = h("div", { class: "karl-turns" },
-    h("button", { type: "button", class: "karl-turn", "aria-label": "Rotate left", title: "Rotate left", text: "↶", onclick: () => rotate(-rotationStep) }),
-    h("button", { type: "button", class: "karl-turn", "aria-label": "Rotate right", title: "Rotate right", text: "↷", onclick: () => rotate(rotationStep) }));
-  const instructions = timed.length
-    ? "Height follows the catalogue date. Date ranges sit at their midpoint. Drag to rotate."
-    : "The catalogue gives no dates for these works.";
-  const picker = h("label", { class: "karl-picker" }, h("span", { text: `Works (${works.length}) ▾`, "aria-hidden": "true" }), select);
-  root.replaceChildren(h("div", { class: "karl-heading" }, h("h3", { text: "Charlemagne in the collections" }),
-    h("div", { class: "karl-tools" }, picker, timed.length ? turns : null)),
-    timed.length ? stage : null, undated.length ? undatedRow : null,
-    h("p", { class: "karl-note", text: instructions }), detail);
-  choose(works.find(work => work.id === "127023c9-4579-4255-85e8-5b27357eebce") || works[0]);
+  const picker = h("label", { class: "karl-picker", title: "Select a work" }, icon("search", 16), select);
+  root.replaceChildren(h("div", { class: "karl-figure" }, timed.length ? stage : null, picker), detail);
+  paint();
 }
 
 export function charlemagneCube() {

@@ -1,0 +1,32 @@
+{
+  "recordId": "4231bb7f-6bcc-4e66-8985-bb038b396067",
+  "title": "Rom, Marcellus-Theater, Fassadenabschnitt der dorischen Ordnung, Aufriß, Schnitt, Gesimsprofile",
+  "claim": {
+    "id": "kp:place/gnd-4050471-2",
+    "label": "Rom",
+    "value": "Rom",
+    "role": "depicted",
+    "status": "proposed",
+    "origin": "llm",
+    "producer": "llm:deepseek-v4.1-flash",
+    "sourceField": "title",
+    "span": [
+      0,
+      3
+    ],
+    "review": false,
+    "ref": "kp:stmt/4231bb7f-6bcc-4e66-8985-bb038b396067/09cf5d292fa5",
+    "run": "kp:run/p12-v1-deepseek-v4.1-flash-S2-extension-f8c434af",
+    "identityStatus": "proposed",
+    "identity": {
+      "uri": "https://d-nb.info/gnd/4050471-2",
+      "producer": "rule:gnd-unqualified-name",
+      "origin": "rule",
+      "status": "proposed",
+      "review": false
+    },
+    "lat": 41.894739,
+    "lon": 12.4839,
+    "coordinateSource": "https://d-nb.info/gnd/4050471-2"
+  }
+}

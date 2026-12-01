@@ -1,13 +1,14 @@
 import { cp, mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { indexWorkspaceProposals } from "./index-workspace-proposals.mjs";
 
-// Usage: node scripts/prepare-pages-release.mjs DATA_DIRECTORY DESTINATION HTTPS_DATA_ROOT
-// DESTINATION must be new. The archive's buildVersion is appended to HTTPS_DATA_ROOT.
+// Usage: node scripts/prepare-pages-release.mjs DATA_DIRECTORY DESTINATION [HTTPS_DATA_ROOT]
+// Without a public host, serve DESTINATION on loopback and open /pages/.
 const [dataArg, destinationArg, hostArg] = process.argv.slice(2);
-if (!dataArg || !destinationArg || !hostArg) throw new Error("Expected DATA_DIRECTORY DESTINATION HTTPS_DATA_ROOT");
-const host = new URL(hostArg);
-if (host.protocol !== "https:" || host.search || host.hash || host.username || host.password) {
+if (!dataArg || !destinationArg) throw new Error("Expected DATA_DIRECTORY DESTINATION [HTTPS_DATA_ROOT]");
+const host = hostArg === undefined ? null : new URL(hostArg);
+if (host && (host.protocol !== "https:" || host.search || host.hash || host.username || host.password)) {
   throw new Error("Supply an HTTPS data root without credentials, query or fragment");
 }
 const site = fileURLToPath(new URL("../site/", import.meta.url));
@@ -15,7 +16,7 @@ const data = path.resolve(dataArg);
 const destination = path.resolve(destinationArg);
 const catalogueFile = path.join(data, "workspace.json");
 const catalogue = JSON.parse(await readFile(catalogueFile, "utf8"));
-if (!/^[a-f0-9]+$/i.test(catalogue.buildVersion) || catalogue.coverageScope !== "full-open") {
+if (typeof catalogue.buildVersion !== "string" || !/^[a-f0-9]+$/i.test(catalogue.buildVersion) || catalogue.coverageScope !== "full-open") {
   throw new Error("Expected a versioned full OPEN catalogue");
 }
 const paths = new Set();
@@ -44,7 +45,9 @@ for (const name of await readdir(path.join(site, "data"))) {
     await cp(path.join(site, "data", name), path.join(pages, "data", name), { recursive: true });
   }
 }
-const root = new URL(catalogue.buildVersion + "/", host.href.replace(/\/?$/, "/")).href;
+const root = host
+  ? new URL(catalogue.buildVersion + "/", host.href.replace(/\/?$/, "/")).href
+  : "../data/" + catalogue.buildVersion + "/";
 const html = await readFile(path.join(site, "index.html"), "utf8");
 const marker = '<meta name="workspace-data-root" content="" />';
 if (!html.includes(marker)) throw new Error("Missing data root in index.html");
@@ -52,4 +55,7 @@ await writeFile(path.join(pages, "index.html"), html.replace(marker, () => marke
 await writeFile(path.join(pages, ".nojekyll"), "");
 for (const name of paths) await cp(path.join(data, name), path.join(releaseData, name));
 await cp(catalogueFile, path.join(releaseData, "workspace.json"));
+if (catalogue.collections.some(collection => !collection.proposalIndex)) {
+  await indexWorkspaceProposals(releaseData);
+}
 console.log(`Prepared ${pages} and ${releaseData} (${paths.size} shards). Data URL: ${root}`);

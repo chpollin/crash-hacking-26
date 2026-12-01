@@ -191,7 +191,7 @@ async function checkLegacyLinks(page, origin, expectedId, full) {
   assert.equal(location(page).get("scope"), "collections");
   assert.deepEqual(JSON.parse(location(page).get("work")).collections, { [workingCollection]: null });
   await open(page, origin, { view: "explorer", mode: "basket", work });
-  await page.locator(".ws-explorer-status").filter({ hasText: /^0 saved objects, 0 collections$/ }).waitFor();
+  await page.locator(".ws-basket-empty").waitFor();
   assert.equal(location(page).get("view"), "explore");
   assert.equal(location(page).get("mode"), "basket");
 }
@@ -221,18 +221,28 @@ async function checkSelectedCollections(page, origin) {
   assert.deepEqual(JSON.parse(location(page).get("work")).collections, { albertina: null });
   assert.equal(await input.inputValue(), "");
   assert.equal(await rows(page).count(), 30);
+  await page.locator("select[name=type]").selectOption("print");
+  await page.waitForFunction(() => {
+    const text = document.querySelector(".ws-search-status")?.textContent;
+    return text?.endsWith(" results") && text !== "137,747 results";
+  });
+  const count = (await status(page).textContent()).split(" ")[0];
+  await page.getByRole("navigation", { name: "Views" }).getByRole("link", { name: "Map", exact: true }).click();
+  await page.locator(".wg-coverage").filter({ hasText: "of " + count + " objects shown" }).waitFor();
+  assert.equal(location(page).get("scope"), "work-search");
+  await page.reload();
+  await page.locator(".wg-coverage").filter({ hasText: "of " + count + " objects shown" }).waitFor();
 }
 
 async function checkItineraryNavigation(page, origin) {
-  await open(page, origin, { view: "collections" });
-  await page.locator('[data-key="selection-albertina"]').check();
-  await page.getByRole("link", { name: "Follow Charlemagne’s journey to Rome", exact: true }).click();
-  await page.getByRole("heading", { name: "Charlemagne’s journey to Rome", exact: true }).waitFor();
+  await open(page, origin, { view: "map", case: "charlemagne", work: JSON.stringify({ collections: { albertina: null } }) });
+  await page.locator(".wg-summary").getByText("Charlemagne’s journey to Rome", { exact: true }).waitFor();
+  await page.locator(".wg-stage .wg-scene canvas").waitFor();
   assert.equal(location(page).get("view"), "map");
   assert.equal(location(page).get("case"), "charlemagne");
   assert.deepEqual(JSON.parse(location(page).get("work")).collections, { albertina: null });
   const station = page.getByRole("heading", { name: "Stay in Ravenna", exact: true });
-  await page.locator(".itinerary-stations").getByRole("button", { name: /Stay in Ravenna/ }).click();
+  await page.getByRole("combobox", { name: "Station" }).selectOption("ravenna");
   await station.waitFor();
   assert.equal(location(page).get("station"), "ravenna");
   await page.getByRole("link", { name: "Space-time cube", exact: true }).click();
@@ -376,6 +386,7 @@ async function checkSearch(page, origin, release, setFailure) {
   await input.press("Escape");
   assert.equal(await input.getAttribute("aria-expanded"), "false");
   await input.press("ArrowDown");
+  await suggestion.waitFor();
   await input.press("ArrowDown");
   await input.press("Enter");
   await page.waitForURL(url => url.searchParams.get("q") === "Carolus Magnus");
@@ -389,6 +400,13 @@ async function checkSearch(page, origin, release, setFailure) {
     await checkBackAfterPagination(page);
     await chooseDating(page, "Any date");
     await expectCount(page, 51);
+    const collectionFilter = page.locator("select[name=collection]");
+    assert.equal(await collectionFilter.locator('option[value="fahrradmuseum-ybbs"]').count(), 0);
+    await open(page, origin, { view: "explore", scope: "search", q: query, searchCollection: "fahrradmuseum-ybbs" });
+    await page.getByText("No results for “Karl der Große” in Fahrradmuseum Ybbs.", { exact: true }).waitFor();
+    assert.equal(await collectionFilter.inputValue(), "fahrradmuseum-ybbs");
+    await page.getByRole("button", { name: "Clear filters" }).press("Enter");
+    await expectCount(page, 51);
     await page.locator("select[name=collection]").selectOption("albertina");
     await expectCount(page, 20);
     assert.equal(location(page).get("searchCollection"), "albertina");
@@ -401,6 +419,19 @@ async function checkSearch(page, origin, release, setFailure) {
   await checkLegacyLinks(page, origin, expectedId, full);
   if (full) {
     await checkSelectedCollections(page, origin);
+    await open(page, origin, { view: "cube", cubeFloor: "correspondence",
+      cubeWriter: "dd456ab9-da68-488c-bb7f-fa0336c07d5b", work: JSON.stringify({
+        collections: { "wienbibliothek-im-rathaus": null }, placeRole: "depicted" }) });
+    await page.locator("#wg-floor").waitFor();
+    assert.deepEqual(await page.locator("#wg-floor option").allTextContents(), ["Places", "Object types"]);
+    assert.equal(location(page).has("cubeWriter"), false);
+    assert.equal(location(page).get("cubeFloor"), "auto");
+    await open(page, origin, { view: "home" });
+    assert.equal(await page.getByRole("link", { name: /Swoboda/ }).count(), 0);
+    await page.getByRole("link", { name: "World’s fairs on paper, 1851–1900" }).click();
+    await page.locator("#wg-floor").waitFor();
+    assert.equal(await page.locator("#wg-floor").inputValue(), "types");
+    assert.equal(location(page).get("q"), "Weltausstellung");
     await checkGlobalReset(page, origin);
     await checkHighlightsAndMode(page, origin);
   }
@@ -455,25 +486,37 @@ async function examine(browser, { origin, release, data }) {
       assert.equal(location(page).get("view"), "collections");
       assert.equal(new URL(page.url()).hash, "#collection-selection");
       assert.equal(await page.getByRole("link", { name: "About", exact: true }).count(), 0);
-      assert.equal(await collections.locator("#collection-selection [data-collection]").count(), 35);
-      await page.waitForFunction(() => {
-        const main = document.querySelector("#workspace-main");
-        const anchor = document.querySelector("#collection-selection");
-        const margin = parseFloat(getComputedStyle(anchor).scrollMarginBlockStart);
-        const top = anchor.getBoundingClientRect().top - main.getBoundingClientRect().top;
-        return document.activeElement === anchor && main.scrollTop > 0 && Math.abs(top - margin) < 2;
-      });
-      const works = collections.getByRole("combobox", { name: "Select a work" });
+      await collections.locator("[data-collection]").first().waitFor();
+      assert.equal(await collections.locator("[data-collection]").count(), 35);
+      await page.setViewportSize({ width: 360, height: 740 });
+      await collections.locator('[data-key="selection-albertina"]').check();
+      const selection = collections.locator(".collection-selection-heading");
+      await selection.getByRole("button", { name: "Open in Explore" }).waitFor();
+      assert.equal(await selection.evaluate(row => row.scrollWidth <= row.clientWidth), true);
+      await selection.getByRole("button", { name: "Clear selection" }).press("Enter");
+      await selection.waitFor({ state: "detached" });
+      await page.locator("#workspace-home").click();
+      await page.locator(".ws-home-footer").waitFor();
+      assert.equal(await page.locator(".ws-home-examples a").count(), 0);
+      assert.equal(await page.locator("#workspace-main").evaluate(main => main.scrollWidth), 360);
+      await page.screenshot({ path: path.join(output, "s3-home-mobile.png") });
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.screenshot({ path: path.join(output, "s3-home-desktop.png") });
+      const works = page.getByRole("combobox", { name: "Select a work" });
       await works.waitFor();
       const choices = await works.locator("option").evaluateAll(options => options.map(option => option.value));
       assert.ok(choices.length > 1);
       const another = choices.find(id => id && id !== choices[0]);
       await works.selectOption(another);
       const selectedTitle = await works.locator("option:checked").textContent();
-      const openRecord = collections.locator(".karl-cube figcaption").getByRole("link", { name: selectedTitle, exact: true });
+      assert.deepEqual(await page.locator(".karl-detail").evaluate(panel =>
+        [...panel.childNodes].filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent)), []);
+      const openRecord = page.locator(".karl-cube figcaption").getByRole("link", { name: selectedTitle, exact: true });
       const recordUrl = new URL(await openRecord.getAttribute("href"), origin);
       assert.equal(recordUrl.searchParams.get("record"), another);
       assert.equal(recordUrl.searchParams.get("q"), query);
+      await page.goBack();
+      await collections.waitFor();
       await page.goBack();
       await page.waitForURL(exploreUrl);
       await expectCount(page, 51);
@@ -490,6 +533,11 @@ async function examine(browser, { origin, release, data }) {
       const input = queryInput(page);
       await input.fill("Gra");
       const choicesList = page.locator("#ws-search-suggestions");
+      await input.press("ArrowDown");
+      await input.press("ArrowDown");
+      await input.press("Enter");
+      await page.waitForURL(url => url.searchParams.get("q") === "Gra" && url.searchParams.get("searchMode") === "text");
+      await input.fill("Gra");
       await choicesList.getByRole("option", { name: "graf", exact: true })
         .getByText("346 results", { exact: true }).waitFor();
       assert.deepEqual(await choicesList.getByRole("option").evaluateAll(items =>

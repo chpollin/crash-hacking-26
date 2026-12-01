@@ -27,6 +27,7 @@ import build_site_data as site
 sys.path.insert(0, str(site.REPO))
 import workspace_evidence as rules
 from workspace_people import project_people
+from workspace_proposals import proposal_row
 from workspace_search import Search
 from workspace_search import project as project_search
 
@@ -90,6 +91,7 @@ class Collection:
     details: list[str] = field(default_factory=list)
     index_buffer: list[dict] = field(default_factory=list)
     detail_buffer: dict[str, dict] = field(default_factory=dict)
+    proposals: dict[str, list] = field(default_factory=dict)
     types: Counter[str] = field(default_factory=Counter)
     profile: Profile = field(default_factory=Profile)
     subsets: dict[tuple, Profile] = field(default_factory=lambda: defaultdict(Profile))
@@ -224,6 +226,8 @@ def _version(
         Path(rules.__file__),
         rules.MAPPING_PATH,
         Path(__file__).with_name("workspace_search.py"),
+        Path(__file__).with_name("workspace_proposals.py"),
+        Path(__file__).parent / "workspace" / "rome-evidence.json",
         site.REPO / "pipeline" / "_common.py",
         site.REPO / "pipeline" / "normalise.py",
         site.REPO / "pipeline" / "values.py",
@@ -412,6 +416,16 @@ def _collection(
         "index": data.indexes,
         "details": data.details,
         "candidates": candidates,
+        "proposalIndex": _publish(
+            out,
+            "proposals",
+            version,
+            {
+                "schemaVersion": 1,
+                "collectionId": collection_id,
+                "records": data.proposals,
+            },
+        ),
     }
 
 
@@ -506,6 +520,7 @@ def build(
             row = _object(node, object_id, collection_id, values, len(data.details))
             detail = _detail(node, row, values, entities)
             search_row = project_search(row, detail, source, raw)
+            proposal = proposal_row(detail, row["detail"])
         except (site.Refused, KeyError, TypeError, ValueError) as error:
             errors.append({"id": object_id or node.get("@id"), "error": str(error)})
             continue
@@ -514,6 +529,8 @@ def build(
         bucket[object_id] = [collection_id, len(data.indexes)]
         data.index_buffer.append(row)
         data.detail_buffer[object_id] = detail
+        if proposal:
+            data.proposals[object_id] = proposal
         search.add(search_row)
         data.candidates(row, values)
         if len(data.detail_buffer) == DETAIL_SIZE:

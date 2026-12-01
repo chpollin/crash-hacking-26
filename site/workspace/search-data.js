@@ -1,8 +1,12 @@
 import { intersectsTime, UNKNOWN_TYPE } from "./selection.js";
 import { workspaceDataUrl } from "./data-url.js";
+import { createRepository } from "./data.js";
+import { matchesProposalMask, proposalMask } from "./proposal-filter.js";
+import { withArchivedPlace } from "./rome-evidence.js";
 
 const repositories = new WeakMap();
-const latestResults = new WeakMap();
+const singlePageResults = new WeakMap();
+const broadResults = new WeakMap();
 const encoder = new TextEncoder();
 const words = /[\p{L}\p{N}]+/gu;
 const fieldLabels = ["Identifier", "Title", "Supplied name", "Subject", "Description"];
@@ -202,6 +206,13 @@ function sourceTokens(value) {
 }
 
 function matchField(text, field, pattern) {
+  if (pattern.wordMatch) {
+    const folded = fold(text);
+    if (field === 0 && folded.trim() === pattern.literal) return { rank: 0, phrase: true };
+    if (!pattern.wordMatch.test(folded)) return null;
+    const exactName = (field === 1 || field === 2) && pattern.wholeField.test(folded);
+    return { rank: exactName ? 1 : 2, phrase: true };
+  }
   const { folded, tokens } = sourceTokens(text);
   const normalized = tokens.join(" ");
   const phrase = (" " + normalized + " ").includes(" " + pattern.phrase + " ");
@@ -282,6 +293,14 @@ async function retrieve(catalog, query, phrase, aliasedName, signal) {
     phrase, literal: i === 0 ? fold(query).trim() : phrase,
     priority: i === 0 ? 0 : 1, exactPhrase: aliasedName, terms: new Set(phrase.split(" ")),
   }));
+  for (const pattern of patterns) {
+    if (pattern.groups || pattern.phrase.length !== 1) continue;
+    // A folded single letter or digit can match in place.
+    // This avoids allocating a token array for every field in a broad posting list.
+    const boundary = "[^\\p{L}\\p{N}]";
+    pattern.wordMatch = new RegExp(`(?:^|${boundary})${pattern.phrase}(?:$|${boundary})`, "u");
+    pattern.wholeField = new RegExp(`^${boundary}*${pattern.phrase}${boundary}*$`, "u");
+  }
   const direct = index.direct && Object.hasOwn(index.direct, phrase) && index.direct[phrase];
   const records = direct && !aliasedName && !query.includes("*")
     ? await loadDirectResults(phrase, direct, index.count, patterns[0], read, signal)
@@ -319,20 +338,119 @@ function increment(facet, value) {
   facet.set(value, (facet.get(value) ?? 0) + 1);
 }
 
-/** Search a catalogue without accessing collection shards. Result IDs retain relevance order. */
+/** Search catalogue text. Result IDs retain relevance order through refinements. */
 export async function searchRecords(catalog, state, { signal, allowedIds } = {}) {
   const records = [];
   const counts = { explorer: 0, map: 0, cube: 0 };
   const facets = { collection: new Map(), type: new Map(), date: new Map() };
   const phrase = normalizeSearch(state.query);
+  if (!state.query?.trim() && state.proposalField && allowedIds?.size !== 0) {
+    return searchAllProposals(catalog, state, signal, allowedIds);
+  }
   if ((!phrase && !state.query?.includes("*")) || allowedIds?.size === 0) return { records, counts, facets };
   const aliasedName = state.mode !== "text" && searchUsesVariants(catalog, state.query);
   const key = JSON.stringify([fold(state.query).trim(), aliasedName]);
-  const cached = latestResults.get(catalog);
-  const matches = cached?.key === key ? cached.matches : await retrieve(catalog, state.query, phrase, aliasedName, signal);
+  const cached = [singlePageResults.get(catalog), broadResults.get(catalog)].find(entry => entry?.key === key);
+  const matches = cached ? cached.matches : await retrieve(catalog, state.query, phrase, aliasedName, signal);
   signal?.throwIfAborted();
-  latestResults.set(catalog, { key, matches });
-  return filterSearchRecords(matches, state, allowedIds);
+  // Keep one multi-page result through narrow refinements without retaining two broad searches.
+  const cache = matches.length > catalog.search.pageSize ? broadResults : singlePageResults;
+  cache.set(catalog, { key, matches });
+  return filterProposalSearchRecords(catalog, matches, state, { signal, allowedIds });
+}
+
+async function readProposalIndex(read, collection) {
+  const body = await read(collection.proposalIndex, body => body.collectionId === collection.id
+    && body.schemaVersion === 1 && body.records && typeof body.records === "object"
+    && !Array.isArray(body.records) && Object.values(body.records).every(row => Array.isArray(row)
+      && row.length === 6 && Number.isInteger(row[0]) && row[0] >= 1 && row[0] <= 63
+      && Array.isArray(row[2]) && Number.isInteger(row[5]) && row[5] >= 0 && row[5] < collection.details.length));
+  return body.records;
+}
+
+async function readProposalDetails(read, path) {
+  return (await read(path, body => body.objects && typeof body.objects === "object", { retain: false })).objects;
+}
+
+async function searchAllProposals(catalog, state, signal, allowedIds) {
+  const matches = [];
+  const read = repository(catalog);
+  for (const collection of catalog.collections) {
+    signal?.throwIfAborted();
+    if (collection.proposalIndex) {
+      const entries = await readProposalIndex(read, collection);
+      for (const [id, [mask, title, types, start, end, detail]] of Object.entries(entries)) {
+        if ((!allowedIds || allowedIds.has(id)) && matchesProposalMask(mask, state)) {
+          matches.push({ id, collectionId: collection.id, title, types, time: start == null || end == null ? null : { start, end }, detail });
+        }
+      }
+    } else {
+      await mapLimited(collection.details, async (path, detail) => {
+        const objects = await readProposalDetails(read, path);
+        for (const object of Object.values(objects)) {
+          if ((!allowedIds || allowedIds.has(object.id)) && matchesProposalMask(proposalMask(withArchivedPlace(object)), state)) {
+            const { id, collectionId, title, types, time } = object;
+            matches.push({ id, collectionId, title, types, time, detail });
+          }
+        }
+      }, signal);
+    }
+  }
+  signal?.throwIfAborted();
+  matches.sort((a, b) => collator.compare(a.title ?? "", b.title ?? "") || a.id.localeCompare(b.id));
+  return filterSearchRecords(matches, state);
+}
+
+/** Older exports can use their full detail shards until a proposal index is generated. */
+async function detailProposalMasks(catalog, collection, rows, read, signal) {
+  const objects = rows.every(row => Number.isInteger(row.detail)) ? rows
+    : await createRepository(catalog).lookup(rows.map(row => row.id));
+  if (objects.length !== rows.length) throw new Error("Missing proposal evidence");
+  const byPage = new Map();
+  for (const object of objects) {
+    const path = collection.details[object.detail];
+    if (!byPage.has(path)) byPage.set(path, []);
+    byPage.get(path).push(object.id);
+  }
+  const masks = Object.create(null);
+  await mapLimited([...byPage], async ([path, ids]) => {
+    const objects = await readProposalDetails(read, path);
+    for (const id of ids) {
+      const detail = objects[id];
+      if (detail?.id !== id) throw new Error("Missing proposal evidence");
+      masks[id] = proposalMask(withArchivedPlace(detail));
+    }
+  }, signal);
+  return masks;
+}
+
+export async function filterProposalSearchRecords(catalog, matches, state, { signal, allowedIds } = {}) {
+  if (!state.proposalField) return filterSearchRecords(matches, state, allowedIds);
+  const candidates = Array.isArray(matches) ? matches : [...matches];
+  const byCollection = new Map();
+  for (const row of candidates) {
+    if (allowedIds && !allowedIds.has(row.id)) continue;
+    if (!byCollection.has(row.collectionId)) byCollection.set(row.collectionId, []);
+    byCollection.get(row.collectionId).push(row);
+  }
+  const read = repository(catalog);
+  const ids = new Set();
+  for (const [collectionId, rows] of byCollection) {
+    signal?.throwIfAborted();
+    const collection = catalog.collections.find(row => row.id === collectionId);
+    if (!collection) throw new Error("Unknown proposal collection");
+    if (collection.proposalIndex) {
+      const entries = await readProposalIndex(read, collection);
+      for (const { id } of rows) {
+        if (Object.hasOwn(entries, id) && matchesProposalMask(entries[id][0], state)) ids.add(id);
+      }
+    } else {
+      const masks = await detailProposalMasks(catalog, collection, rows, read, signal);
+      for (const { id } of rows) if (matchesProposalMask(masks[id], state)) ids.add(id);
+    }
+  }
+  signal?.throwIfAborted();
+  return filterSearchRecords(candidates, state, ids);
 }
 
 export function filterSearchRecords(matches, state, allowedIds) {

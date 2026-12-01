@@ -79,6 +79,13 @@ def test_full_index_resolves_nonplaced_objects_and_survives_failed_rebuild(
     assert manifest["testData"] is True
     assert provider["count"] == 3
     assert provider["typeCounts"] == {"undetermined": 3}
+    proposal_index = _read(out, provider["proposalIndex"])
+    assert proposal_index == {
+        "buildVersion": manifest["buildVersion"],
+        "schemaVersion": 1,
+        "collectionId": "a",
+        "records": {},
+    }
     ids = {
         identifier: address
         for path in manifest["ids"].values()
@@ -111,6 +118,7 @@ def test_full_index_resolves_nonplaced_objects_and_survives_failed_rebuild(
         *provider["index"],
         *provider["details"],
         provider["candidates"],
+        provider["proposalIndex"],
     ]
     original = {name: (out / name).read_bytes() for name in ["workspace.json", *paths]}
     for name in paths:

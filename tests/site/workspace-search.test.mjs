@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  loadSuggestionLabels, normalizeSearch, searchBucket, searchExcerpt, searchRecords, searchSuggestions,
+  filterProposalSearchRecords, loadSuggestionLabels, normalizeSearch, searchBucket, searchExcerpt, searchRecords, searchSuggestions,
 } from "../../site/workspace/search-data.js";
 
 const uuid = "ab100000-1234-4321-8314-123400000001";
@@ -60,6 +60,36 @@ test("suffix star expands words and intersects other terms and the working set",
   await assert.rejects(searchRecords(catalog, { query: "door*" }), /has no prefix index/);
 });
 
+test("proposal searches agree across global, full-text and collection selection, including older exports", async ({ mock }) => {
+  const { catalog, bodies } = fixture(mock);
+  const row = { id: uuid, collectionId: "a", title: "Two doors", types: ["photo"], time: null, detail: 0 };
+  const separate = { ...row, id: "c" };
+  const rule = { status: "proposed", origin: "rule" };
+  const model = { status: "proposed", origin: "llm" };
+  bodies["detail-a.json"] = { objects: {
+    [uuid]: { ...row, places: [{ ...model, identity: rule }] },
+    c: { ...separate, places: [model, rule] },
+  } };
+  bodies["proposals-a.json"] = { collectionId: "a", schemaVersion: 1, records: {
+    [uuid]: [7, row.title, row.types, null, null, 0],
+    c: [3, separate.title, separate.types, null, null, 0],
+  } };
+  catalog.collections = [{ id: "a", details: ["detail-a.json"], proposalIndex: "proposals-a.json" }];
+  const state = { query: "", proposalField: "place", proposalMethod: "both" };
+  assert.deepEqual((await searchRecords(catalog, { ...state, query: uuid })).records.map(row => row.id), [uuid]);
+  const scope = [separate, row];
+  for (const useOlderExport of [false, true]) {
+    if (useOlderExport) delete catalog.collections[0].proposalIndex;
+    for (const { records, facets } of [await searchRecords(catalog, state),
+      await filterProposalSearchRecords(catalog, scope.values(), state)]) {
+      assert.deepEqual(records.map(row => row.id), [uuid]);
+      assert.equal(facets.collection.get("a"), 1);
+    }
+    assert.deepEqual((await filterProposalSearchRecords(catalog, scope, { ...state, proposalMethod: "rule" }))
+      .records.map(row => row.id), ["c", uuid]);
+  }
+});
+
 test("exact UUID and source identifiers outrank title and metadata matches", async ({ mock }) => {
   const { catalog, fetch } = fixture(mock);
   const exact = await searchRecords(catalog, { query: uuid.toUpperCase() });
@@ -70,6 +100,19 @@ test("exact UUID and source identifiers outrank title and metadata matches", asy
   const source = await searchRecords(catalog, { query: "A-12" });
   assert.deepEqual(source.records.map(record => record.id), [uuid, "b"]);
   assert.equal(searchExcerpt(source.records[0].match).label, "Identifier");
+});
+
+test("single-letter searches preserve word boundaries, original spelling and field ranking", async ({ mock }) => {
+  const { catalog, bodies } = fixture(mock);
+  const [first, second] = bodies["page-0.json"].objects;
+  first[2] = "«Ä»";
+  second[2] = "Atlas";
+  second[8] = ["Bei A–Z"];
+  const { records } = await searchRecords(catalog, { query: "a" });
+  assert.deepEqual(records.map(row => [row.id, row.match.field, row.match.rank]), [
+    [uuid, 1, 1], ["b", 4, 2],
+  ]);
+  assert.equal(searchExcerpt(records[0].match).highlight, "Ä");
 });
 
 test("direct term pages preserve original matching and fall back to postings for compounds", async ({ mock }) => {
@@ -117,6 +160,19 @@ test("aliases retrieve attested phrases and report the original matched field", 
   }
   const fullText = await searchRecords(catalog, { query: "Carolus Magnus", mode: "text" });
   assert.ok(fullText.records.every(({ id }) => id !== "c" && id !== "d"));
+});
+
+test("a narrow query preserves the last broad result across scope changes", async ({ mock }) => {
+  const { catalog, fetch } = fixture(mock);
+  const broad = await searchRecords(catalog, { query: "Karl der Große" });
+  assert.ok(broad.records.length > catalog.search.pageSize);
+  await searchRecords(catalog, { query: "Two" });
+  const before = fetch.mock.callCount();
+  // Cached metadata must support a different subset, keeping scores and source excerpts.
+  const selected = await searchRecords(catalog, { query: "Karl der Große" }, { allowedIds: new Set(["d"]) });
+  assert.equal(selected.records.length, 1);
+  assert.equal(selected.records[0], broad.records.find(record => record.id === "d"));
+  assert.equal(fetch.mock.callCount(), before);
 });
 
 test("the excerpt marks each occurrence in the original spelling", () => {

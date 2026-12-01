@@ -1,4 +1,4 @@
-// Usage: node tests/site/full-open-reference-cases.mjs http://127.0.0.1:8848/
+// Usage: node tests/site/full-open-reference-cases.mjs http://127.0.0.1:8849/
 import assert from "node:assert/strict";
 import { createRepository, loadCatalog } from "../../site/workspace/data.js";
 import { createSelectionIndex, evaluateSelection } from "../../site/workspace/selection.js";

@@ -95,10 +95,10 @@ export function renderExplorer(ctx) {
   const dateError = h("p", { role: "status", hidden: true, text: "Enter a start year no later than the end year." });
   const controls = h("div", { class: "ws-explorer-tools" });
   const status = h("p", { class: "ws-explorer-status", role: "status" });
-  const download = button("Download CSV", () => downloadBasket(sortedRows.filter(row => basket.has(row.id)), typeName));
+  const download = button("", () => downloadBasket(sortedRows.filter(row => basket.has(row.id)), typeName));
   const explore = button("Open Explore", ctx.showAllCollectionsExplore ?? (() => ctx.showExplorer("all")));
   const emptyBasket = h("div", { class: "ws-basket-empty", hidden: true },
-    h("p", { text: "Save objects in Explore to collect them here." }), explore);
+    h("p", { text: "Save objects in Explore, Map or the space-time cube to collect them here." }), explore);
   const body = h("tbody");
   const sort = h("select", { "aria-label": "Sort objects" },
     [["title", "Title"], ["collection", "Collection"], ["year", "Start year"]].flatMap(([field, label]) => [
@@ -203,6 +203,8 @@ export function renderExplorer(ctx) {
       const saved = rows.filter(row => basket.has(row.id));
       const count = new Set(saved.map(row => row.collectionId).filter(Boolean)).size;
       const total = basket.size;
+      status.hidden = !total;
+      download.textContent = `Download basket (${total.toLocaleString("en")}) as CSV`;
       status.textContent = `${total.toLocaleString("en")} saved ${total === 1 ? "object" : "objects"}, ${count.toLocaleString("en")} ${count === 1 ? "collection" : "collections"}`
         + (matches.length === total ? "" : ` (${matches.length.toLocaleString("en")} shown)`);
       download.hidden = controls.hidden = filters.hidden = table.hidden = total === 0;

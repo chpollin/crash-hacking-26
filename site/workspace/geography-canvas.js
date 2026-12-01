@@ -172,7 +172,7 @@ export function ticksFor([first, last]) {
   return [...ticks, last];
 }
 
-function plotTimeFrame(ctx, project, projection, domain, heightFor, singleYearHeight, timeAxis) {
+function plotTimeFrame(ctx, project, projection, domain, heightFor, singleYearHeight, timeAxis, values = ticksFor(domain)) {
   const [x, z] = projection.core.reduce((left, corner) =>
     project(corner[0], 0, corner[1]).x < project(left[0], 0, left[1]).x ? corner : left);
   const elevated = (year) => domain[0] === domain[1] ? singleYearHeight : heightFor(year);
@@ -180,7 +180,7 @@ function plotTimeFrame(ctx, project, projection, domain, heightFor, singleYearHe
   const b = project(x, elevated(domain[1]), z);
   const axis = token("--faint");
   const outline = token("--hairline");
-  const ticks = ticksFor(domain).map(year => ({ ...project(x, elevated(year), z), year }));
+  const ticks = values.map(year => ({ ...project(x, elevated(year), z), year }));
   if (domain[0] !== domain[1]) {
     const corners = projection.core.map(([u, v]) => [project(u, elevated(domain[0]), v), project(u, elevated(domain[1]), v)]);
     path(ctx, corners.map(([, top]) => top), { stroke: outline, close: true });
@@ -198,7 +198,7 @@ function plotTimeFrame(ctx, project, projection, domain, heightFor, singleYearHe
 
 function addTimeMark(batch, mark, color, selected, proposed, moving) {
   const { bottom, top, radius } = mark;
-  const key = `${mark.part.collectionId}/${selected}/${proposed}`;
+  const key = `${mark.part?.collectionId ?? ""}/${color}/${selected}/${proposed}`;
   if (!batch.has(key)) batch.set(key, {
     dots: new Path2D(), spans: new Path2D(), marks: [], stamps: new Set(), color, selected, proposed,
   });
@@ -208,7 +208,7 @@ function addTimeMark(batch, mark, color, selected, proposed, moving) {
     if (brush.stamps.has(stamp)) return;
     brush.stamps.add(stamp);
   } else brush.marks.push(mark);
-  const interval = mark.group.start !== mark.group.end;
+  const interval = !mark.group.decade && mark.group.start !== mark.group.end;
   if (interval) {
     brush.spans.moveTo(top.x, top.y);
     brush.spans.lineTo(bottom.x, bottom.y);
@@ -258,7 +258,7 @@ function drawTimeMarks(ctx, batch, screen, moving) {
 
 export function paintGeographyFrame(paint, {
   w, ht, projection, camera, isCube, domain, basemap, moving, spatial, places, maxTotal, focused, color, timeAxis, topView,
-  clipGeography = false, connectionOverlay = null,
+  clipGeography = false, connectionOverlay = null, eventLayer = null,
 }) {
   const volume = isCube && !topView;
   const singleYear = domain && domain[0] === domain[1];
@@ -269,7 +269,13 @@ export function paintGeographyFrame(paint, {
   const project = volume ? frame(projection, camera, chartHeight, w, ht) : mapFrame(projection, camera, w, ht);
   if (volume) {
     plotFloor(paint, project, projection, basemap);
-    if (domain) plotTimeFrame(paint, project, projection, domain, heightFor, 0, timeAxis);
+    if (domain) plotTimeFrame(paint, project, projection, domain, heightFor, 0, timeAxis, eventLayer?.ticks);
+    else {
+      const top = projection.core.map(([x, z]) => project(x, chartHeight, z));
+      const stroke = token("--hairline");
+      path(paint, top, { stroke, close: true });
+      projection.core.forEach(([x, z], i) => path(paint, [project(x, 0, z), top[i]], { stroke }));
+    }
   } else {
     paint.fillStyle = token("--floor");
     paint.fillRect(0, 0, w, ht);
@@ -285,9 +291,13 @@ export function paintGeographyFrame(paint, {
     if (clipGeography && !projection.inside(wrapped, lat)) return null;
     const [x, z] = volume ? projection.toXZ(wrapped, lat) : projection.linearXZ(wrapped, lat);
     const group = places.get(place.placeId);
-    const entries = topView ? [{ group, parts: [...group.parts.values()] }] : place.entries;
+    const entries = topView && !eventLayer ? [{ group, parts: [...group.parts.values()] }] : place.entries;
     return { ...place, entries, x, z, depth: project(x, 0, z).depth };
   }).filter(Boolean).sort((a, b) => b.depth - a.depth);
+  if (eventLayer) {
+    drawEventLayer(paint, project, heightFor, sorted, places, eventLayer.journey, focused, volume, screen, w, ht);
+    return screen;
+  }
   if (connectionOverlay) {
     const source = sorted.find(place => place.placeId === connectionOverlay.source);
     if (source) {
@@ -306,23 +316,34 @@ export function paintGeographyFrame(paint, {
     for (const { placeId, entries, x, z } of sorted) {
       const entirePlace = focused?.group.key === places.get(placeId).key;
       for (const { group, parts, slots } of entries) {
+        const start = Math.max(domain[0], group.start);
+        const end = Math.min(domain[1], group.end);
+        const middle = (start + end) / 2;
+        const groupSelected = entirePlace || focused?.group.key === group.key
+          || group.sourceKeys?.has(focused?.group.key) || focused?.group.sourceKeys?.has(group.key);
         parts.forEach((part, i) => {
           const offset = ((slots ? slots.indexOf(part.collectionId) : i) - ((slots?.length ?? parts.length) - 1) / 2) * 7;
-          const bottom = project(x, heightFor(Math.max(domain[0], group.start)), z);
-          const top = project(x, heightFor(Math.min(domain[1], group.end)), z);
+          const bottom = project(x, heightFor(group.decade ? middle : start), z);
+          const top = project(x, heightFor(group.decade ? middle : end), z);
           bottom.x += offset;
           top.x += offset;
-          const radius = clamp(Math.round(2 + Math.sqrt(part.ids.size)), 3, 13);
-          const mark = { group, part, bottom, top, radius,
-            continuesBefore: group.start < domain[0], continuesAfter: group.end > domain[1] };
-          const selected = entirePlace || (focused?.group.key === group.key && (!focused.part || focused.part === part));
-          addTimeMark(timeBatch, mark, color(part.collectionId), Boolean(selected), Boolean(part.proposed), moving);
+          const selected = groupSelected
+            && (!focused.part || focused.part.collectionId === part.collectionId);
+          const segments = part.roleSegments ?? [{ role: part.collectionId, weight: part.ids.size, proposed: part.proposed }];
+          segments.forEach((segment, i) => {
+            const { role, weight, proposed } = segment;
+            const shift = (i - (segments.length - 1) / 2) * 5;
+            const radius = clamp(Math.round(2 + (group.decade ? Math.log2(1 + weight) : Math.sqrt(weight))), 3, 13);
+            const mark = { group, part, segment, role, proposed, roleCount: segment.ids?.size, radius,
+              bottom: { ...bottom, x: bottom.x + shift }, top: { ...top, x: top.x + shift },
+              continuesBefore: group.start < domain[0], continuesAfter: group.end > domain[1] };
+            addTimeMark(timeBatch, mark, color(role), Boolean(selected && matchesSegment(focused, segment)), Boolean(proposed), moving);
+          });
         });
       }
     }
     drawTimeMarks(paint, timeBatch, screen, moving);
-    const activePlace = sorted.find(place => place.entries.some(({ group }) => group === focused?.group)
-      || (focused && places.get(place.placeId) === focused.group));
+    const activePlace = focused && sorted.find(place => place.placeId === focused.group.placeId);
     if (activePlace) {
       const { x, y } = project(activePlace.x, 0, activePlace.z);
       paint.beginPath();
@@ -339,29 +360,77 @@ export function paintGeographyFrame(paint, {
   return screen;
 }
 
+function drawEventLayer(paint, project, heightFor, projectedPlaces, places, journey, focused, volume, screen, width, height) {
+  const points = new Map(projectedPlaces.map(({ placeId, x, z }) => [placeId, project(x, 0, z)]));
+  const color = token("--ink");
+  paint.save();
+  paint.setLineDash([2, 4]);
+  for (let i = 1; i < journey.length; i += 1) {
+    const from = points.get(journey[i - 1]);
+    const to = points.get(journey[i]);
+    if (from && to) path(paint, [from, to], { stroke: color });
+  }
+  paint.restore();
+  const batch = new Map();
+  const selected = places.get(focused?.group.placeId);
+  if (volume) {
+    for (const { entries, x, z } of projectedPlaces) {
+      for (const { group } of entries) {
+        const bottom = project(x, heightFor(group.start), z);
+        const top = project(x, heightFor(group.end), z);
+        addTimeMark(batch, { group, bottom, top, radius: 5 }, color, focused?.group === group, false, false);
+      }
+    }
+    drawTimeMarks(paint, batch, screen, false);
+    const anchors = [...points].map(([placeId, top]) => ({ group: places.get(placeId), top, radius: 2 }));
+    paint.fillStyle = color;
+    for (const { top, radius } of anchors) {
+      paint.beginPath();
+      paint.arc(top.x, top.y, radius, 0, 2 * Math.PI);
+      paint.fill();
+    }
+    drawMapLabels(paint, project, projectedPlaces, places, anchors, { group: selected }, width, height);
+  } else {
+    for (const [placeId, top] of points) {
+      const group = places.get(placeId);
+      addTimeMark(batch, { group, bottom: top, top, radius: 6 }, color, selected === group, false, false);
+    }
+    drawTimeMarks(paint, batch, screen, false);
+    drawMapLabels(paint, project, projectedPlaces, places, screen, { group: selected }, width, height);
+  }
+}
+
+function matchesSegment(focused, segment) {
+  return !focused?.segment || (focused.segment.role === segment.role && focused.segment.proposed === segment.proposed);
+}
+
 function drawMapMarks(paint, project, projectedPlaces, maxTotal, focused, color, screen, width) {
   const entries = projectedPlaces.flatMap(({ x, z, entries }) =>
     entries.map(({ group, parts }) => ({ group, parts, point: project(x, 0, z) })));
   entries.sort((a, b) => b.group.ids.size - a.group.ids.size);
   for (const { group, parts, point } of entries) {
     const radius = Math.max(2, Math.sqrt(group.ids.size / maxTotal) * clamp(width / 28, 12, 24));
+    const wedges = parts.flatMap(part => (part.roleSegments ??
+      [{ role: part.collectionId, weight: part.ids.size, proposed: part.proposed }])
+      .map(segment => ({ segment, part })));
     let start = 0;
-    for (const part of parts) {
-      const end = start + 2 * Math.PI * part.ids.size / group.ids.size;
-      const selected = focused?.group.key === group.key && (!focused.part || focused.part === part);
+    for (const { segment, part } of wedges) {
+      const { role, weight, proposed } = segment;
+      const end = start + 2 * Math.PI * weight / group.ids.size;
+      const selected = focused?.group.key === group.key && (!focused.part || focused.part === part)
+        && matchesSegment(focused, segment);
       paint.beginPath();
-      if (parts.length > 1) paint.moveTo(point.x, point.y);
+      if (wedges.length > 1) paint.moveTo(point.x, point.y);
       paint.arc(point.x, point.y, radius, start, end);
       paint.closePath();
-      paint.fillStyle = color(part.collectionId);
-      paint.globalAlpha = group.unknownProposal ? 0.45 : 1;
+      paint.fillStyle = color(role);
       paint.fill();
       paint.globalAlpha = 1;
       paint.strokeStyle = token(selected ? "--focus" : "--ink");
       paint.lineWidth = selected ? 2 : 1;
-      paint.setLineDash(part.proposed ? [3, 2] : []);
+      paint.setLineDash(proposed ? [3, 2] : []);
       paint.stroke();
-      screen.push({ group, part, top: point, radius, sector: [start, end] });
+      screen.push({ group, part, segment, role, proposed, roleCount: segment.ids?.size, top: point, radius, sector: [start, end] });
       start = end;
     }
   }
@@ -373,7 +442,7 @@ function drawMapLabels(paint, project, projectedPlaces, places, marks, focused, 
   const candidates = projectedPlaces.slice().sort((a, b) => {
     const aSelected = Number(places.get(a.placeId) === selected);
     const bSelected = Number(places.get(b.placeId) === selected);
-    return bSelected - aSelected || places.get(b.placeId).ids.size - places.get(a.placeId).ids.size;
+    return bSelected - aSelected || placeWeight(places.get(b.placeId)) - placeWeight(places.get(a.placeId));
   });
   const radii = new Map(marks.map(mark => [mark.group, mark.radius]));
   paint.font = '500 12px "Inter", sans-serif';
@@ -420,9 +489,11 @@ function drawMapLabels(paint, project, projectedPlaces, places, marks, focused, 
   }
 }
 
+const placeWeight = place => place.ids?.size ?? place.events.length;
+
 function drawPlaceLabels(paint, project, projectedPlaces, places, width, height) {
   const candidates = projectedPlaces.slice()
-    .sort((a, b) => places.get(b.placeId).ids.size - places.get(a.placeId).ids.size);
+    .sort((a, b) => placeWeight(places.get(b.placeId)) - placeWeight(places.get(a.placeId)));
   paint.font = '500 12px "Inter", sans-serif';
   paint.textBaseline = "top";
   paint.textAlign = "left";
@@ -455,9 +526,12 @@ export function pickGeographyMark(screen, x, y) {
       if (angle >= mark.sector[0] && angle <= mark.sector[1]
         && Math.hypot(x - top.x, y - top.y) <= radius + 3) return mark;
     } else {
-      const interval = mark.group.start !== mark.group.end;
-      const hitY = interval ? clamp(y, top.y, bottom.y) : top.y;
-      const distance = Math.hypot(x - top.x, y - hitY);
+      const interval = !mark.group.decade && mark.group.start !== mark.group.end;
+      const dx = interval ? bottom.x - top.x : 0;
+      const dy = interval ? bottom.y - top.y : 0;
+      const length = dx * dx + dy * dy;
+      const fraction = length ? clamp(((x - top.x) * dx + (y - top.y) * dy) / length, 0, 1) : 0;
+      const distance = Math.hypot(x - top.x - fraction * dx, y - top.y - fraction * dy);
       // Favour a visible dot over a nearby line while keeping a wide hit area for intervals.
       const score = distance + (interval ? 2 : 0);
       if (distance <= radius + 3 && score < best) {
@@ -521,74 +595,4 @@ export function paintCategoryFrame(paint, { width, height, camera, model, color,
 function offsetForInterval({ start, end }) {
   const hash = Math.imul(start, 0x9e3779b1) ^ Math.imul(end, 0x85ebca77);
   return [0.1 + (hash & 255) / 320, 0.12 + ((hash >>> 8) & 255) / 350];
-}
-
-export function paintCorrespondenceFrame(paint, { width, height, domain, time, example, selected }) {
-  const chartHeight = cubeHeight(categoryFloor, width, height);
-  const project = frame(categoryFloor, CUBE_CAMERA, chartHeight, width, height);
-  const scale = domain[0] === domain[1] ? () => chartHeight / 2
-    : year => chartHeight * (year - domain[0]) / (domain[1] - domain[0]);
-  path(paint, categoryFloor.floor.map(([x, z]) => project(x, 0, z)),
-    { fill: token("--floor"), stroke: token("--hairline"), close: true });
-  plotTimeFrame(paint, project, categoryFloor, domain, scale, chartHeight / 2, ticks => {
-    paint.fillStyle = token("--muted");
-    paint.font = '500 12px "Inter", sans-serif';
-    paint.textBaseline = "middle";
-    paint.textAlign = "right";
-    for (const tick of ticks) paint.fillText(String(tick.year), Math.max(34, tick.x - 8), tick.y);
-  });
-  const writerX = -0.65, recipientX = 0.65;
-  const writers = [[example.writer.name, project(writerX, 0, 0)]];
-  const targets = example.recipients.map((person, i) => {
-    const z = (i - (example.recipients.length - 1) / 2) * 0.8;
-    return { person, z, point: project(recipientX, 0, z) };
-  });
-  const marks = [];
-  for (const [i, { z, point, person }] of targets.entries()) {
-    path(paint, [writers[0][1], point], { stroke: token("--hairline") });
-    if (!time) continue;
-    const start = scale(Math.max(domain[0], time.start));
-    const end = scale(Math.min(domain[1], time.end));
-    const edgeColor = token(selected === i ? "--focus" : "--collection-type-book");
-    const drawEdge = yearHeight => {
-      const a = project(writerX, yearHeight, 0), b = project(recipientX, yearHeight, z);
-      const angle = Math.atan2(b.y - a.y, b.x - a.x);
-      const arrow = sign => ({
-        x: b.x - Math.cos(angle + sign * 0.55) * 9,
-        y: b.y - Math.sin(angle + sign * 0.55) * 9,
-      });
-      path(paint, [a, b], { stroke: edgeColor, weight: selected === i ? 3 : 1.5 });
-      path(paint, [arrow(-1), b, arrow(1)], { stroke: edgeColor, weight: selected === i ? 3 : 1.5 });
-      marks.push({ index: i, a, b });
-    };
-    paint.setLineDash(person.uncertain ? [5, 3] : []);
-    drawEdge(start);
-    if (start !== end) {
-      drawEdge(end);
-      path(paint, [project(recipientX, start, z), project(recipientX, end, z)], { stroke: edgeColor });
-    }
-    paint.setLineDash([]);
-  }
-  paint.font = '600 13px "Inter", sans-serif';
-  paint.textAlign = "center";
-  paint.textBaseline = "top";
-  for (const [name, point] of [...writers, ...targets.map(({ person, point }) => [person.name, point])]) {
-    paint.beginPath();
-    paint.arc(point.x, point.y, 3, 0, 2 * Math.PI);
-    paint.fillStyle = token("--ink");
-    paint.fill();
-    paint.fillText(name, clamp(point.x, 70, width - 70), point.y + 8);
-  }
-  return marks;
-}
-
-export function pickCorrespondenceEdge(marks, x, y) {
-  let closest, best = 8;
-  for (const { index, a, b } of marks) {
-    const dx = b.x - a.x, dy = b.y - a.y;
-    const t = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
-    const distance = Math.hypot(x - a.x - t * dx, y - a.y - t * dy);
-    if (distance < best) { closest = index; best = distance; }
-  }
-  return closest;
 }

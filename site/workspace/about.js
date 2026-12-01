@@ -1,3 +1,4 @@
+import { homeExample } from "./presentation-examples.js";
 import { h, num } from "../shared/dom.js";
 import { charlemagneCube } from "./charlemagne-cube.js";
 
@@ -7,8 +8,8 @@ const link = (href, text) => h("a", { href, text });
 
 function dataRelease(catalog, institutionCount) {
   const scope = catalog.testData ? "Test data"
-    : catalog.coverageScope === "full-open" ? "Full export of records with open aggregation rights"
-    : catalog.coverageScope === "open-sample" ? "Sample of records with open aggregation rights" : "Catalogue export";
+    : catalog.coverageScope === "full-open" ? "All catalogue records marked CC0 or Public Domain Mark by Kulturpool"
+    : catalog.coverageScope === "open-sample" ? "Sample of catalogue records marked CC0 or Public Domain Mark by Kulturpool" : "Catalogue export";
   const count = catalog.collections.reduce((total, collection) => total + collection.count, 0);
   const day = catalog.dataStand?.split("T")[0];
   const date = day && new Date(day);
@@ -24,17 +25,16 @@ function hackathonCredit() {
     ", the Cultural Heritage Advanced Search Hackathon in Graz, 30 November–1 December 2026.");
 }
 
-export function renderHomeIntro({ container, itineraryLink, revolutionLink }) {
-  const { figure, ready } = charlemagneCube();
+function renderHomeIntro(container, browse, cubeHref) {
+  const { figure } = charlemagneCube();
+  const primary = cubeHref ? link(cubeHref, "Open the space-time cube") : browse;
+  primary.classList.add("ws-home-browse");
   container.append(h("header", { class: "ws-home-intro" },
     h("div", { class: "ws-about-opening" },
-      h("h2", { id: "workspace-about-title" }, "Space Time ", h("br"), "Kultur(pool)Cube"),
+      h("h2", { id: "workspace-about-title" }, "Space Time ", h("a", { class: "brand-kulturpool", href: "https://kulturpool.at/" }, "(Kulturpool)"), " Cube"),
       h("p", { class: "ws-about-lede", text: "Search Kulturpool’s museum and archive catalogues for objects, then follow their recorded places and dates." }),
-      h("p", { class: "ws-about-docs" },
-        h("a", { class: "ws-home-browse", href: "#collection-selection", text: "Browse collections" }),
-        itineraryLink, revolutionLink)),
+      h("p", { class: "ws-about-docs" }, primary, cubeHref && browse)),
     figure));
-  return ready;
 }
 
 function aboutOverview(catalog, institutionCount) {
@@ -68,8 +68,17 @@ function aboutCredits() {
         link("https://www.naturalearthdata.com/about/terms-of-use/", "Natural Earth"), "."));
 }
 
-export function renderHomeFooter({ container, catalog }) {
+export function renderHome(container, catalog, browse) {
+  const entry = homeExample(catalog);
+  renderHomeIntro(container, browse, entry?.href);
+  if (entry) {
+    const example = h("a", { href: entry.href, "aria-labelledby": "vienna-example", "aria-describedby": "vienna-description" },
+      h("strong", { id: "vienna-example", text: entry.title }),
+      h("span", { "aria-hidden": "true", text: "→" }),
+      h("p", { id: "vienna-description", text: entry.description }));
+    container.append(h("section", { class: "ws-home-examples", "aria-labelledby": "home-examples" },
+      h("h2", { id: "home-examples", text: "Example" }), h("ul", {}, h("li", {}, example))));
+  }
   const institutions = new Set(catalog.collections.map(({ institution, name }) => institution || name).filter(Boolean));
-  container.append(h("footer", { class: "ws-home-footer" },
-    aboutOverview(catalog, institutions.size), aboutCredits()));
+  container.append(h("footer", { class: "ws-home-footer" }, aboutOverview(catalog, institutions.size), aboutCredits()));
 }

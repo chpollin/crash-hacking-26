@@ -258,7 +258,7 @@ async function dismiss(page, opener) {
 }
 
 async function checkCollections(page, local) {
-  await page.goto(local.url);
+  await page.goto(local.url + "/?view=collections");
   const a = collection(page, "A");
   await a.waitFor();
   assert.match(await a.locator(".collection-object-count").innerText(), /3 objects/);
@@ -428,7 +428,7 @@ async function checkSelection(page, local, full) {
   const selection = key(collectionA, "selection-A");
   await selection.waitFor();
   assert.equal(await selection.evaluate(input => input.indeterminate), true);
-  assert.equal(await collectionA.locator(".collection-object-count").innerText(), "2 objects");
+  assert.equal(await collectionA.locator(".collection-object-count").innerText(), "2 of 3 records selected");
   assert.equal(await page.locator(".collection-selected-names").innerText(), "Selected: A, B");
   await screenshot(page, "fixture-collection-selection");
   const committedWork = new URL(page.url()).searchParams.get("work");
@@ -440,10 +440,11 @@ async function checkSelection(page, local, full) {
   assert.equal(await page.locator(".collection-selected-names").innerText(), "Selected: B");
   assert.equal(await page.getByRole("button", { name: "Cancel", exact: true }).count(), 0);
   await nav(page, "Explore").click();
-  await ids(page, ["A1", "A2", "B1", "B2"]);
+  await ids(page, ["B1", "B2"]);
+  await page.goto(full);
   await nav(page, "Collections").click();
   assert.equal(await selection.evaluate(input => input.indeterminate), true);
-  assert.equal(await collectionA.locator(".collection-object-count").innerText(), "2 objects");
+  assert.equal(await collectionA.locator(".collection-object-count").innerText(), "2 of 3 records selected");
   assert.equal(await page.locator(".collection-selected-names").innerText(), "Selected: A, B");
   await key(page, "connection-toggle").click();
   await key(page, "connection-compare").click();
@@ -475,11 +476,14 @@ async function checkSelection(page, local, full) {
   await ids(page, ["A1", "B1"]);
   await page.goBack();
   await page.waitForURL(mapUrl);
+  await button(focus, "View objects").waitFor();
+  assert.equal(await button(focus, "View objects").evaluate(node => document.activeElement === node), true);
   await page.goForward();
   await ids(page, ["A1", "B1"]);
 
   await nav(page, "Map").click();
-  await page.locator(".wg-list summary").click();
+  await page.locator(".wg-legend summary").click();
+  await button(page, "Find a place").click();
   const a = button(page.locator(".wg-segments"), "A (1)");
   await button(page.locator(".wg-segments"), "B (1)").waitFor();
   await a.press("Enter");
@@ -487,23 +491,26 @@ async function checkSelection(page, local, full) {
   assert.equal(await a.evaluate(node => node === document.activeElement), true);
   await page.locator(".wg-list summary").click();
   await page.waitForFunction(() => window.workspaceCanvas.labels.includes("Graz"));
-  const point = await scene.locator("canvas").evaluate(canvas => {
+  const depicted = await page.getByText("Depicted place", { exact: true })
+    .locator("..").locator(".wg-swatch").evaluate(swatch =>
+      getComputedStyle(swatch).backgroundColor.match(/\d+/g).map(Number));
+  const point = await scene.locator("canvas").evaluate((canvas, color) => {
     const box = canvas.getBoundingClientRect();
     const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
     const face = [];
     for (let i = 0; i < data.length; i += 4) {
-      if (data[i] === 139 && data[i + 1] === 32 && data[i + 2] === 51) face.push(i / 4);
+      if (data[i] === color[0] && data[i + 1] === color[1] && data[i + 2] === color[2]) face.push(i / 4);
     }
     if (!face.length) return null;
-    const mid = face[Math.floor(face.length / 2)];
+    const mid = face[Math.floor(face.length * 0.75)];
     return {
       x: box.left + (mid % canvas.width) * box.width / canvas.width,
       y: box.top + Math.floor(mid / canvas.width) * box.height / canvas.height,
     };
-  });
-  assert.ok(point, "Rendered Graz segment A has the catalogue colour");
+  }, depicted);
+  assert.ok(point, "Rendered Graz sectors match the depicted-place legend");
   await page.mouse.move(point.x, point.y);
-  await page.getByRole("tooltip").filter({ hasText: /Graz.*1 object.*A/ }).waitFor();
+  await page.getByRole("tooltip").filter({ hasText: /Graz.*1 object.*A.*Depicted place/ }).waitFor();
   await page.mouse.click(point.x, point.y);
   await button(focus, "View object").waitFor();
   await screenshot(page, "fixture-segment");
@@ -513,6 +520,11 @@ async function checkSelection(page, local, full) {
   await ids(page, ["A1"]);
   await page.locator("#workspace-basket").click();
   await ids(page, ["A1"]);
+  await page.goBack();
+  await ids(page, ["A1"]);
+  await page.goBack();
+  await button(focus, "View object").waitFor();
+  assert.equal(await button(focus, "View object").evaluate(node => document.activeElement === node), true);
 
   await nav(page, "Collections").click();
   await key(page, "type-A-photo").uncheck();
@@ -568,7 +580,7 @@ async function checkSelection(page, local, full) {
 }
 
 async function checkS2(page, local) {
-  await page.goto(local.url);
+  await page.goto(local.url + "/?view=collections");
   await checkRealCatalogue(page, local, "s2", "300", /137,747/);
   const initialDetails = dataPaths(local).filter(path => path.includes("/detail-")).length;
   for (const id of real.S2.collections) {
@@ -636,7 +648,8 @@ async function checkS3(page, local) {
     connection: { kind: "place", role: "publication" } };
   await page.goto(workUrl(local.url, "map", work));
   assert.match(await page.locator(".wg-coverage").innerText(), /37 of 37/);
-  await page.locator(".wg-list summary").click();
+  await page.locator(".wg-legend summary").click();
+  await button(page, "Find a place").click();
   await button(page.locator(".wg-rows"), "Graz, 37 objects").click();
   const focus = page.locator(".wg-focus");
   assert.deepEqual(await focus.locator(".wg-breakdown strong").allTextContents(), ["31", "6"]);
@@ -667,11 +680,53 @@ async function checkS3(page, local) {
   await screenshot(page, "s3-graz-evidence");
 }
 
+async function checkPrintYear(page, local, dataRoot) {
+  const read = async file => JSON.parse(await fs.readFile(path.join(dataRoot, file), "utf8"));
+  const catalogue = await read("workspace.json");
+  const collections = {}, exactIds = [];
+  let overlapping = 0;
+  for (const collection of catalogue.collections.filter(row => row.typeCounts.print)) {
+    collections[collection.id] = ["print"];
+    for (const file of collection.index) {
+      const { objects, encoding } = await read(file);
+      for (const row of objects) {
+        const [id, types, time] = encoding === "tuple-v1"
+          ? [row[0], row[3], row[6]] : [row.id, row.types, row.time];
+        if (!types.includes("print") || !["asserted", "confirmed"].includes(time?.status)) continue;
+        if (time.start <= 1632 && 1632 <= time.end) overlapping++;
+        if (time.start === 1632 && time.end === 1632) exactIds.push(id);
+      }
+    }
+  }
+  assert.equal(overlapping, 686);
+  assert.equal(exactIds.length, 31);
+  await page.goto(workUrl(local.url, "cube", { collections, scope: "full" }) + "&cubeFloor=types&cubeFrom=1632&cubeTo=1632");
+  const type = page.getByLabel("Object type", { exact: true });
+  await type.waitFor({ timeout: 90000 });
+  await type.selectOption("print");
+  assert.match(await type.locator("option:checked").innerText(), /Print \(686\)/);
+  const period = page.getByLabel("Catalogue period");
+  assert.equal(await period.locator("option").nth(1).innerText(), "1632, 31 objects");
+  await period.selectOption({ index: 1 });
+  await button(page, "Inspect selection").press("Enter");
+  await page.getByRole("heading", { name: "Print (1632)", exact: true }).waitFor();
+  const open = button(page, "View 31 objects");
+  await open.press("Enter");
+  await pagedIds(page, exactIds);
+  await page.goBack();
+  await open.waitFor();
+  assert.equal(await open.evaluate(node => document.activeElement === node), true);
+  assert.equal(await period.locator("option:checked").innerText(), "1632, 31 objects");
+}
+
 async function checkDraftGeography(page, local) {
   const mak = "mak-museum-fuer-angewandte-kunst-wien";
   for (const [view, name] of [["map", "Map"], ["cube", "Space-time cube"]]) {
-    await page.goto(local.url);
+    await page.goto(local.url + "/?view=collections");
     await key(page, "selection-albertina").check();
+    await page.locator(".collection-view-coverage").filter({
+      hasText: /^8,815 objects with an eligible place, 7,148 also with a date\.$/,
+    }).waitFor({ timeout: 60000 });
     const target = nav(page, name);
     const href = await target.getAttribute("href");
     await target.press("Enter");
@@ -679,9 +734,20 @@ async function checkDraftGeography(page, local) {
     await coverage.waitFor({ timeout: 60000 });
     assert.equal(page.url(), new URL(href, local.url).href);
     assert.equal(new URL(page.url()).searchParams.get("view"), view);
+    const unknownRole = page.getByRole("checkbox", { name: "Unknown place role" });
+    assert.equal(await unknownRole.isChecked(), true);
+    const defaultCoverage = (view === "map" ? "8,815" : "7,148") + " of 137,747 objects shown";
+    assert.equal(await coverage.innerText(), defaultCoverage);
+    await unknownRole.uncheck();
+    await coverage.waitFor({ timeout: 60000 });
+    assert.equal(await unknownRole.isChecked(), false);
     assert.equal(await coverage.innerText(), "0 of 137,747 objects shown");
-    assert.match(await page.locator(".wg-empty").innerText(), /8,815 objects have no assigned place role/);
-    await button(page, "View objects").waitFor();
+    await page.reload();
+    await coverage.waitFor({ timeout: 60000 });
+    assert.equal(await unknownRole.isChecked(), false);
+    await unknownRole.check();
+    await coverage.waitFor({ timeout: 60000 });
+    assert.equal(await coverage.innerText(), defaultCoverage);
 
     await nav(page, "Collections").click();
     await key(page, "selection-albertina").uncheck();
@@ -694,6 +760,8 @@ async function checkDraftGeography(page, local) {
     const work = JSON.parse(new URL(page.url()).searchParams.get("work"));
     assert.deepEqual(work.collections, { [mak]: ["book"] });
     assert.equal(work.placeRole, "current");
+    assert.deepEqual(await page.getByRole("group", { name: "Place roles" }).locator("input:checked")
+      .evaluateAll(inputs => inputs.map(input => input.dataset.geographyControl)), ["role-current"]);
     const expected = (view === "map" ? 18 : 16) + " of 18 objects shown";
     assert.equal(await coverage.innerText(), expected);
     await page.reload();
@@ -711,8 +779,8 @@ async function checkRealCatalogue(page, local, release, count, labelCount) {
   assert.equal(await website.getAttribute("href"), "https://www.grazmuseum.at/");
   assert.equal(await website.getAttribute("target"), "_blank");
   const countNode = albertina.locator(".collection-object-count");
-  assert.match(await countNode.innerText(), new RegExp("^" + count + "\\b"));
-  assert.match(await countNode.getAttribute("aria-label"), labelCount);
+  assert.match(await countNode.innerText(), new RegExp("\\b" + count + "\\b"));
+  assert.match(await countNode.innerText(), labelCount);
 
   await key(albertina, "field-albertina-date").waitFor();
   assert.deepEqual(local.requests.filter(item => item.path.startsWith("/data/")).map(item => item.path),
@@ -749,9 +817,8 @@ async function checkRealCatalogue(page, local, release, count, labelCount) {
   await checkQuantities(albertina, expectedTypes);
   const expectedDate = release === "s2" ? "261 / 300" : "117,772 / 137,747";
   const date = key(albertina, "field-albertina-date");
-  assert.deepEqual(await albertina.locator(".collection-fields button > svg").evaluateAll(icons =>
-    icons.map(icon => icon.getAttribute("class"))),
-  ["icon icon-calendar", "icon icon-rolle", "icon icon-depicted-place", "icon icon-person", "icon icon-object-type"]);
+  assert.deepEqual(await albertina.locator(".collection-fields button > span:first-child").allTextContents(),
+    ["Date", "Place", "Depicted place", "Person", "Catalogue type supplied"]);
   assert.equal(await albertina.locator(".collection-fields button").count(), 5);
   await page.setViewportSize({ width: 360, height: 740 });
   assert.equal(await albertina.locator(".collection-fields").evaluate(list => list.scrollWidth <= list.clientWidth), true);
@@ -763,7 +830,7 @@ async function checkRealCatalogue(page, local, release, count, labelCount) {
   assert.equal(await date.locator(".collection-field-value").innerText(), release === "s2" ? "87%" : "85%");
   assert.ok((await key(albertina, "field-albertina-date").getAttribute("aria-label")).includes(expectedDate));
   const recordedRow = albertina.locator(".collection-fields li").filter({ has: key(page, "field-albertina-objectType") });
-  await recordedRow.getByRole("button", { name: /Type recorded/ }).waitFor();
+  await recordedRow.getByRole("button", { name: /Catalogue type supplied/ }).waitFor();
   await recordedRow.getByText("100%", { exact: true }).waitFor();
   const small = collection(page, "austrian-centre-for-digital-humanities");
   await small.locator(".collection-fields li").filter({ has: key(page, "field-austrian-centre-for-digital-humanities-objectType") }).getByText("100%", { exact: true }).waitFor();
@@ -781,7 +848,7 @@ async function measureS3(page, local, dataRoot) {
   const manifest = JSON.parse(await fs.readFile(path.join(dataRoot, "workspace.json"), "utf8"));
   const largest = manifest.collections.reduce((max, row) => row.count > max.count ? row : max);
   let start = performance.now();
-  await page.goto(local.url);
+  await page.goto(local.url + "/?view=collections");
   await collection(page, largest.id).waitFor();
   const startup = {
     milliseconds: Math.round(performance.now() - start),
@@ -856,6 +923,105 @@ async function measureS3(page, local, dataRoot) {
   }));
 }
 
+async function checkRoleSelection(page, local) {
+  const index = JSON.parse(await fs.readFile(path.join(output, "fixture", "A-index.json"), "utf8"));
+  const [first, second] = index.objects;
+  second.time = first.time;
+  second.places = [{ ...first.places[0], role: "creation" }];
+  await page.route("**/data/A-index.json", route => route.fulfill({ json: index }));
+  for (const view of ["map", "cube"]) {
+    await page.goto(local.url + "/?view=" + view);
+    await button(page, "Choose collections").waitFor();
+    assert.equal(await page.locator(".wg-summary").count(), 0, "Empty working set has one recovery prompt");
+    await page.goto(workUrl(local.url, view, { collections: { A: ["photo"] } })
+      + "&geoRole=depicted&geoRole=creation");
+    const canvas = page.locator(".wg-scene canvas");
+    const swatch = page.locator(".wg-role-legend label").filter({ hasText: "Depicted place" }).locator(".wg-swatch");
+    const color = await swatch.evaluate(node => getComputedStyle(node).backgroundColor.match(/\d+/g).map(Number));
+    const point = await page.waitForFunction(rgb => {
+      const canvas = document.querySelector(".wg-scene canvas");
+      const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+      const pixels = [];
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] === rgb[0] && data[i + 1] === rgb[1] && data[i + 2] === rgb[2]) pixels.push(i / 4);
+      }
+      if (!pixels.length) return null;
+      const p = pixels[Math.floor(pixels.length / 2)];
+      const box = canvas.getBoundingClientRect();
+      return { x: (p % canvas.width + 0.5) * box.width / canvas.width,
+        y: (Math.floor(p / canvas.width) + 0.5) * box.height / canvas.height };
+    }, color);
+    await canvas.click({ position: await point.jsonValue() });
+    const focus = page.locator(".wg-focus");
+    await focus.getByRole("heading", { name: "A1", exact: true }).waitFor();
+    await button(focus, "View object").click();
+    await ids(page, ["A1"]);
+    await page.goBack();
+    await focus.getByRole("heading", { name: "A1", exact: true }).waitFor();
+    await button(focus, "All objects in Graz").click();
+    await focus.getByText("2 objects", { exact: true }).waitFor();
+  }
+}
+
+async function checkCubeZoomPreviews(page, local) {
+  const { buildVersion, objects: [template] } = JSON.parse(
+    await fs.readFile(path.join(output, "fixture", "A-index.json"), "utf8"));
+  const objects = Array.from({ length: 320 }, (_, i) => {
+    const place = Math.floor(i / 20);
+    const year = 1900 + i % 20;
+    return { ...template, id: "A" + i, title: "Test photograph " + i,
+      places: [{ ...template.places[0], id: "city" + place, label: "City " + place,
+        lat: 46 + Math.floor(place / 4) * 1.4, lon: 9 + (place % 4) * 3 }],
+      time: { ...template.time, start: year, end: year, raw: String(year) } };
+  });
+  let detailReads = 0;
+  const catalog = JSON.parse(await fs.readFile(path.join(output, "fixture", "workspace.json"), "utf8"));
+  const collection = catalog.collections.find(row => row.id === "A");
+  collection.count = objects.length;
+  collection.typeCounts = { photo: objects.length };
+  await page.route("**/data/workspace.json", route => route.fulfill({ json: catalog }));
+  await page.route("**/data/A-index.json", route => route.fulfill({ json: { buildVersion, objects } }));
+  await page.route("**/data/A-detail.json", route => {
+    detailReads++;
+    return route.fulfill({ json: { buildVersion, objects: Object.fromEntries(objects.map(row => [
+      row.id, { ...row, sourceUrl: "https://museum.test/object/" + row.id, attribution: "Test museum",
+        image: { url: "https://museum.test/image/" + row.id, rightsUrl: "https://creativecommons.org/publicdomain/zero/1.0/" } },
+    ])) } });
+  });
+  await page.route("https://museum.test/image/*", route => route.fulfill({ contentType: "image/svg+xml",
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="72" height="48"><rect width="72" height="48"/></svg>' }));
+  await page.goto(workUrl(local.url, "cube", { collections: { A: null } }));
+  const scene = page.locator(".wg-scene");
+  await page.locator('.wg-scene[data-time-resolution="decades"]').waitFor();
+  const coverage = await page.locator(".wg-coverage").innerText();
+  assert.equal(detailReads, 0, "Entering the overview loads no image detail packs");
+  await scene.press("PageDown");
+  const tooltip = page.getByRole("tooltip").filter({ hasText: /City/ });
+  await tooltip.waitFor();
+  assert.match(await tooltip.innerText(), /10 objects/);
+  await scene.press("Escape");
+  const zoomIn = button(page, "Zoom in");
+  for (let i = 0; i < 4; i++) await zoomIn.click();
+  await page.locator('.wg-scene[data-time-resolution="catalogue"]').waitFor();
+  const thumbnails = scene.locator(".wg-cube-thumb:not([hidden]) img");
+  await thumbnails.first().waitFor();
+  assert.equal(await page.locator(".wg-coverage").innerText(), coverage);
+  await scene.press("PageDown");
+  await tooltip.locator("img").waitFor();
+  assert.equal(await tooltip.locator("img").evaluate(img => img.complete && img.naturalWidth > 0), true);
+  await scene.press("Escape");
+  const tile = thumbnails.first();
+  const sample = new URL(await tile.getAttribute("src")).pathname.split("/").pop();
+  const box = await tile.boundingBox();
+  await page.mouse.click(box.x + 3, box.y + 3);
+  const focus = page.locator(".wg-focus");
+  await focus.getByRole("heading", { name: "Test photograph " + sample.slice(1), exact: true }).waitFor();
+  await button(focus, "Close").click();
+  for (let i = 0; i < 4; i++) await button(page, "Zoom out").click();
+  await page.locator('.wg-scene[data-time-resolution="decades"]').waitFor();
+  await thumbnails.first().waitFor({ state: "hidden" });
+}
+
 async function main() {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
   try {
@@ -865,12 +1031,16 @@ async function main() {
       await checkFailure(page, local);
     });
     console.log("Desktop workbench acceptance passed for the constructed case.");
+    await desktop(browser, path.join(output, "fixture"), checkRoleSelection);
+    await desktop(browser, path.join(output, "fixture"), checkCubeZoomPreviews);
     const [s2, s3] = process.argv.slice(2);
     if (s2) {
       await desktop(browser, s2, checkS2);
       console.log("Desktop workbench acceptance passed for the real S2 photography and Vienna pairs.");
     }
     if (s3) {
+      await desktop(browser, s3, (page, local) => checkPrintYear(page, local, s3));
+      console.log("The 1632 print group opens all 31 exact catalogue IDs among 686 overlapping records.");
       await desktop(browser, s3, checkDraftGeography);
       console.log("Collections drafts open directly in Map and Cube for Albertina and MAK books.");
       await desktop(browser, s3, checkS3);

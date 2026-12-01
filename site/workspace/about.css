@@ -1,6 +1,26 @@
-@import url("./charlemagne-cube.css");
-
 @layer components {
+  .ws-home-examples { max-inline-size: 80rem; margin-inline: auto; padding: 1rem var(--workspace-gutter) 2rem; }
+  .ws-home-examples ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+    gap: 1.4rem clamp(2rem, 5vw, 5rem);
+    padding: 0;
+    margin: 1rem 0 0;
+    list-style: none;
+  }
+  .ws-home-examples a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: .3rem 1rem;
+    text-decoration: none;
+    color: var(--accent-text);
+  }
+  .ws-home-examples strong { font-weight: 650; }
+  .ws-home-examples p { max-inline-size: 52ch; margin: 0; color: var(--muted); line-height: 1.45; }
+  .ws-home-examples a:hover strong { color: var(--ink); }
+  .ws-home-examples a:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+
   .ws-home-footer {
     max-inline-size: 80rem;
     margin-inline: auto;

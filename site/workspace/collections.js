@@ -1,7 +1,7 @@
 import { dateRoles, personRoles, placeRoles, unclassifiedType } from "./labels.js";
 import { h, icon, num } from "../shared/dom.js";
 import { institutionWebsites } from "./institution-websites.js";
-import { candidateSelection, collectionPart, evaluateSelection, fieldProfile, geographyCoverage } from "./selection.js";
+import { candidateSelection, collectionPart, defaultsToAllGeographicPlaces, evaluateSelection, fieldProfile, geographyCoverage } from "./selection.js";
 import { checkbox, countOf, keyedButton, restoreFocus, selectControl } from "./collection-controls.js";
 import { createCollectionEvidence } from "./collection-evidence.js";
 import { objectShare, typeFigure } from "./collection-type-figure.js";
@@ -14,14 +14,6 @@ const CONNECTIONS = [
   ["period", "Both represented in the selected period"],
 ];
 const PLACE_ROLES = ["depicted", "creation", "current", "publication"].map(id => [id, placeRoles[id]]);
-const COVERAGE_ICONS = new Map([
-  ["date", "calendar"],
-  ["place", "rolle"],
-  ["depictedPlace", "depicted-place"],
-  ["depicted", "depicted-place"],
-  ["person", "person"],
-  ["objectType", "object-type"],
-]);
 const selectedCount = (draft) => Object.keys(draft.collections).length;
 const own = (obj, key) => Object.hasOwn(obj, key);
 const PAGE_SIZE = 12;
@@ -56,7 +48,8 @@ export function renderCollections({ container, catalog, work, index,
   const labels = new Map(registeredTypes.map(type => [type.id, type.label]));
   const typesByRow = new Map(rows.map(row =>
     [row.id, registeredTypes.filter(type => row.typeCounts[type.id] > 0)
-      .sort((a, b) => row.typeCounts[b.id] - row.typeCounts[a.id] || a.label.localeCompare(b.label, "en"))]));
+      .sort((a, b) => Number(a.id === unclassifiedType.id) - Number(b.id === unclassifiedType.id)
+        || row.typeCounts[b.id] - row.typeCounts[a.id] || a.label.localeCompare(b.label, "en"))]));
   const hasWork = () => selectedCount(draft) > 0;
   const criterion = () => draft.connection ?? { kind: "type" };
 
@@ -353,7 +346,7 @@ export function renderCollections({ container, catalog, work, index,
     return { included, types, state, profile };
   }
 
-  function fieldCoverage(row, data, objectCount) {
+  function fieldCoverage(row, data) {
     const { id } = row;
     const { included, types, profile } = data;
     const count = types ? profile?.total : row.count;
@@ -362,17 +355,16 @@ export function renderCollections({ container, catalog, work, index,
       const opener = `field-${id}-${fieldId}`;
       const description = count == null ? `${label}, coverage unavailable` : `${label}, ${num(present)} / ${num(count)}`;
       const content = [
-        icon(COVERAGE_ICONS.get(fieldId) ?? "info"),
-        h("span", { text: fieldId === "objectType" ? "Type" : label }),
+        h("span", { text: label }),
         h("span", { class: "collection-field-value num", "aria-hidden": "true", text: objectShare(present, count) }),
       ];
-      return h("li", {},
+      return h("li", { class: ["objectType", "person"].includes(fieldId) ? "collection-field-secondary" : null },
         keyedButton(opener, content, () => open(opener),
           { disabled: count == null, "aria-controls": host, "aria-expanded": evidence.expanded(opener),
             "aria-label": description, "data-tip": description }));
     }
     const fields = catalog.fields.map(source => {
-      const field = source.id === "objectType" ? { ...source, label: "Type recorded" } : source;
+      const field = source.id === "objectType" ? { ...source, label: "Catalogue type supplied" } : source;
       const stats = (profile?.fields ?? row.profile)[field.id] ?? { present: 0, resolved: 0 };
       return coverageRow(field.id, field.label, stats.present, opener => {
         const availableIndex = exact?.collections.has(id) ? exact : previews.get(id)?.index;
@@ -380,9 +372,8 @@ export function renderCollections({ container, catalog, work, index,
         evidence.showField(host, opener, row, field, stats, count, ids, availableIndex);
       });
     });
-    return h("section", { class: "collection-coverage" },
-      h("h3", { class: "collection-coverage-title", "data-key": `coverage-title-${id}`, tabindex: -1 },
-        count == null ? "Field coverage pending for " : "Fields recorded across ", objectCount),
+    return h("section", { class: "collection-coverage", "aria-label": "Catalogue field coverage" },
+      h("h3", { class: "collection-field-heading", text: types ? "Fields in selected records" : "Catalogue fields" }),
       h("ul", { class: "collection-fields", role: "list" }, fields),
       count == null && included && error
         ? h("p", { class: "collection-muted", text: "Field coverage could not be loaded." }) : null,
@@ -397,20 +388,16 @@ export function renderCollections({ container, catalog, work, index,
     const count = types ? profile?.total ?? (types.length < 2 ? row.typeCounts[types[0]] ?? 0 : null) : row.count;
     const hasOpenCount = Number.isInteger(row.fullOpenRecords);
     const sampled = hasOpenCount && catalog.coverageScope === "open-sample";
-    const fullTyped = hasOpenCount && catalog.coverageScope === "full-open" && Boolean(types);
-    const shownCount = count == null ? `${countOf(row.count, "object")} total` : countOf(count, "object");
-    let countLabel = shownCount;
-    if (sampled) countLabel += types && count != null
-      ? `. ${countOf(row.count, "object")} sampled from ${num(row.fullOpenRecords)} OPEN objects`
-      : ` sampled from ${num(row.fullOpenRecords)} OPEN objects`;
-    else if (fullTyped && count != null) countLabel += ` in the subset of ${num(row.fullOpenRecords)} OPEN objects`;
-    else if (hasOpenCount && catalog.coverageScope === "full-open") countLabel += " in the full OPEN collection";
-    const objectCount = h("span", { class: "collection-object-count num", "aria-label": countLabel, role: "group" },
-        h("span", { "aria-hidden": "true", text: shownCount }),
-        sampled && h("span", { class: "collection-open-coverage", "aria-hidden": "true",
-          text: types && count != null ? `${num(row.count)} sampled from ${num(row.fullOpenRecords)} OPEN objects` : `of ${num(row.fullOpenRecords)} OPEN` }),
-        fullTyped && count != null && h("span", { class: "collection-open-coverage", "aria-hidden": "true",
-          text: `of ${num(row.fullOpenRecords)} OPEN` }));
+    let scope = countOf(row.count, "object");
+    if (sampled && row.count !== row.fullOpenRecords) {
+      scope = `Sample of ${num(row.count)} from ${num(row.fullOpenRecords)} open catalogue records`;
+    } else if (hasOpenCount && (sampled || catalog.coverageScope === "full-open")) {
+      scope = countOf(row.fullOpenRecords, "open catalogue record");
+    }
+    if (types) scope = count == null ? "Counting selected records…"
+      : `${num(count)} of ${countOf(row.count, "record")} selected`;
+    const objectCount = h("p", { class: "collection-object-count num", text: scope,
+      "data-key": `coverage-title-${id}`, tabindex: -1 });
     const collectionCheck = h("input", { type: "checkbox", checked: included && types === null,
       disabled: row.count === 0, "data-key": `selection-${id}`,
       onchange: event => {
@@ -430,9 +417,10 @@ export function renderCollections({ container, catalog, work, index,
         website && h("a", { class: "collection-website", href: website, target: "_blank", rel: "noopener noreferrer",
           "data-key": `website-${id}`,
           "aria-label": websiteLabel, "data-tip": websiteLabel }, icon("external", 16)),
-        row.institution && row.institution !== row.name && h("p", { class: "collection-muted", text: row.institution })),
+        row.institution && row.institution !== row.name && h("p", { class: "collection-muted", text: row.institution }),
+        objectCount),
       editTypes(row),
-      fieldCoverage(row, data, objectCount),
+      fieldCoverage(row, data),
       !included && candidate(row, state));
   }
 
@@ -442,7 +430,7 @@ export function renderCollections({ container, catalog, work, index,
     const shared = result?.shared.size > 0;
     const status = shared ? `${countOf(result.ids.size, "matching object")}`
       : result ? explanation(result.reason) : "";
-    return h("div", { class: "collection-compare" },
+    return [
       keyedButton("connection-toggle", "Compare collections", () => {
         showComparison = !showComparison;
         if (!showComparison) clearConnectionEvidence();
@@ -469,16 +457,17 @@ export function renderCollections({ container, catalog, work, index,
           sharedKeys("all", result, exact, true),
           keyedButton("collection-open-shared", "Open matches in Explore",
             () => commit({ ...draft, connection: criterion(), scope: "shared" }), { disabled: !result.valid })),
-      ]));
+      ])];
   }
 
   function plottedCoverage(work, result, explainCube = false) {
-    if (!coverageByResult.has(result)) coverageByResult.set(result, geographyCoverage(exact, work, result));
+    const allPlaces = explainCube && defaultsToAllGeographicPlaces(work);
+    if (!coverageByResult.has(result)) coverageByResult.set(result, geographyCoverage(exact, work, result, allPlaces));
     const { map, cube } = coverageByResult.get(result);
-    const text = map
+    const coverage = map
       ? `${countOf(map, "object")} with an eligible place, ${num(cube)} also with a date.`
-      : "No objects have a mappable place under the current settings."
-        + (explainCube ? " Open cube will show object types." : "");
+      : explainCube ? "No mappable places." : "No objects have a mappable place under the current settings.";
+    const text = !cube && explainCube ? `${coverage} Cube shows object types.` : coverage;
     return h("p", { class: "collection-view-coverage collection-muted", text });
   }
 
@@ -490,30 +479,31 @@ export function renderCollections({ container, catalog, work, index,
     const selectedNames = selectedIds.map(id => names.get(id) ?? id);
     const selectionLabel = selectedNames.length <= 2 && selectedNames.length
       ? `Selected: ${selectedNames.join(", ")}` : `${countOf(selectedNames.length, "collection")} selected`;
+    const [compareToggle, comparePanel] = comparison();
     return h("section", { class: "collection-footer", "aria-label": "Collection selection" },
       h("div", { class: "collection-selection-heading" },
         h("div", { class: "collection-selected-names" }, h("strong", { text: selectionLabel })),
         h("p", { "aria-live": "polite", text: valid ? count
           : error ?? (currentResult ? "No objects selected." : "Loading selection…") }),
+        valid && plottedCoverage({ ...draft, scope: "full" }, currentResult, true),
         keyedButton("collection-clear", "Clear selection", () => {
           change(() => {
+            for (const id of selectedIds) evidence.clear({ host: `field-panel-${id}` });
             draft.collections = {};
             draft.connection = null;
             showComparison = false;
           });
           onSelectionCleared?.(draft);
           restoreFocus(body, `selection-${selectedIds[0]}`);
-        }, { class: "collection-secondary-action collection-clear" })),
-      h("div", { class: "collection-selection-detail" },
-        valid && plottedCoverage({ ...draft, scope: "full" }, currentResult, true)),
-      h("div", { class: "collection-actions" },
+        }, { class: "collection-secondary-action" }),
         hasWork() && keyedButton("collection-open-cube", "Open cube",
           () => commit({ ...draft, scope: "full", keys: null }, "cube"), { class: "collection-primary", disabled: !valid }),
         hasWork() && keyedButton("collection-open-full", "Open in Explore",
           () => commit({ ...draft, scope: "full", keys: null }),
           { class: "collection-secondary-action", disabled: !valid, "data-tip": "Open the selected catalogue records as a list" }),
         error && keyedButton("collection-retry", "Retry", refresh),
-        comparison()));
+        compareToggle),
+      comparePanel);
   }
 
   function drawCatalogue(result) {

@@ -178,7 +178,7 @@ function modelEvidence(items, places) {
     return h(
       "li",
       { title: item.run ? `Run ${item.run}` : null },
-      h("p", { class: "rec-place" },
+      h("p", { class: "rec-place metadata-row" },
         glyph(item.humanVerified ? "llmOk" : "llm", 12),
         [role, target, CONCERNS[item.concerns], use].filter(Boolean).join(", "),
         h("span", { class: "tag", text: reviewStatus(item) }),
@@ -269,7 +269,7 @@ function evidence(rec, places, title, date) {
   const location = modelRecord ? modelEvidence(rec.modelEvidence, places) : [
     h(
       "p",
-      { class: "rec-place" },
+      { class: "rec-place metadata-row" },
       g ? glyph(g, 12) : null,
       h("span", { text: [ownPlace, k >= 0 ? ORIGINS[k].label : "Unknown place source"].filter(Boolean).join(", ") }),
       status ? h("span", { class: "tag", text: status }) : null,
@@ -282,12 +282,12 @@ function evidence(rec, places, title, date) {
     dates,
     objectTypeEvidence(rec),
     location,
-    provider ? h("p", { text: provider }) : null,
     h(
       "p",
-      { class: "rec-links" },
+      { class: "rec-links metadata-row" },
+      url ? h("a", { href: url, "aria-label": (provider || "Institution") + ": " + title, text: provider || "Institution" }) :
+        provider ? h("span", { text: provider }) : null,
       kp ? h("a", { href: kp, class: "rec-primary", "aria-label": "Kulturpool: " + title, "data-tip": "Kulturpool ID " + rec.id, text: "Kulturpool" }) : null,
-      url ? h("a", { href: url, "aria-label": "Institution: " + title, text: "Institution" }) : null,
       rights ? h("span", {}, "Object rights: ", rights) : null,
       h("span", { text: "Metadata CC0" }),
     ),

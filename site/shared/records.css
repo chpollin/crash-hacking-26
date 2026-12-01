@@ -153,13 +153,6 @@
     margin: 0;
   }
 
-  .rec-place,
-  .rec-links {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-1) var(--space-3);
-  }
 
   .rec-chain ol {
     display: grid;

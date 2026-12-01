@@ -1,18 +1,35 @@
 # Site design
 
-Space Time Kultur(pool)Cube lets a researcher choose museum objects, examine their catalogue records and trace them across space and time. Collections, Explore, Map and Space-time cube are the four workspace entries. The local full OPEN workspace and the published historical pilot have different data and interfaces. [Project decisions](../knowledge/plan.md#decisions) and [release evidence](../knowledge/testing.md#collection-workspace).
+Space Time ([Kulturpool](https://kulturpool.at/)) Cube lets a researcher choose museum objects, examine their catalogue records and trace them across space and time. Collections, Explore, Map and Space-time cube are the four workspace entries. The local full OPEN workspace and the published historical pilot have different data and interfaces. [Project decisions](../knowledge/plan.md#decisions) and [release evidence](../knowledge/testing.md#collection-workspace).
 
 ## Collection workspace
 
+### Decisions from interface reviews
+
+| Area | Behaviour to preserve during changes |
+|---|---|
+| Navigation | The logo opens Home. Collections opens the institution grid immediately. Explore, Map and Cube follow the chosen collections and object types. Starting a new selection clears the previous example’s search and dates. Browser Back restores the previous context. |
+| Home and examples | Keep the image cube. The full OPEN homepage links directly to the Wienbibliothek geographic cube. Preserve the distinction between historical events and the dates of museum objects depicting them. |
+| Visual hierarchy | The header uses the cube logo as the Home link. The project title and Kulturpool link appear in the Home introduction. Burgundy identifies interactive elements. Omit middle-dot separators, decorative rules and borders around examples. Allow short controls to share a row on desktop and wrap at phone widths. |
+| Collections and Explore | State which records are selected, the denominator for each count, and the active search scope. Use plain language for data coverage. Keep the sort controls reachable and align autocomplete counts with the resulting object set. |
+| Objects and Basket | Use the same bookmark action on records and groups. Show an eligible image, attribution, source and key metadata on selection. Give icons accessible names, keyboard focus and tooltips. Preserve access to the original record and detailed evidence. |
+| Map and Cube | Keep the geographic frame visible when no objects qualify. Show the selected scope, active roles and plotted object count. Distinguish an inferred place from a confirmed role. Mark catalogue ranges and distinguish undated objects. Connect points only when the data support the relationship. |
+
 ### Current behaviour
 
-Collections opens with the interactive Charlemagne image cube. Browse collections jumps directly to the institution grid. The project method, data and rights, and credits follow the grid. Existing About links open this same page.
+Explore can filter the active collection selection or search results by proposed places and datings. The Proposals control distinguishes rule-based matches, model proposals and values for which both methods contributed a proposal. A place statement and its proposed authority match can contribute to the same value. When a record opens, its card identifies each matching value.
 
-The cube draws on 38 selected records from five institutions. The catalogue connects 37 works to Charlemagne through their titles and one through its subject field. For the devotional print of St Utto, that subject entry is the evidence for inclusion. Height represents the catalogue dating of the object, using the midpoint for a range. Horizontal spacing keeps the images selectable as the cube turns. Six undated works appear below the time axis. Each selection links back to its source and image rights. [Image catalogue](workspace/charlemagne-works.json).
+The map includes geocoded catalogue places whose role is unspecified. The unknown-role layer distinguishes recorded and proposed evidence. Options reports distinct objects for each kind of evidence. A catalogue-year filter includes intervals that overlap the requested years. Without a year filter the map also includes undated objects. Neither the place reference nor the object's catalogue date alone establishes a biographical event.
+
+The cube groups catalogue objects by places or object types. Older correspondence links reopen the selected collections in the standard cube.
+
+Home opens with the Charlemagne image cube. Its single presentation example, “Vienna through time in the Wienbibliothek”, opens the library collection grouped by place. The example appears when the catalogue includes the library and is not marked as test data. Method, rights and credits follow. Browse collections and the Collections navigation link open the institution grid directly. The header logo returns home.
+
+The cube draws on 38 selected records from five institutions. The catalogue connects 37 works to Charlemagne through their titles and one through its subject field. For the devotional print of St Utto, that subject entry is the evidence for inclusion. Height represents the catalogue dating of the object, using the midpoint for a range. Horizontal spacing keeps the images selectable as the cube turns. Six undated works remain accessible through the work picker. Each selection links back to its source and image rights. [Image catalogue](workspace/charlemagne-works.json).
 
 A collection checkbox selects all its objects. Individual type controls select the union of those types. A mixed checkbox identifies a partial collection. Field coverage uses the current subset as its denominator and counts each object once per field. Objects can have several types. The percentage with a supplied type and the percentage mapped to a workspace category answer different questions.
 
-Opening the selection applies it. Direct navigation from Collections to Map or Space-time cube also carries the current draft. An optional comparison selects keys shared by all participating subsets. Geographic keys require an identified place and an explicit shared role. Person keys use authority identifiers. Period comparisons use an inclusive window and dating role. Both a claim and its identity link must qualify. [Selection rules](workspace/selection.js).
+Opening the selection applies it. Direct navigation from Collections to Explore, Map or Space-time cube also carries the current draft. An optional comparison selects keys shared by all participating subsets. Geographic keys require an identified place and an explicit shared role. Person keys use authority identifiers. Period comparisons use an inclusive window and dating role. Both a claim and its identity link must qualify. [Selection rules](workspace/selection.js).
 
 ### Object search
 
@@ -20,17 +37,17 @@ The bookmark saves an object by Kulturpool ID. On a group it saves the remaining
 
 Explore supports release-wide retrieval and searching within a working set. The query searches identifiers, titles, names, subjects and descriptions. Name variants can resolve to the same query. Ranked hits show the matched excerpt when the title does not explain the result. Result facets and geographic actions use the same search scope. An object opens inline and can be saved by its Kulturpool ID. Browser history and older Search and Explorer links preserve the relevant context. [Routes](workspace/routes.js) and [desktop acceptance](../tests/site/search-browser.cjs).
 
-Map circles group objects by canonical place. Circle area follows the unique object count, with a minimum visible radius. Sectors show collection contributions. Both views can display explicitly marked place proposals whose roles are unknown. Opening a geographic group supplies its underlying IDs to Explore. A saved Basket entry survives a change of search or collection. A record without eligible geography remains available in Explore. [Geographic implementation](workspace/geography.js).
+Map circles group objects by canonical place. Circle area follows the unique object count, with a minimum visible radius. Sectors distinguish place roles. Map and Cube share the same legend, eligibility options and evidence display. Proposed evidence carries a dashed outline. Opening a geographic group supplies its underlying IDs to Explore. A saved Basket entry survives a change of search or collection. A record without eligible geography remains available in Explore. [Geographic options](workspace/geography-options.js), [legend](workspace/geography-controls.js), [evidence display](workspace/geography-evidence.js).
 
-The geographic cube fits its time axis to the catalogue dates of the visible selection. Explore’s search years and any additional Cube year limits determine which parts of an interval are visible. The object details retain the original catalogue interval. A selection dated to a single year shares one labelled time plane. In the 1848 revolution example, all 2,530 plotted objects have year-level publication dates. Some titles mention individual days. Establishing what happened on those days requires evidence from each record before a month or day can be plotted.
+The geographic cube fits its time axis to the catalogue dates of the visible selection. Explore’s search years and any additional Cube year limits determine which parts of an interval are visible. The object details retain the original catalogue interval. A selection dated to a single year shares one labelled time plane. The [Vienna 1848 presentation case](../knowledge/data.md#vienna-publication-places-18401855) uses a wider year range to show the concentration at Wien. The [Revolution search](../knowledge/testing.md#integrated-local-full-open-checks) uses a text query and a single year. Some titles mention individual days. A day plotted as an event requires separate evidence.
 
 ## Charlemagne’s journey to Rome
 
-The Collections introduction loads the Charlemagne itinerary into the workspace Map. Space-time cube shows the same selected station on its time axis. Both use the shared navigation and accept a direct link with the case and station. Five selected events at Mainz, Ravenna, Ancona and Rome trace the journey to the imperial coronation in 800. Capped vertical bars show possible date ranges. Dotted links connect the places in their recorded order.
+The itinerary deep link loads five historical events into the workspace Map. The Space-time cube presents the same selected event on its time axis. Direct links identify the dataset and selected station. Mainz, Ravenna, Ancona and Rome trace the journey to the imperial coronation in 800. The source distinguishes the order of the stations from their possible dates.
 
 Select an event on the figure or in the ordered station list to read the source summary. The coronation links a later MAK photograph through its exact Kulturpool ID. Its catalogue date and image rights belong to the photograph. The historical dates, date bounds and Regesta Imperii references are in [the itinerary data](itinerary/charlemagne.js). Ravenna's plotting window follows the order of the surrounding entries. It represents the available dating window for the reported stay.
 
-The full OPEN homepage also opens a collection-based map for the Wienbibliothek search “Revolution” with a catalogue interval intersecting 1848. The publication-place filter uses the collection’s mapped spatial field. A record can mention a second place in that field. Inspect the original record before interpreting a point as the place of printing or the site of an event. [Reproducible comparison](../analysis/named_correspondence_places.mjs).
+A separate reference search in the full OPEN workspace maps Wienbibliothek records matching “Revolution” whose catalogue interval intersects 1848. The publication-place filter uses the collection’s mapped spatial field. A record can mention a second place in that field. Inspect the original record before interpreting a point as the place of printing or the site of an event. [Reproducible comparison](../analysis/named_correspondence_places.mjs).
 
 ## Proposed project-wide redesign
 
@@ -54,7 +71,7 @@ Use the existing locally served Inter family. Give object and institution names 
 |---|---|
 | Burgundy emphasis plus a check, disclosure arrow or visible focus outline | An interaction state. Object titles use ink at rest. The shape distinguishes selecting a set, opening a record and moving keyboard focus. |
 | Type pictogram with a name in an indigo shade | An object category. Reuse the same glyph in cards, filters and results. The neutral minus in a circle means Unclassified. A dash in a metadata cell means that field is unavailable. |
-| Collection colour within a geographic mark and its legend | The institution contributing those objects. Keep the legend close to the data. |
+| Place-role colour within a geographic mark and its legend | The relationship between an object and a place. A separate unknown-role layer identifies places for which that relationship is unresolved. |
 | Source wording, a named role and a review status | Evidence for an interpretation. A source attribution under an image identifies the image provider. A proposed place or type belongs beside the affected value and links to the passage that supports it. |
 
 Use spacing for groups and a subtle divider where readers need to track a table row. Icons for actions have English accessible names, keyboard focus and a tooltip. Keep original titles, names and source quotations in their supplied language. [Design tokens](shared/tokens.css).
@@ -63,7 +80,7 @@ Use spacing for groups and a subtle divider where readers need to track a table 
 
 1. Compare Albertina with a small holding. Identify which objects a coverage percentage describes and select a type without opening a dialog.
 2. Run the S3 Karl der Große search. Check 51 release-wide matches, 20 in Albertina and seven after choosing Print. Expand a record, save it and return to the same result position. Test the grouped proposal against the ranked list, especially when leading titles are nearly identical.
-3. Switch an Albertina selection to Map and Cube. In the documented S3 build, 8,815 objects have proposals without an assigned place role. Explain the empty explicit-role view and provide access to its objects. A separate proposal layer would require its own opt-in, role wording and evaluation. Use a collection with eligible coordinates as a positive control.
+3. Switch a new Albertina selection to Map and Cube. Full build 22fa4ac4305126b9c6c6ec56 has 8,815 mappable objects with a proposed place of unknown role. Of those, 7,148 also have an eligible catalogue date. Turn the unknown-role layer off and on and compare the counts after reloading. The legacy link restricted to depicted places with proposals disabled opens with zero eligible objects.
 4. Measure time to the first usable result and bytes transferred on a cold search and a broad working-set query. A layout that looks complete while delaying every row still needs work. Record build, viewport, query and observed behaviour with the evidence.
 
 [Albertina source sample](../analysis/albertina-place-sample.md) and [workspace checks](../knowledge/testing.md#collection-workspace).

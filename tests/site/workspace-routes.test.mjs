@@ -4,11 +4,11 @@ import { placeRoles } from "../../site/workspace/labels.js";
 
 import { canUseLegacyFallback, emptyWork, migrateTimeRoute, readRoute, routeQuery, usesLegacyRoute, views } from "../../site/workspace/routes.js";
 
-test("the bare workspace starts at Collections with an empty working set", () => {
+test("the bare workspace starts at Home with an empty working set", () => {
   const route = readRoute("");
-  assert.equal(route.view, "collections");
+  assert.equal(route.view, "home");
   assert.deepEqual(route.work, emptyWork());
-  assert.equal(routeQuery(route), "?view=collections");
+  assert.equal(routeQuery(route), "?view=home");
 });
 
 test("Cube year links accept reversed and open bounds like Explore", () => {
@@ -18,11 +18,11 @@ test("Cube year links accept reversed and open bounds like Explore", () => {
   assert.deepEqual([open.cubeFrom, open.cubeTo], [1848, null]);
 });
 
-test("the former About route opens and serializes as Collections", () => {
+test("the former About route opens and serializes as Home", () => {
   const query = "?view=about&q=Karl+der+Gro%C3%9Fe";
   assert.equal(usesLegacyRoute(query), false);
-  assert.equal(routeQuery(readRoute(query)), "?view=collections&q=Karl+der+Gro%C3%9Fe");
-  assert.equal(readRoute("", { previousView: "about" }).previousView, "collections");
+  assert.equal(routeQuery(readRoute(query)), "?view=home&q=Karl+der+Gro%C3%9Fe");
+  assert.equal(readRoute("", { previousView: "about" }).previousView, "home");
 });
 
 test("the Charlemagne itinerary keeps its station, working set and filters between Map and Cube", () => {
@@ -149,4 +149,50 @@ test("every place role offered by the map survives navigation and reload in the 
     assert.equal(readRoute(routeQuery({ ...map, view: "cube" })).searchPlaceRole, role);
   }
   assert.equal(readRoute("?view=cube&scope=search&searchPlaceRole=invalid").searchPlaceRole, "depicted");
+});
+
+test("proposal facets round-trip across result views and clear together", () => {
+  for (const view of ["explore", "map", "cube"]) {
+    for (const field of ["any", "place", "date"]) {
+      for (const method of ["", "rule", "llm", "both"]) {
+        const query = new URLSearchParams({ view, scope: "work-search", proposalField: field, proposalMethod: method });
+        const route = readRoute(query);
+        assert.equal(usesLegacyRoute(query), false);
+        assert.equal(route.search.proposalField, field);
+        assert.equal(route.search.proposalMethod || "", method);
+        assert.deepEqual(readRoute(routeQuery(route)), route);
+      }
+    }
+  }
+  for (const invalid of ["proposalMethod=both", "proposalField=role&proposalMethod=rule"]) {
+    assert.doesNotMatch(routeQuery(readRoute("?view=explore&scope=collections&" + invalid)), /proposal/);
+  }
+});
+
+test("geographic layer URLs preserve explicit legacy roles, multiple roles and an empty selection", () => {
+  const compact = readRoute("?view=map&work=" + encodeURIComponent(JSON.stringify({ collections: { albertina: null } })));
+  assert.equal(compact.geographyUsesLegacyRole, false);
+  assert.deepEqual(readRoute(routeQuery({ ...compact, view: "cube" })), { ...compact, view: "cube" });
+  const work = { ...emptyWork(), collections: { albertina: null } };
+  const url = "?view=cube&work=" + encodeURIComponent(JSON.stringify(work));
+  assert.equal(readRoute(url).geographyUsesLegacyRole, true);
+  const seeded = readRoute(url + "&geoProposals=1&unknownPlaceProposals=1");
+  assert.equal(seeded.geographyUsesLegacyRole, false);
+  assert.equal(seeded.unknownPlaceProposals, true);
+  assert.equal(seeded.geographyRoles, null);
+  for (const roles of [[], ["publication", "creation"]]) {
+    const route = { ...seeded, geographyRoles: roles, unknownPlaceProposals: false, geographyProposals: false };
+    assert.deepEqual(readRoute(routeQuery(route)), route);
+  }
+});
+
+test("retired correspondence links restore the collection in the standard cube", () => {
+  const work = { collections: { "wienbibliothek-im-rathaus": null } };
+  const query = new URLSearchParams({ view: "cube", work: JSON.stringify(work),
+    cubeFloor: "correspondence", cubeWriter: "dd456ab9-da68-488c-bb7f-fa0336c07d5b" });
+  assert.equal(usesLegacyRoute(query), false);
+  const route = readRoute(query);
+  assert.equal(route.cubeFloor, "auto");
+  assert.deepEqual(route.work.collections, work.collections);
+  assert.doesNotMatch(routeQuery(route), /cubeWriter|correspondence/);
 });

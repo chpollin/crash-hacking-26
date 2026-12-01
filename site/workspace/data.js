@@ -1,5 +1,6 @@
 import { createSelectionIndex } from "./selection.js";
 import { workspaceDataUrl } from "./data-url.js";
+import { withArchivedPlace } from "./rome-evidence.js";
 
 async function fetchJSON(url, options) {
   const response = await fetch(url, options);
@@ -87,6 +88,8 @@ export function createRepository(catalog) {
     if (!Array.isArray(objects) || objects.some(row => !row.id || row.collectionId !== collectionId)) {
       throw new Error("Invalid collection index");
     }
+    // Keep the shard's array identity so an incomplete index can be revalidated.
+    for (let i = 0; i < objects.length; i++) objects[i] = withArchivedPlace(objects[i]);
     return objects;
   }
   async function indexRows({ collectionId, path }) {
@@ -137,7 +140,7 @@ export function createRepository(catalog) {
       cache.delete(part);
       throw new Error("Object details unavailable");
     }
-    return record;
+    return withArchivedPlace(record);
   }
   async function lookup(ids) {
     const wanted = [...new Set(ids)];

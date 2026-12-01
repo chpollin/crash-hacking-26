@@ -155,7 +155,7 @@ async function main() {
     await page.getByRole("searchbox").fill("Object 33");
     assert.equal(await row.count(), 1);
     const [download] = await Promise.all([
-      page.waitForEvent("download"), page.getByRole("button", { name: "Download CSV" }).click(),
+      page.waitForEvent("download"), page.getByRole("button", { name: "Download basket (3) as CSV" }).click(),
     ]);
     assert.equal(download.suggestedFilename(), "kulturpool-basket.csv");
     assert.equal(await readFile(await download.path(), "utf8"), [
@@ -173,8 +173,8 @@ async function main() {
     await page.getByText("Unavailable in this data release").waitFor();
     await page.keyboard.press("Enter");
     assert.equal(await row.count(), 0);
-    assert.equal(await page.locator(".ws-explorer-status").textContent(), "0 saved objects, 0 collections");
-    await page.getByText("Save objects in Explore to collect them here.").waitFor();
+    assert.equal(await page.locator(".ws-explorer-status").isVisible(), false);
+    await page.getByText("Save objects in Explore, Map or the space-time cube to collect them here.").waitFor();
     assert.equal(await page.locator(":focus").textContent(), "Open Explore");
     await page.keyboard.press("Enter");
     assert.equal(await row.count(), 30);

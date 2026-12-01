@@ -3,7 +3,7 @@ import { bookmarkButton } from "./bookmark.js";
 import { glyphFor } from "./collection-type-figure.js";
 import { unclassifiedType, yearText } from "./labels.js";
 import {
-  filterSearchRecords, loadSuggestionLabels, normalizeSearch, searchAvailable, searchExcerpt, SearchQueryError,
+  filterProposalSearchRecords, loadSuggestionLabels, normalizeSearch, searchAvailable, searchExcerpt, SearchQueryError,
   searchRecords, searchSuggestions, searchUsesVariants,
 } from "./search-data.js";
 
@@ -12,10 +12,11 @@ const defaults = { query: "", collection: "", type: "", date: "", from: null, to
 const collectionOrder = new Intl.Collator("en", { sensitivity: "base" });
 
 function selectField(name, title, entries, value, change) {
-  const control = h("select", { name, onchange: () => change(name, control.value) },
+  const labelId = "ws-search-label-" + name;
+  const control = h("select", { name, "aria-labelledby": labelId, onchange: () => change(name, control.value) },
     entries.map(([id, label]) => h("option", { value: id, text: label, "data-label": label })));
   if ([...control.options].some(option => option.value === value)) control.value = value;
-  return h("label", {}, h("span", { text: title }), control);
+  return h("label", {}, h("span", { id: labelId, text: title }), control);
 }
 
 function navigate(event, action) {
@@ -93,6 +94,22 @@ export function renderSearch({
     selectField("type", "Object type", [["", "All"], ...types.map(row => [row.id, row.label])], state.type, refine),
     h("div", { class: "ws-search-date-field" }, h("span", { text: "Dating" }), dating));
   const yearRange = h("div", { class: "ws-search-years", hidden: state.from == null && state.to == null }, from.label, to.label);
+  const fieldChoices = [["", "All records"], ["any", "Place or dating"], ["place", "Place"], ["date", "Dating"]];
+  const methodChoices = [["", "Either method"], ["rule", "Rule-based"], ["llm", "LLM"], ["both", "Both on the same value"]];
+  const field = selectField("proposalField", "Proposal field", fieldChoices, state.proposalField, refine);
+  const method = selectField("proposalMethod", "Proposal method", methodChoices, state.proposalMethod, refine);
+  const proposalSummary = h("summary", { "data-search-key": "proposals" });
+  const proposals = h("details", { class: "ws-search-proposals", open: Boolean(state.proposalField) }, proposalSummary,
+    h("div", { class: "ws-proposal-controls" }, field, method));
+  function showProposals() {
+    const active = Boolean(state.proposalField);
+    field.querySelector("select").value = state.proposalField || "";
+    method.querySelector("select").value = state.proposalMethod || "";
+    method.querySelector("select").disabled = !active;
+    proposalSummary.textContent = active
+      ? `Proposals (${new Map(fieldChoices).get(state.proposalField)}, ${new Map(methodChoices).get(state.proposalMethod || "")})`
+      : "Proposals";
+  }
   const status = h("p", { class: "ws-search-status", role: "status" });
   let matches = [];
   function changeSort(value, group, column) {
@@ -160,7 +177,7 @@ export function renderSearch({
       h("label", { class: "visually-hidden", for: input.id, text: searchScopeLabel ?? "Search objects" }), input, listbox),
       h("div", { class: "ws-search-buttons" },
         h("button", { class: "ws-search-submit", type: "submit", text: "Find", "data-search-key": "submit" }), reset)),
-    refinement, yearRange, h("div", { class: "ws-search-count" }, status));
+    refinement, yearRange, h("div", { class: "ws-search-count" }, status), proposals);
   container.append(h("section", { class: "ws-search", "aria-label": "Search objects" },
     form, actions, results, more));
 
@@ -195,9 +212,12 @@ export function renderSearch({
     const show = () => {
       if (normalizeSearch(value).length < 2) return;
       const candidates = [value, ...searchSuggestions(catalog, value, suggestionLabels)];
-      suggestions = [...candidates];
-      const counts = suggestions.map(() => h("span", { class: "ws-suggestion-count" }));
-      const entries = suggestions.map((label, index) => {
+      suggestions = [value];
+      const counts = candidates.map(() => h("span", { class: "ws-suggestion-count" }));
+      const relatedOptions = h("ul", { role: "presentation", class: "ws-related-options" });
+      const related = h("li", { role: "group", "aria-label": "Related searches" },
+        h("span", { class: "ws-related-heading", "aria-hidden": "true", text: "Related searches" }), relatedOptions);
+      const entries = candidates.map((label, index) => {
         const variants = index > 0 && searchUsesVariants(catalog, label);
         const kind = variants ? "Name variants" : "Full text";
         return h("li", {
@@ -209,7 +229,7 @@ export function renderSearch({
         }, modeIcon(variants), h("span", {}, index === 0 ? `Search for “${label}”` : label,
           (index === 0 || variants) && h("small", { class: "ws-suggestion-kind", text: kind })), counts[index]);
       });
-      listbox.replaceChildren(...entries);
+      listbox.replaceChildren(entries[0]);
       listbox.hidden = false;
       input.setAttribute("aria-expanded", "true");
       clearTimeout(countTimer);
@@ -226,20 +246,18 @@ export function renderSearch({
             const mode = index === 0 ? "text" : undefined;
             const { records } = await searchRecords(catalog, { ...state, query, mode }, { signal: current, allowedIds });
             if (current.aborted || signal?.aborted || generation !== suggestionGeneration) break;
-            if (index > 0 && !records.length) {
-              const activeLabel = suggestions[activeOption];
-              suggestions = suggestions.filter(label => label !== query);
-              entries[index].remove();
-              activeOption = suggestions.indexOf(activeLabel);
-              if (activeOption < 0) input.removeAttribute("aria-activedescendant");
-              continue;
-            }
+            if (index > 0 && !records.length) continue;
             const label = `${num(records.length)} ${records.length === 1 ? "result" : "results"}`;
             counts[index].textContent = label;
             entries[index].setAttribute("aria-description",
               (index > 0 && searchUsesVariants(catalog, query) ? "Name variants, " : "Full text, ") + label);
+            if (index > 0) {
+              suggestions.push(query);
+              if (!related.parentNode) listbox.append(related);
+              relatedOptions.append(entries[index]);
+            }
           } catch {
-            // A suggestion remains usable while its count is unavailable.
+            // Direct full-text submission remains available if counting fails.
           }
         }
       }, 300);
@@ -275,10 +293,11 @@ export function renderSearch({
       event.preventDefault();
       activeOption = key === "ArrowDown" ? (activeOption + 1) % suggestions.length
         : (activeOption < 0 ? suggestions.length - 1 : (activeOption + suggestions.length - 1) % suggestions.length);
-      for (const [index, option] of [...listbox.children].entries()) {
+      const options = listbox.querySelectorAll('[role="option"]');
+      for (const [index, option] of options.entries()) {
         option.setAttribute("aria-selected", String(index === activeOption));
       }
-      const option = listbox.children[activeOption];
+      const option = options[activeOption];
       input.setAttribute("aria-activedescendant", option.id);
       option.scrollIntoView({ block: "nearest" });
     }
@@ -287,6 +306,7 @@ export function renderSearch({
   function refine(name, value) {
     closeSuggestions();
     state = { ...state, [name]: value === "range" && name === "date" ? "" : value };
+    if (name === "proposalField" && !value) delete state.proposalMethod;
     if (name === "date") {
       showDating(value);
       yearRange.hidden = value !== "range";
@@ -317,7 +337,7 @@ export function renderSearch({
   }
 
   function hasFilters() {
-    return state.collection || state.type || state.date || state.from != null || state.to != null;
+    return state.proposalField || state.collection || state.type || state.date || state.from != null || state.to != null;
   }
 
   function updateReset() {
@@ -430,7 +450,7 @@ export function renderSearch({
       if (current !== detailRequest || signal?.aborted) return;
       if (!detail) throw new Error("Missing record");
       const row = { ...object, collectionName: institutions.get(object.collectionId) };
-      content.replaceChildren(...detailNodes(detail, row, id => typeById.get(id)?.label ?? id));
+      content.replaceChildren(...detailNodes(detail, row, id => typeById.get(id)?.label ?? id, state));
     } catch {
       if (current !== detailRequest || signal?.aborted) return;
       content.replaceChildren(h("p", { role: "alert", text: "The record could not be loaded." }),
@@ -476,11 +496,15 @@ export function renderSearch({
   }
 
   function showFacets(facets) {
-    for (const select of refinement.querySelectorAll("select")) {
-      for (const option of select.options) {
+    for (const [select, options] of facetOptions) {
+      const selected = state[select.name];
+      select.replaceChildren(...options.filter(option => {
         const count = facets?.[select.name].get(option.value);
-        option.textContent = count && !option.selected ? `${option.dataset.label} (${num(count)})` : option.dataset.label;
-      }
+        option.textContent = count && option.value !== selected
+          ? `${option.dataset.label} (${num(count)})` : option.dataset.label;
+        return !option.value || option.value === selected || count > 0;
+      }));
+      select.value = selected || "";
     }
     for (const [value, button] of dateButtons) {
       const count = facets?.date.get(value);
@@ -529,9 +553,12 @@ export function renderSearch({
     searchMode.hidden = !hasQuery;
     if (hasQuery) searchMode.replaceChildren(modeIcon(variants),
       h("span", { text: variants ? "Name variants" : "Full text" }));
-    refinement.hidden = !hasQuery && !workingObjects?.length;
+    const globalProposalSearch = Boolean(state.proposalField && !workingObjects);
+    refinement.hidden = !hasQuery && !workingObjects?.length && !globalProposalSearch;
+    proposals.hidden = workingObjects ? !workingObjects.length : !searchAvailable(catalog);
+    showProposals();
     try {
-      if (!hasQuery && !workingObjects?.length) {
+      if (!hasQuery && !workingObjects?.length && !globalProposalSearch) {
         status.textContent = "";
         return;
       }
@@ -540,15 +567,18 @@ export function renderSearch({
         return;
       }
       status.textContent = "Searching…";
-      const { records, counts, facets } = hasQuery
+      const { records, counts, facets } = hasQuery || globalProposalSearch
         ? await searchRecords(catalog, state, { signal: own, allowedIds })
-        : filterSearchRecords([...workingObjects].sort((a, b) =>
-          collectionOrder.compare(a.sortTitle || a.title || "", b.sortTitle || b.title || "") || a.id.localeCompare(b.id)), state);
+        : await filterProposalSearchRecords(catalog, [...workingObjects].sort((a, b) =>
+          collectionOrder.compare(a.sortTitle || a.title || "", b.sortTitle || b.title || "") || a.id.localeCompare(b.id)), state, { signal: own });
       if (own.aborted || signal?.aborted) return;
       showFacets(facets);
       if (!records.length) {
         status.dataset.message = "";
-        status.textContent = hasQuery ? `No results for “${state.query}”.` : "No results with these filters.";
+        const collection = institutions.get(state.collection);
+        const description = hasQuery ? `No results for “${state.query}”`
+          : state.proposalField ? "No objects match these proposal filters" : "No results with these filters";
+        status.textContent = collection ? `${description} in ${collection}.` : description + ".";
         if (hasFilters()) {
           actions.append(h("button", { class: "text-btn", type: "button", text: "Clear filters",
             onclick: () => resetSearch(false) }));
@@ -588,6 +618,7 @@ export function renderSearch({
     }
   }
 
+  const facetOptions = [...refinement.querySelectorAll("select")].map(select => [select, [...select.options]]);
   run(searchPosition, initialRecord);
   return () => {
     closeSuggestions();

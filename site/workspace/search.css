@@ -52,6 +52,19 @@
 
   .ws-search-years input { inline-size: 7rem; }
 
+  .ws-search-proposals { grid-column: 1 / -1; }
+  .ws-search-proposals summary {
+    width: fit-content;
+    color: var(--accent-text);
+    cursor: pointer;
+  }
+  .ws-proposal-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+  }
+
   .ws-search-label,
   .ws-search-geography {
     display: flex;
@@ -180,7 +193,15 @@
     list-style: none;
   }
 
-  .ws-search-suggestions li {
+  .ws-related-heading {
+    display: block;
+    padding: var(--space-2) var(--space-2) 0;
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+  .ws-related-options { list-style: none; margin: 0; padding: 0; }
+
+  .ws-search-suggestions [role="option"] {
     display: grid;
     grid-template-columns: 1.4rem minmax(0, 1fr) auto;
     align-items: baseline;
@@ -196,7 +217,7 @@
     white-space: nowrap;
   }
 
-  .ws-search-suggestions li:hover {
+  .ws-search-suggestions [role="option"]:hover {
     background: var(--surface-hover);
   }
 
@@ -318,7 +339,7 @@
   .ws-search-group h2 {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: var(--space-2);
     padding-block-end: var(--space-2);
     font-size: var(--step-1);
@@ -353,7 +374,7 @@
 
   .ws-search .ws-search-detail {
     padding: var(--space-3);
-    margin-block-start: var(--space-2);
+    background: var(--surface-hover);
   }
 
   .ws-search mark {

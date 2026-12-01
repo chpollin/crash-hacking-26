@@ -46,6 +46,15 @@
     --collection-type-painting: #3e3368;
     --collection-type-specimen: #5868b7;
     --collection-type-undetermined: var(--faint);
+    /* Role colours are shared by the selectable legend and geographic marks. */
+    --place-role-depicted: #2464b1;
+    --place-role-creation: #965378;
+    --place-role-current: #346052;
+    --place-role-publication: #74374f;
+    --place-role-find: #996020;
+    --place-role-production: #7051a1;
+    --place-role-institution: #414b56;
+    --place-role-unknown: var(--faint);
     /* Placement origins (site/DESIGN.md › Colour semantics). Institution is ink; authority
        blue; rule aqua, always with its dotted or hatched form; everything an LLM made orange,
        hollow dashed for proposals, filled once a person confirmed it. CVD check, CIEDE2000

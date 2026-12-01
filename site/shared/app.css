@@ -1,79 +1,3 @@
-/* Layout and components shared by every view. Values come from shared/tokens.css. */
-
-@layer reset {
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-  }
-  body,
-  h1,
-  h2,
-  p,
-  ul,
-  figure {
-    margin: 0;
-    padding: 0;
-  }
-  ul {
-    list-style: none;
-  }
-  button,
-  input,
-  select {
-    font: inherit;
-    color: inherit;
-  }
-  img,
-  canvas {
-    display: block;
-    max-inline-size: 100%;
-  }
-}
-
-@layer base {
-  html {
-    font-family: var(--font-ui);
-    color: var(--ink);
-    background: var(--ground);
-  }
-  body {
-    block-size: 100dvh;
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    font-size: var(--step-0);
-    font-weight: 500;
-    line-height: 1.4;
-    background: var(--ground);
-  }
-  a {
-    color: var(--accent-text);
-    text-underline-offset: 2px;
-  }
-  :focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  button {
-    cursor: pointer;
-  }
-  .num,
-  .n {
-    font-variant-numeric: tabular-nums;
-  }
-  .skip {
-    position: absolute;
-    inset-inline-start: var(--space-2);
-    inset-block-start: -3rem;
-    background: var(--ground);
-    padding: var(--space-2);
-    z-index: 10;
-  }
-  .skip:focus {
-    inset-block-start: var(--space-2);
-  }
-}
-
 @layer layout {
   .site-head {
     display: flex;
@@ -95,6 +19,17 @@
   .brand a:hover {
     text-decoration: underline;
   }
+  a.brand-kulturpool {
+    display: inline-block;
+    color: var(--accent-text);
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-thickness: .055em;
+    text-underline-offset: .12em;
+  }
+  a.brand-kulturpool:hover { text-decoration-thickness: .1em; }
   /* The figure and its results share a column beside the filters. */
   .app {
     display: grid;
@@ -671,25 +606,8 @@
 }
 
 @layer utilities {
-  [hidden] {
-    display: none !important;
-  }
   body.is-start {
     block-size: auto;
     display: block;
-  }
-  .visually-hidden {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    * {
-      transition: none !important;
-      animation: none !important;
-    }
   }
 }

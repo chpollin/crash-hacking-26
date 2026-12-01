@@ -1,5 +1,3 @@
-@import url("./atlas.css");
-
 @layer components {
   .explore {
     position: absolute;

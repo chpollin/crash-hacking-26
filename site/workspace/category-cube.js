@@ -11,9 +11,9 @@ const total = ids => `${num(ids.size)} ${ids.size === 1 ? "object" : "objects"}`
 
 export function cubeFloorControl(ctx, floor) {
   const select = h("select", { id: "wg-floor", onchange: e => ctx.changeGeographyOptions({ cubeFloor: e.currentTarget.value }) },
-    [["places", "Places"], ["types", "Object types"], ["correspondence", "Correspondence"]].map(([value, name]) =>
+    [["places", "Places"], ["types", "Object types"]].map(([value, name]) =>
       h("option", { value, text: name, selected: value === floor })));
-  return h("div", { class: "wg-role" }, h("label", { for: "wg-floor", text: "Cube floor" }), select);
+  return h("div", { class: "wg-role" }, h("label", { for: "wg-floor", text: "Group by" }), select);
 }
 
 export function renderCategoryCube(ctx) {
@@ -23,8 +23,7 @@ export function renderCategoryCube(ctx) {
   const model = categoryCube(index, work, result, { ...requested, from, to });
   const types = new Map([...catalog.types, unclassifiedType].map(type => [type.id, type.label]));
   const collections = new Map(catalog.collections.map(collection => [collection.id, collection.name]));
-  const selected = [...result.parts.keys()].map(id => collections.get(id) ?? id);
-  const scope = ctx.searchScope ? "Search results" : selected.length > 2 ? `${num(selected.length)} collections` : selected.join(" and ");
+  const scope = ctx.selectionLabel;
   const label = id => types.get(id) ?? id;
   const color = id => token(`--collection-type-${id}`) === "#000" ? token("--faint") : token(`--collection-type-${id}`);
   const camera = { ...CUBE_CAMERA };
@@ -32,18 +31,19 @@ export function renderCategoryCube(ctx) {
   const canvas = h("canvas", { "aria-hidden": "true" });
   const tooltip = h("p", { class: "wg-tooltip", role: "tooltip", hidden: true });
   const chart = h("div", { class: "wg-scene", role: "group", "aria-label": "Object types plotted by catalogue year" }, canvas, tooltip);
-  const panel = h("section", { class: "wg-focus", "aria-label": "Selected object type and period", hidden: true });
+  const panel = h("section", { id: "wg-category-detail", class: "wg-focus", "aria-label": "Selected object type and period", hidden: true });
   const count = h("p", { class: "wg-coverage", text: model.shown.size === model.population.size
     ? total(model.shown) : `${num(model.shown.size)} of ${total(model.population)} shown` });
   const undated = model.undated.size > 0 && h("button", {type: "button", class: "wg-undated",
     text: `${num(model.undated.size)} undated`,
     onclick: () => ctx.openFocus({ ids: [...model.undated], label: "Undated", view: "cube" })});
-  const coverage = h("div", { class: "wg-scope" }, h("strong", { text: scope }), count, undated);
+  const coverage = h("div", { class: "wg-scope metadata-row" }, h("strong", { text: scope }), count, undated);
 
-  const selectType = h("select", { id: "wg-category-type", onchange: () => { updatePeriods(); if (active) inspectGroup(); } },
+  const selectType = h("select", { id: "wg-category-type", "aria-labelledby": "wg-category-type-label", onchange: () => { updatePeriods(); if (active) inspectGroup(); } },
     model.cells.map(cell => h("option", { value: cell.type, text: `${label(cell.type)} (${num(cell.visible.size)})` })));
-  const selectPeriod = h("select", { id: "wg-category-period", onchange: () => { if (active) inspectGroup(); } });
-  const inspect = button("Inspect selection", inspectGroup);
+  const selectPeriod = h("select", { id: "wg-category-period", "aria-labelledby": "wg-category-period-label", onchange: () => { if (active) inspectGroup(); } });
+  const inspect = h("button", { type: "button", text: "Inspect selection", onclick: inspectGroup,
+    "aria-controls": panel.id, "aria-expanded": "false" });
   function inspectGroup() {
     const cell = model.cells.find(cell => cell.type === selectType.value);
     if (!cell) return;
@@ -51,6 +51,7 @@ export function renderCategoryCube(ctx) {
     if (!cell.visible.size) {
       active = null;
       panel.hidden = true;
+      inspect.setAttribute("aria-expanded", "false");
       ctx.setFocus(null);
       redraw();
       return;
@@ -60,10 +61,13 @@ export function renderCategoryCube(ctx) {
   }
   function updatePeriods() {
     const cell = model.cells.find(cell => cell.type === selectType.value);
-    const groups = [...(cell?.groups.values() ?? [])].sort((a, b) => a.start - b.start || a.end - b.end);
+    // Surface the requested catalogue period before longer intervals that merely overlap it.
+    const exact = group => group.start === from && group.end === to;
+    const groups = [...(cell?.groups.values() ?? [])].sort((a, b) =>
+      Number(exact(b)) - Number(exact(a)) || a.start - b.start || a.end - b.end);
     selectPeriod.replaceChildren(h("option", { value: "", text: "All shown years" }),
       ...groups.map(group => h("option", { value: group.key,
-        text: `${years(group.start, group.end)} · ${total(group.ids)}${group.proposed ? " · proposed date" : ""}` })));
+        text: `${years(group.start, group.end)}, ${total(group.ids)}${group.proposed ? ", proposed date" : ""}` })));
     inspect.disabled = !cell?.visible.size;
   }
   updatePeriods();
@@ -83,23 +87,26 @@ export function renderCategoryCube(ctx) {
     selectPeriod.value = group.start == null ? "" : group.key;
     const focus = selection(group);
     if (!restore) ctx.setFocus(focus);
-    const close = tool("Close", icon("close"), () => {
+    const close = tool("Close selection", icon("close"), () => {
       active = null;
       panel.hidden = true;
+      inspect.setAttribute("aria-expanded", "false");
       ctx.setFocus(null);
-      inspect.focus({ preventScroll: true });
+      inspect.focus();
       redraw();
     });
     const row = group.ids.size === 1 ? index.objects.get(focus.ids[0]) : null;
     const record = row && h("div", { class: "wg-category-record" });
     panel.replaceChildren(...[h("div", { class: "wg-focus-head" }, h("h2", { text: row?.title || focus.label }), close),
-      row && h("p", { class: "wg-source-summary", text: [collections.get(row.collectionId), focus.label].filter(Boolean).join(" · ") }),
-      group.proposed && h("p", { text: "Proposed catalogue date" }),
+      (row || group.proposed) && h("p", { class: "wg-source-summary metadata-row" },
+        row ? [collections.get(row.collectionId), focus.label].filter(Boolean).map(text => h("span", { text })) : null,
+        group.proposed ? h("span", { text: "Proposed catalogue date" }) : null),
       h("div", { class: "wg-actions" }, button(row ? "Open in Explore" : `View ${total(group.ids)}`,
         () => ctx.openFocus({ ...focus, recordId: group.ids.size === 1 ? focus.ids[0] : null })),
         bookmarkButton({ ...ctx, ids: focus.ids, title: row?.title || focus.label })), record].filter(Boolean));
     panel.hidden = false;
-    if (!restore && focusPanel) close.focus({ preventScroll: true });
+    inspect.setAttribute("aria-expanded", "true");
+    if (!restore && focusPanel) close.focus();
     redraw();
     if (row) loadRecord();
     async function loadRecord() {
@@ -199,7 +206,8 @@ export function renderCategoryCube(ctx) {
   const stage = h("section", { class: "wg-stage wg-category", "aria-label": "Object type cube" }, summary,
     h("div", { class: "wg-plot" }, chart), panel,
     h("div", { class: "wg-category-controls" },
-      h("label", {}, "Object type", selectType), h("label", {}, "Catalogue period", selectPeriod), inspect,
+      h("label", {}, h("span", { id: "wg-category-type-label", text: "Object type" }), selectType),
+      h("label", {}, h("span", { id: "wg-category-period-label", text: "Catalogue period" }), selectPeriod), inspect,
       h("div", { class: "wg-actions wg-camera", role: "group", "aria-label": "Camera controls" },
         tool("Rotate left", "↶", () => changeCamera(-15 * DEG, 0, 1)),
         tool("Rotate right", "↷", () => changeCamera(15 * DEG, 0, 1)),

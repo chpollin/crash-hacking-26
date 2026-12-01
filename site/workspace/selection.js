@@ -317,8 +317,9 @@ export function candidateSelection(index, work, collectionId, types = null) {
   });
 }
 
-export function eligiblePlaces(index, work, result, unknownPlaceProposals = false) {
-  const role = activePlaceRole(work);
+export function eligiblePlaces(index, work, result, unknownPlaceProposals = false, geographic = null) {
+  const role = geographic ? "all" : activePlaceRole(work);
+  const includeProposed = geographic?.includeProposed ?? work.includeProposed;
   const placeRestriction = work.scope === "shared" && work.connection?.kind === "place"
     && result.parts.size > 1;
   const output = [];
@@ -330,21 +331,30 @@ export function eligiblePlaces(index, work, result, unknownPlaceProposals = fals
       const unknownProposal = !placeRestriction && unknownPlaceProposals
         && (!claim.role || claim.role === "unknown") && claim.status === "proposed"
         && claimEligible(claim, true);
-      const explicit = claimEligible(claim, work.includeProposed) && placeRoleMatches(claim.role, role)
+        const recordedUnknown = geographic && !placeRestriction && unknownPlaceProposals
+          && (!claim.role || claim.role === "unknown") && claim.status === "asserted"
+          && claimEligible(claim, includeProposed);
+      const explicit = claimEligible(claim, includeProposed) && placeRoleMatches(claim.role, role)
         && (!placeRestriction || result.activeKeys.has(connectionKey(claim, work)));
-      if (explicit || unknownProposal) {
-        output.push({ ...claim, id, placeId: claim.id, collectionId: object.collectionId, unknownProposal });
+        if (explicit || unknownProposal || recordedUnknown) {
+          output.push({ ...claim, role: claim.role || "unknown", id, placeId: claim.id, collectionId: object.collectionId, unknownProposal });
       }
     }
   }
   return output;
 }
 
-export function geographyCoverage(index, work, result) {
-  const mapped = new Set(eligiblePlaces(index, work, result).map(({ id }) => id));
+export function defaultsToAllGeographicPlaces(work) {
+  return work.connection?.kind !== "place"
+    && (!work.placeRole || work.placeRole === DEFAULT_PLACE_ROLE || work.placeRole === "all");
+}
+
+export function geographyCoverage(index, work, result, allPlaces = false) {
+  const mapped = new Set(eligiblePlaces(index, work, result, allPlaces,
+    allPlaces ? { includeProposed: true } : null).map(({ id }) => id));
   let cube = 0;
   for (const id of mapped) {
-    if (eligibleTime(index.objects.get(id)?.time, work.includeProposed)) cube++;
+    if (eligibleTime(index.objects.get(id)?.time, allPlaces || work.includeProposed)) cube++;
   }
   return { explorer: result.ids.size, map: mapped.size, cube };
 }

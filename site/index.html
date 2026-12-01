@@ -4,92 +4,91 @@
     <meta charset="utf-8" />
     <meta name="workspace-data-root" content="" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Space Time Kultur(pool)Cube</title>
-    <meta name="description" content="Space Time Kultur(pool)Cube (by a team of AI agents): Explore Kulturpool objects by place and year, and see how each place was identified." />
+    <title>Space Time (Kulturpool) Cube</title>
+    <meta name="description" content="Space Time (Kulturpool) Cube (by a team of AI agents): Explore Kulturpool objects by place and year, and see how each place was identified." />
     <link rel="icon" href="data:," />
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="shared/tokens.css" />
+    <link rel="stylesheet" href="shared/base.css" />
     <link rel="stylesheet" href="shared/app.css" />
     <link rel="stylesheet" href="shared/time.css" />
     <link rel="stylesheet" href="shared/search.css" />
     <link rel="stylesheet" href="shared/records.css" />
     <link rel="stylesheet" href="geo/geo.css" />
+    <link rel="stylesheet" href="explore/atlas.css" />
     <link rel="stylesheet" href="explore/explore.css" />
     <link rel="stylesheet" href="workspace/shell.css" />
     <link rel="stylesheet" href="workspace/collections.css" />
     <link rel="stylesheet" href="workspace/geography.css" />
     <link rel="stylesheet" href="workspace/explorer.css" />
     <link rel="stylesheet" href="workspace/search.css" />
+    <link rel="stylesheet" href="workspace/charlemagne-cube.css" />
     <link rel="stylesheet" href="workspace/about.css" />
-    <link rel="stylesheet" href="itinerary/itinerary.css" />
     <script type="module" src="main.js"></script>
   </head>
   <body>
     <div class="workspace" id="workspace">
       <a class="skip" href="#workspace-main">Skip to content</a>
       <header class="workspace-head">
-        <h1 class="brand"><a id="workspace-home" href="?view=collections"><img src="assets/charlemagne-cube.png" alt="" width="34" height="36" />Space Time Kultur(pool)Cube</a></h1>
+        <div class="brand"><a id="workspace-home" title="Home" href="./"><img src="assets/charlemagne-cube.png" alt="Home" width="34" height="36" /></a></div>
         <nav class="workspace-nav" id="workspace-nav" aria-label="Views"></nav>
         <div class="workspace-tools">
-          <a id="workspace-basket" href="?view=explorer&amp;mode=basket" hidden>Basket</a>
+          <a id="workspace-basket" href="?view=explore&amp;mode=basket&amp;scope=collections" hidden>Basket</a>
         </div>
       </header>
       <p class="workspace-message" id="workspace-message" role="status" hidden></p>
       <main class="workspace-main" id="workspace-main" tabindex="-1">
-        <p class="workspace-notice" role="status">Loading collections…</p>
+        <p class="workspace-notice" role="status">Loading workspace…</p>
       </main>
     </div>
     <template id="legacy-template">
-    <a class="skip" href="#stage-wrap">Skip to the map</a>
-    <!-- Start page: the bare address. Every address of the main view carries view=, so deep
-         links (?view=…&open=…) open the main view directly. The entry sketches and the cube
-         come from data/bins.json at runtime. No demo cube of a single collection (decision No demo). -->
-    <main class="start" id="start" tabindex="-1" hidden>
-      <div class="start-first">
-        <div class="start-head">
-          <h1>Space Time Kultur(pool)Cube</h1>
-          <p class="start-sub">(by a team of AI agents)</p>
-          <p class="start-lede" id="start-lede"></p>
+      <a class="skip" href="#stage-wrap">Skip to the map</a>
+      <main class="start" id="start" tabindex="-1" hidden>
+        <div class="start-first">
+          <div class="start-head">
+            <h1>Space Time <a class="brand-kulturpool" href="https://kulturpool.at/">(Kulturpool)</a> Cube</h1>
+            <p class="start-sub">(by a team of AI agents)</p>
+            <p class="start-lede" id="start-lede"></p>
+          </div>
+          <nav class="tiles" id="start-entry" aria-label="Choose a view"></nav>
         </div>
-        <nav class="tiles" id="start-entry" aria-label="Choose a view"></nav>
-      </div>
-      <footer class="start-foot">
-        <details>
-          <summary>Sources and acknowledgements</summary>
-          <p>Metadata from <a href="https://kulturpool.at">Kulturpool</a> (CC0) and the holding institutions. <span class="js-providers"></span></p>
-          <p>The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).</p>
-          <p>Atzenhofer-Baumgartner et al. (2026), Design and Operation of a Federated GPU Cluster for Digital Humanities within DHinfra.at, <a href="https://doi.org/10.48550/arXiv.2609.10552">arXiv:2609.10552</a>.</p>
-          <p><a href="https://www.naturalearthdata.com">Natural Earth</a> supplied the overview basemap (public domain).</p>
-          <p><a href="https://github.com/chpollin/crash-hacking-26/tree/main/knowledge">Method and knowledge base</a></p>
-        </details>
-      </footer>
-    </main>
-    <header class="site-head">
-      <h1 class="brand"><a href="./" data-tip="Home. Space Time Kultur(pool)Cube (by a team of AI agents)">Space Time Kultur(pool)Cube</a></h1>
-      <span class="stub-tag" id="stub-tag" hidden tabindex="0" data-tip="Test data from Graz Museum records with coordinates from Wikidata. In this sample, LLM labels mark places found by word matching. The full pipeline uses a model.">Test data</span>
-      <div class="views" id="views" role="group" aria-label="View"></div>
-      <button type="button" class="icon-btn info-btn" id="info-btn" aria-haspopup="dialog" aria-controls="info" aria-label="Sources and acknowledgements" data-tip="Sources and acknowledgements"></button>
-    </header>
-    <main class="app" id="main" tabindex="-1">
-      <div class="center">
-        <section class="stage-wrap" id="stage-wrap" aria-label="Map" tabindex="-1">
-          <div class="view" id="view"></div>
-        </section>
-        <aside class="drawer" id="drawer" aria-labelledby="records-title" hidden></aside>
-      </div>
-    </main>
-    <!-- Credits (CLAUDE.md): Kulturpool, the holding institutions and the DHinfra.at
-         acknowledgement, opened from the info button instead of a footer (human operator). -->
-    <dialog class="info" id="info" aria-labelledby="info-title">
-      <header class="info-head">
-        <h2 id="info-title">Sources and acknowledgements</h2>
-        <button type="button" class="close" id="info-close" aria-label="Close">×</button>
+        <footer class="start-foot">
+          <details>
+            <summary>Sources and acknowledgements</summary>
+            <p>Metadata from <a href="https://kulturpool.at">Kulturpool</a> (CC0) and the holding institutions. <span class="js-providers"></span></p>
+            <p>The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).</p>
+            <p>Atzenhofer-Baumgartner et al. (2026), Design and Operation of a Federated GPU Cluster for Digital Humanities within DHinfra.at, <a href="https://doi.org/10.48550/arXiv.2609.10552">arXiv:2609.10552</a>.</p>
+            <p><a href="https://www.naturalearthdata.com">Natural Earth</a> supplied the overview basemap (public domain).</p>
+            <p><a href="https://github.com/chpollin/crash-hacking-26/tree/main/knowledge">Method and knowledge base</a></p>
+          </details>
+        </footer>
+      </main>
+      <header class="site-head">
+        <div class="brand"><a href="./" title="Home"><img src="assets/charlemagne-cube.png" alt="Home" width="34" height="36" /></a></div>
+        <span class="stub-tag" id="stub-tag" hidden tabindex="0" data-tip="Test data from Graz Museum records with coordinates from Wikidata. In this sample, LLM labels mark places found by word matching. The full pipeline uses a model.">Test data</span>
+        <div class="views" id="views" role="group" aria-label="View"></div>
+        <button type="button" class="icon-btn info-btn" id="info-btn" aria-haspopup="dialog" aria-controls="info" aria-label="Sources and acknowledgements" data-tip="Sources and acknowledgements"></button>
       </header>
-      <p>Metadata: <a href="https://kulturpool.at">Kulturpool</a> (CC0) and the holding institutions.</p>
-      <p>The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).</p>
-      <p>Map: <a href="https://www.naturalearthdata.com">Natural Earth</a> (public domain).</p>
-      <p class="info-providers"><span class="info-label">Institutions:</span> <span class="js-providers">…</span></p>
-    </dialog>
+      <main class="app" id="main" tabindex="-1">
+        <div class="center">
+          <section class="stage-wrap" id="stage-wrap" aria-label="Map" tabindex="-1">
+            <div class="view" id="view"></div>
+          </section>
+          <aside class="drawer" id="drawer" aria-labelledby="records-title" hidden></aside>
+        </div>
+      </main>
+      <!-- Credits (CLAUDE.md): Kulturpool, the holding institutions and the DHinfra.at
+           acknowledgement, opened from the info button instead of a footer (human operator). -->
+      <dialog class="info" id="info" aria-labelledby="info-title">
+        <header class="info-head">
+          <h2 id="info-title">Sources and acknowledgements</h2>
+          <button type="button" class="close" id="info-close" aria-label="Close">×</button>
+        </header>
+        <p>Metadata: <a href="https://kulturpool.at">Kulturpool</a> (CC0) and the holding institutions.</p>
+        <p>The computational results have been achieved using the Digital Humanities Infrastructure Austria (DHinfra.at).</p>
+        <p>Map: <a href="https://www.naturalearthdata.com">Natural Earth</a> (public domain).</p>
+        <p class="info-providers"><span class="info-label">Institutions:</span> <span class="js-providers">…</span></p>
+      </dialog>
     </template>
   </body>
 </html>
