@@ -102,6 +102,8 @@ Of the 770,175 records in the S3 workspace, 272,675 have no entry in the [object
 | Wien Museum | 70,095 | 44,318 have no `dc:type` literal. Of the records with literals, 5,635 carry `Periodika/Zeitschriften/Zeitungen`. [Example record](https://kulturpool.at/objekte/4225b105-4312-478f-8a90-a49a79db5924) |
 | MAK | 64,691 | 9,004 carry `Ornamentstich` and 9,004 carry `ornamental engraving`. Count distinct IDs when assessing a bilingual rule. [Example record](https://kulturpool.at/objekte/0c7c6a47-726a-48ba-a13a-658e7b3b5004) |
 
+The raw field `aggregatedCHO.hasType` contains additional type evidence for 8,882 objects in the audited residual. Stage 1 retains the original item path, concept identifier and labels with their supplied language tags in `hasType`. The Keltenmuseum Hallein pilot matches the exact supplied Getty AAT identifier for architectural drawings and writes `drawing` proposals for review. Each proposal includes the UUID, source file and line, verbatim identifier, producer and run fingerprint. The graph and workspace can consume this field after integration into their shared contract. [S3 audit](../analysis/s3-type-findings.md) and [proposal replay](../analysis/s3_type_proposals.py).
+
 ## Fields read against their EDM meaning
 
 Kulturpool's guide to EDM (wissen.kulturpool.at, book "Europeana Data Model (EDM)", read 2026-11-30) defines the place and time fields. At least one of `dc:subject`, `dcterms:spatial`, `dcterms:temporal` and `dc:type` is mandatory, the fields below are otherwise recommended, and ISO 8601 is recommended for dates. The column Observed use is this profile's reading of the values.

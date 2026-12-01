@@ -282,6 +282,31 @@ def _object_types(cho: dict) -> tuple[str | None, list[str]]:
     return edm_type, list(dict.fromkeys(value for value in dc_types if value.strip()))
 
 
+def source_type_concepts(cho: dict) -> list[dict]:
+    """Project edm:hasType values with their original positions and language tags."""
+    value = cho.get("hasType")
+    concepts = []
+    for index, item in enumerate(as_list(value)):
+        path = ["content", "aggregatedCHO", "hasType"]
+        if isinstance(value, list):
+            path.append(index)
+        if supplied := literal(item):
+            label, language = supplied
+            if label.strip():
+                concepts.append({"sourcePath": path, "id": None, "labels": [
+                    {"value": label, "language": language}
+                ]})
+        elif isinstance(item, dict):
+            identifier = next(
+                (item[key] for key in ("id", "@id") if isinstance(item.get(key), str) and item[key].strip()),
+                None,
+            )
+            labels = [{"value": label, "language": language} for label, language in labels_of(item)]
+            if identifier or labels:
+                concepts.append({"sourcePath": path, "id": identifier, "labels": labels})
+    return concepts
+
+
 def raw_fields(line: dict) -> dict:
     """Source text fields and object types directly from an export line's aggregatedCHO.
 
@@ -298,6 +323,7 @@ def raw_fields(line: dict) -> dict:
     # The date strings, as canonical_record reads them, for the check of each span's kp:original.
     fields["dates"] = {f: [t for item in as_list(cho.get(f)) if (t := _literal_text(item)) is not None] for f in DATE_FIELDS}
     fields["edmType"], fields["dcType"] = _object_types(cho)
+    fields["hasType"] = source_type_concepts(cho)
     return fields
 
 
@@ -388,6 +414,7 @@ def canonical_record(line: dict, retrieved: str, iiif_table: dict | None = None)
         "exportDate": retrieved,
         "placeValues": place_values,
         "subjectConcepts": _subject_concepts(cho),
+        "hasType": source_type_concepts(cho),
         "creatorLifespans": _creator_lifespans(cho),
     }
     record["contentHash"] = sha256_text(canonical_json({key: record[key] for key in HASH_FIELDS}))
