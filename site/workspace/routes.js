@@ -1,4 +1,5 @@
 import { DEFAULT_PLACE_ROLE } from "./selection.js";
+import { itinerary } from "../itinerary/charlemagne.js";
 
 export const views = [
   ["collections", "Collections"],
@@ -9,9 +10,14 @@ export const views = [
 
 const timeAliases = new Set(["time", "timeline", "time-view", "zeit", "zeitansicht", "zeitleiste"]);
 const searchKeys = ["q", "searchMode", "searchCollection", "searchType", "searchDate", "searchFrom", "searchTo", "searchSort", "scope", "record", "searchPlaceRole"];
-const workspaceKeys = new Set(["view", "work", "mode", "from", "to", "von", "bis", "unknownPlaceProposals", "cubeFrom", "cubeTo", "hideCubeCollection", "cubeFloor", "cubeUnplaced", "cubeWriter", ...searchKeys]);
+const workspaceKeys = new Set(["view", "work", "mode", "case", "station", "from", "to", "von", "bis", "unknownPlaceProposals", "cubeFrom", "cubeTo", "hideCubeCollection", "cubeFloor", "cubeUnplaced", "cubeWriter", ...searchKeys]);
 const searchTargets = ["explore", "map", "cube"];
 const placeRoles = ["depicted", "creation", "publication", "current", "all"];
+const itineraryStations = new Set(itinerary.stations.map(({ id }) => id));
+
+export function usesItinerary(view, caseStudy) {
+  return caseStudy === "charlemagne" && (view === "map" || view === "cube");
+}
 
 export function usesSearchScope(view, requested) {
   return Boolean(requested && searchTargets.includes(view));
@@ -29,6 +35,7 @@ export function usesLegacyRoute(search) {
   const params = new URLSearchParams(search);
   const oldView = params.get("ansicht");
   const view = params.get("view") ?? oldView;
+  if (usesItinerary(view, params.get("case"))) return false;
   if (timeAliases.has(view)) return !params.has("work");
   if (oldView || ["karte", "wuerfel", "list", "liste", "without-place", "ohne-ort"].includes(view)) return true;
   if (view === "explore") {
@@ -87,7 +94,7 @@ function year(value) {
 }
 
 function canonicalView(view) {
-  if (view === "about") return view;
+  if (view === "about") return "collections";
   if (view === "search" || view === "explorer") return "explore";
   if (timeAliases.has(view)) return "cube";
   return views.some(([key]) => key === view) ? view : null;
@@ -117,8 +124,12 @@ export function readRoute(query, state = {}) {
   const searchWithinWork = params.get("scope") === "work-search" && searchTargets.includes(view);
   const searchScope = usesSearchScope(view, id === "search" || params.get("scope") === "search" || searchWithinWork);
   const searchPlaceRole = params.get("searchPlaceRole");
+  const caseStudy = usesItinerary(view, params.get("case")) ? "charlemagne" : null;
+  const requestedStation = params.get("station");
   return {
     view,
+    caseStudy,
+    station: caseStudy ? (itineraryStations.has(requestedStation) ? requestedStation : itinerary.defaultStation) : null,
     work: readWork(params.get("work")),
     previousView: canonicalView(state?.previousView),
     previousSearchScope: state?.previousSearchScope === true,
@@ -145,6 +156,10 @@ export function readRoute(query, state = {}) {
 export function routeQuery(route) {
   const params = new URLSearchParams();
   params.set("view", route.view);
+  if (usesItinerary(route.view, route.caseStudy)) {
+    params.set("case", route.caseStudy);
+    if (itineraryStations.has(route.station) && route.station !== itinerary.defaultStation) params.set("station", route.station);
+  }
   if (Object.keys(route.work.collections).length) params.set("work", JSON.stringify(route.work));
   if (route.view === "explore" && route.mode !== "all") params.set("mode", route.mode);
   for (const key of ["from", "to"]) {

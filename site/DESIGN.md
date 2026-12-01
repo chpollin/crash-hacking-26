@@ -6,7 +6,11 @@ Space Time Kultur(pool)Cube lets a researcher choose museum objects, examine the
 
 ### Current behaviour
 
-Collections opens on a grid of institutions. A collection checkbox selects all its objects. Individual type controls select the union of those types. A mixed checkbox identifies a partial collection. Field coverage uses the current subset as its denominator and counts each object once per field. Objects can have several types. The percentage with a supplied type and the percentage mapped to a workspace category answer different questions.
+Collections opens with the interactive Charlemagne image cube. Browse collections jumps directly to the institution grid. The project method, data and rights, and credits follow the grid. Existing About links open this same page.
+
+The cube draws on 38 selected records from five institutions. The catalogue connects 37 works to Charlemagne through their titles and one through its subject field. For the devotional print of St Utto, that subject entry is the evidence for inclusion. Height represents the catalogue dating of the object, using the midpoint for a range. Horizontal spacing keeps the images selectable as the cube turns. Six undated works appear below the time axis. Each selection links back to its source and image rights. [Image catalogue](workspace/charlemagne-works.json).
+
+A collection checkbox selects all its objects. Individual type controls select the union of those types. A mixed checkbox identifies a partial collection. Field coverage uses the current subset as its denominator and counts each object once per field. Objects can have several types. The percentage with a supplied type and the percentage mapped to a workspace category answer different questions.
 
 Opening the selection applies it. Direct navigation from Collections to Map or Space-time cube also carries the current draft. An optional comparison selects keys shared by all participating subsets. Geographic keys require an identified place and an explicit shared role. Person keys use authority identifiers. Period comparisons use an inclusive window and dating role. Both a claim and its identity link must qualify. [Selection rules](workspace/selection.js).
 
@@ -17,6 +21,14 @@ The bookmark saves an object by Kulturpool ID. On a group it saves the remaining
 Explore supports release-wide retrieval and searching within a working set. The query searches identifiers, titles, names, subjects and descriptions. Name variants can resolve to the same query. Ranked hits show the matched excerpt when the title does not explain the result. Result facets and geographic actions use the same search scope. An object opens inline and can be saved by its Kulturpool ID. Browser history and older Search and Explorer links preserve the relevant context. [Routes](workspace/routes.js) and [desktop acceptance](../tests/site/search-browser.cjs).
 
 Map circles group objects by canonical place. Circle area follows the unique object count, with a minimum visible radius. Sectors show collection contributions. The cube plots finite catalogue intervals and shows the plotted domain on a fixed year scale. The year filter selects intervals that intersect the requested range. Both views can display explicitly marked place proposals whose roles are unknown. Opening a geographic group supplies its underlying IDs to Explore. A saved Basket entry survives a change of search or collection. A record without eligible geography remains available in Explore. [Geographic implementation](workspace/geography.js).
+
+## Charlemagne’s journey to Rome
+
+The Collections introduction loads the Charlemagne itinerary into the workspace Map. Space-time cube shows the same selected station on its time axis. Both use the shared navigation and accept a direct link with the case and station. Five selected events at Mainz, Ravenna, Ancona and Rome trace the journey to the imperial coronation in 800. Capped vertical bars show possible date ranges. Dotted links connect the places in their recorded order.
+
+Select an event on the figure or in the ordered station list to read the source summary. The coronation links a later MAK photograph through its exact Kulturpool ID. Its catalogue date and image rights belong to the photograph. The historical dates, date bounds and Regesta Imperii references are in [the itinerary data](itinerary/charlemagne.js). Ravenna's plotting window follows the order of the surrounding entries. It represents the available dating window for the reported stay.
+
+The full OPEN homepage also opens a collection-based map for the Wienbibliothek search “Revolution” with a catalogue interval intersecting 1848. The publication-place filter uses the collection’s mapped spatial field. A record can mention a second place in that field. Inspect the original record before interpreting a point as the place of printing or the site of an event. [Reproducible comparison](../analysis/named_correspondence_places.mjs).
 
 ## Proposed project-wide redesign
 

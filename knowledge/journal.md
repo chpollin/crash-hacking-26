@@ -23,7 +23,7 @@ related: [project, specification, plan, data-model, operators]
 ## Open
 
 - Human desktop review precedes the public hosting decision. The integrated workspace passed its automated desktop checks. Mobile human review is deferred. [Decision register](plan.md#open), [recorded checks](testing.md#collection-workspace).
-- Assess the twelve type and place-role pilot cases. Future use of the separate correspondence export must retain its proposed roles. The dedicated historical itinerary follows the [decision register](plan.md#decisions). [Operator findings and responsibilities](../mission-control/board.md#integrated-local-workspace-1-december-2026).
+- Assess the twelve type and place-role pilot cases. Future use of the separate correspondence export must retain its proposed roles. The integration of the historical itinerary into Map and Space-time cube follows the [decision register](plan.md#decisions). [Operator findings and responsibilities](../mission-control/board.md#integrated-local-workspace-1-december-2026).
 - The full-holding graph storage and provenance migration remain open. [Graph storage](data-model.md#storage), [provenance contract](data-model.md#provenance-in-prov-o-and-web-annotation).
 
 ## Entries

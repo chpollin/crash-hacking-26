@@ -1,12 +1,12 @@
 import { h, icon, installTips, updateTip } from "../shared/dom.js";
 import { createRepository } from "./data.js";
 import { createSelectionIndex, DEFAULT_PLACE_ROLE, evaluateSelection, intersectsTime } from "./selection.js";
-import { emptyWork, readRoute, routeQuery, usesSearchScope, views } from "./routes.js";
+import { emptyWork, readRoute, routeQuery, usesItinerary, usesSearchScope, views } from "./routes.js";
 
 const BASKET_KEY = "crash-hacking-26:basket";
 const FOCUS_PREFIX = "crash-hacking-26:focus:";
 const viewLabels = new Map(views);
-viewLabels.set("about", "About");
+const COLLECTION_ANCHOR = "#collection-selection";
 
 const loadViews = {
   collections: () => import("./collections.js").then(module => module.renderCollections),
@@ -79,7 +79,6 @@ export function startWorkspace(catalog) {
   const home = element("home");
   const nav = element("nav");
   const basketLink = element("basket");
-  const aboutLink = element("about");
   const message = element("message");
   const basket = readBasket(report);
 
@@ -91,7 +90,6 @@ export function startWorkspace(catalog) {
     }) })]));
   nav.replaceChildren(...navigation.values());
   basketLink.addEventListener("click", event => handleLink(event, () => go("explore", "basket")));
-  aboutLink.addEventListener("click", event => handleLink(event, () => go("about")));
   home.addEventListener("click", event => handleLink(event, () => go("collections")));
 
   const focuses = new Map();
@@ -105,8 +103,11 @@ export function startWorkspace(catalog) {
   let activeIndex = { key: "[]", value: createSelectionIndex() };
   let activeSearch;
   let collectionDraft;
+  let itineraryLink;
   let commitVersion = 0;
   let lastSearchControl;
+  let currentSearch = location.search;
+  let currentHash = location.hash;
 
   main.addEventListener("focusin", ({ target }) => {
     if (target instanceof HTMLElement && target.closest(".ws-search") && searchControlKey(target)) {
@@ -161,7 +162,9 @@ export function startWorkspace(catalog) {
     } else if (focus) {
       state.focus = focus;
     }
-    history[replace ? "replaceState" : "pushState"](state, "", routeQuery(route) + location.hash);
+    currentSearch = routeQuery(route);
+    currentHash = route.view !== "collections" && location.hash === COLLECTION_ANCHOR ? "" : location.hash;
+    history[replace ? "replaceState" : "pushState"](state, "", currentSearch + currentHash);
   }
 
   function updateNavigation() {
@@ -172,6 +175,7 @@ export function startWorkspace(catalog) {
       else link.removeAttribute("aria-current");
     }
     home.href = navigation.get("collections").href;
+    if (itineraryLink) itineraryLink.href = routeQuery({ ...navigationRoute("map"), caseStudy: "charlemagne" });
     basketLink.href = routeQuery(navigationRoute("explore", "basket"));
     if (viewingBasket) basketLink.setAttribute("aria-current", "page");
     else basketLink.removeAttribute("aria-current");
@@ -182,17 +186,17 @@ export function startWorkspace(catalog) {
     basketLink.dataset.tip = basketLabel;
     updateTip(basketLink);
     basketLink.hidden = false;
-    aboutLink.href = routeQuery(navigationRoute("about"));
-    if (route.view === "about") aboutLink.setAttribute("aria-current", "page");
-    else aboutLink.removeAttribute("aria-current");
   }
 
   function navigationRoute(view, mode = "all") {
     const openingCollections = view === "collections" && route.view !== "collections";
+    const keepItinerary = usesItinerary(view, route.caseStudy);
     const searchScope = usesSearchScope(view, (route.searchScope && (view === "explore" || route.search.query.trim()))
       || (route.view !== "explore" && view === "explore" && mode === "all" && !selectedIds(route.work).length));
     return {
       ...route, view, mode, searchScope,
+      caseStudy: keepItinerary ? route.caseStudy : null,
+      station: keepItinerary ? route.station : null,
       work: route.view === "collections" && (view === "map" || view === "cube")
         ? collectionDraft ?? route.work : route.work,
       previousView: openingCollections ? route.view : route.previousView,
@@ -374,6 +378,7 @@ export function startWorkspace(catalog) {
     cleanup = null;
     lastSearchControl = null;
     collectionDraft = null;
+    itineraryLink = null;
     controller = new AbortController();
     const { signal } = controller;
     updateNavigation();
@@ -389,18 +394,30 @@ export function startWorkspace(catalog) {
     if (moveFocus) main.focus({ preventScroll: true });
 
     try {
-      if (view === "about") {
-        const { renderAbout } = await import("./about.js");
+      if (snapshot.caseStudy) {
+        const { renderItinerary } = await import("../itinerary/itinerary.js");
         if (signal.aborted) return;
-        renderAbout(container, catalog);
+        const exit = { caseStudy: null, station: null };
         main.replaceChildren(container);
+        cleanup = renderItinerary({
+          container, view, station: snapshot.station, signal,
+          exitHref: routeQuery({ ...snapshot, ...exit }),
+          onExit: () => { if (!signal.aborted) go(view, "all", exit); },
+          onStation: station => {
+            if (signal.aborted || station === route.station) return;
+            route = { ...route, station };
+            rememberRoute(false);
+            updateNavigation();
+          },
+        });
         return;
       }
-      const [mount, index, searchModules] = await Promise.all([
+      const [mount, index, searchModules, homeSections] = await Promise.all([
         queryPanel && !collectionTable ? null : loadViews[view](),
         mode === "basket" || (queryPanel && !collectionTable) ? createSelectionIndex()
           : searchScope && !queryPanel ? getSearchIndex(snapshot, signal) : getIndex(snapshot.work),
         queryPanel ? loadViews.search() : null,
+        view === "collections" ? import("./about.js") : null,
       ]);
       if (signal.aborted) return;
       const mountSearch = searchModules && (!collectionTable || searchModules[1].searchAvailable(catalog))
@@ -435,11 +452,33 @@ export function startWorkspace(catalog) {
       });
       const searchRegion = mountSearch ? h("div") : null;
       main.replaceChildren(container);
+      let viewRegion = container;
+      let homeIntroReady;
+      if (homeSections) {
+        const intro = h("div");
+        viewRegion = h("div", { id: "collection-selection", tabindex: "-1" });
+        const footer = h("div");
+        container.append(intro, viewRegion, footer);
+        itineraryLink = h("a", {
+          text: "Follow Charlemagne’s journey to Rome",
+          onclick: event => handleLink(event, () => go("map", "all", { caseStudy: "charlemagne" })),
+        });
+        updateNavigation();
+        const revolutionUrl = "?view=map&scope=search&q=Revolution&searchMode=text&searchCollection=wienbibliothek-im-rathaus&searchFrom=1848&searchTo=1848&searchPlaceRole=publication";
+        const revolutionLink = catalog.coverageScope === "full-open" && h("a", {
+          href: revolutionUrl, text: "Map the Wienbibliothek’s records on revolution, 1848",
+          onclick: event => handleLink(event, () => go("map", "all", {
+            ...readRoute(revolutionUrl), work: collectionDraft ?? route.work,
+          })),
+        });
+        homeIntroReady = homeSections.renderHomeIntro({ container: intro, itineraryLink, revolutionLink });
+        homeSections.renderHomeFooter({ container: footer, catalog });
+      }
       if (mountSearch) container.append(searchRegion);
       const mountList = mountSearch ? null : mount;
       const stopTable = mountList?.({
         ...repository,
-        container, catalog, work, previousView: snapshot.previousView, view,
+        container: viewRegion, catalog, work, previousView: snapshot.previousView, view,
         from: resultsScope ? null : from, to: resultsScope ? null : to,
         mode: mode === "focus" && !focus ? "all" : mode, signal,
         searchScope: resultsScope, searchBackLink, record,
@@ -498,6 +537,17 @@ export function startWorkspace(catalog) {
       });
       const stopSearch = mountSearch && mountExploreSearch(mountSearch, snapshot, searchRegion, result, objects, signal);
       cleanup = () => { stopSearch?.(); stopTable?.(); };
+      if (homeSections && location.hash === COLLECTION_ANCHOR) {
+        viewRegion.focus({ preventScroll: true });
+        viewRegion.scrollIntoView();
+        const scrollTop = main.scrollTop;
+        homeIntroReady.then(() => {
+          if (!signal.aborted && location.hash === COLLECTION_ANCHOR
+              && document.activeElement === viewRegion && main.scrollTop === scrollTop) {
+            viewRegion.scrollIntoView();
+          }
+        });
+      }
     } catch {
       if (!signal.aborted) failure(main, label + " could not be loaded.", () => render(true));
     }
@@ -559,7 +609,12 @@ export function startWorkspace(catalog) {
   }
 
   window.addEventListener("popstate", event => {
+    const hashOnly = location.search === currentSearch && location.hash !== currentHash;
+    currentSearch = location.search;
+    currentHash = location.hash;
+    if (hashOnly) return;
     route = resolveRoute(event.state);
+    if (location.search && routeQuery(route) !== location.search) rememberRoute(true);
     render(true);
   });
 

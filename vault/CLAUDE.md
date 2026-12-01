@@ -20,6 +20,8 @@ The generated vault describes the graph named in [[HOME]]. For findings from the
 - Geographic eligibility depends on the place role, with a separate option for unknown-role proposals. A reconciled place identity leaves the role open when the source does. The Gloriette case exercises that boundary. The Albertina value “1912, 2” survives as catalogue wording and yields no primary date. The object can still have a proposed map point, while the time cube requires an eligible date. A dated object can appear in the object-type cube even when it lacks coordinates. [Reference cases](../analysis/s3-redesign-cases.md), [Albertina role evidence](../analysis/albertina-place-sample.md), [cube requirements](../knowledge/specification.md#us-07-see-the-unplaced-majority).
 - Correspondence requires independently traceable evidence for the writer, addressee and date. A catalogue creator can supply a writer proposal, a catalogue date can support a dated view and one catalogue identifier can refer to a bundle. Sending requires evidence for a dispatch event. The opt-in export preserves the technically checked role proposals separately. Its review status is `not-human-reviewed`. [Correspondence role evidence](../knowledge/relations.md#participant-claims-and-the-counting-unit), [scope of confirmation](../knowledge/plan.md#decisions).
 
+The [integrated browser checks](../knowledge/testing.md#integrated-local-full-open-checks) document the image cube's date axis and the passing legacy Basket check at revision `56c63d3`.
+
 ## Note form
 
 | Section | Content |

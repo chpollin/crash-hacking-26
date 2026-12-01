@@ -1,0 +1,187 @@
+@layer layout {
+  .itinerary {
+    padding: clamp(1.25rem, 3vw, 2.5rem) var(--workspace-gutter);
+    max-inline-size: 94rem;
+    margin-inline: auto;
+  }
+
+  .itinerary-intro {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-block-end: var(--space-4);
+  }
+
+  .itinerary-intro h2 {
+    font-size: clamp(1.75rem, 3.3vw, 2.75rem);
+    line-height: 1.12;
+    letter-spacing: -.035em;
+    margin-block-end: var(--space-2);
+  }
+
+  .itinerary-layout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-4) var(--space-5);
+  }
+
+  .itinerary-layout > figure {
+    flex: 3 1 32rem;
+    min-inline-size: 0;
+  }
+
+  .itinerary-reading {
+    flex: 1 1 19rem;
+    min-inline-size: 0;
+  }
+
+  .itinerary-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-4);
+    border-block-start: 1px solid var(--hairline);
+    margin-block-start: var(--space-5);
+    padding-block-start: var(--space-3);
+  }
+}
+
+@layer components {
+  .itinerary-stage {
+    position: relative;
+    block-size: clamp(20rem, 47vw, 33rem);
+    border: 1px solid var(--hairline);
+    border-radius: .65rem;
+  }
+
+  .itinerary-stage canvas,
+  .itinerary-marks {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .itinerary-marks {
+    pointer-events: none;
+  }
+
+  .itinerary-marker {
+    border: 1px solid var(--noplace-line);
+    background: var(--ground);
+    position: absolute;
+    pointer-events: auto;
+    white-space: nowrap;
+    transform: translate(-50%, -50%);
+    min-inline-size: 1.75rem;
+    min-block-size: 1.75rem;
+    padding: .2rem .4rem;
+    border-radius: 2rem;
+    font-weight: 650;
+  }
+
+  .itinerary-marker[aria-pressed="true"] {
+    color: var(--ground);
+    background: var(--accent-text);
+    border-color: var(--accent-text);
+  }
+
+  .itinerary figcaption {
+    margin-block-start: var(--space-2);
+    color: var(--muted);
+    max-inline-size: 75ch;
+  }
+
+  .itinerary-reading h3 {
+    font-size: var(--step-1);
+    line-height: 1.2;
+  }
+
+  .itinerary-stations {
+    list-style: none;
+    padding: 0;
+    margin-block: var(--space-2) 0;
+  }
+
+  .itinerary-stations button {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    inline-size: 100%;
+    padding: .4rem .5rem;
+    border: 1px solid transparent;
+    border-radius: .4rem;
+    background: var(--ground);
+    text-align: start;
+  }
+
+  .itinerary-stations button:hover {
+    background: var(--surface-hover);
+  }
+
+  .itinerary-stations button[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--surface-selected);
+  }
+
+  .itinerary-number {
+    display: grid;
+    place-items: center;
+    flex: 0 0 1.6rem;
+    block-size: 1.6rem;
+    border-radius: 50%;
+    background: var(--floor);
+    color: var(--muted);
+  }
+
+  [aria-pressed="true"] .itinerary-number {
+    color: var(--ground);
+    background: var(--accent-text);
+  }
+
+  .itinerary-stop {
+    display: grid;
+  }
+
+  .itinerary-stop > span,
+  .itinerary-date,
+  .itinerary-dating {
+    color: var(--muted);
+  }
+
+  .itinerary-detail {
+    margin-block-start: var(--space-3);
+    border-block-start: 1px solid var(--hairline);
+    padding-block-start: var(--space-3);
+  }
+
+  .itinerary-detail p {
+    margin-block-start: var(--space-2);
+  }
+
+  .itinerary-object {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    border-block-start: 1px solid var(--hairline);
+    padding-block-start: var(--space-2);
+    margin-block-start: var(--space-3);
+    overflow-wrap: anywhere;
+  }
+
+  .itinerary-object img {
+    inline-size: 4.25rem;
+    block-size: 4.25rem;
+    flex: none;
+    object-fit: cover;
+    background: var(--floor);
+  }
+
+  .itinerary-object-label {
+    display: block;
+    margin: 0 0 .2rem;
+    font-size: var(--step-0);
+  }
+}

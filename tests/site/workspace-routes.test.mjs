@@ -10,6 +10,34 @@ test("the bare workspace starts at Collections with an empty working set", () =>
   assert.equal(routeQuery(route), "?view=collections");
 });
 
+test("the former About route opens and serializes as Collections", () => {
+  const query = "?view=about&q=Karl+der+Gro%C3%9Fe";
+  assert.equal(usesLegacyRoute(query), false);
+  assert.equal(routeQuery(readRoute(query)), "?view=collections&q=Karl+der+Gro%C3%9Fe");
+  assert.equal(readRoute("", { previousView: "about" }).previousView, "collections");
+});
+
+test("the Charlemagne itinerary keeps its station, working set and filters between Map and Cube", () => {
+  const work = { ...emptyWork(), collections: { albertina: ["print"] } };
+  const query = "?view=map&case=charlemagne&station=ravenna&from=1750&work=" + encodeURIComponent(JSON.stringify(work));
+  assert.equal(usesLegacyRoute(query), false);
+  assert.equal(usesLegacyRoute("?view=map&case=charlemagne&from=1750"), false);
+  const map = readRoute(query);
+  assert.equal(map.caseStudy, "charlemagne");
+  assert.equal(map.station, "ravenna");
+  assert.deepEqual(map.work, work);
+  assert.equal(map.from, 1750);
+  const cube = { ...map, view: "cube" };
+  assert.deepEqual(readRoute(routeQuery(cube)), cube);
+  const exit = { ...cube, caseStudy: null, station: null };
+  assert.deepEqual(readRoute(routeQuery(exit)), exit);
+  assert.equal(routeQuery(readRoute("?view=cube&case=charlemagne&station=unknown")), "?view=cube&case=charlemagne");
+  assert.equal(readRoute("?view=cube&case=charlemagne").station, "coronation");
+  assert.equal(routeQuery(readRoute("?view=explore&scope=collections&case=charlemagne&station=mainz")), "?view=explore&scope=collections");
+  assert.equal(usesLegacyRoute("?view=map&case=unknown"), false);
+  assert.equal(routeQuery(readRoute("?view=map&case=unknown")), "?view=map");
+});
+
 test("committed parts, evidence options and the active view round-trip through the URL", () => {
   const work = {
     ...emptyWork(),

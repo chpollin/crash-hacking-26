@@ -72,7 +72,7 @@ function rotateWithPointer(stage, rotate) {
   }, true);
 }
 
-function drawCube(root, works) {
+function drawCube(root, controls, works) {
   const timed = works.filter(dated);
   const undated = works.filter(work => !dated(work));
   const min = Math.min(...timed.map(work => work.min));
@@ -101,7 +101,6 @@ function drawCube(root, works) {
     const button = h("button", { type: "button", class: "karl-tile", tabindex: "-1",
       title: work.title, "aria-label": work.title, onclick: () => choose(work) },
       picture(work, "", event => { event.currentTarget.parentElement.hidden = true; }));
-    button.style.setProperty("--arrival", (index % 12) * 85 + "ms");
     return { work, x: radius * Math.cos(phase), z: radius * Math.sin(phase), button };
   });
   const undatedButtons = undated.map(work => h("button", {
@@ -169,22 +168,26 @@ function drawCube(root, works) {
     : "The catalogue gives no dates for these works.";
   root.replaceChildren(h("div", { class: "karl-heading" }, h("h3", { text: "Charlemagne in the collections" }), timed.length ? turns : null),
     timed.length ? stage : null, undated.length ? undatedRow : null,
-    h("p", { class: "karl-note", text: instructions }), select, detail);
+    h("p", { class: "karl-note", text: instructions }));
+  controls.replaceChildren(select, detail);
+  controls.hidden = false;
   choose(works.find(work => work.id === "127023c9-4579-4255-85e8-5b27357eebce") || works[0]);
 }
 
 export function charlemagneCube() {
   const root = h("figure", { class: "karl-cube", "aria-label": "Charlemagne in the collections", "aria-busy": "true" },
     h("p", { text: "Loading collection images…" }));
-  fetch(catalogue).then(response => {
+  const controls = h("div", { class: "karl-controls", hidden: true });
+  const ready = fetch(catalogue).then(response => {
     if (!response.ok) throw new Error("Image catalogue unavailable");
     return response.json();
   }).then(works => {
     if (!Array.isArray(works) || !works.length) throw new Error("Empty image catalogue");
-    drawCube(root, works);
+    drawCube(root, controls, works);
+    return controls.querySelector(".karl-detail-image img")?.decode().catch(() => {});
   }).catch(() => {
     root.replaceChildren(h("p", { text: "Collection images could not be loaded." }),
       h("a", { href: searchUrl, text: "Explore the catalogue records" }));
   }).finally(() => root.removeAttribute("aria-busy"));
-  return root;
+  return { figure: root, controls, ready };
 }

@@ -223,6 +223,39 @@ async function checkSelectedCollections(page, origin) {
   assert.equal(await rows(page).count(), 30);
 }
 
+async function checkItineraryNavigation(page, origin) {
+  await open(page, origin, { view: "collections" });
+  await page.locator('[data-key="selection-albertina"]').check();
+  await page.getByRole("link", { name: "Follow Charlemagne’s journey to Rome", exact: true }).click();
+  await page.getByRole("heading", { name: "Charlemagne’s journey to Rome", exact: true }).waitFor();
+  assert.equal(location(page).get("view"), "map");
+  assert.equal(location(page).get("case"), "charlemagne");
+  assert.deepEqual(JSON.parse(location(page).get("work")).collections, { albertina: null });
+  const station = page.getByRole("heading", { name: "Stay in Ravenna", exact: true });
+  await page.locator(".itinerary-stations").getByRole("button", { name: /Stay in Ravenna/ }).click();
+  await station.waitFor();
+  assert.equal(location(page).get("station"), "ravenna");
+  await page.getByRole("link", { name: "Space-time cube", exact: true }).click();
+  await station.waitFor();
+  assert.equal(location(page).get("view"), "cube");
+  assert.equal(location(page).get("station"), "ravenna");
+  await page.reload();
+  await station.waitFor();
+  await page.getByRole("link", { name: "Exit itinerary", exact: true }).click();
+  assert.equal(location(page).get("view"), "cube");
+  assert.equal(location(page).has("case"), false);
+  assert.deepEqual(JSON.parse(location(page).get("work")).collections, { albertina: null });
+  await page.goBack();
+  await station.waitFor();
+  assert.equal(location(page).get("case"), "charlemagne");
+  await page.goBack();
+  await station.waitFor();
+  assert.equal(location(page).get("view"), "map");
+  await page.goBack();
+  await page.getByRole("heading", { name: "Imperial coronation", exact: true }).waitFor();
+  assert.equal(location(page).has("station"), false);
+}
+
 async function checkGlobalReset(page, origin) {
   await open(page, origin, { view: "explore", scope: "search", q: query, searchCollection: "albertina",
     searchType: "drawing", searchDate: "dated", searchSort: "title", record: "e4b80b24-69dd-4052-ae77-78c58f03bb37" });
@@ -416,27 +449,40 @@ async function examine(browser, { origin, release, data }) {
     if (release === "S3") {
       await checkBasketReturn(page, origin);
       const exploreUrl = page.url();
-      await page.getByRole("link", { name: "About", exact: true }).click();
-      const about = page.getByRole("article", { name: "Space Time Kultur(pool)Cube" });
-      await about.waitFor();
-      assert.equal(location(page).get("view"), "about");
-      assert.equal(await about.locator(".ws-about-institutions li").count(), 35);
-      await about.getByText("770,175 records from 35 holding institutions.", { exact: true }).waitFor();
-      await about.getByText("26 November 2026", { exact: true }).waitFor();
-      assert.equal(await about.getByRole("link", { name: "Kulturpool", exact: true }).getAttribute("href"), "https://kulturpool.at/");
-      const works = about.getByRole("combobox", { name: "Select a work" });
+      await page.goto(new URL("?view=about#collection-selection", origin).href);
+      const collections = page.locator('[data-view="collections"]');
+      await collections.waitFor();
+      assert.equal(location(page).get("view"), "collections");
+      assert.equal(new URL(page.url()).hash, "#collection-selection");
+      assert.equal(await page.getByRole("link", { name: "About", exact: true }).count(), 0);
+      assert.equal(await collections.locator("#collection-selection [data-collection]").count(), 35);
+      await page.waitForFunction(() => {
+        const main = document.querySelector("#workspace-main");
+        const anchor = document.querySelector("#collection-selection");
+        const margin = parseFloat(getComputedStyle(anchor).scrollMarginBlockStart);
+        const top = anchor.getBoundingClientRect().top - main.getBoundingClientRect().top;
+        return document.activeElement === anchor && main.scrollTop > 0 && Math.abs(top - margin) < 2;
+      });
+      const works = collections.getByRole("combobox", { name: "Select a work" });
       await works.waitFor();
       const choices = await works.locator("option").evaluateAll(options => options.map(option => option.value));
       assert.ok(choices.length > 1);
       const another = choices.find(id => id && id !== choices[0]);
       await works.selectOption(another);
-      const openRecord = about.getByRole("link", { name: "Open in Explore" });
+      const openRecord = collections.getByRole("link", { name: "Open in Explore", exact: true });
       const recordUrl = new URL(await openRecord.getAttribute("href"), origin);
       assert.equal(recordUrl.searchParams.get("record"), another);
       assert.equal(recordUrl.searchParams.get("q"), query);
       await page.goBack();
       await page.waitForURL(exploreUrl);
       await expectCount(page, 51);
+      await page.getByRole("link", { name: "Collections", exact: true }).click();
+      await collections.waitFor();
+      assert.equal(location(page).get("view"), "collections");
+      await page.goBack();
+      await page.waitForURL(exploreUrl);
+      await expectCount(page, 51);
+      await checkItineraryNavigation(page, origin);
     }
     if (data && JSON.parse(await fs.readFile(path.join(data, "workspace.json"), "utf8")).search.prefixes) {
       const work = JSON.stringify({ collections: { [workingCollection]: null } });

@@ -6,6 +6,8 @@
     overflow-wrap: anywhere;
   }
 
+  .karl-controls { container-type: inline-size; min-inline-size: 0; }
+
   .karl-heading,
   .karl-turns,
   .karl-links {
@@ -33,7 +35,7 @@
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    block-size: clamp(20rem, 76cqi, 30rem);
+    block-size: clamp(17rem, 67cqi, 26rem);
     background: var(--workspace-chrome);
     touch-action: pan-y;
     user-select: none;
@@ -100,7 +102,7 @@
 
   .karl-range {
     position: absolute;
-    z-index: 1;
+    z-index: 199;
     inline-size: 1px;
     border-inline-start: 2px solid var(--accent);
     pointer-events: none;
@@ -119,7 +121,6 @@
     align-items: center;
     gap: .4rem;
     padding-block: .5rem;
-    border-block-end: 1px solid var(--hairline);
     color: var(--muted);
     font-size: var(--step--1);
   }
@@ -139,7 +140,19 @@
   .karl-undated-tile[aria-pressed="true"] { outline: 2px solid var(--accent); }
   .karl-undated-tile img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
 
-  .karl-select { inline-size: 100%; max-inline-size: 100%; min-inline-size: 0; }
+  .karl-select {
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 2.5rem;
+    padding-inline: .5rem;
+    border: 1px solid var(--hairline);
+    border-radius: .3rem;
+    background-color: var(--ground);
+    color: var(--ink);
+    font: inherit;
+    text-overflow: ellipsis;
+  }
 
   .karl-detail {
     display: grid;
@@ -163,9 +176,9 @@
   .karl-links { margin-block-start: .5rem; gap: .25rem .8rem; flex-wrap: wrap; font-size: var(--step-0); }
 
   @media (prefers-reduced-motion: no-preference) {
-    .karl-tile { animation: karl-arrival 1.6s ease-out var(--arrival) backwards; }
+    .karl-tile { animation: karl-arrival .35s ease-out; }
     @keyframes karl-arrival {
-      from { transform: translateY(1.25rem) scale(.8); opacity: .25; }
+      from { opacity: .65; }
       to { transform: translateY(0) scale(1); opacity: 1; }
     }
   }

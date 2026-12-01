@@ -1,21 +1,50 @@
 @import url("./charlemagne-cube.css");
 
 @layer components {
-  .ws-about {
+  .ws-home-footer {
     max-inline-size: 80rem;
     margin-inline: auto;
     padding: var(--workspace-gutter);
     padding-block-end: 4rem;
     display: grid;
-    gap: clamp(2.5rem, 5vw, 4.5rem);
+    gap: clamp(1.75rem, 3vw, 3rem);
     overflow-wrap: anywhere;
   }
 
-  .ws-about-intro {
+  .ws-home-intro {
     display: grid;
+    grid-template-areas: "opening" "cube" "controls";
     align-items: center;
-    gap: clamp(1.75rem, 4vw, 4.5rem);
+    max-inline-size: 80rem;
+    margin-inline: auto;
+    padding: var(--workspace-gutter);
+    gap: clamp(1.25rem, 3vw, 3rem);
+    overflow-wrap: anywhere;
   }
+
+  .ws-home-intro .karl-cube { grid-area: cube; }
+  .ws-home-intro .karl-controls { grid-area: controls; margin-block-start: calc(-1 * clamp(1.25rem, 3vw, 3rem)); }
+
+  .ws-home-intro .ws-about-docs {
+    align-items: center;
+    row-gap: .5rem;
+    margin-block-start: 1.25rem;
+  }
+
+  .ws-home-browse {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    padding-inline: .85rem;
+    color: var(--ground);
+    background: var(--accent-text);
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .ws-home-browse:hover { text-decoration: underline; }
+  .ws-home-browse:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  #collection-selection { scroll-margin-block-start: 1rem; }
 
   .ws-about-opening h2 {
     margin: 0;
@@ -25,7 +54,7 @@
     letter-spacing: -.055em;
   }
 
-  .ws-about-opening { container-type: inline-size; }
+  .ws-about-opening { container-type: inline-size; grid-area: opening; }
 
   .ws-about-lede {
     max-inline-size: 34ch;
@@ -45,20 +74,20 @@
     line-height: 1.5;
   }
 
-  .ws-about h3 {
+  :is(.ws-home-intro h3, .ws-home-footer h2) {
     margin: 0;
     font-size: clamp(1.25rem, 1.1rem + .7vw, 1.65rem);
     line-height: 1.2;
     letter-spacing: -.025em;
   }
 
-  .ws-about > section,
+  .ws-home-footer > section,
   .ws-about-overview > section {
     border-block-start: 1px solid var(--hairline);
     padding-block-start: 1.25rem;
   }
 
-  .ws-about > section p,
+  .ws-home-footer > section p,
   .ws-about-overview > section p {
     max-inline-size: 65ch;
     margin-block-start: .75rem;
@@ -78,34 +107,29 @@
 
   .ws-about-release strong { display: block; }
 
-  .ws-about-institutions {
-    columns: 15rem;
-    column-gap: clamp(1.5rem, 4vw, 3.5rem);
-    margin-block-start: 1rem;
-  }
-
-  .ws-about-institutions li {
-    break-inside: avoid;
-    padding-block: .4rem;
-    border-block-end: 1px solid var(--hairline);
-  }
-
-  .ws-about-institutions a { text-decoration-color: var(--hairline); }
-  .ws-about-institutions a:hover,
-  .ws-about-institutions a:focus-visible { text-decoration-color: currentColor; }
-
   @media (min-width: 46rem) {
-    .ws-about-intro { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+    .ws-home-intro {
+      grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+      grid-template-areas: "opening cube" "opening controls";
+    }
     .ws-about-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-    .ws-about-intro { padding-block-start: 1rem; }
 
     .ws-about-opening {
       align-self: start;
-      padding-block-start: clamp(2.5rem, 5vw, 4.5rem);
+      padding-block-start: clamp(1rem, 3vw, 2.5rem);
     }
 
     .ws-about-opening h2 { font-size: clamp(2rem, 12cqi, 4.35rem); }
+  }
 
+  @media (min-width: 64rem) {
+    .ws-home-intro {
+      grid-template-areas: "opening cube" "controls cube";
+      grid-template-rows: auto 1fr;
+      row-gap: 1.5rem;
+      align-items: start;
+    }
+
+    .ws-home-intro .karl-controls { margin-block-start: 0; }
   }
 }
