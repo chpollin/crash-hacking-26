@@ -21,25 +21,43 @@ function evidenceText(claim, catalog, kind) {
     .filter(Boolean).join(" / ");
 }
 
-export function createCollectionEvidence({ inspectionDialog, catalog, names, labels, loadIndex, lookup, loadDetail, typesFor }) {
-  const fieldDialog = h("dialog", { class: "collection-dialog", "aria-labelledby": "collection-dialog-title" });
+export function createCollectionEvidence({ root, catalog, names, labels, loadIndex, lookup, loadDetail, typesFor }) {
+  let active;
+  const trigger = key => [...root.querySelectorAll("button[data-key]")].find(node => node.dataset.key === key);
+  const expanded = key => String(active?.opener === key);
+  const anchor = (id) => h("div", { id }, active?.host === id && active.panel);
 
-  let evidenceOrigin;
-  function closeEvidence() {
-    fieldDialog.close();
-    if (inspectionDialog.open) restoreFocus(inspectionDialog, evidenceOrigin);
+  function clear({ focus = false, host } = {}) {
+    if (!active || (host && active.host !== host)) return;
+    const { opener, panel } = active;
+    active = null;
+    trigger(opener)?.setAttribute("aria-expanded", "false");
+    panel.remove();
+    if (focus) restoreFocus(root, opener);
   }
 
-  fieldDialog.addEventListener("cancel", event => {
-    event.preventDefault();
-    closeEvidence();
-  });
-
-  function detailsDialog(title, source) {
-    evidenceOrigin = document.activeElement?.dataset.key;
-    fieldDialog.replaceChildren(h("h2", { id: "collection-dialog-title", text: title }), source,
-      keyedButton("collection-dialog-close", "Close", closeEvidence, { autofocus: true }));
-    if (!fieldDialog.open) fieldDialog.showModal();
+  function show(host, opener, title, source) {
+    const wasOpen = active?.opener === opener;
+    clear({ focus: wasOpen });
+    if (wasOpen) return false;
+    const entry = root.ownerDocument.getElementById(host);
+    if (!entry || !root.contains(entry)) return false;
+    const close = () => clear({ focus: true });
+    const heading = h("h4", { id: "collection-evidence-title", tabindex: -1,
+      "data-key": "collection-evidence-title", text: title });
+    const panel = h("section", { class: "collection-inline-evidence", "aria-labelledby": heading.id,
+      onkeydown: event => {
+        if (event.key !== "Escape") return;
+        event.stopPropagation();
+        close();
+      } },
+      h("div", { class: "collection-evidence-heading" }, heading, keyedButton("collection-evidence-close", "Close", close)),
+      source);
+    active = { host, opener, panel };
+    entry.append(panel);
+    trigger(opener)?.setAttribute("aria-expanded", "true");
+    heading.focus();
+    return true;
   }
 
   function objectSource(detail, title) {
@@ -54,17 +72,17 @@ export function createCollectionEvidence({ inspectionDialog, catalog, names, lab
       objectSource(detail, row?.title ?? id));
   }
 
-  async function showField(row, field, stats, selected, activeIndex) {
+  function showField(host, opener, row, field, stats, selected, activeIndex) {
     const resolvedLabel = field.id === "date" ? "with a normalized date" : "with a resolved entity";
     const source = h("div", {},
       h("p", { text: `Role / ${roleLabel(field.id === "date" ? dateRoles : connectionRoles[field.id] ?? placeRoles, field.role)}` }),
       h("p", { text: `Source fields / ${(field.sources ?? []).join(", ")}` }),
       h("p", { text: `${countOf(stats.present, "object")} with a value, ${num(stats.resolved)} ${resolvedLabel}` }));
-    if (!stats.present) return detailsDialog(field.label, source);
+    if (!stats.present) return show(host, opener, field.label, source);
     const example = stats.example;
     const output = h("div", { "aria-live": "polite", text: "Loading an original value…" });
     source.append(output);
-    detailsDialog(field.label, source);
+    if (!show(host, opener, field.label, source)) return;
     async function load() {
       try {
         let object = example?.id && (activeIndex?.objects.get(example.id) ?? (await lookup?.([example.id]))?.[0]);
@@ -90,7 +108,7 @@ export function createCollectionEvidence({ inspectionDialog, catalog, names, lab
     load();
   }
 
-  function showKey(descriptor, loaded, kind) {
+  function showKey(host, opener, descriptor, loaded, kind) {
     const content = h("div");
     for (const [cid, objects] of descriptor.parts) {
       const entries = objects instanceof Map
@@ -133,8 +151,8 @@ export function createCollectionEvidence({ inspectionDialog, catalog, names, lab
         !(objects instanceof Map) && h("p", { class: "collection-muted", text: "Examples from the source records" }), list, more));
       nextPage();
     }
-    detailsDialog(labels.get(descriptor.id) ?? descriptor.label, content);
+    show(host, opener, labels.get(descriptor.id) ?? descriptor.label, content);
   }
 
-  return { dialog: fieldDialog, showField, showKey };
+  return { anchor, clear, expanded, showField, showKey };
 }

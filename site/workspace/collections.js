@@ -27,14 +27,11 @@ export function renderCollections({ container, catalog, work, previousView, inde
   let revision = 0;
   let previews = new Map();
   const summaries = new Map();
-  const openPanels = new Set();
   const candidateTypes = new Map();
   const subsetProfiles = new Map();
   const subsetErrors = new Map();
   const shownSharedKeys = new Map();
-  let inspectionKey;
-  const inspectionDialog = h("dialog", { class: "collection-dialog collection-inspection",
-    "aria-labelledby": "collection-inspection-title" });
+  let showShared = false;
   const body = h("div", { class: "collection-page" });
   const rows = [...catalog.collections].sort((a, b) => a.name.localeCompare(b.name, "en"));
   const rowsById = new Map(rows.map(row => [row.id, row]));
@@ -46,26 +43,15 @@ export function renderCollections({ container, catalog, work, previousView, inde
   const hasWork = () => selectedCount(draft) > 0;
   const isDirty = () => JSON.stringify(draft) !== JSON.stringify(baseline);
   const stale = current => signal?.aborted || current !== revision;
-  const evidence = createCollectionEvidence({ inspectionDialog, catalog, names, labels, loadIndex, lookup, loadDetail, typesFor });
-  container.replaceChildren(body, inspectionDialog, evidence.dialog);
-
-  function closeInspection() {
-    const opener = inspectionKey === "all" ? "keys-all" : `profile-${inspectionKey}`;
-    inspectionKey = null;
-    inspectionDialog.close();
-    restoreFocus(body, opener);
-  }
-
-  inspectionDialog.addEventListener("cancel", event => {
-    event.preventDefault();
-    closeInspection();
-  });
+  const evidence = createCollectionEvidence({ root: body, catalog, names, labels, loadIndex, lookup, loadDetail, typesFor });
+  container.replaceChildren(body);
 
   function change(update, { keepKeys = false } = {}) {
     update();
     if (!keepKeys) {
       draft.keys = null;
       shownSharedKeys.clear();
+      evidence.clear();
     }
     refresh();
   }
@@ -92,15 +78,21 @@ export function renderCollections({ container, catalog, work, previousView, inde
   }
 
   function setTypes(id, types) {
+    evidence.clear({ host: `field-panel-${id}` });
     if (own(draft.collections, id)) {
       change(() => { draft.collections[id] = types; });
     } else {
+      evidence.clear({ host: `keys-panel-${id}` });
+      const recheck = previews.delete(id);
       candidateTypes.set(id, types);
-      refresh({ recheck: previews.has(id) ? rowsById.get(id) : null });
+      draw();
+      const row = rowsById.get(id);
+      if (recheck) preview(row);
+      else loadSubsetProfile(row);
     }
   }
 
-  function refresh({ recheck } = {}) {
+  function refresh() {
     revision++;
     const current = revision;
     error = null;
@@ -110,14 +102,11 @@ export function renderCollections({ container, catalog, work, previousView, inde
     if (!collections.length) {
       exact = null;
       draw();
-      loadInspectionProfile();
       return;
     }
     const alreadyLoaded = collections.every(id => exact?.collections.has(id));
     if (!alreadyLoaded) exact = null;
     draw();
-    if (recheck) preview(recheck);
-    else loadInspectionProfile();
     if (alreadyLoaded) return;
     loadIndex(collections).then(loaded => {
       if (stale(current)) return;
@@ -134,20 +123,21 @@ export function renderCollections({ container, catalog, work, previousView, inde
     const { id } = row;
     if (previews.has(id)) return;
     const current = revision;
+    const types = typesFor(id);
     previews.set(id, { loading: true });
-    drawInspection();
+    draw();
     const selections = [...Object.keys(draft.collections), id];
     const loadSummary = loadCandidates && selections.every(key => rowsById.get(key)?.candidates) ? getSummary : null;
-    candidatePreview({ id, draft, types: typesFor(id), loadIndex, loadSummary }).then(state => {
-      if (stale(current)) return;
+    candidatePreview({ id, draft, types, loadIndex, loadSummary }).then(state => {
+      if (stale(current) || types !== typesFor(id)) return;
       previews.set(id, state);
-      if (state.profile) subsetProfiles.set(id, { types: typesFor(id), profile: state.profile });
+      if (state.profile) subsetProfiles.set(id, { types, profile: state.profile });
       draw();
     }).catch(() => {
-      if (stale(current)) return;
+      if (stale(current) || types !== typesFor(id)) return;
       previews.set(id, { error: true });
-      drawInspection();
-      if (inspectionKey === id) loadInspectionProfile();
+      draw();
+      loadSubsetProfile(row);
     });
   }
 
@@ -192,22 +182,23 @@ export function renderCollections({ container, catalog, work, previousView, inde
   function editTypes(row) {
     const id = row.id;
     const types = typesFor(id);
-    return h("fieldset", {},
-    h("legend", { text: "Choose object types" }),
-    h("div", { class: "collection-type-options" },
-      checkbox(`whole-${id}`, "Whole collection", types === null, whole => setTypes(id, whole ? null : [])),
-      typesByRow.get(id).map(type => checkbox(`type-${id}-${type.id}`, type.label,
-        types?.includes(type.id) ?? false, checked => {
-          const values = new Set(types ?? []);
-          if (checked) values.add(type.id);
-          else values.delete(type.id);
-          setTypes(id, [...values]);
-        }))));
+    const categories = typesByRow.get(id);
+    if (!categories.length) return null;
+    return h("fieldset", { class: "collection-type-picker" },
+      h("legend", { text: "Object types" }),
+      checkbox(`whole-${id}`, "All types", types === null, whole => setTypes(id, whole ? null : [])),
+      typeFigure(id, categories, row.typeCounts, types, (type, checked) => {
+        const values = new Set(types ?? []);
+        if (checked) values.add(type);
+        else values.delete(type);
+        setTypes(id, [...values]);
+      }));
   }
 
   function sharedKeys(id, result, loaded, selectable) {
     const initial = Math.min(shownSharedKeys.get(id) ?? PAGE_SIZE, result.shared.size);
     const list = h("ul", { class: "collection-shared-keys", role: "list" });
+    const host = `keys-panel-${id}`;
     function appendKeys(from, to) {
       [...result.shared.entries()].slice(from, to).forEach(([key, descriptor]) => {
         const label = labels.get(descriptor.id) ?? descriptor.label;
@@ -219,8 +210,10 @@ export function renderCollections({ container, catalog, work, previousView, inde
           else keys.delete(key);
           change(() => { draft.keys = [...keys]; }, { keepKeys: true });
         }) : h("strong", { text: label });
+        const opener = `evidence-${id}-${key}`;
         list.append(h("li", {}, selection, h("span", { class: "collection-muted", text: counts }),
-          keyedButton(`evidence-${id}-${key}`, "Evidence", () => evidence.showKey(descriptor, loaded, draft.connection?.kind))));
+          keyedButton(opener, "Evidence", () => evidence.showKey(host, opener, descriptor, loaded, draft.connection?.kind),
+            { "aria-controls": host, "aria-expanded": evidence.expanded(opener), "aria-label": `Evidence for ${label}` })));
       });
     }
     let shown = initial;
@@ -235,7 +228,7 @@ export function renderCollections({ container, catalog, work, previousView, inde
         e.currentTarget.remove();
       }
     });
-    return h("div", {}, list, more);
+    return h("div", { class: "collection-key-list" }, list, more, evidence.anchor(host));
   }
 
   function explanation(reason) {
@@ -268,22 +261,24 @@ export function renderCollections({ container, catalog, work, previousView, inde
           () => preview(row), { "aria-disabled": state?.loading ? "true" : null }));
     }
     if (!result.valid) return h("p", { class: "collection-candidate collection-muted",
+      "data-key": `connection-result-${id}`, tabindex: -1,
       text: `0 shared keys / ${explanation(result.reason)}` });
     const participants = participantCounts(result, state.summary);
     const counts = participants && [...participants].map(([cid, count]) => `${names.get(cid)} (${num(count)})`).join(", ");
     const count = countOf(result.shared.size, "shared key");
-    const countStatus = h("p", { "aria-live": "polite",
+    const countStatus = h("p", { "aria-live": "polite", "data-key": `connection-result-${id}`, tabindex: -1,
       text: counts ? `${count} / participating objects in ${counts}` : `${count} / object counts by key below` });
     async function countParticipants() {
       const current = revision;
+      const types = typesFor(id);
       countStatus.textContent = "Counting unique participating objects…";
       try {
         const loaded = await loadIndex([...Object.keys(draft.collections), id]);
-        if (stale(current)) return;
-        const result = candidateSelection(loaded, { ...draft, scope: "full", keys: null }, id, typesFor(id));
+        if (stale(current) || types !== typesFor(id)) return;
+        const result = candidateSelection(loaded, { ...draft, scope: "full", keys: null }, id, types);
         if (!result.valid) throw new Error("Different compact index and candidate results");
         previews.set(id, { ...state, summary: false, result, index: loaded });
-        drawInspection();
+        draw();
       } catch {
         if (countStatus.isConnected) countStatus.textContent = "The participating objects could not be counted.";
       }
@@ -311,23 +306,16 @@ export function renderCollections({ container, catalog, work, previousView, inde
     return { included, types, state, availableIndex, ids, profile };
   }
 
-  function inspect(key) {
-    inspectionKey = key;
-    drawInspection();
-    loadInspectionProfile();
-    inspectionDialog.showModal();
-  }
-
-  async function loadInspectionProfile() {
-    const row = rowsById.get(inspectionKey);
-    if (!row || own(draft.collections, row.id)) return;
+  async function loadSubsetProfile(row) {
+    if (own(draft.collections, row.id)) return;
     const { id } = row;
     const { types, profile } = rowData(row);
     if (!types || profile) return;
     subsetErrors.delete(id);
     try {
       let loadedProfile;
-      if (loadCandidates && row.candidates) loadedProfile = summarizeProfile(await getSummary(id), types);
+      if (!types.length) loadedProfile = { total: 0, fields: {} };
+      else if (loadCandidates && row.candidates) loadedProfile = summarizeProfile(await getSummary(id), types);
       else {
         const loaded = await loadIndex([id]);
         loadedProfile = fieldProfile(loaded, collectionPart(loaded, id, types));
@@ -338,58 +326,39 @@ export function renderCollections({ container, catalog, work, previousView, inde
     } catch {
       if (signal?.aborted || types !== typesFor(id)) return;
       subsetErrors.set(id, types);
-      drawInspection();
+      draw();
     }
   }
 
-  function drawInspection() {
-    if (!inspectionKey || signal?.aborted) return;
-    const focus = inspectionDialog.contains(document.activeElement) ? document.activeElement.dataset.key : null;
-    const scrollTop = inspectionDialog.scrollTop;
-    const result = resultForAll();
-    const row = rowsById.get(inspectionKey);
-    const title = row?.name ?? "Shared keys";
-    inspectionDialog.replaceChildren(
-      h("h2", { id: "collection-inspection-title", text: title }),
-      keyedButton("collection-inspection-close", "Close", closeInspection, { autofocus: true }),
-      row ? collectionDetails(row, result) :
-        result?.shared.size ? sharedKeys("all", result, exact, true) : h("p", { text: "No shared keys available." }));
-    if (focus && !restoreFocus(inspectionDialog, focus)) restoreFocus(inspectionDialog, "collection-inspection-close");
-    inspectionDialog.scrollTop = scrollTop;
-  }
-
-  function collectionDetails(row, result) {
+  function fieldCoverage(row, data) {
     const { id } = row;
-    const { included, types, state, availableIndex, ids, profile } = rowData(row, result);
+    const { included, types, availableIndex, ids, profile } = data;
     const count = types ? profile?.total : row.count;
     const profileError = types && subsetErrors.get(id) === types;
-    const pending = Boolean(types && !profile && !profileError && !(included && error));
-    function fieldRows(fields) {
-      return h("ul", { class: "collection-fields", role: "list" }, fields.map(field => {
-        const stats = (profile?.fields ?? row.profile)[field.id] ?? { present: 0, resolved: 0 };
-        return h("li", {},
-          keyedButton(`field-${id}-${field.id}`, field.label, () => evidence.showField(row, field, stats, ids, availableIndex)),
-          h("span", { class: "num", text: `${num(stats.present)} / ${num(count)}` }),
-          h("meter", { min: 0, max: count, value: stats.present, "aria-label": field.label }));
-      }));
-    }
-    return h("div", {},
-      h("div", { class: "collection-detail-content" },
-        h("section", {}, h("h3", { text: "Object types" }),
-          count == null && !pending ? h("p", { text: "Object type counts could not be loaded." }) :
-            typeFigure(catalog, typesByRow.get(id), profile?.types ?? row.typeCounts, pending)),
-        h("section", {}, h("h3", { text: "Field coverage" }),
-          pending ? h("p", { class: "collection-muted", text: "Updating field coverage…" }) :
-            count == null ? h("p", { text: "Field coverage could not be loaded." }) :
-              !count ? h("p", { text: "No subset selected" }) : fieldRows(catalog.fields))),
-      editTypes(row),
-      !included && profileError && keyedButton(`retry-profile-${id}`, "Retry loading subset", loadInspectionProfile),
-      !included && candidate(row, state));
+    const host = `field-panel-${id}`;
+    const fields = catalog.fields.map(field => {
+      const stats = (profile?.fields ?? row.profile)[field.id] ?? { present: 0, resolved: 0 };
+      const opener = `field-${id}-${field.id}`;
+      return h("li", {},
+        keyedButton(opener, field.label, () => evidence.showField(host, opener, row, field, stats, ids, availableIndex),
+          { disabled: count == null, "aria-controls": host, "aria-expanded": evidence.expanded(opener),
+            "aria-label": count == null ? null : `${field.label}, ${num(stats.present)} / ${num(count)}` }),
+        h("span", { class: "num", "aria-hidden": "true", text: count == null ? "—" : num(stats.present) }));
+    });
+    return h("section", { class: "collection-coverage" },
+      h("h3", { "data-key": `coverage-title-${id}`, tabindex: -1 }, "Field coverage ", count != null &&
+        h("span", { class: "collection-coverage-total", text: `of ${num(count)}` })),
+      h("ul", { class: "collection-fields", role: "list" }, fields),
+      count == null && (profileError || (included && error))
+        ? h("p", { class: "collection-muted", text: "Field coverage could not be loaded." }) : null,
+      !included && profileError && keyedButton(`retry-profile-${id}`, "Retry loading subset", () => loadSubsetProfile(row)),
+      evidence.anchor(host));
   }
 
   function drawRow(row, currentResult) {
     const { id } = row;
-    const { included, types, state, profile } = rowData(row, currentResult);
+    const data = rowData(row, currentResult);
+    const { included, types, state, profile } = data;
     const count = types ? profile?.total ?? (types.length < 2 ? row.typeCounts[types[0]] ?? 0 : null) : row.count;
     const hasOpenCount = Number.isInteger(row.fullOpenRecords);
     const sampled = hasOpenCount && catalog.coverageScope === "open-sample";
@@ -401,14 +370,6 @@ export function renderCollections({ container, catalog, work, previousView, inde
       : ` sampled from ${num(row.fullOpenRecords)} OPEN objects`;
     else if (fullTyped && count != null) countLabel += ` in the subset of ${num(row.fullOpenRecords)} OPEN objects`;
     else if (hasOpenCount && catalog.coverageScope === "full-open") countLabel += " in the full OPEN collection";
-    const typeCounts = profile?.types ?? (types && count != null
-      ? Object.fromEntries(types.map(type => [type, row.typeCounts[type]]))
-      : row.typeCounts);
-    const leadingTypes = typesByRow.get(id).filter(type => typeCounts[type.id] > 0)
-      .sort((a, b) => typeCounts[b.id] - typeCounts[a.id]);
-    const shownTypes = leadingTypes.slice(0, 2);
-    const unknown = leadingTypes.find(type => type.id === unclassifiedType.id);
-    if (unknown && !shownTypes.includes(unknown)) shownTypes.push(unknown);
     return h("article", { class: `collection-row${included ? " collection-row-included" : ""}`,
       "data-collection": id,
       "aria-labelledby": `collection-name-${id}`
@@ -433,12 +394,10 @@ export function renderCollections({ container, catalog, work, previousView, inde
         sampled && h("span", { class: "collection-open-coverage", "aria-hidden": "true",
           text: types && count != null ? `${num(row.count)} sampled from ${num(row.fullOpenRecords)} OPEN objects` : `of ${num(row.fullOpenRecords)} OPEN` }),
         fullTyped && count != null && h("span", { class: "collection-open-coverage", "aria-hidden": "true",
-          text: `of ${num(row.fullOpenRecords)} OPEN` })),
-      shownTypes.length > 0 && h("ul", { class: "collection-leading-types", role: "list" },
-        shownTypes.map(type => h("li", { text: `${type.label} ${num(typeCounts[type.id])}` })))),
-      h("div", { class: "collection-selection" },
-        keyedButton(`profile-${id}`, "Details", () => inspect(id),
-          { "aria-label": `Details for ${row.name}`, "aria-haspopup": "dialog" })));
+          text: `of ${num(row.fullOpenRecords)} OPEN` }))),
+      editTypes(row),
+      fieldCoverage(row, data),
+      !included && candidate(row, state));
   }
 
   function footer(currentResult) {
@@ -461,16 +420,23 @@ export function renderCollections({ container, catalog, work, previousView, inde
       : `${countOf(selectedNames.length, "collection")} selected`;
     return h("section", { class: "collection-footer", "aria-label": "Open the selected objects" },
       selectedNames.length > 0 && h("div", { class: "collection-selected-names" },
-        selectedNames.length <= 2 ? h("strong", { text: selectionLabel }) :
-          h("details", { open: openPanels.has("selection-names"), ontoggle: e => {
-            if (!e.currentTarget.isConnected) return;
-            if (e.currentTarget.open) openPanels.add("selection-names");
-            else openPanels.delete("selection-names");
-          } }, h("summary", { text: selectionLabel, "data-key": "selection-names" }), h("ul", { role: "list" },
-            selectedNames.map(name => h("li", { text: name }))))),
+        h("strong", { text: selectionLabel })),
       h("p", { "aria-live": "polite", text: valid ? count
         : error ?? (currentResult ? explanation(currentResult.reason) : hasWork() ? "Checking selection…" : "Choose a collection to open.") }),
-      valid && shared && keyedButton("keys-all", "Shared keys", () => inspect("all"), { "aria-haspopup": "dialog" }),
+      valid && shared && keyedButton("keys-all", "Shared keys", () => {
+        showShared = !showShared;
+        if (!showShared) evidence.clear({ host: "keys-panel-all" });
+        draw();
+      }, { "aria-expanded": String(showShared), "aria-controls": "collection-shared-inline" }),
+      valid && shared && h("div", { class: "collection-shared-inline", id: "collection-shared-inline",
+        hidden: !showShared,
+        onkeydown: event => {
+          if (event.key !== "Escape") return;
+          showShared = false;
+          evidence.clear({ host: "keys-panel-all" });
+          draw();
+          restoreFocus(body, "keys-all");
+        } }, showShared && sharedKeys("all", currentResult, exact, true)),
       h("div", { class: "collection-actions" },
         keyedButton("collection-open-full", multiple ? "Open full subsets in Explorer" : "Open selection in Explorer",
           () => commit({ ...draft, scope: "full", keys: null }), { class: "collection-primary", disabled: !valid }),
@@ -484,7 +450,8 @@ export function renderCollections({ container, catalog, work, previousView, inde
           subsetProfiles.clear();
           subsetErrors.clear();
           shownSharedKeys.clear();
-          openPanels.clear();
+          evidence.clear();
+          showShared = false;
           if (previousView) cancel();
           else {
             refresh();
@@ -496,7 +463,9 @@ export function renderCollections({ container, catalog, work, previousView, inde
 
   function draw() {
     if (signal?.aborted) return;
-    const focus = body.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+    const active = body.contains(document.activeElement) ? document.activeElement : null;
+    const focus = active?.dataset.key;
+    const focusedCard = active?.closest("[data-collection]")?.dataset.collection;
     const result = resultForAll();
     const headline = h("header", { class: "collection-head" },
       h("h1", { text: "Collections" }));
@@ -506,14 +475,16 @@ export function renderCollections({ container, catalog, work, previousView, inde
       rows.length ? catalogue : h("p", { text: "This data release has no collections." }),
       hasWork() && setupConnection(),
       footer(result)].filter(Boolean));
-    restoreFocus(body, focus);
-    drawInspection();
+    if (focus && !restoreFocus(body, focus) && focusedCard) {
+      if (!restoreFocus(body, `connection-result-${focusedCard}`)) {
+        restoreFocus(body, `coverage-title-${focusedCard}`);
+      }
+    }
   }
 
   refresh();
   return () => {
     revision++;
-    if (evidence.dialog.open) evidence.dialog.close();
-    if (inspectionDialog.open) inspectionDialog.close();
+    evidence.clear();
   };
 }

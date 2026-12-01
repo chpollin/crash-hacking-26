@@ -69,7 +69,7 @@
 }
 
 @layer components {
-  :where(.collection-page, .collection-dialog, .wg-stage, .ws-explorer)
+  :where(.collection-page, .wg-stage, .ws-explorer)
     :where(button, select, input:not([type="checkbox"])) {
     min-block-size: 2rem;
     border: 1px solid var(--hairline);

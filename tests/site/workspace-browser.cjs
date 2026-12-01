@@ -210,14 +210,7 @@ async function fixture() {
   return root;
 }
 
-const inspection = page => page.locator("dialog.collection-inspection");
 const dataPaths = local => local.requests.filter(item => item.path.startsWith("/data/")).map(item => item.path);
-
-async function inspect(page, id) {
-  await key(collection(page, id), "profile-" + id).press("Enter");
-  await inspection(page).waitFor();
-  return inspection(page);
-}
 
 async function dismiss(page, opener) {
   await page.keyboard.press("Escape");
@@ -233,42 +226,38 @@ async function checkCollections(page, local) {
   const selection = key(a, "selection-A");
   assert.equal(await selection.getAttribute("aria-pressed"), "false");
   assert.deepEqual(dataPaths(local), ["/data/workspace.json"]);
-  const panel = await inspect(page, "A");
-  await key(panel, "field-A-depicted").waitFor();
-  await dismiss(page, "profile-A");
-  await inspect(page, "A");
-  // Move focus before the browser delivers the queued close event.
-  const nextFocus = await panel.evaluate(dialog => new Promise(resolve => {
-    dialog.addEventListener("close", () => resolve(document.activeElement?.dataset.key), { once: true });
-    dialog.querySelector('[data-key="collection-inspection-close"]').click();
-    document.querySelector('[data-key="selection-B"]').focus();
-  }));
-  assert.equal(nextFocus, "selection-B", "A delayed close event preserves subsequent navigation");
+  await key(a, "field-A-depicted").waitFor();
+  await key(a, "type-A-photo").waitFor();
+  await a.locator(".collection-type-picker svg").first().waitFor();
+  assert.equal(await page.getByRole("dialog").count(), 0);
   assert.deepEqual(dataPaths(local), ["/data/workspace.json"]);
   await screenshot(page, "fixture-collections");
   await selection.press("Space");
   assert.equal(await selection.getAttribute("aria-pressed"), "true");
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.key), "selection-A");
-  await inspect(page, "A");
-  await key(panel, "type-A-photo").check();
+
+  await key(a, "type-A-photo").press("Space");
+  assert.equal(await key(a, "type-A-photo").isChecked(), true);
   for (const [field, ratio] of [["place", "2 / 2"], ["date", "1 / 2"], ["depicted", "1 / 2"]]) {
-    const row = panel.locator("li").filter({ has: key(page, "field-A-" + field) });
-    await row.getByText(ratio, { exact: true }).waitFor();
+    const row = a.locator("li").filter({ has: key(page, "field-A-" + field) });
+    await row.getByText(ratio.split(" / ")[0], { exact: true }).waitFor();
+    assert.ok((await key(a, "field-A-" + field).getAttribute("aria-label")).includes(ratio));
   }
+  await a.getByRole("heading", { name: /Field coverage.*of 2/i }).waitFor();
   await screenshot(page, "fixture-collection-details");
   assert.equal(dataPaths(local).some(path => /detail|[BC]-index/.test(path)), false);
-  await key(panel, "field-A-depicted").press("Enter");
-  const field = page.locator("dialog.collection-dialog:not(.collection-inspection)");
+  await key(a, "field-A-depicted").press("Enter");
+  const field = a.locator(".collection-inline-evidence");
   await field.getByText("1 object with a value, 1 with a resolved entity").waitFor();
   await field.getByText("Graz", { exact: true }).waitFor();
   assert.equal(await field.getByRole("link", { name: "A1" }).getAttribute("href"), "https://example.invalid/A1");
   assert.equal(dataPaths(local).filter(path => path === "/data/A-detail.json").length, 1);
   await screenshot(page, "fixture-collection-field");
   await dismiss(page, "field-A-depicted");
-  await dismiss(page, "profile-A");
+  await field.waitFor({ state: "hidden" });
   await key(page, "connection-kind").selectOption("place");
   local.blocked.add("/data/B-index.json");
-  await inspect(page, "B");
+  const panel = collection(page, "B");
   await key(panel, "type-B-photo").check();
   await key(panel, "preview-B").press("Enter");
   const retry = key(panel, "retry-candidate-B");
@@ -281,10 +270,10 @@ async function checkCollections(page, local) {
   await panel.getByText(/1 shared key/).waitFor();
   await panel.getByText(/Graz/).first().waitFor();
   assert.equal(await panel.getByText(/Wien/).count(), 0);
-  await dismiss(page, "profile-B");
+
   await key(page, "selection-B").click();
   await key(page, "selection-C").click();
-  await page.getByText(/No qualifying key/i).first().waitFor();
+
   await page.locator(".collection-footer").getByText(/No qualifying key/).waitFor();
   assert.equal(await key(page, "collection-open-full").isEnabled(), false);
   await key(page, "selection-C").click();
@@ -467,7 +456,7 @@ async function checkS2(page, local) {
   await checkRealCatalogue(page, local, "s2", "300", /137,747/);
   const second = real.S2.collections[1];
   for (const id of real.S2.collections) {
-    const panel = await inspect(page, id);
+    const panel = collection(page, id);
     await key(panel, "type-" + id + "-photo").check();
     if (id === second) {
       await key(panel, "preview-" + id).press("Enter");
@@ -475,7 +464,7 @@ async function checkS2(page, local) {
 
       await panel.getByText("Albertina (11), Museum der Moderne Salzburg (17)", { exact: true }).waitFor();
     }
-    await dismiss(page, "profile-" + id);
+
     await key(collection(page, id), "selection-" + id).click();
   }
   await key(page, "collection-open-shared").waitFor();
@@ -483,8 +472,22 @@ async function checkS2(page, local) {
   await collection(page, real.S2.collections[0]).scrollIntoViewIfNeeded();
   await screenshot(page, "s2-collections-selected");
   await key(page, "keys-all").press("Enter");
-  await inspection(page).getByText("Albertina (11), Museum der Moderne Salzburg (17)", { exact: true }).waitFor();
-  await dismiss(page, "keys-all");
+  const sharedKeys = page.locator(".collection-footer .collection-shared-keys");
+  await sharedKeys.getByText("Albertina (11), Museum der Moderne Salzburg (17)", { exact: true }).waitFor();
+  const evidence = sharedKeys.locator('[data-key^="evidence-"]').first();
+  const opener = await evidence.getAttribute("data-key");
+  await evidence.press("Enter");
+  const inline = page.locator(".collection-footer .collection-inline-evidence");
+  await inline.getByRole("heading", { name: "Albertina (11)", exact: true }).waitFor();
+  assert.equal(dataPaths(local).some(path => path.includes("/detail-")), false);
+  await inline.locator('[data-key^="source-"]').first().press("Enter");
+  await inline.getByRole("link").first().waitFor();
+  assert.equal(dataPaths(local).filter(path => path.includes("/detail-")).length, 1);
+  assert.equal(await page.getByRole("dialog").count(), 0);
+  await button(inline, "Close").press("Enter");
+  await page.waitForFunction(expected => document.activeElement?.dataset.key === expected, opener);
+  await key(page, "keys-all").press("Enter");
+  await sharedKeys.waitFor({ state: "hidden" });
   await key(page, "collection-open-shared").press("Enter");
   await pagedIds(page, Object.values(real.S2.expectedIds).flat());
   await screenshot(page, "s2-photographs");
@@ -563,7 +566,7 @@ async function checkRealCatalogue(page, local, release, count, labelCount) {
   assert.match(await countNode.innerText(), new RegExp("^" + count + "\\b"));
   assert.match(await countNode.getAttribute("aria-label"), labelCount);
 
-  assert.equal(await key(albertina, "field-albertina-date").isVisible(), false);
+  await key(albertina, "field-albertina-date").waitFor();
   assert.deepEqual(local.requests.filter(item => item.path.startsWith("/data/")).map(item => item.path),
     ["/data/workspace.json"]);
   for (const width of [1280, 1440, 1920]) {
@@ -577,20 +580,22 @@ async function checkRealCatalogue(page, local, release, count, labelCount) {
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await screenshot(page, release + "-collections");
-  if (release === "s2") {
-    const profile = key(albertina, "profile-albertina");
-    const date = key(inspection(page), "field-albertina-date");
-    await profile.press("Enter");
-    await date.waitFor();
-    const dateRow = inspection(page).locator("li").filter({ has: key(page, "field-albertina-date") });
-    await dateRow.getByText("261 / 300", { exact: true }).waitFor();
-    await screenshot(page, "s2-collection-details");
-    await dismiss(page, "profile-albertina");
-    assert.deepEqual(local.requests.filter(item => item.path.startsWith("/data/")).map(item => item.path),
-      ["/data/workspace.json"], "The real field profile uses the catalogue only");
+  const expectedTypes = release === "s2"
+    ? { drawing: "102", photo: "11", print: "42", undetermined: "145" }
+    : { book: "33", drawing: "42,128", painting: "6", photo: "5,338", print: "19,808", undetermined: "70,434" };
+  const expectedDate = release === "s2" ? "261 / 300" : "117,772 / 137,747";
+  for (const [type, count] of Object.entries(expectedTypes)) {
+    const row = albertina.locator(".collection-types li").filter({ has: key(page, "type-albertina-" + type) });
+    await row.locator("svg path").first().waitFor({ state: "attached" });
+    await row.getByText(count, { exact: true }).waitFor();
   }
+  const dateRow = albertina.locator("li").filter({ has: key(page, "field-albertina-date") });
+  await dateRow.getByText(expectedDate.split(" / ")[0], { exact: true }).waitFor();
+  assert.ok((await key(albertina, "field-albertina-date").getAttribute("aria-label")).includes(expectedDate));
+  await albertina.getByRole("heading", { name: new RegExp("Field coverage.*of " + count, "i") }).waitFor();
+  assert.equal(await page.locator(".collection-page [aria-haspopup=dialog]").count(), 0);
+  assert.deepEqual(dataPaths(local), ["/data/workspace.json"]);
 }
-
 async function measureS3(page, local, dataRoot) {
   const manifest = JSON.parse(await fs.readFile(path.join(dataRoot, "workspace.json"), "utf8"));
   const largest = manifest.collections.reduce((max, row) => row.count > max.count ? row : max);

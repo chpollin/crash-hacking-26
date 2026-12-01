@@ -20,8 +20,6 @@ const OBJECT_GLYPHS = {
   undetermined: "M4 2h8l2 2v8l-2 2H4l-2-2V4z M6 6a2 2 0 1 1 3 2l-1 1 M8 11h.1",
 };
 
-const MAX_GLYPHS = 8;
-
 function svg(tag, attributes, children = []) {
   const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
   for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
@@ -29,33 +27,20 @@ function svg(tag, attributes, children = []) {
   return element;
 }
 
-function typeGlyph(path, fraction) {
-  function shape() {
-    return svg("path", { d: path, fill: "none", stroke: "currentColor", "stroke-width": 1.65,
-      "stroke-linecap": "round", "stroke-linejoin": "round" });
-  }
-  const glyph = svg("svg", { viewBox: "0 0 16 16", width: 14, height: 14, "aria-hidden": "true" }, [shape()]);
-  if (fraction < 1) {
-    const filled = svg("g", { class: "collection-glyph-fill" }, [shape()]);
-    filled.style.clipPath = `inset(0 ${100 - fraction * 100}% 0 0)`;
-    glyph.classList.add("collection-glyph-part");
-    glyph.append(filled);
-  }
-  return glyph;
+function typeGlyph(path) {
+  const shape = svg("path", { d: path, fill: "none", stroke: "currentColor", "stroke-width": 1.65,
+    "stroke-linecap": "round", "stroke-linejoin": "round" });
+  return svg("svg", { viewBox: "0 0 16 16", width: 14, height: 14, "aria-hidden": "true" }, [shape]);
 }
 
-export function typeFigure(catalog, collectionTypes, counts, pending) {
-  if (pending) return h("span", { class: "collection-muted", text: "Updating…" });
+export function typeFigure(id, collectionTypes, counts, selected, change) {
   return h("ul", { class: "collection-types", role: "list" }, collectionTypes.map(type => {
     const count = counts[type.id] ?? 0;
-    const units = count / catalog.pictogramUnit;
-    const marks = Array.from({ length: Math.min(MAX_GLYPHS, Math.ceil(units)) }, (_, i) =>
-      typeGlyph(OBJECT_GLYPHS[type.icon] ?? OBJECT_GLYPHS[type.id] ?? OBJECT_GLYPHS.object,
-        Math.min(1, units - i)));
-    if (units > MAX_GLYPHS) marks.push(h("span", { text: "…" }));
-    return h("li", {},
-      h("span", { text: type.label }),
-      h("span", { class: "collection-glyphs", "aria-hidden": "true" }, marks),
-      h("span", { class: "num", text: num(count) }));
+    return h("li", {}, h("label", { class: "collection-type-option" },
+      h("input", { type: "checkbox", checked: selected?.includes(type.id), "data-key": `type-${id}-${type.id}`,
+        onchange: event => change(type.id, event.target.checked) }),
+      typeGlyph(OBJECT_GLYPHS[type.icon] ?? OBJECT_GLYPHS[type.id] ?? OBJECT_GLYPHS.object),
+      h("span", { class: "collection-type-label", text: type.label }),
+      h("span", { class: "num", text: num(count) })));
   }));
 }
