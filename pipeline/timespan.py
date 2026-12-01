@@ -474,6 +474,10 @@ def parse_value(value: str) -> ValueResult:
         return ValueResult(None, True)
     parsed = _expression(text)
     if parsed is None:
+        # A short catalogue suffix after a year can be a part number or month.
+        # Treating it as a second year would fabricate an interval (e.g. 2–1912).
+        if re.search(r"(?<!\d)\d{4},\s*\d{1,2}\s*(?:$|[;,])", text):
+            return ValueResult(None, False)
         parts = [p for p in re.split(r"\s*;\s*|,\s+", text) if p.strip()]
         if len(parts) > 1:
             items = [_expression(p) for p in parts]

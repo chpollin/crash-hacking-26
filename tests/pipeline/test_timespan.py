@@ -129,6 +129,7 @@ def test_akademie_language_duplicates_are_one_span() -> None:
         (["2031"], "after-export:created"),
         (["2018-13"], "begin-after-end:created"),
         (["1900", "Hallstattzeit"], "unknown-format:created"),
+        (["1912, 2"], "unknown-format:created"),
     ],
 )
 def test_rejections_are_named(values: list[str], reason: str) -> None:
