@@ -268,7 +268,13 @@ All 1,577 `kp:depictedPlace` statements in the S3 graph come from the Kunstsamml
 | Sigmund Freud Museum | places in `coverage` | not stated |
 | Richard Simoncic-Museum, Otto Berger Heimatmuseum, Ofenkachelmanufaktur Erndt and other local museums | the museum's own village in most records | not stated, likely find or holding place |
 
-Four of the five largest providers deliver no usable place. OÖ Landes-Kultur has neither place field nor a locality in description or EDM, only a ZOBODAT link, so its specimens cannot be placed from Kulturpool data. Albertina has neither `spatial` nor description, so its places stand in titles alone ("Wien, Krieau, Trabrennanlage, …"). MAK states only its building. Wien Museum places two fifths of its records by district.
+Four of the five largest providers deliver no usable place in the profiled place fields. OÖ Landes-Kultur has neither place field nor a locality in description or EDM, only a ZOBODAT link, so its specimens cannot be placed from Kulturpool data. MAK states only its building. Wien Museum places two fifths of its records by district.
+
+### Albertina place evidence in S3
+
+Across all 137,747 Albertina OPEN records, the raw `aggregatedCHO` has no populated `spatial`, `currentLocation`, `coverage` or `description`. Titles name places in relation to works. Creator biographies also contain place names, such as Augsburg and London in Holbein's life dates. Those passages describe the person. In S3 build `3d8a330607a84fb572449d00`, the workspace contains 8,948 rule proposals from titles across 8,815 Albertina objects. Every proposal has role `unknown`. Zero Albertina objects qualify for the explicit-role map, even with proposals enabled. [Source sample and record IDs](../analysis/albertina-place-sample.md) and [map eligibility](../site/workspace/selection.js).
+
+The first proposed refactor would record a gazetteer match and the evidence for its role separately, so a reviewer can assign a role to one title span while preserving the original match and its provenance. A regression test should use the sampled view “Wien, von der Spinnerin am Kreuz aus gesehen”. Before review the depicted-place selection should be empty. With a reviewed depicted role for “Wien” and its resolved identity, it should return Vienna alone. The viewpoint “Spinnerin am Kreuz”, the Rosenfeld correspondents' address and Holbein's biographical places should each remain outside that selection. The holding institution's coordinates supply no evidence for these roles.
 
 ### Places named in title or subject
 
