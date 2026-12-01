@@ -2,6 +2,8 @@
 
 ## Plan for the integrated local release
 
+Use the [working Collections preview on port 8849](http://127.0.0.1:8849/?view=collections) for current feedback. The independent acceptance checks cover frontend revision `60f45cf` with full OPEN build `22fa4ac4305126b9c6c6ec56`. The [evidence-rich Wienbibliothek leaflet](http://127.0.0.1:8849/?view=explore&scope=search&q=Revolution&record=846381dc-e3f1-4f76-8780-357a958142e5) is a direct entry to the second milestone.
+
 | Milestone | Owner | Acceptance in the local workspace |
 |---|---|---|
 | 1. Find a useful result | Explore | In a selected collection set, type `Gra`. Check each suggested search against its actual result IDs under the same filters and search mode. For Revolution in 1848, show the selected institution and the 2,656 total once, fit the filters on one wide-screen row and retain keyboard sorting on mobile. |
@@ -35,7 +37,7 @@ Of those 140,899 records, 119,372 have proposals for both roles and 107,690 of t
 
 The full search for “Karl der Große” spans seven institutions and includes 42 dated catalogue objects. For instance, 1884 dates the MAK photograph of a representation of the coronation. A historical itinerary would need a separate source for each event, its date and its location. The object can then be linked as a later representation. Christopher chose the existing Map and Space-time cube views for the historical itinerary. The case and selected station travel together in the workspace URL. This integration follows the frozen revision below.
 
-Use the [local release on port 8850](http://127.0.0.1:8850/) for desktop review. The frontend revision is `56c63d3`. All 38 image previews loaded on desktop and mobile, including the six undated works. Ports 8848 and 8849 retain the preceding baseline and the working frontend. [Operator ownership](../knowledge/operators.md#current-sessions), [project decisions](../knowledge/plan.md#decisions).
+The [frozen comparison on port 8850](http://127.0.0.1:8850/) records the earlier desktop acceptance at frontend revision `56c63d3`. All 38 image previews loaded on desktop and mobile, including the six undated works. Port 8848 retains the preceding baseline. [Operator ownership](../knowledge/operators.md#current-sessions), [project decisions](../knowledge/plan.md#decisions).
 
 ## Historical close
 
