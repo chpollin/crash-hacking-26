@@ -418,6 +418,23 @@
     gap: var(--space-2);
   }
 
+  .wg-connections ul {
+    display: grid;
+    padding: 0;
+    list-style: none;
+  }
+
+  .wg-connections li + li {
+    border-block-start: 1px solid var(--hairline);
+  }
+
+  .wg-connections button {
+    min-block-size: 2rem;
+    inline-size: 100%;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
   .wg-evidence {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);

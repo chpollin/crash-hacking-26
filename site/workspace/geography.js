@@ -6,7 +6,7 @@ import { createProjection, outsideDirection } from "../geo/projection.js";
 import { clamp, CUBE_CAMERA, DEG, getBasemap, paintGeographyFrame, pickGeographyMark, START_CAMERA, ticksFor, windowFor }
   from "./geography-canvas.js";
 import { activePlaceRole } from "./selection.js";
-import { geographyGroups } from "./geography-model.js";
+import { cubeYearFilter, geographyGroups, sharedPlaceRecords } from "./geography-model.js";
 import { cubeFloorControl, renderCategoryCube } from "./category-cube.js";
 import { renderCorrespondenceCube } from "./correspondence-cube.js";
 
@@ -70,8 +70,9 @@ export function renderGeography(ctx) {
   const requested = ctx.geographyOptions ?? {};
   if (isCube && requested.floor === "types") return renderCategoryCube(ctx);
   if (isCube && requested.floor === "correspondence") return renderCorrespondenceCube(ctx);
-  const defaultYears = isCube && requested.from == null && requested.to == null;
-  const options = defaultYears ? { ...requested, from: 1500, to: 2026 } : requested;
+  const options = isCube ? { ...requested, ...cubeYearFilter(requested) } : requested;
+  const manualYears = isCube && (requested.from != null || requested.to != null);
+  const resetYears = () => ctx.changeGeographyOptions({ cubeFrom: null, cubeTo: null });
   const { groups, shown, plottable, availableByCollection, availableByPlace, groupCollections, domain, fullDomain, known, proposals, dated } =
     geographyGroups(index, work, result, isCube, options);
   if (isCube && requested.floor === "auto" && result.ids.size && !plottable.size) {
@@ -160,6 +161,7 @@ export function renderGeography(ctx) {
   let listPage = 0;
   let keyboardIndex = -1;
   let focused = null;
+  let connectionOverlay = null;
   let opener = null;
   let perspective = ["orbit", "top", "time"].includes(savedCamera?.perspective) ? savedCamera.perspective : "orbit";
   let tipGroup = null;
@@ -192,6 +194,7 @@ export function renderGeography(ctx) {
     screen = paintGeographyFrame(paint, {
       w, ht, projection, camera, isCube, domain, basemap, moving, spatial, places,
       maxTotal: topView ? maxPlaceTotal : maxTotal, focused: highlight, color, topView, clipGeography: true,
+      connectionOverlay: focus.hidden ? null : connectionOverlay,
       timeAxis: ticks => {
         let next = ht - 12;
         const step = 18;
@@ -246,6 +249,7 @@ export function renderGeography(ctx) {
     focus.hidden = true;
     groupList.hidden = false;
     focused = null;
+    connectionOverlay = null;
     ctx.setFocus(null);
     const restore = opener?.isConnected ? opener : chart;
     restore.focus({ preventScroll: true });
@@ -266,9 +270,11 @@ export function renderGeography(ctx) {
     const close = tool("close", "Close", closeFocus);
     opener = trigger;
     focused = { group, part };
+    connectionOverlay = null;
     if (!savedIds) ctx.setFocus(selection);
     hideTip();
     const selectedIds = new Set(ids);
+    const connections = placeConnections(group, selectedIds);
     const parts = (part ? [part] : [...group.parts.values()].sort(collectionOrder)).map((entry) => ({
       ...entry,
       ids: savedIds ? new Set([...entry.ids].filter((id) => selectedIds.has(id))) : entry.ids,
@@ -276,7 +282,7 @@ export function renderGeography(ctx) {
     const claims = parts.flatMap((entry) => entry.claims).filter((claim) => selectedIds.has(claim.id));
     const single = ids.length === 1 ? index.objects.get(ids[0]) : null;
     if (single) {
-      openSingleObject(single, group, part, selection, claims, close);
+      openSingleObject(single, group, part, selection, claims, close, connections);
       focus.hidden = false;
       if (groupList.open) groupList.hidden = true;
       if (moveFocus) close.focus({ preventScroll: true });
@@ -319,6 +325,7 @@ export function renderGeography(ctx) {
       h("p", { text: objectCount(ids.length) }), breakdown,
       h("p", { class: "wg-source-summary", text: group.unknownProposal ? "Place role unknown" : sourceSummary }),
       h("details", {}, h("summary", { text: isCube ? "Place and date evidence" : "Place evidence" }), details),
+      connections,
     );
     focus.hidden = false;
     if (groupList.open) groupList.hidden = true;
@@ -326,7 +333,27 @@ export function renderGeography(ctx) {
     redraw();
   }
 
-  function openSingleObject(row, group, part, selection, claims, close) {
+  function placeConnections(group, ids) {
+    const connections = sharedPlaceRecords(group, ids, places.values());
+    if (!connections.length) return null;
+    const rows = connections.map(({ place, ids }) => {
+      const label = `${group.label} and ${place.label}`;
+      return h("li", {}, button(`${place.label} · ${objectCount(ids.length)}`,
+        () => ctx.openFocus({ label, ids, view })));
+    });
+    return h("details", { class: "wg-connections", ontoggle: event => {
+      if (!event.currentTarget.isConnected) return;
+      connectionOverlay = event.currentTarget.open ? {
+        source: placeKey(group), targets: new Set(connections.map(({ place }) => placeKey(place))),
+      } : null;
+      redraw();
+    } },
+    h("summary", { text: `Shared catalogue records (${num(connections.length)} ${connections.length === 1 ? "place" : "places"})` }),
+    h("p", { class: "wg-source-summary", text: "A line joins places listed in the same catalogue records." }),
+    h("ul", { role: "list" }, rows));
+  }
+
+  function openSingleObject(row, group, part, selection, claims, close, connections) {
     const institution = collectionName(row.collectionId);
     const role = group.unknownProposal ? "Place role unknown" : [...new Set(claims.map(claim => roleName(claim.role)))].join(", ");
     const provenance = [...new Set(claims.map(claim => originName(claim.origin)))].join(", ");
@@ -345,6 +372,7 @@ export function renderGeography(ctx) {
         button("View object", () => ctx.openFocus({ ...selection, recordId: row.id })), bookmark,
         (part || group.key !== entire.key) && entire.ids.size > 1
           && button(`All objects in ${group.label}`, () => openGroup(entire, null, opener))),
+      connections,
     );
     Promise.all([ctx.loadDetail(row), import("./record-detail.js")]).then(([detail, { recordPreview }]) => {
       if (signal?.aborted || !imageSlot.isConnected || !detail) return;
@@ -486,7 +514,10 @@ export function renderGeography(ctx) {
   groupList.addEventListener("toggle", () => {
     if (groupList.open && !groupRows.childElementCount) renderGroupList(false);
     // Keep the selected group available while the list occupies the detail area.
-    if (focused && !groupList.hidden) focus.hidden = groupList.open;
+    if (focused && !groupList.hidden) {
+      focus.hidden = groupList.open;
+      redraw();
+    }
   });
 
   function change({ yaw = 0, pitch = 0, zoom = 1, panX = 0, panY = 0, anchor = null }) {
@@ -681,9 +712,9 @@ export function renderGeography(ctx) {
   const proposalToggle = proposals.size > 0 && h("label", { class: "wg-proposals-toggle" },
     h("input", { type: "checkbox", checked: options.unknownPlaceProposals, onchange: toggleProposals }), proposalLabel);
   const yearField = (label, value) => h("input", { type: "number", step: 1, "aria-label": label, value: value ?? "" });
-  const fromYear = yearField("First year", options.from);
-  const toYear = yearField("Last year", options.to);
-  const dateFilter = isCube && (domain || options.from != null || options.to != null) &&
+  const fromYear = yearField("First year", requested.from ?? requested.searchFrom);
+  const toYear = yearField("Last year", requested.to ?? requested.searchTo);
+  const dateFilter = isCube && (fullDomain || options.from != null || options.to != null) &&
     h("form", { class: "wg-date-filter", onsubmit: event => {
       event.preventDefault();
       const readYear = input => Number.isSafeInteger(input.valueAsNumber) ? input.valueAsNumber : null;
@@ -694,7 +725,7 @@ export function renderGeography(ctx) {
     h("label", {}, "First year", fromYear),
     h("label", {}, "Last year", toYear),
     h("button", { type: "submit", text: "Apply years" }),
-    !defaultYears && button("Reset to 1500–2026", () => ctx.changeGeographyOptions({ cubeFrom: null, cubeTo: null })));
+    manualYears && button("Reset years", resetYears));
   const excluded = result.ids.size - plottable.size;
   const noPlace = [...result.ids].filter(id => !known.has(id) && !(options.unknownPlaceProposals && proposals.has(id))).length;
   const noTime = result.ids.size - noPlace - dated.size;
@@ -712,7 +743,7 @@ export function renderGeography(ctx) {
   legend.querySelector("summary").textContent = "Options";
   const activeYears = isCube && (options.from != null || options.to != null);
   const rangeLabel = options.from == null ? `Through ${options.to}` : options.to == null
-    ? `From ${options.from}` : years(options.from, options.to);
+    ? `From ${options.from}` : options.from > options.to ? "No overlapping years" : years(options.from, options.to);
   const yearControls = isCube && dateFilter && h("details", { class: "wg-years" },
     h("summary", { text: activeYears ? `Year filter: ${rangeLabel}` : "Years" }),
     h("div", { class: "wg-legend-content" }, dateFilter));
@@ -732,13 +763,11 @@ export function renderGeography(ctx) {
     : work.includeProposed && groups.length > 0 ? "Proposed evidence" : null;
   const summary = h("div", { class: "wg-summary" }, scope, isCube && cubeFloorControl(ctx, "places"), roleSelector || fixedRole,
     yearControls,
-    fullDomain && ((options.from != null && fullDomain[0] < options.from) || (options.to != null && fullDomain[1] > options.to)) &&
-      button("Show all years", () => ctx.changeGeographyOptions({ cubeFrom: fullDomain[0], cubeTo: fullDomain[1] })),
     proposalKey && h("span", { class: "wg-proposals-active" },
       h("span", { class: "wg-proposal-key", "aria-hidden": "true" }), proposalKey),
     h("div", { class: "wg-summary-tools" }, ctx.searchBackLink, legend), layerControls);
   const stage = h("section", { class: "wg-stage", "aria-label": name }, summary, status, focus);
-  const hasPlot = groups.length || (isCube && domain && plottable.size);
+  const hasPlot = groups.length > 0;
   if (hasPlot) {
     chart.append(canvas, tooltip);
     const axis = isCube && domain && h("aside", { class: "wg-time-axis", "aria-label": "Catalogue dates" },
@@ -754,7 +783,8 @@ export function renderGeography(ctx) {
     stage.append(h("div", { class: "wg-plot" }, chart, axis, offscreen), cameraTools, fitButton, groupList);
   } else {
     const unassigned = proposals.size;
-    const emptyText = isCube && dated.size ? "No objects fall within the selected years."
+    const emptyText = isCube && plottable.size ? "Select a collection to show its objects."
+      : isCube && dated.size ? "No objects fall within the selected years."
       : !result.ids.size ? ctx.searchScope ? "No objects match this search."
       : "Choose collections to see their objects here." : unassigned && !options.unknownPlaceProposals
       ? `Place proposals for ${objectCount(unassigned)} have no assigned place role. Plotting requires an explicit place role.` : isCube

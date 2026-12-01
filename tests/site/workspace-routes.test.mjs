@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { placeRoles } from "../../site/workspace/labels.js";
 
 import { canUseLegacyFallback, emptyWork, migrateTimeRoute, readRoute, routeQuery, usesLegacyRoute, views } from "../../site/workspace/routes.js";
 
@@ -8,6 +9,13 @@ test("the bare workspace starts at Collections with an empty working set", () =>
   assert.equal(route.view, "collections");
   assert.deepEqual(route.work, emptyWork());
   assert.equal(routeQuery(route), "?view=collections");
+});
+
+test("Cube year links accept reversed and open bounds like Explore", () => {
+  const reversed = readRoute("?view=cube&cubeFrom=1850&cubeTo=1848");
+  assert.deepEqual([reversed.cubeFrom, reversed.cubeTo], [1848, 1850]);
+  const open = readRoute("?view=cube&cubeFrom=1848");
+  assert.deepEqual([open.cubeFrom, open.cubeTo], [1848, null]);
 });
 
 test("the former About route opens and serializes as Collections", () => {
@@ -132,4 +140,13 @@ test("work searches preserve every selected collection and facet through Explore
     assert.equal(usesLegacyRoute(query), false);
     assert.deepEqual(readRoute(query), expected);
   }
+});
+
+test("every place role offered by the map survives navigation and reload in the cube", () => {
+  for (const role of [...Object.keys(placeRoles), "all"]) {
+    const map = readRoute("?view=map&scope=search&q=Revolution&searchPlaceRole=" + role);
+    assert.equal(map.searchPlaceRole, role);
+    assert.equal(readRoute(routeQuery({ ...map, view: "cube" })).searchPlaceRole, role);
+  }
+  assert.equal(readRoute("?view=cube&scope=search&searchPlaceRole=invalid").searchPlaceRole, "depicted");
 });

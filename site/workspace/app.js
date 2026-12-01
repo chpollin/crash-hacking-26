@@ -510,6 +510,8 @@ export function startWorkspace(catalog) {
         geographyOptions: {
           unknownPlaceProposals: snapshot.unknownPlaceProposals,
           from: snapshot.cubeFrom, to: snapshot.cubeTo,
+          searchFrom: resultsScope ? snapshot.search.from : null,
+          searchTo: resultsScope ? snapshot.search.to : null,
           floor: snapshot.cubeFloor,
           withoutPlace: snapshot.cubeUnplaced,
           writer: snapshot.cubeWriter,

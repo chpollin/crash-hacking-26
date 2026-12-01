@@ -35,7 +35,7 @@ const pages = path.join(destination, "pages");
 const releaseData = path.join(destination, "data", catalogue.buildVersion);
 await mkdir(pages);
 await mkdir(path.join(releaseData, "workspace"), { recursive: true });
-for (const name of ["assets", "explore", "fonts", "geo", "ohne-ort", "shared", "vendor", "without-place", "workspace", "main.js", "legacy.js"]) {
+for (const name of ["assets", "explore", "fonts", "geo", "itinerary", "ohne-ort", "shared", "vendor", "without-place", "workspace", "main.js", "legacy.js"]) {
   await cp(path.join(site, name), path.join(pages, name), { recursive: true });
 }
 // Legacy deep links continue to read the pilot's small local data bundle.

@@ -8,6 +8,8 @@ export function categoryCube(index, work, result, {
     ? new Set(eligiblePlaces(index, work, result, unknownPlaceProposals).map(claim => claim.id)) : null;
   const cells = new Map(), shown = new Set(), undated = new Set(), population = new Set();
   let first = Infinity, last = -Infinity;
+  let visibleFirst = Infinity, visibleLast = -Infinity;
+  const validWindow = from == null || to == null || from <= to;
   for (const id of result.ids) {
     if (placed?.has(id)) continue;
     const object = index.objects.get(id);
@@ -20,8 +22,12 @@ export function categoryCube(index, work, result, {
       first = Math.min(first, time.start);
       last = Math.max(last, time.end);
     }
-    const inWindow = usable && intersectsTime(time, from, to);
-    if (inWindow) shown.add(id);
+    const inWindow = usable && validWindow && intersectsTime(time, from, to);
+    if (inWindow) {
+      shown.add(id);
+      visibleFirst = Math.min(visibleFirst, time.start);
+      visibleLast = Math.max(visibleLast, time.end);
+    }
     for (const type of new Set(object.types?.length ? object.types : [UNKNOWN_TYPE])) {
       if (!cells.has(type)) cells.set(type, { type, count: 0, visible: new Set(), groups: new Map() });
       const cell = cells.get(type);
@@ -39,7 +45,7 @@ export function categoryCube(index, work, result, {
   const fullDomain = first === Infinity ? null : [first, last];
   return {
     cells: typeTreemap(ordered), shown, undated, population, fullDomain,
-    domain: fullDomain && [from ?? first, to ?? last],
+    domain: shown.size ? [from ?? visibleFirst, to ?? visibleLast] : null,
   };
 }
 

@@ -1,5 +1,6 @@
 import { fitCanvas, h, num, token, years } from "../shared/dom.js";
 import { categoryCube } from "./category-cube-model.js";
+import { cubeYearFilter } from "./geography-model.js";
 import { bookmarkButton } from "./bookmark.js";
 import { clamp, CUBE_CAMERA, DEG, paintCategoryFrame, pickGeographyMark } from "./geography-canvas.js";
 import { unclassifiedType } from "./labels.js";
@@ -17,8 +18,7 @@ export function cubeFloorControl(ctx, floor) {
 export function renderCategoryCube(ctx) {
   const { catalog, index, work, result } = ctx;
   const requested = ctx.geographyOptions;
-  const from = requested.from ?? (requested.to == null ? 1500 : null);
-  const to = requested.to ?? (requested.from == null ? 2026 : null);
+  const { from, to } = cubeYearFilter(requested);
   const model = categoryCube(index, work, result, { ...requested, from, to });
   const types = new Map([...catalog.types, unclassifiedType].map(type => [type.id, type.label]));
   const collections = new Map(catalog.collections.map(collection => [collection.id, collection.name]));
@@ -141,8 +141,8 @@ export function renderCategoryCube(ctx) {
     redraw();
   }
 
-  const firstYear = h("input", { type: "number", value: from ?? "", "aria-label": "First year" });
-  const lastYear = h("input", { type: "number", value: to ?? "", "aria-label": "Last year" });
+  const firstYear = h("input", { type: "number", value: requested.from ?? requested.searchFrom ?? "", "aria-label": "First year" });
+  const lastYear = h("input", { type: "number", value: requested.to ?? requested.searchTo ?? "", "aria-label": "Last year" });
   const yearForm = h("form", { class: "wg-date-filter", onsubmit: event => {
     event.preventDefault();
     const read = field => Number.isSafeInteger(field.valueAsNumber) ? field.valueAsNumber : null;
@@ -150,12 +150,14 @@ export function renderCategoryCube(ctx) {
     if (cubeFrom != null && cubeTo != null && cubeFrom > cubeTo) [cubeFrom, cubeTo] = [cubeTo, cubeFrom];
     ctx.changeGeographyOptions({ cubeFrom, cubeTo });
   } }, h("label", {}, "First year", firstYear), h("label", {}, "Last year", lastYear),
-  h("button", { type: "submit", text: "Apply years" }));
+  h("button", { type: "submit", text: "Apply years" }),
+  (requested.from != null || requested.to != null) &&
+    button("Reset years", () => ctx.changeGeographyOptions({ cubeFrom: null, cubeTo: null })));
+  const rangeLabel = from == null ? `Through ${to}` : to == null
+    ? `From ${from}` : from > to ? "No overlapping years" : years(from, to);
   const summary = h("div", { class: "wg-summary" }, coverage, cubeFloorControl(ctx, "types"),
-    h("details", { class: "wg-years" }, h("summary", { text: `Year filter: ${from == null ? `Through ${to}` : to == null ? `From ${from}` : years(from, to)}` }),
+    h("details", { class: "wg-years" }, h("summary", { text: from == null && to == null ? "Years" : `Year filter: ${rangeLabel}` }),
       h("div", { class: "wg-legend-content" }, yearForm)),
-    model.fullDomain && button("Show all years", () =>
-      ctx.changeGeographyOptions({ cubeFrom: model.fullDomain[0], cubeTo: model.fullDomain[1] })),
     h("label", { class: "wg-proposals-toggle" }, h("input", { type: "checkbox", checked: requested.withoutPlace,
       onchange: event => ctx.changeGeographyOptions({ cubeUnplaced: event.currentTarget.checked }) }), "Without an eligible place"),
     model.undated.size > 0 && button(`Undated (${num(model.undated.size)})`,

@@ -20,7 +20,9 @@ The bookmark saves an object by Kulturpool ID. On a group it saves the remaining
 
 Explore supports release-wide retrieval and searching within a working set. The query searches identifiers, titles, names, subjects and descriptions. Name variants can resolve to the same query. Ranked hits show the matched excerpt when the title does not explain the result. Result facets and geographic actions use the same search scope. An object opens inline and can be saved by its Kulturpool ID. Browser history and older Search and Explorer links preserve the relevant context. [Routes](workspace/routes.js) and [desktop acceptance](../tests/site/search-browser.cjs).
 
-Map circles group objects by canonical place. Circle area follows the unique object count, with a minimum visible radius. Sectors show collection contributions. The cube plots finite catalogue intervals and shows the plotted domain on a fixed year scale. The year filter selects intervals that intersect the requested range. Both views can display explicitly marked place proposals whose roles are unknown. Opening a geographic group supplies its underlying IDs to Explore. A saved Basket entry survives a change of search or collection. A record without eligible geography remains available in Explore. [Geographic implementation](workspace/geography.js).
+Map circles group objects by canonical place. Circle area follows the unique object count, with a minimum visible radius. Sectors show collection contributions. Both views can display explicitly marked place proposals whose roles are unknown. Opening a geographic group supplies its underlying IDs to Explore. A saved Basket entry survives a change of search or collection. A record without eligible geography remains available in Explore. [Geographic implementation](workspace/geography.js).
+
+The geographic cube fits its time axis to the catalogue dates of the visible selection. Explore’s search years and any additional Cube year limits determine which parts of an interval are visible. The object details retain the original catalogue interval. A selection dated to a single year shares one labelled time plane. In the 1848 revolution example, all 2,530 plotted objects have year-level publication dates. Some titles mention individual days. Establishing what happened on those days requires evidence from each record before a month or day can be plotted.
 
 ## Charlemagne’s journey to Rome
 
@@ -233,6 +235,12 @@ The source glyphs identify provenance in research figures and evidence displays.
   | light, white | ink 15.8, auth 4.4, rule 2.8, llm 3.2, no-place line 3.7 | 15.9 | 14.7 | 16.7 | 13.8 |
   | dark, #15191e | inst 14.5, auth 5.3, rule 9.3, llm 6.7, no-place line 5.9 | 14.9 | 16.3 | 15.6 | 15.0 |
   | licence greens, white | 6.5, 3.5, 1.9 | 16.5 | 15.5 | 16.6 | 16.5 |
+
+#### Shared catalogue records
+
+The selected-place detail lists other plotted places with at least one of the selected catalogue records. Each count is the intersection of distinct object IDs in the active filters, using the selected group or collection segment. Opening the list draws dashed lines from that place to its visible neighbours, on the floor in the Cube. Each row opens just those shared records in Explore.
+
+The Revolution search in the local full OPEN build `22fa4ac4305126b9c6c6ec56` returns 2,656 Wienbibliothek objects, of which 2,530 plot at 39 places under the publication-place filter. There are 289 distinct records at two or more of these places, yielding 69 unordered place pairs. Wien and Österreich share 167 records, Wien and Ungarn share 22, and Wien and Prag share eight. The Prague broadside `3f95aaa5-791f-4a39-948d-b862babd5712` includes `[Wien]`, `Prag` and `Wien` in the original spatial field. The title names the shelling of Prague. The lines show catalogue co-occurrence. The publication-place filter uses the pipeline's role assignment, which derives the role for this record from the provider's spatial field.
 
 ### Semantic zoom (ZOOM-01, approved by the human operator 2026-11-30)
 

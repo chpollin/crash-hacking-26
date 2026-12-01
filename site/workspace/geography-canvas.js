@@ -258,17 +258,18 @@ function drawTimeMarks(ctx, batch, screen, moving) {
 
 export function paintGeographyFrame(paint, {
   w, ht, projection, camera, isCube, domain, basemap, moving, spatial, places, maxTotal, focused, color, timeAxis, topView,
-  clipGeography = false,
+  clipGeography = false, connectionOverlay = null,
 }) {
   const volume = isCube && !topView;
-  const chartHeight = volume ? cubeHeight(projection, w, ht) : 0;
+  const singleYear = domain && domain[0] === domain[1];
+  const chartHeight = volume && !singleYear ? cubeHeight(projection, w, ht) : 0;
   const heightFor = domain && domain[0] !== domain[1]
     ? (year) => chartHeight * (year - domain[0]) / (domain[1] - domain[0])
-    : () => chartHeight * 0.45;
+    : () => 0;
   const project = volume ? frame(projection, camera, chartHeight, w, ht) : mapFrame(projection, camera, w, ht);
   if (volume) {
     plotFloor(paint, project, projection, basemap);
-    if (domain) plotTimeFrame(paint, project, projection, domain, heightFor, chartHeight * 0.45, timeAxis);
+    if (domain) plotTimeFrame(paint, project, projection, domain, heightFor, 0, timeAxis);
   } else {
     paint.fillStyle = token("--floor");
     paint.fillRect(0, 0, w, ht);
@@ -287,6 +288,20 @@ export function paintGeographyFrame(paint, {
     const entries = topView ? [{ group, parts: [...group.parts.values()] }] : place.entries;
     return { ...place, entries, x, z, depth: project(x, 0, z).depth };
   }).filter(Boolean).sort((a, b) => b.depth - a.depth);
+  if (connectionOverlay) {
+    const source = sorted.find(place => place.placeId === connectionOverlay.source);
+    if (source) {
+      const start = project(source.x, 0, source.z);
+      paint.save();
+      paint.setLineDash([4, 3]);
+      for (const { placeId, x, z } of sorted) {
+        if (connectionOverlay.targets.has(placeId)) {
+          path(paint, [start, project(x, 0, z)], { stroke: token("--focus"), weight: 1.5 });
+        }
+      }
+      paint.restore();
+    }
+  }
   if (volume) {
     for (const { placeId, entries, x, z } of sorted) {
       const entirePlace = focused?.group.key === places.get(placeId).key;

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { categoryCube } from "../../site/workspace/category-cube-model.js";
+import { cubeYearFilter } from "../../site/workspace/geography-model.js";
 import { createSelectionIndex, evaluateSelection } from "../../site/workspace/selection.js";
 
 test("category floor retains undated and unclassified objects and keeps its area across date windows", () => {
@@ -21,4 +22,9 @@ test("category floor retains undated and unclassified objects and keeps its area
   const shifted = categoryCube(index, work, selection, { from: 1950, to: 2000, withoutPlace: true });
   assert.deepEqual(shifted.cells.map(cell => cell.bounds), model.cells.map(cell => cell.bounds));
   assert.deepEqual([...shifted.shown], ["print"]);
+  const search = { searchFrom: 1905, searchTo: 1905 };
+  assert.deepEqual(categoryCube(index, work, selection, cubeYearFilter(search)).domain, [1905, 1905]);
+  const disjoint = categoryCube(index, work, selection, cubeYearFilter({ ...search, from: 1906 }));
+  assert.equal(disjoint.domain, null);
+  assert.equal(disjoint.shown.size, 0);
 });

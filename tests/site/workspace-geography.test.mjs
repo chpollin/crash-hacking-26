@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { geographyGroups } from "../../site/workspace/geography.js";
+import { cubeYearFilter, sharedPlaceRecords } from "../../site/workspace/geography-model.js";
 import { createSelectionIndex, evaluateSelection, geographyCoverage } from "../../site/workspace/selection.js";
 
 const graz = { id: "Graz", lat: 47.07, lon: 15.44, role: "depicted", status: "asserted", identityStatus: "confirmed" };
@@ -17,6 +18,21 @@ const objects = [
 ];
 const index = createSelectionIndex(objects);
 const full = { collections: { A: ["photo"], B: ["photo"] }, connection: { kind: "place", role: "depicted" }, scope: "full" };
+
+test("selected-place connections count distinct shared record IDs in the visible scope", () => {
+  const place = (placeId, ids, unknownProposal = false) => ({ placeId, label: placeId, ids: new Set(ids), unknownProposal });
+  const source = place("Vienna", ["A1", "A2", "B1"]);
+  const places = [
+    source,
+    place("Prague", ["A1", "A1", "A2", "B1", "B2"]),
+    place("Graz", ["A2"]),
+    place("Rome", ["B1"]),
+    place("Berlin", ["A1", "A2"], true),
+  ];
+  assert.deepEqual(sharedPlaceRecords(source, new Set(["A1", "A2"]), places)
+    .map(({ place, ids }) => [place.placeId, ids]), [["Prague", ["A1", "A2"]], ["Graz", ["A2"]]]);
+  assert.deepEqual(sharedPlaceRecords(places.at(-1), new Set(["A1"]), places), []);
+});
 
 test("map counts unique object IDs and honors the shared place and role", () => {
   const overview = geographyGroups(index, full, evaluateSelection(index, full), false);
@@ -61,6 +77,21 @@ test("one year remains a single year and each object counts once across places",
   assert.deepEqual([...cube.shown], ["A1"]);
 });
 
+test("the Cube uses the actual early span and inherits explicit search years", () => {
+  const index = createSelectionIndex([photo("A1", [graz], 1490, 1494), photo("A2", [vienna], 1496)]);
+  const work = { collections: { A: null }, placeRole: "depicted" };
+  const result = evaluateSelection(index, work);
+  const cube = options => geographyGroups(index, work, result, true, cubeYearFilter(options));
+  assert.deepEqual(cube({}).domain, [1490, 1496]);
+  const search = { searchFrom: 1492, searchTo: 1492 };
+  const scoped = cube({ ...search, from: 1480, to: 1500 });
+  assert.deepEqual(scoped.domain, [1492, 1492]);
+  assert.deepEqual(scoped.groups.map(({ start, end }) => [start, end]), [[1490, 1494]]);
+  const disjoint = cube({ ...search, from: 1494 });
+  assert.deepEqual([...disjoint.shown], []);
+  assert.equal(disjoint.domain, null);
+});
+
 test("view counts use the same unique-object eligibility as Map and Cube", () => {
   const expanded = createSelectionIndex([...objects,
     photo("A3", [], 1800),
@@ -102,7 +133,7 @@ test("unknown place proposals are opt-in, preserve evidence and stay outside pla
   assert.equal(geographyGroups(records, shared, evaluateSelection(records, shared), false, options).proposals.size, 0);
 });
 
-test("hiding a cube collection preserves the domain and the available object counts", () => {
+test("hiding a cube collection refits the domain and preserves the available object counts", () => {
   const index = createSelectionIndex([
     photo("A1", [graz, vienna], 1850),
     photo("B1", [graz], 1900, 1920),
@@ -110,7 +141,7 @@ test("hiding a cube collection preserves the domain and the available object cou
   const work = { ...full, connection: null };
   const result = evaluateSelection(index, work);
   const cube = geographyGroups(index, work, result, true, { hiddenCollections: ["A"] });
-  assert.deepEqual(cube.domain, [1850, 1920]);
+  assert.deepEqual(cube.domain, [1900, 1920]);
   assert.deepEqual([...cube.shown], ["B1"]);
   assert.deepEqual([...cube.plottable], ["A1", "B1"]);
   assert.deepEqual([...cube.availableByCollection.get("A")], ["A1"]);

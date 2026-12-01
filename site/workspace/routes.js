@@ -1,4 +1,5 @@
 import { DEFAULT_PLACE_ROLE } from "./selection.js";
+import { placeRoles } from "./labels.js";
 import { itinerary } from "../itinerary/charlemagne.js";
 
 export const views = [
@@ -12,7 +13,6 @@ const timeAliases = new Set(["time", "timeline", "time-view", "zeit", "zeitansic
 const searchKeys = ["q", "searchMode", "searchCollection", "searchType", "searchDate", "searchFrom", "searchTo", "searchSort", "scope", "record", "searchPlaceRole"];
 const workspaceKeys = new Set(["view", "work", "mode", "case", "station", "from", "to", "von", "bis", "unknownPlaceProposals", "cubeFrom", "cubeTo", "hideCubeCollection", "cubeFloor", "cubeUnplaced", "cubeWriter", ...searchKeys]);
 const searchTargets = ["explore", "map", "cube"];
-const placeRoles = ["depicted", "creation", "publication", "current", "all"];
 const itineraryStations = new Set(itinerary.stations.map(({ id }) => id));
 
 export function usesItinerary(view, caseStudy) {
@@ -93,6 +93,11 @@ function year(value) {
   return /^-?\d+$/.test(value ?? "") && Number.isSafeInteger(Number(value)) ? Number(value) : null;
 }
 
+function yearRange(first, last) {
+  const from = year(first), to = year(last);
+  return from != null && to != null && from > to ? [to, from] : [from, to];
+}
+
 function canonicalView(view) {
   if (view === "about") return "collections";
   if (view === "search" || view === "explorer") return "explore";
@@ -105,9 +110,9 @@ export function readRoute(query, state = {}) {
   const id = params.get("view") ?? params.get("ansicht");
   const view = canonicalView(id) ?? "collections";
   const explicitMode = params.get("mode");
-  let from = year(params.get("from") ?? params.get("von"));
-  let to = year(params.get("to") ?? params.get("bis"));
-  if (from != null && to != null && from > to) [from, to] = [to, from];
+  const [from, to] = yearRange(params.get("from") ?? params.get("von"), params.get("to") ?? params.get("bis"));
+  const [searchFrom, searchTo] = yearRange(params.get("searchFrom"), params.get("searchTo"));
+  const [cubeFrom, cubeTo] = yearRange(params.get("cubeFrom"), params.get("cubeTo"));
   const search = {
     query: params.get("q") ?? "",
     ...(params.get("searchMode") === "text" && { mode: "text" }),
@@ -115,12 +120,9 @@ export function readRoute(query, state = {}) {
     collection: params.get("searchCollection") ?? "",
     type: params.get("searchType") ?? "",
     date: ["dated", "undated"].includes(params.get("searchDate")) ? params.get("searchDate") : "",
-    from: year(params.get("searchFrom")),
-    to: year(params.get("searchTo")),
+    from: searchFrom,
+    to: searchTo,
   };
-  if (search.from != null && search.to != null && search.from > search.to) {
-    [search.from, search.to] = [search.to, search.from];
-  }
   const searchWithinWork = params.get("scope") === "work-search" && searchTargets.includes(view);
   const searchScope = usesSearchScope(view, id === "search" || params.get("scope") === "search" || searchWithinWork);
   const searchPlaceRole = params.get("searchPlaceRole");
@@ -138,8 +140,8 @@ export function readRoute(query, state = {}) {
     from,
     to,
     unknownPlaceProposals: params.get("unknownPlaceProposals") === "1",
-    cubeFrom: year(params.get("cubeFrom")),
-    cubeTo: year(params.get("cubeTo")),
+    cubeFrom,
+    cubeTo,
     cubeFloor: ["auto", "types", "correspondence"].includes(params.get("cubeFloor")) ? params.get("cubeFloor") : "places",
     cubeUnplaced: params.get("cubeUnplaced") === "1",
     cubeWriter: params.get("cubeWriter"),
@@ -148,7 +150,8 @@ export function readRoute(query, state = {}) {
     search,
     searchScope,
     searchWithinWork,
-    searchPlaceRole: searchScope && placeRoles.includes(searchPlaceRole) ? searchPlaceRole : DEFAULT_PLACE_ROLE,
+    searchPlaceRole: searchScope && (searchPlaceRole === "all" || Object.hasOwn(placeRoles, searchPlaceRole))
+      ? searchPlaceRole : DEFAULT_PLACE_ROLE,
     record: view === "explore" && explicitMode !== "basket" ? params.get("record") : null,
   };
 }

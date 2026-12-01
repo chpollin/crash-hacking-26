@@ -99,14 +99,14 @@ async function screenshot(page, name) {
   await page.screenshot({ path: path.join(output, `${name}.png`) });
 }
 
-async function cubeYears(page, first, last) {
+async function cubeYears(page, first, last, expectedInitial) {
   const scale = page.getByRole("complementary", { name: "Catalogue dates" });
   await scale.waitFor();
   const bounds = async () => {
     const ticks = (await scale.locator("li").allTextContents()).map(Number);
     return [Math.min(...ticks), Math.max(...ticks)];
   };
-  assert.deepEqual(await bounds(), [1500, 2026]);
+  if (expectedInitial) assert.deepEqual(await bounds(), expectedInitial);
   await page.locator(".wg-years summary").click();
   await page.getByRole("spinbutton", { name: "First year", exact: true }).fill(String(first));
   await page.getByRole("spinbutton", { name: "Last year", exact: true }).fill(String(last));
@@ -451,7 +451,7 @@ async function checkSelection(page, local, full) {
   await nav(page, "Space-time cube").click();
   await page.locator(".wg-coverage").waitFor();
   assert.match(await page.locator(".wg-coverage").innerText(), /2 (of|\/) 2/);
-  await cubeYears(page, 1900, 1912);
+  await cubeYears(page, 1900, 1912, [1900, 1912]);
   await screenshot(page, "fixture-cube-shared");
   await nav(page, "Map").click();
   const scene = page.locator(".wg-scene");
@@ -521,7 +521,7 @@ async function checkSelection(page, local, full) {
   await ids(page, ["B1", "B2"]);
   await page.locator("#workspace-basket").click();
   await ids(page, ["A1"]);
-  await page.getByText("Outside the working set", { exact: true }).waitFor();
+  await page.getByRole("status").filter({ hasText: /^1 saved object, 1 collection$/ }).waitFor();
   await page.reload();
   await ids(page, ["A1"]);
   await screenshot(page, "fixture-basket");
