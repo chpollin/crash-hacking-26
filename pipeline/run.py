@@ -5,13 +5,15 @@ Usage, from the repository root:
     python -m pipeline.run --source S2 --stage all --offline
     python -m pipeline.run --source S2 --stage extract --offline --llm-replay pipeline/frozen/deepseek-s2-pilot
     python -m pipeline.run --source S3 --stage normalise,places,time
+    python -m pipeline.run --source S3 --stage correspondence
     python -m pipeline.run --source S0 --stage fixture
 
 `--source` is a sample (S0, S1, S2, S3; `graz-museum` is an alias of S0).
 Stages in order: normalise (1), places (2), time (3), reconcile (4),
 extract (5, gazetteer, then the frozen LLM values of the benchmark run; sends no LLM request),
 build (7, data/graph/<sample>/), report (measurement). `all` runs them in
-order; `--stage` also takes a comma-separated list. `fixture` writes
+order; `--stage` also takes a comma-separated list. `correspondence` is an
+opt-in role proposal review export. `fixture` writes
 tests/fixtures/pipeline/graph-sample.jsonl from the built S0 graph and is
 never part of `all`. Stage reports go to stdout as JSON; the exit code is 1
 when a stage collected errors.
@@ -36,7 +38,16 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from pipeline import build, extract, measure, normalise, places, reconcile, timespan
+from pipeline import (
+    build,
+    correspondence_roles,
+    extract,
+    measure,
+    normalise,
+    places,
+    reconcile,
+    timespan,
+)
 
 STAGES = ("normalise", "places", "time", "reconcile", "extract", "build", "report")
 # Keys whose lists can be long; the runner prints their length only.
@@ -64,7 +75,7 @@ def _stages(value: str) -> tuple[str, ...]:
     if value == "all":
         return STAGES
     chosen = tuple(v.strip() for v in value.split(","))
-    unknown = [v for v in chosen if v not in (*STAGES, "fixture")]
+    unknown = [v for v in chosen if v not in (*STAGES, "correspondence", "fixture")]
     if unknown:
         raise argparse.ArgumentTypeError(f"unknown stage(s): {', '.join(unknown)}")
     return chosen
@@ -111,6 +122,8 @@ def main(argv: list[str] | None = None) -> int:
                     raise
                 parser.error(f"cannot replay frozen LLM run: {exc}")
             failed |= bool(report["llm"].get("labelCascade", {}).get("httpErrors"))
+        elif stage == "correspondence":
+            report = correspondence_roles.run(sample)
         elif stage == "build":
             report = build.run(sample, with_relations=not args.without_relations)
         elif stage == "report":
