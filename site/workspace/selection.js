@@ -69,6 +69,10 @@ function explicitRole(role) {
   return Boolean(role && role !== "unknown" && role !== "all");
 }
 
+function placeRoleMatches(claimRole, selectedRole) {
+  return explicitRole(claimRole) && (!explicitRole(selectedRole) || claimRole === selectedRole);
+}
+
 function allowedStatus(status, includeProposed) {
   return status === "asserted" || status === "confirmed"
     || (includeProposed && status === "proposed");
@@ -102,10 +106,11 @@ function connectionClaims(object, work) {
     return [{ ...time, id: time.role, label: `${from}–${to}` }];
   }
   const claims = kind === "place" ? object.places : object.people;
-  const matchesRole = kind === "place" ? activePlaceRole(work) : role;
+  const selectedRole = kind === "place" ? activePlaceRole(work) : role;
   return (claims ?? []).filter((claim) => claimEligible(claim, work.includeProposed)
-    && (kind !== "place" || explicitRole(claim.role))
-    && (!explicitRole(matchesRole) || claim.role === matchesRole));
+    && (kind === "place"
+      ? placeRoleMatches(claim.role, selectedRole)
+      : !explicitRole(selectedRole) || claim.role === selectedRole));
 }
 
 function connectionKey(claim, work) {
@@ -320,8 +325,7 @@ export function eligiblePlaces(index, work, result) {
   for (const id of result.ids) {
     const object = index.objects.get(id);
     for (const claim of object.places ?? []) {
-      if (!claimEligible(claim, work.includeProposed) || !explicitRole(claim.role)
-        || (explicitRole(role) && claim.role !== role)) continue;
+      if (!claimEligible(claim, work.includeProposed) || !placeRoleMatches(claim.role, role)) continue;
       if (placeRestriction && !result.activeKeys.has(connectionKey(claim, work))) continue;
       if (!Number.isFinite(claim.lat) || Math.abs(claim.lat) > 90
         || !Number.isFinite(claim.lon) || Math.abs(claim.lon) > 180) continue;
