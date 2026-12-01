@@ -212,6 +212,36 @@ async function fixture() {
 
 const dataPaths = local => local.requests.filter(item => item.path.startsWith("/data/")).map(item => item.path);
 
+async function checkCloud(card, unit, expected) {
+  const figure = card.locator(".collection-pictogram");
+  await figure.waitFor();
+  assert.equal(await figure.getAttribute("data-unit"), String(unit));
+  const groups = await figure.locator(".collection-pictogram-group").evaluateAll(items => items.map(group => ({
+    type: group.dataset.type,
+    count: Number(group.dataset.count),
+    marks: group.querySelectorAll("svg.collection-pictogram-mark").length,
+    partials: group.querySelectorAll(".collection-pictogram-fraction").length,
+    subunit: group.classList.contains("collection-pictogram-subunit"),
+  })).sort((a, b) => a.type.localeCompare(b.type)));
+  const fractions = await figure.locator(".collection-pictogram-fraction").evaluateAll(marks => marks.map(mark => ({
+    type: mark.parentElement.dataset.type,
+    opacity: Number(getComputedStyle(mark.firstElementChild).opacity),
+    outlineDash: getComputedStyle(mark.firstElementChild).strokeDasharray,
+    filledDash: getComputedStyle(mark.lastElementChild).strokeDasharray,
+    clip: getComputedStyle(mark.lastElementChild).clipPath,
+  })));
+  for (const { type, opacity, outlineDash, filledDash, clip } of fractions) {
+    assert.notEqual(outlineDash, "none", "Remainder outline has a dashed stroke");
+    assert.equal(filledDash, "none", "The proportional fill uses a solid stroke");
+    assert.ok(opacity > 0 && opacity < 1, "The unfilled outline stays visible and lighter than a full symbol");
+    const percentage = clip.match(/([\d.]+)%/);
+    const hidden = 100 * (1 - (expected[type] % unit) / unit);
+    assert.ok(percentage && Math.abs(Number(percentage[1]) - hidden) < 0.001, "Proportional clipping for " + type);
+  }
+  assert.deepEqual(groups, Object.entries(expected).filter(([, count]) => count > 0).map(([type, count]) => ({
+    type, count, marks: Math.ceil(count / unit), partials: Number(count % unit !== 0), subunit: count < unit,
+  })).sort((a, b) => a.type.localeCompare(b.type)));
+}
 async function dismiss(page, opener) {
   await page.keyboard.press("Escape");
   await page.waitForFunction(expected => document.activeElement?.dataset.key === expected, opener);
@@ -228,7 +258,8 @@ async function checkCollections(page, local) {
   assert.deepEqual(dataPaths(local), ["/data/workspace.json"]);
   await key(a, "field-A-depicted").waitFor();
   await key(a, "type-A-photo").waitFor();
-  await a.locator(".collection-type-picker svg").first().waitFor();
+  await checkCloud(a, 1, { photo: 2, letter: 1 });
+  await checkCloud(collection(page, "B"), 1, { photo: 2, letter: 0 });
   assert.equal(await page.getByRole("dialog").count(), 0);
   assert.deepEqual(dataPaths(local), ["/data/workspace.json"]);
   await screenshot(page, "fixture-collections");
@@ -244,6 +275,7 @@ async function checkCollections(page, local) {
     assert.ok((await key(a, "field-A-" + field).getAttribute("aria-label")).includes(ratio));
   }
   await a.getByRole("heading", { name: /Field coverage.*of 2/i }).waitFor();
+  await checkCloud(a, 1, { photo: 2, letter: 1 });
   await screenshot(page, "fixture-collection-details");
   assert.equal(dataPaths(local).some(path => /detail|[BC]-index/.test(path)), false);
   await key(a, "field-A-depicted").press("Enter");
@@ -583,10 +615,29 @@ async function checkRealCatalogue(page, local, release, count, labelCount) {
     assert.ok(columns >= 3, "At least three collection cards share the first row");
   }
   await page.setViewportSize({ width: 1440, height: 900 });
+  const unit = release === "s2" ? 5 : 2000;
+  const legend = page.locator(".collection-pictogram-legend");
+  assert.equal(await legend.count(), 1);
+  assert.ok((await legend.innerText()).includes(unit.toLocaleString("en")));
+  assert.deepEqual(await page.locator(".collection-pictogram").evaluateAll(figures =>
+    [...new Set(figures.map(figure => Number(figure.dataset.unit)))]), [unit]);
+  assert.equal(await page.locator(".collection-pictogram").count(), 35);
+  await checkCloud(collection(page, "austrian-centre-for-digital-humanities"), unit, { undetermined: 5 });
+  if (release === "s3") {
+    await checkCloud(collection(page, "ooe-landes-kultur-gmbh"), unit, { specimen: 184713 });
+  }
   await screenshot(page, release + "-collections");
+  if (release === "s3") {
+    const dense = collection(page, "ooe-landes-kultur-gmbh");
+    await dense.scrollIntoViewIfNeeded();
+    await screenshot(page, "s3-collections-largest");
+    await albertina.scrollIntoViewIfNeeded();
+  }
   const expectedTypes = release === "s2"
     ? { drawing: "102", photo: "11", print: "42", undetermined: "145" }
     : { book: "33", drawing: "42,128", painting: "6", photo: "5,338", print: "19,808", undetermined: "70,434" };
+  await checkCloud(albertina, unit, Object.fromEntries(Object.entries(expectedTypes)
+    .map(([type, formatted]) => [type, Number(formatted.replaceAll(",", ""))])));
   const expectedDate = release === "s2" ? "261 / 300" : "117,772 / 137,747";
   for (const [type, count] of Object.entries(expectedTypes)) {
     const row = albertina.locator(".collection-types li").filter({ has: key(page, "type-albertina-" + type) });

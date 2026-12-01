@@ -26,6 +26,11 @@
     margin-block-end: var(--space-4);
   }
 
+  .collection-pictogram-legend {
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+
   .collection-muted {
     color: var(--muted);
     font-size: var(--step--1);
@@ -92,7 +97,6 @@
   .collection-row {
     --collection-name-offset: calc(1.15rem + var(--space-2));
     display: grid;
-    grid-template-rows: auto auto 1fr auto;
     align-content: start;
     gap: var(--space-1);
     min-inline-size: 0;
@@ -127,6 +131,37 @@
     color: var(--muted);
     font-size: var(--step--1);
     font-weight: 500;
+  }
+
+  .collection-pictogram {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: .125rem;
+    min-inline-size: 0;
+    margin-block: var(--space-2) 0;
+  }
+
+  .collection-pictogram-group {
+    display: contents;
+    color: var(--collection-type-color, var(--muted));
+  }
+
+  .collection-pictogram-group + .collection-pictogram-group > :first-child {
+    margin-inline-start: var(--space-1);
+  }
+
+  .collection-pictogram-mark {
+    display: block;
+    flex: none;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+  }
+
+  .collection-pictogram-fraction > :first-child {
+    opacity: .82;
+    stroke-dasharray: 2 2;
+    stroke-width: 1.2;
   }
 
   .collection-check {
@@ -283,7 +318,7 @@
     display: block;
     inline-size: 1rem;
     block-size: 1rem;
-    color: var(--muted);
+    color: var(--collection-type-color, var(--muted));
   }
 
   .collection-types label,

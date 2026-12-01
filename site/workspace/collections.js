@@ -4,7 +4,7 @@ import { institutionWebsites } from "./institution-websites.js";
 import { candidateSelection, collectionPart, evaluateSelection, fieldProfile } from "./selection.js";
 import { checkbox, countOf, keyedButton, restoreFocus, selectControl } from "./collection-controls.js";
 import { createCollectionEvidence } from "./collection-evidence.js";
-import { typeFigure } from "./collection-type-figure.js";
+import { collectionPictogram, pictogramUnit, typeFigure } from "./collection-type-figure.js";
 import { candidatePreview, participantCounts, summarizeProfile } from "./collection-candidates.js";
 
 const CONNECTIONS = [
@@ -41,6 +41,9 @@ export function renderCollections({ container, catalog, work, previousView, inde
   const labels = new Map(registeredTypes.map(type => [type.id, type.label]));
   const typesByRow = new Map(rows.map(row =>
     [row.id, registeredTypes.filter(type => row.typeCounts[type.id] > 0)]));
+  const unit = pictogramUnit(rows);
+  const pictograms = new Map(rows.map(row =>
+    [row.id, collectionPictogram(typesByRow.get(row.id), row.typeCounts, unit)]));
   const hasWork = () => selectedCount(draft) > 0;
   const isDirty = () => JSON.stringify(draft) !== JSON.stringify(baseline);
   const stale = current => signal?.aborted || current !== revision;
@@ -400,6 +403,7 @@ export function renderCollections({ container, catalog, work, previousView, inde
           text: types && count != null ? `${num(row.count)} sampled from ${num(row.fullOpenRecords)} OPEN objects` : `of ${num(row.fullOpenRecords)} OPEN` }),
         fullTyped && count != null && h("span", { class: "collection-open-coverage", "aria-hidden": "true",
           text: `of ${num(row.fullOpenRecords)} OPEN` }))),
+      pictograms.get(id),
       editTypes(row),
       fieldCoverage(row, data),
       !included && candidate(row, state));
@@ -472,8 +476,11 @@ export function renderCollections({ container, catalog, work, previousView, inde
     const focus = active?.dataset.key;
     const focusedCard = active?.closest("[data-collection]")?.dataset.collection;
     const result = resultForAll();
+    const legend = `1 symbol = ${countOf(unit, "object")}.` + (unit > 1 ? " Partial symbols show remainders." : "");
     const headline = h("header", { class: "collection-head" },
-      h("h1", { text: "Collections" }));
+      h("h1", { text: "Collections" }),
+      rows.length > 0 && h("p", { class: "collection-pictogram-legend" }, legend,
+        h("span", { class: "visually-hidden", text: " Type counts cover the whole collection and can overlap." })));
     const catalogue = h("section", { class: "collection-catalog", "aria-label": "Collection catalogue" },
       h("div", { class: "collection-grid" }, rows.map(row => drawRow(row, result))));
     body.replaceChildren(...[headline,

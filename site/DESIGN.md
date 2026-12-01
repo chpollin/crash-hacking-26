@@ -20,6 +20,8 @@ Map and Space-time cube share a different interaction. Activating a mark focuses
 
 On the home page, present all providers in one responsive grid. Each card shows the collection name, object count, represented object types and field coverage. One pictogram identifies each type, including Unclassified. The adjacent number gives its object count. Readers can compare the profiles directly and inspect source evidence in its collection context. Release scope and date belong in Sources and acknowledgements.
 
+The object-type chart repeats those pictograms on a common scale across the catalogue. It uses full collection counts, including every type membership when one object has several types. Choosing a subset keeps the reference scale fixed. Repetition encodes quantity. A partial mark represents the remainder and the type list supplies the exact count, including very small holdings. Indigo shades identify types alongside their shapes. Grey denotes unclassified objects. Teal remains available for interaction states.
+
 Collections, Map, Space-time cube and Explorer share the action and focus colours from `shared/tokens.css`. Neutral surfaces identify resting controls. A pale neutral surface signals hover. Teal identifies an active choice, paired with a check mark or an active navigation underline. Keep collection colours for contributions to data marks and their legends. Reserve horizontal rules for region boundaries and scales used to compare values.
 
 ### Workspace export
