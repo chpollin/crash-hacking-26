@@ -77,6 +77,20 @@ A relation over a shared key is a claim of the rule that matched the key, even w
 
 Cross-collection relations are scarce in the institution metadata. The Graz Museum and the Wienbibliothek share a few dozen subject strings, mostly generic building and occupation terms, and one place. Links between collections will come from authority identifiers for persons and places and from the place statements of pipeline stage 4, which resolves place strings to GND, Wikidata or GeoNames ([pipeline.md](pipeline.md#stages), [reconciliation.md](reconciliation.md)).
 
+## Dated Wienbibliothek correspondence in the full OPEN export
+
+On 2026-12-01, the Wienbibliothek im Rathaus contributed 168,157 distinct Kulturpool records to the local full OPEN sample. The network rule selected 141,346 by the first word of the title, including postcards, telegrams and bundles of letters. Of these, 141,070 supplied a usable creator label. For 121,338 records, at least one other name-like subject had a surname occurring in the title. **109,478 distinct records** also had a closed primary catalogue date eligible with proposed dates switched off. Their dates had the role creation in 109,474 cases and publication in four. The remaining 11,860 matched records lacked an eligible primary date.
+
+Among the 109,478 dated records, 101,412 supplied GND identifiers at both ends of at least one candidate pair. The rule yielded 29,084 distinct directed pairs of catalogue labels. In 664 records it found multiple recipient labels, including 568 with two or more recipients sharing a surname. In 78 records it found multiple writer labels. A surname can occur anywhere in the title. The rule does not parse the direction of a phrase, and a GND identifier identifies the subject without establishing their role.
+
+| Kulturpool object | Catalogue evidence | Reading |
+|---|---|---|
+| `5b62070b-786b-4059-990e-e6d8429d12b9` | “Brief von Bertha von Suttner an Heinrich Glücksmann”, created “01.06.1894” | The title states the direction. The creator and subject supply GND 118620126 and 116682256. |
+| `dd456ab9-da68-488c-bb7f-fa0336c07d5b` | “Briefe an Josef und Josefa Swoboda”, 1831, creator Rudolf Swoboda | Both given names support the recipient roles. The plural title shows why one catalogue UUID can represent several letters. |
+| `60018105-980f-4e90-88f0-446379536e38` | “Brief an Josef Keck und ... Pierer”, 1856, creator Joseph Anton von Sonnenthal | The title names two recipients. The second subject, “Pierer, ...”, leaves the given name open. |
+
+The measurement joins the raw Wienbibliothek provider shard to the primary spans in the 770,175-row stage-three output by UUID. The script reuses the network builder's label and title rules and the workspace date projection. Its JSON output includes the input shard checksum, sample labels and identifiers, and the contributing UUIDs for Suttner to Glücksmann in 1894. Each correspondence remains a rule proposal. The sample readings establish individual cases and give no estimate of the rule's precision. [Reproduce the measurement](../analysis/dated_correspondence.py).
+
 ## First survey, 2026-11-30
 
 `network/survey.py` surveyed the harvested search documents first and writes `data/network/survey.json`. The record graph measures below supersede its counts; its count of about 29,600 directed person pairs in the Wienbibliothek letters is the figure the relation set cites for `kp:correspondence`.
