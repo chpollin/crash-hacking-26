@@ -562,6 +562,10 @@ async function checkRealCatalogue(page, local, release, count, labelCount) {
   const albertina = collection(page, "albertina");
   await albertina.waitFor();
   assert.equal(await page.locator(".collection-row").count(), 35);
+  assert.equal(await page.locator(".collection-row .collection-website[href]").count(), 35);
+  const website = collection(page, "graz-museum").getByRole("link", { name: /Visit Graz Museum/ });
+  assert.equal(await website.getAttribute("href"), "https://www.grazmuseum.at/");
+  assert.equal(await website.getAttribute("target"), "_blank");
   const countNode = albertina.locator(".collection-object-count");
   assert.match(await countNode.innerText(), new RegExp("^" + count + "\\b"));
   assert.match(await countNode.getAttribute("aria-label"), labelCount);

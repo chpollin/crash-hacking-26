@@ -1,5 +1,6 @@
 import { dateRoles, personRoles, placeRoles, unclassifiedType } from "./labels.js";
-import { h, num } from "../shared/dom.js";
+import { h, icon, num } from "../shared/dom.js";
+import { institutionWebsites } from "./institution-websites.js";
 import { candidateSelection, collectionPart, evaluateSelection, fieldProfile } from "./selection.js";
 import { checkbox, countOf, keyedButton, restoreFocus, selectControl } from "./collection-controls.js";
 import { createCollectionEvidence } from "./collection-evidence.js";
@@ -359,6 +360,8 @@ export function renderCollections({ container, catalog, work, previousView, inde
     const { id } = row;
     const data = rowData(row, currentResult);
     const { included, types, state, profile } = data;
+    const website = institutionWebsites.get(id);
+    const websiteLabel = `Visit ${row.institution || row.name} (opens in a new tab)`;
     const count = types ? profile?.total ?? (types.length < 2 ? row.typeCounts[types[0]] ?? 0 : null) : row.count;
     const hasOpenCount = Number.isInteger(row.fullOpenRecords);
     const sampled = hasOpenCount && catalog.coverageScope === "open-sample";
@@ -387,6 +390,8 @@ export function renderCollections({ container, catalog, work, previousView, inde
             }
           });
         }, { class: "collection-add", "aria-pressed": String(included) })),
+        website && h("a", { class: "collection-website", href: website, target: "_blank", rel: "noopener noreferrer",
+          "aria-label": websiteLabel, "data-tip": websiteLabel }, icon("external", 16)),
         row.institution && row.institution !== row.name && h("p", { class: "collection-muted", text: row.institution })),
       h("div", { class: "collection-summary" },
       h("div", { class: "collection-object-count num", "aria-label": countLabel, role: "group" },

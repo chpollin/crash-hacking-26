@@ -197,7 +197,28 @@
   }
 
   .collection-identity > p {
+    grid-column: 1 / -1;
     padding-inline-start: var(--collection-name-offset);
+  }
+
+  .collection-identity {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .collection-website {
+    display: grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border-radius: var(--radius);
+    color: var(--muted);
+  }
+
+  .collection-website:hover {
+    background: var(--surface-hover);
+    color: var(--accent-text);
   }
 
   .collection-type-picker,

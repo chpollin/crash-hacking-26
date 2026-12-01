@@ -149,6 +149,7 @@ export function glyph(kind, size = 14) {
 
 /** Line icons of the interface (24-unit grid, stroked in the text colour), one meaning each. */
 const ICONS = {
+  external: "M14 4h6v6 M20 4l-9 9 M10 5H5v14h14v-5",
   karte: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14",
   wuerfel: "M12 3 4 7.5v9L12 21l8-4.5v-9L12 3z M4 7.5 12 12l8-4.5 M12 12v9",
   explore: "M3 3h7v8H3z M14 3h7v5h-7z M14 12h7v9h-7z M3 15h7v6H3z",
