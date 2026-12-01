@@ -103,18 +103,8 @@ VERBATIM_REASONS = frozenset(
 )  # fmt: skip
 
 PROMPT_VERSION = "p12-v1"
-SYSTEM_PROMPT = """You extract place and time values from records of Austrian museums, libraries and archives (mostly German text).
-Input: a JSON list of records. Each has "id" and some of the fields title, description, subject, spatial, coverage, currentLocation, created, issued, date, temporal; a field is a string or a list of strings.
-Return every place and every time the record text names, as a list "values". Each value has:
-- "kind": "place" or "time".
-- "verbatim": the words copied character for character from ONE string of ONE field: an exact substring with the same spelling, case and inflection, no added or dropped words, no normalisation, never across two list items. For a time only the date expression ("um 1900", "April 1937", "1820-1830", "Hallstattzeit").
-- "field": the field the verbatim stands in.
-- "name" (places only): the place name in its base form for lookup ("Türkischen Tempel" gives "Türkischer Tempel"); the verbatim itself when it is already the base form.
-- "concerns": what the value is about: "object" (the object itself: where or when it was made, published or found, or a place a field states for it), "depicted_object" (what the object shows or describes: the building, street, landscape or event in a photograph or print), "person" (a person's birth, death, life span, residence or origin), "provenance" (gift, purchase, sale, inventory entry, former owner, donor).
-- "role": for a place one of kp:depictedPlace (the object shows the place), kp:creationPlace (made, taken or written there), kp:publicationPlace (published or printed there, imprint), kp:currentPlace (kept there), kp:place (the text does not say which); for a time one of creation, publication, depicted, collecting, lifetime, acquisition, birth, death.
-- "granularity" (places only): country, region, settlement, district, street, building or address.
-Rules: return only what the text names; do not infer, translate or add coordinates. Report a value once per field. A place of a person's origin, birth or death ("aus Breslau", "geb. in Prag"), a donor's or seller's address, the seat of an office ("Bischof von Regensburg") or a publisher's imprint is not where the object was made or what it shows: give it the matching concerns and role. Nationality adjectives ("britischen") and the holding institution's own name are no places. Style and period names (Biedermeier, Hallstattzeit) are times. Inventory numbers and dimensions are no times.
-Answer with JSON only: {"records": [{"id": "...", "values": [...]}]}, one entry per input record, "values": [] when it names none."""
+PROMPT_PATH = Path(__file__).with_name("prompts") / "place-time-extraction.md"
+SYSTEM_PROMPT = PROMPT_PATH.read_text(encoding="utf-8").removesuffix("\n")
 
 # Few-shot examples: real S2 records outside S1 (Jüdisches Museum Wien, Richard
 # Simoncic-Museum, Salzburg Museum, MAK, Sigmund Freud Museum), fields shortened
