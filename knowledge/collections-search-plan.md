@@ -1,6 +1,6 @@
 # Collections and Search
 
-Collections is the home page for choosing holdings. Search starts with a name, subject, phrase or identifier across the records in the current release. Both lead to the same objects in Explorer, Map and Space-time cube.
+Collections is the home page for choosing holdings. Explore combines search, filters and object details in the local workspace. A researcher can search the current selection or the full release by name, subject, phrase or identifier. Map and Space-time cube open their contributing objects in Explore. [Workspace design](../site/DESIGN.md#collection-workspace).
 
 ## 1. Selection and collection profiles
 

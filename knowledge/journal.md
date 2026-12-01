@@ -29,6 +29,12 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-01 Prepare local acceptance and measure dated correspondence
+
+The operator chose local desktop acceptance before selecting a public data host. The five [reference records](../analysis/s3-redesign-cases.md) exercise rights, place roles and proposal filtering. The Albertina date adds a sixth case. The reference export reproduces its spurious 2–1912 interval. The coordinator ran the same HTTP test on full OPEN build `22fa4ac4305126b9c6c6ec56`. All six cases passed.
+
+The correspondence probe compared all 168,157 Wienbibliothek catalogue IDs with its 166,012 OPEN IDs. Of the 121,338 OPEN objects with a writer and a candidate addressee, 109,478 have an eligible date. For 101,412, at least one pair has two source URIs in the GND namespace. For 97,328, both identifiers also have the numerical form checked by the script. Neither count establishes the role of the addressee. The [measurement and three readings](relations.md#dated-wienbibliothek-correspondence-in-the-full-open-export) document a directed example for 1894, a letter bundle and an ambiguous name.
+
 ### 2026-12-01 Distinguish cube views from camera perspectives
 
 The coordinator compared the three-cube sketch with the geographic controls and the Wienbibliothek letter profile. The geographic cube already has three camera perspectives. The proposed categorial and relational cubes each change what the floor represents. The letter profile supplies candidate identities, while the dated subset and ambiguous surnames still need checking. The [specification](specification.md#us-07-see-the-unplaced-majority) now gives an acceptance case for each proposed cube.

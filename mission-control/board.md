@@ -5,10 +5,36 @@
 | Lane | Operator | Commission | State |
 |---|---|---|---|
 | DATA-02 | Sources and Enrichment | S3 source fields, 8,815 proposed objects and explicit-role eligibility. | done, data profile at `20a5cdf` checked against [source sample](../analysis/albertina-place-sample.md) |
-| EXPLORE-01 | Collections and Explore | Scope of main navigation, result links and record links. | done, local [design record](../site/DESIGN.md) checked against routing; merge is pending |
+| EXPLORE-01 | Collections and Explore | Unified Explore navigation, scoped search, inline records and Basket. | implemented locally, 51 S3 Charlemagne results and legacy links checked on desktop; publication pending |
 | GEO-01 | Map and Cube | Place-key filtering documented at `936a68f`. Shared place-role predicate tested. | done, coordinator reran 65 frontend unit tests |
+| UI-02 | Collections and Explore | Remove the duplicate Collections scrollbar and verify that the last card remains reachable. | Operator verified scrolling and last-card access at three viewport sizes. |
+| GEO-02 | Map and Cube | Verify the selected Albertina set in both views; count objects eligible for a separately identified proposal view. | assigned |
+| DATA-03-S3 | Sources and Enrichment | Continue the direct enrichment audit; report source coverage, proposals and what the workspace actually displays. | running |
+| UI-03 | Collections and Explore | Refine inline object cards across Explore and Basket. Test image rights, missing previews and keyboard return on desktop. | running; operator reports a single scroll surface and last-card access at three viewport sizes |
+| GEO-03 | Map and Cube | Test the flat map, Wien 1938 detail, cube axis, time windows and exact IDs in Explore. | Operator reports 959 photographs after hiding MAK with the camera and scale preserved, and 14 IDs passed from Nagasaki to Explore. Repeat against the candidate build. |
+| DATA-04 | Sources and Enrichment | Verify S3 reference records for picture rights, missing previews, source types and geographic eligibility. Supply IDs and expected results to support both UI reviews. | dispatched to operator chat |
+| DATA-05 | Sources and Enrichment | Agree the evidence and processing-run contract on real records, then migrate and verify the pipeline and exports. Use DATA-04 cases as fixtures. | Full graph comparison covers 770,175 records. Exactly 47 primary date intervals changed, all in Albertina. Workspace and cross-view acceptance follow. |
+| RELEASE-01 | Research Coordinator | Integrate the operator deliveries and verify cross-view identity and return paths on one versioned full OPEN export. | Local desktop acceptance first, as requested on 1 December. Public hosting is deferred. |
 
 [Current contracts](lanes.md#current-contracts) and [ownership](../knowledge/operators.md#current-sessions). The Research Coordinator integrates the evidence and updates these rows.
+
+## Public V1 milestones
+
+| Milestone | Owner | Acceptance evidence |
+|---|---|---|
+| M1. Data model | Sources and Enrichment | Five reference records and one complete export example identify the source passage, processing run, method version, review and dataset version. |
+| M2. Pipeline and exports | Sources and Enrichment | Replay the pipeline on the agreed contract. Verify stable object IDs and report changes in types, place roles, dating and eligibility against the preceding export. |
+| M3. Collections, Explore and Basket | Collections and Explore | Complete the desktop search, detail, save and return path on real records, including a missing preview, keyboard focus and restored sorting. |
+| M4. Map, cube and geographic selection | Map and Cube | Compare the 163-place baseline, inspect Wien 1938, explain the year 2 from the source, and verify the exact IDs passed to Explore. |
+| M5. Integration and public delivery | Research Coordinator | Build from a recorded revision, verify cross-view counts on the new export, measure remote cold loads and check public deep links and image rights across all 35 collections. |
+
+M1, M3 and M4 can proceed in parallel. M2 follows the M1 contract. Hosting evaluation can begin immediately; the final public check uses the integrated M2–M4 builds.
+
+For the local acceptance round, Sources and Enrichment delivers the candidate catalogue, counts and five reference cases. Collections and Explore tests the Andachtsbild search, image, Basket and return path on that build. Map and Cube tests the MAK comparison, Nagasaki and selection IDs, then prototypes the categorial cube under [US-07](../knowledge/specification.md#us-07-see-the-unplaced-majority). Sources and Enrichment checks dated correspondence pairs before the relational prototype. Research Coordination provides a separate local preview and checks cross-view counts and cold search performance.
+
+Local acceptance uses [port 8848](http://127.0.0.1:8848/) with the current frontend and data build `22fa4ac4305126b9c6c6ec56`. The coordinator ran [the reference check](../tests/site/full-open-reference-cases.mjs) against both servers. Port 8847 reproduced the former Albertina interval. Port 8848 passed all six cases, including image rights and exact object IDs for the geographic groups.
+
+On 1 December, the data operator reported matching all 770,175 object IDs in the source sample and graph. The parallel export at `76b77c6` traces 33,777 place proposals to individual source-field values and processing runs. Commit `56fa043` adds the evidence contract and SHACL checks for the Vienna and Hamburg examples. In single-record Workspace build `aa02f2d8c308850cd689cd31`, Albertina record `d44d0c81-fb29-4d6b-81b9-dca1d916dfd1` retains `1912, 2` with `time: null` and `dateGap: unreadable`. The data operator owns the full rebuild, Stage 7 validation and count comparison. Desktop acceptance follows on that build.
 
 ## Historical close
 
