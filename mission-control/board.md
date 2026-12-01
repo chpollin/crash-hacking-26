@@ -15,7 +15,11 @@ The counts answer different questions. Explore can find an object with an unknow
 
 The About image cube draws on the 51 results for “Karl der Große”. Its local catalogue contains 38 works from five institutions. Thirty-two have dating intervals. The catalogue associates 37 through a title and one through a subject. A researcher can inspect the original record and image rights before interpreting the work as a depiction. The vertical position follows the catalogue dating. Rotation and the positions on the floor help separate images. They supply no evidence of a journey. [Image catalogue](../site/workspace/charlemagne-works.json).
 
-Use the [local release on port 8850](http://127.0.0.1:8850/) for desktop review. It pairs a Git revision with the full OPEN data build. Ports 8848 and 8849 retain the preceding baseline and the working frontend. [Operator ownership](../knowledge/operators.md#current-sessions), [project decisions](../knowledge/plan.md#decisions).
+The optional correspondence export in `86460ba` also admits undated objects. It produced 140,029 writer and 121,801 addressee proposals across 140,899 Wienbibliothek catalogue records. All 261,830 source references passed automated readback. Human assessment remains open, especially for the 139,382 cases that use the catalogue creator as a proposed writer. The local workspace still uses the separate full OPEN build named above. [Rule and evidence format](../knowledge/relations.md#dated-wienbibliothek-correspondence-in-the-full-open-export).
+
+The full search for “Karl der Große” spans seven institutions and includes 42 dated catalogue objects. For instance, 1884 dates the MAK photograph of a representation of the coronation. A historical itinerary would need a separate source for each event, its date and its location. The object can then be linked as a later representation. The geographic operator proposed this as a research pilot.
+
+Use the [local release on port 8850](http://127.0.0.1:8850/) for desktop review. The frontend revision is `56c63d3`. All 38 image previews loaded on desktop and mobile, including the six undated works. Ports 8848 and 8849 retain the preceding baseline and the working frontend. [Operator ownership](../knowledge/operators.md#current-sessions), [project decisions](../knowledge/plan.md#decisions).
 
 ## Historical close
 
