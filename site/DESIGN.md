@@ -12,6 +12,14 @@ The workspace URL records the view and applied selection. A focus holds the obje
 
 Map bars group by canonical place and stack unique object counts by collection on a common linear scale. The cube plots finite intervals from the catalogue's primary dating and derives its time axis from the objects it can plot. Labeled year ticks and a pale outer frame show the time scale, leaving the space between them open. Both views use authority coordinates from the same evidence used for the focus. The Explorer list includes undated and unplaced records. Its filters operate before pagination, and object IDs resolve sorting ties. Individual details expose the original wording, source, rights and evidence.
 
+### Selection and visual hierarchy
+
+The Collections page is a draft. Adding or removing a collection changes the draft in place. Opening the selection applies it to the workspace. Each collection has one reversible selection control beside its name. Opening collection details only reveals information. Keyboard focus stays with the control after an update, and readers can identify a selected collection from its label and control state as well as its appearance.
+
+Map and Space-time cube share a different interaction. Activating a mark focuses a group of objects. Its panel offers explicit actions to inspect those objects in Explorer or save them to the basket. Opening details, applying a collection selection and saving objects each have a separate effect. Name the action at the point where it takes place.
+
+On the home page, show the collection name, object count and leading types together. Keep the complete type distribution and field coverage within reach through Collection details. Use alignment and spacing to group rows. Reserve horizontal rules for boundaries between regions and for scales that readers use to compare values. Preserve visible keyboard focus and the distinction between an unknown value and a measured zero.
+
 ### Workspace export
 
 `site/build_workspace.py` projects the graph into `data/workspace.json` and immutable versioned shards. The [build recipe](../knowledge/pipeline.md#build-the-collection-workspace) provides the source joins. The collection workspace is an export of the existing graph contract.

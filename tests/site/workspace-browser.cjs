@@ -214,24 +214,43 @@ async function checkCollections(page, local) {
   await page.goto(local.url);
   const a = collection(page, "A");
   await a.waitFor();
-  assert.equal(await a.locator(".collection-object-count").innerText(), "3");
+  assert.equal(await a.locator(".collection-object-count").innerText(), "3 objects");
+  assert.match(await a.locator(".collection-leading-types").innerText(), /Photograph/);
+  const profile = key(a, "profile-A");
+  const depicted = key(a, "field-A-depicted");
+  assert.equal(await depicted.isVisible(), false, "Field coverage starts folded");
+  const selection = key(a, "selection-A");
+  assert.equal(await selection.getAttribute("aria-label"), "Select collection: A");
   assert.deepEqual(local.requests.filter(item => item.path.startsWith("/data/")).map(item => item.path),
     ["/data/workspace.json"]);
+  await profile.press("Enter");
+  await depicted.waitFor();
+  assert.deepEqual(local.requests.filter(item => item.path.startsWith("/data/")).map(item => item.path),
+    ["/data/workspace.json"], "Opening the coverage summary uses the catalogue only");
+  await profile.press("Enter");
+  await depicted.waitFor({ state: "hidden" });
   await screenshot(page, "fixture-collections");
   local.blocked.add("/data/B-index.json");
-  await key(a, "selection-A").press("Enter");
+  await selection.press("Enter");
+  assert.equal(await selection.getAttribute("aria-label"), "Deselect collection: A");
+  assert.equal(await selection.innerText(), "Deselect collection");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.key), "selection-A");
   await key(a, "types-A").click();
   await key(a, "type-A-photo").check();
-  await key(a, "profile-A").press("Enter");
+  await profile.press("Enter");
   for (const [field, ratio] of [["place", "2 / 2"], ["date", "1 / 2"], ["depicted", "1 / 2"]]) {
     const row = a.locator("li").filter({ has: key(page, "field-A-" + field) });
     await row.getByText(ratio, { exact: true }).waitFor();
   }
-  await key(a, "field-A-depicted").press("Enter");
+  await screenshot(page, "fixture-collection-details");
+  assert.equal(local.requests.some(item => item.path === "/data/A-detail.json"), false);
+  await depicted.press("Enter");
   const field = page.getByRole("dialog");
   await field.getByText("1 object with a value, 1 with a resolved entity").waitFor();
   await field.getByText("Graz", { exact: true }).waitFor();
   assert.equal(await field.getByRole("link", { name: "A1" }).getAttribute("href"), "https://example.invalid/A1");
+  assert.equal(local.requests.filter(item => item.path === "/data/A-detail.json").length, 1);
+  await screenshot(page, "fixture-collection-field");
   await page.keyboard.press("Escape");
   await key(page, "connection-kind").selectOption("place");
   const b = collection(page, "B");
@@ -253,7 +272,10 @@ async function checkCollections(page, local) {
   await c.getByText(/No qualifying key/).waitFor();
   assert.equal(await key(c, "selection-C").isEnabled(), false);
   await key(page, "connection-kind").selectOption("type");
-  await page.waitForFunction(() => !document.querySelector('[data-key="selection-C"]').disabled);
+  await page.waitForFunction(() => {
+    const candidate = document.querySelector('[data-key="selection-C"]');
+    return candidate && !candidate.matches(':disabled, [aria-disabled="true"]');
+  });
   await key(page, "connection-kind").selectOption("place");
   await key(page, "collection-open-full").press("Enter");
   await nav(page, "Explorer").click();
@@ -302,11 +324,26 @@ async function checkSelection(page, local, full) {
   await button(page, "Unplotted objects").click();
   await ids(page, ["A2"]);
   await nav(page, "Collections").click();
-  await key(page, "selection-A").click();
+  const collectionA = collection(page, "A");
+  const selection = key(collectionA, "selection-A");
+  await selection.waitFor();
+  assert.equal(await selection.innerText(), "Deselect collection");
+  assert.equal(await selection.getAttribute("aria-label"), "Deselect collection: A");
+  assert.equal(await collectionA.locator(".collection-object-count").innerText(), "2 objects");
+  assert.equal(await page.locator(".collection-selected-names").innerText(), "Selected: A, B");
+  await screenshot(page, "fixture-collection-selection");
+  await selection.press("Enter");
+  assert.equal(await selection.innerText(), "Select collection");
+  assert.equal(await selection.getAttribute("aria-label"), "Select collection: A");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.key), "selection-A");
+  assert.equal(await page.locator(".collection-selected-names").innerText(), "Selected: B");
   await key(page, "collection-cancel").press("Enter");
   await nav(page, "Explorer").click();
   await ids(page, ["A1", "A2", "B1", "B2"]);
   await nav(page, "Collections").click();
+  assert.equal(await selection.innerText(), "Deselect collection");
+  assert.equal(await collectionA.locator(".collection-object-count").innerText(), "2 objects");
+  assert.equal(await page.locator(".collection-selected-names").innerText(), "Selected: A, B");
   await key(page, "collection-open-shared").click();
   await nav(page, "Space-time cube").click();
   await page.locator(".wg-coverage").waitFor();
@@ -418,6 +455,7 @@ async function checkSelection(page, local, full) {
 
 async function checkS2(page, local) {
   await page.goto(local.url);
+  await checkRealCatalogue(page, local, "s2", "300", /137,747/);
   const second = real.S2.collections[1];
   for (const id of real.S2.collections) {
     await key(collection(page, id), "types-" + id).click();
@@ -499,6 +537,33 @@ async function checkS3(page, local) {
   await screenshot(page, "s3-graz-evidence");
 }
 
+async function checkRealCatalogue(page, local, release, count, labelCount) {
+  const albertina = collection(page, "albertina");
+  await albertina.waitFor();
+  assert.equal(await page.locator(".collection-row").count(), 35);
+  const countNode = albertina.locator(".collection-object-count");
+  assert.match(await countNode.innerText(), new RegExp("^" + count + "\\b"));
+  assert.match(await countNode.getAttribute("aria-label"), labelCount);
+  await albertina.locator(".collection-leading-types").waitFor();
+  assert.equal(await key(albertina, "field-albertina-date").isVisible(), false);
+  assert.deepEqual(local.requests.filter(item => item.path.startsWith("/data/")).map(item => item.path),
+    ["/data/workspace.json"]);
+  await screenshot(page, release + "-collections");
+  if (release === "s2") {
+    const profile = key(albertina, "profile-albertina");
+    const date = key(albertina, "field-albertina-date");
+    await profile.press("Enter");
+    await date.waitFor();
+    const dateRow = albertina.locator("li").filter({ has: key(page, "field-albertina-date") });
+    await dateRow.getByText("261 / 300", { exact: true }).waitFor();
+    await screenshot(page, "s2-collection-details");
+    await profile.press("Enter");
+    await date.waitFor({ state: "hidden" });
+    assert.deepEqual(local.requests.filter(item => item.path.startsWith("/data/")).map(item => item.path),
+      ["/data/workspace.json"], "The real field profile uses the catalogue only");
+  }
+}
+
 async function measureS3(page, local, dataRoot) {
   const manifest = JSON.parse(await fs.readFile(path.join(dataRoot, "workspace.json"), "utf8"));
   const largest = manifest.collections.reduce((max, row) => row.count > max.count ? row : max);
@@ -509,8 +574,7 @@ async function measureS3(page, local, dataRoot) {
     milliseconds: Math.round(performance.now() - start),
     resources: [...local.requests],
   };
-  assert.deepEqual(startup.resources.filter(item => item.path.startsWith("/data/")).map(item => item.path),
-    ["/data/workspace.json"]);
+  await checkRealCatalogue(page, local, "s3", "137,747", /137,747/);
   const initialBytes = startup.resources.reduce((bytes, item) => bytes + item.bytes, 0);
   const phaseStart = local.requests.length;
   start = performance.now();

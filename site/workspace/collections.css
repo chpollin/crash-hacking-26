@@ -1,9 +1,8 @@
 @layer components {
   .collection-page {
-    --collection-columns: minmax(9rem, 1.6fr) minmax(7rem, .7fr) minmax(13rem, 1.8fr) minmax(8.5rem, 1.3fr) minmax(8rem, 1fr);
     container-type: inline-size;
     color: var(--ink);
-    max-inline-size: 88rem;
+    max-inline-size: 60rem;
     margin-inline: auto;
     padding: clamp(1rem, 4vw, 3rem);
   }
@@ -70,12 +69,12 @@
     accent-color: var(--accent);
   }
 
-  .collection-page button:not(:disabled):hover,
+  .collection-page button:not(:disabled, [aria-disabled="true"]):hover,
   .collection-dialog button:hover {
     border-color: var(--accent);
   }
 
-  .collection-page button:disabled {
+  .collection-page button:is(:disabled, [aria-disabled="true"]) {
     cursor: default;
     color: var(--muted);
     opacity: .7;
@@ -95,33 +94,47 @@
     margin-block-end: .6rem;
   }
 
-  .collection-columns,
   .collection-row {
     display: grid;
-    grid-template-columns: var(--collection-columns);
-    align-items: start;
-    gap: .65rem 1rem;
-    padding-block: .9rem;
-    border-block-start: 1px solid var(--hairline);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: .85rem;
+    padding-block: .5rem;
   }
 
-  .collection-columns {
-    font-size: var(--step--1);
-    font-weight: 650;
-    color: var(--muted);
-    padding-block: .55rem;
+  .collection-row + .collection-row {
+    margin-block-start: .45rem;
+  }
+
+  .collection-row > :not(.collection-identity, .collection-add) {
+    grid-column: 1 / -1;
   }
 
   .collection-row-included .collection-identity {
     color: var(--accent-text);
   }
 
+  .collection-summary,
+  .collection-leading-types {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: .8rem;
+    align-items: baseline;
+  }
+
+  .collection-summary {
+    color: var(--muted);
+    font-size: var(--step--1);
+    min-inline-size: 0;
+  }
+
   .collection-object-count {
-    font-weight: 650;
+    color: var(--ink);
+    font-weight: 600;
   }
 
   .collection-open-coverage {
-    display: block;
+    margin-inline-start: .3rem;
     color: var(--muted);
     font-size: var(--step--1);
     font-weight: 500;
@@ -169,9 +182,24 @@
   }
 
   .collection-selection {
-    display: grid;
-    gap: .3rem;
-    justify-items: start;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 .85rem;
+    margin-block-start: .2rem;
+  }
+
+  .collection-add {
+    min-inline-size: 4.3rem;
+  }
+
+  .collection-row-included .collection-add {
+    color: var(--accent-text);
+    border-color: var(--accent-text);
+  }
+
+  .collection-selection > details[open] {
+    flex-basis: 100%;
   }
 
   .collection-page summary {
@@ -200,8 +228,18 @@
     font-size: var(--step--1);
   }
 
-  .collection-profile > .collection-fields {
-    margin-block-start: 0;
+  .collection-detail-content {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 1rem;
+    max-inline-size: 48rem;
+    padding-block: .35rem .65rem;
+    padding-inline-start: .75rem;
+  }
+
+  .collection-detail-content h3 {
+    font-size: var(--step--1);
+    margin-block: 0 .35rem;
   }
 
   .collection-fields button {
@@ -306,30 +344,6 @@
   }
 
   @container (inline-size < 45rem) {
-    .collection-columns {
-      display: none;
-    }
-
-    .collection-row {
-      grid-template-columns: minmax(0, 1fr) minmax(0, auto);
-    }
-
-    .collection-object-count {
-      max-inline-size: 8rem;
-      text-align: end;
-    }
-
-    .collection-row > :not(.collection-identity, .collection-object-count) {
-      grid-column: 1 / -1;
-    }
-
-    .collection-selection {
-      display: flex;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: .65rem;
-    }
-
     .collection-controls :is(select, input:not([type="checkbox"])) {
       max-inline-size: 100%;
       font-size: 1rem;
