@@ -1,0 +1,224 @@
+@layer layout {
+  .ws-search {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    max-inline-size: 64rem;
+    margin-inline: auto;
+    padding: var(--space-5) clamp(1rem, 3.5vw, 2.5rem);
+  }
+
+  .ws-search-form,
+  .ws-search-refine label {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+
+  .ws-search-query {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+  }
+
+  .ws-search-combobox {
+    position: relative;
+    min-inline-size: 0;
+  }
+
+  .ws-search-refine {
+    display: grid;
+    grid-template-columns: minmax(10rem, 2fr) minmax(8rem, 1.2fr) repeat(3, minmax(5rem, 1fr));
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+  }
+
+  .ws-search-summary,
+  .ws-search-actions,
+  .ws-search-geography,
+  .ws-search-record-line {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-4);
+    row-gap: var(--space-1);
+    align-items: baseline;
+  }
+
+  .ws-search-geography {
+    column-gap: var(--space-2);
+  }
+
+  .ws-search-summary {
+    justify-content: space-between;
+  }
+
+  .ws-search-summary:has(.ws-search-status:empty) {
+    display: none;
+  }
+}
+
+@layer components {
+  .ws-search h1 {
+    margin: 0;
+    color: var(--ink);
+    font-size: var(--workspace-title-size, 1.75rem);
+    font-weight: 650;
+    line-height: 1.12;
+    letter-spacing: -.035em;
+  }
+
+  .ws-search label {
+    font-size: var(--step-0);
+    color: var(--muted);
+  }
+
+  .ws-search :is(input, select, .ws-search-submit) {
+    min-block-size: 2.5rem;
+    min-inline-size: 0;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--noplace-line);
+    border-radius: var(--radius);
+    background: var(--ground);
+    color: var(--ink);
+    font: inherit;
+    font-size: 1rem;
+  }
+
+  .ws-search input {
+    inline-size: 100%;
+  }
+
+  .ws-search input:disabled {
+    background: var(--floor);
+  }
+
+  .ws-search .ws-search-submit {
+    background: var(--accent-text);
+    border-color: var(--accent-text);
+    color: var(--ground);
+    font-weight: 600;
+    padding-inline: var(--space-4);
+  }
+
+  .ws-search-submit:hover {
+    text-decoration: underline;
+  }
+
+  .ws-search-suggestions {
+    position: absolute;
+    z-index: 1;
+    inset-inline: 0;
+    inset-block-start: 100%;
+    max-block-size: 15rem;
+    overflow-y: auto;
+    margin: var(--space-1) 0 0;
+    padding: 0;
+    border: 1px solid var(--noplace-line);
+    border-radius: var(--radius);
+    background: var(--ground);
+    list-style: none;
+  }
+
+  .ws-search-suggestions li {
+    padding: var(--space-2);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+
+  .ws-search-suggestions li:hover {
+    background: var(--surface-hover);
+  }
+
+  .ws-search-suggestions [aria-selected="true"] {
+    background: var(--surface-selected);
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+
+  .ws-search-status,
+  .ws-search-excerpt,
+  .ws-search-results {
+    margin: 0;
+  }
+
+  .ws-search-actions,
+  .ws-search-collection,
+  .ws-search-year,
+  .ws-search-excerpt {
+    color: var(--muted);
+    font-size: var(--step-0);
+    line-height: 1.5;
+  }
+
+  .ws-search-year {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .ws-search-excerpt-label {
+    margin-inline-end: var(--space-2);
+    font-weight: 600;
+  }
+
+  .ws-search-status,
+  .ws-search-actions {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ws-search-view,
+  .ws-search-record,
+  .ws-search .text-btn {
+    min-block-size: 1.5rem;
+  }
+
+  .ws-search-view,
+  .ws-search-record {
+    display: inline-block;
+    color: var(--accent-text);
+    font-weight: 650;
+    text-decoration: none;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
+  .ws-search :is(.ws-search-view, .ws-search-record):is(:hover, :focus-visible) {
+    text-decoration: underline;
+  }
+
+  .ws-search-results {
+    padding: 0;
+    list-style: none;
+  }
+
+  .ws-search-results:empty,
+  .ws-search-more:empty {
+    display: none;
+  }
+
+  .ws-search-result {
+    padding-block: var(--space-3);
+    overflow-wrap: anywhere;
+  }
+
+  .ws-search mark {
+    background: var(--floor);
+    color: inherit;
+    font-weight: 650;
+  }
+}
+
+@media (max-width: 43rem) {
+  @layer layout {
+    .ws-search-refine {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .ws-search-refine label {
+      grid-column: span 2;
+    }
+
+    .ws-search-refine label:nth-child(-n + 2) {
+      grid-column: span 3;
+    }
+  }
+}

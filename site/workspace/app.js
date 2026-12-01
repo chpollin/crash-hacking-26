@@ -1,7 +1,7 @@
 import { h, icon, installTips } from "../shared/dom.js";
 import { createRepository } from "./data.js";
-import { createSelectionIndex, evaluateSelection, intersectsTime } from "./selection.js";
-import { readRoute, routeQuery, views } from "./routes.js";
+import { createSelectionIndex, DEFAULT_PLACE_ROLE, evaluateSelection, intersectsTime } from "./selection.js";
+import { emptyWork, readRoute, routeQuery, views } from "./routes.js";
 
 const BASKET_KEY = "crash-hacking-26:basket";
 const FOCUS_PREFIX = "crash-hacking-26:focus:";
@@ -9,6 +9,7 @@ const viewLabels = new Map(views);
 
 const loadViews = {
   collections: () => import("./collections.js").then(module => module.renderCollections),
+  search: () => import("./search.js").then(module => module.renderSearch),
   map: () => import("./geography.js").then(module => module.renderGeography),
   cube: () => import("./geography.js").then(module => module.renderGeography),
   explorer: () => import("./explorer.js").then(module => module.renderExplorer),
@@ -87,12 +88,14 @@ export function startWorkspace(catalog) {
 
   const focuses = new Map();
   const focusKeys = new WeakMap();
+  const searchPositions = new Map();
   const focusSession = Date.now().toString(36) + Math.random().toString(36).slice(2);
   let focusKey = 0;
   let route = resolveRoute(history.state);
   let controller;
   let cleanup;
   let activeIndex = { key: "[]", value: createSelectionIndex() };
+  let activeSearch;
   let commitVersion = 0;
 
   function report(text, retry) {
@@ -114,12 +117,17 @@ export function startWorkspace(catalog) {
       }
     }
     if (!focus && key) report("The earlier focus is no longer available. Showing the working set.");
-    return readRoute(location.search, { ...state, focus });
+    const restored = readRoute(location.search, { ...state, focus });
+    return {
+      ...restored,
+      searchPosition: restored.view === "search" ? state?.searchPosition : null,
+      searchReturnPosition: restored.searchScope ? state?.searchReturnPosition : null,
+    };
   }
 
   function rememberRoute(replace) {
-    const { focus, previousView } = route;
-    const state = { previousView };
+    const { focus, previousView, previousSearchScope, searchPosition, searchReturnPosition } = route;
+    const state = { previousView, previousSearchScope, searchPosition, searchReturnPosition };
     if (focus?.ids.length > 200) {
       let key = focusKeys.get(focus);
       if (!key) {
@@ -143,22 +151,38 @@ export function startWorkspace(catalog) {
   function updateNavigation() {
     const viewingBasket = route.view === "explorer" && route.mode === "basket";
     for (const [view, link] of navigation) {
-      link.href = routeQuery({ ...route, view, mode: "all" });
+      link.href = routeQuery(navigationRoute(view));
       if (view === route.view && !viewingBasket) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     }
     home.href = navigation.get("collections").href;
-    basketLink.href = routeQuery({ ...route, view: "explorer", mode: "basket" });
+    basketLink.href = routeQuery(navigationRoute("explorer", "basket"));
     if (viewingBasket) basketLink.setAttribute("aria-current", "page");
     else basketLink.removeAttribute("aria-current");
     basketLink.textContent = basket.size ? "Basket (" + formatCount(basket.size) + ")" : "Basket";
     basketLink.hidden = false;
   }
 
+  function navigationRoute(view, mode = "all") {
+    const openingCollections = view === "collections" && route.view !== "collections";
+    const searchScope = view !== "collections" && view !== "search" && route.searchScope;
+    return {
+      ...route, view, mode, searchScope,
+      previousView: openingCollections ? route.view : route.previousView,
+      previousSearchScope: openingCollections ? route.searchScope : route.previousSearchScope,
+      searchPosition: view === "search"
+        ? route.searchReturnPosition ?? searchPositions.get(JSON.stringify(route.search)) : null,
+      focus: route.searchScope && !searchScope ? null : route.focus,
+      record: null,
+    };
+  }
+
   function go(view, mode = "all", patch = {}) {
-    if (view === route.view && mode === route.mode && !Object.keys(patch).length) return;
-    const previousView = view === "collections" && route.view !== "collections" ? route.view : route.previousView;
-    route = { ...route, view, mode, previousView, ...patch };
+    if (view === route.view && mode === route.mode && !route.record && !Object.keys(patch).length) return;
+    saveSearchPosition();
+    const returnPosition = route.view === "search" ? route.searchPosition : route.searchReturnPosition;
+    const next = { ...navigationRoute(view, mode), ...patch };
+    route = { ...next, searchReturnPosition: next.searchScope ? returnPosition : null };
     rememberRoute(false);
     render(true);
   }
@@ -204,7 +228,7 @@ export function startWorkspace(catalog) {
       }
       activeIndex = { key: JSON.stringify(selectedIds(work)), value: index };
       report("");
-      go(viewLabels.has(view) ? view : "explorer", "all", { work });
+      go(viewLabels.has(view) ? view : "explorer", "all", { work, searchScope: false });
     } catch {
       if (!signal.aborted && version === commitVersion) {
         report("The selected collections could not be loaded.", () => commit(work, view));
@@ -214,8 +238,65 @@ export function startWorkspace(catalog) {
 
   function cancel() {
     report("");
-    if (route.previousView && route.previousView !== "collections") go(route.previousView);
-    else render(true);
+    if (route.previousView && route.previousView !== "collections") {
+      go(route.previousView, "all", { searchScope: route.previousSearchScope });
+    } else render(true);
+  }
+
+  function searchTarget(view, record) {
+    return {
+      ...navigationRoute(view),
+      searchScope: true, searchPlaceRole: DEFAULT_PLACE_ROLE,
+      focus: null, record: record?.id ?? null,
+    };
+  }
+
+  function setSearch(search, { replace = false } = {}) {
+    if (JSON.stringify(search) === JSON.stringify(route.search)) return;
+    saveSearchPosition();
+    route = { ...route, search, searchPosition: null };
+    rememberRoute(replace);
+    updateNavigation();
+  }
+
+  function searchControlKey(control) {
+    return control.dataset.searchKey ?? control.getAttribute("name");
+  }
+
+  function saveSearchPosition() {
+    if (route.view !== "search") return;
+    const active = document.activeElement;
+    const searchPosition = {
+      scrollTop: main.scrollTop,
+      visible: main.querySelectorAll(".ws-search-result").length,
+      focusKey: active && main.contains(active) ? searchControlKey(active) : null,
+    };
+    const key = JSON.stringify(route.search);
+    searchPositions.delete(key);
+    searchPositions.set(key, searchPosition);
+    if (searchPositions.size > 12) searchPositions.delete(searchPositions.keys().next().value);
+    route = { ...route, searchPosition };
+    rememberRoute(true);
+  }
+
+  async function getSearchIndex(search, signal) {
+    const key = JSON.stringify(search);
+    const cached = activeSearch?.key === key ? activeSearch : null;
+    if (cached?.index) return cached.index;
+    let matches = cached?.ids;
+    if (!matches) {
+      const { searchRecords } = await import("./search-data.js");
+      const { records } = await searchRecords(catalog, search, { signal });
+      matches = records.map(({ id }) => id);
+    }
+    signal.throwIfAborted();
+    const ids = [...new Set(matches)];
+    const objects = await repository.lookup(ids);
+    signal.throwIfAborted();
+    if (objects.length !== ids.length) throw new Error("Search and object index disagree");
+    const index = createSelectionIndex(objects);
+    activeSearch = { key, index };
+    return index;
   }
 
   async function render(moveFocus = false) {
@@ -226,7 +307,7 @@ export function startWorkspace(catalog) {
     const { signal } = controller;
     updateNavigation();
     const snapshot = route;
-    const { work, view, mode, from, to } = snapshot;
+    const { view, mode, from, to, search, searchScope, searchPlaceRole, record } = snapshot;
     const label = viewLabels.get(view);
     const container = h("div", { class: "workspace-page", "data-view": view });
     main.replaceChildren(h("p", { class: "workspace-notice", role: "status", text: "Loading " + label + "…" }));
@@ -234,11 +315,40 @@ export function startWorkspace(catalog) {
     if (moveFocus) main.focus({ preventScroll: true });
 
     try {
-      const [mount, index] = await Promise.all([loadViews[view](), getIndex(work)]);
+      const [mount, index] = await Promise.all([loadViews[view](), searchScope
+        ? getSearchIndex(search, signal) : view === "search" ? null : getIndex(snapshot.work)]);
       if (signal.aborted) return;
-      if (view !== "collections") activeIndex = { key: JSON.stringify(selectedIds(work)), value: index };
+      if (view === "search") {
+        main.replaceChildren(container);
+        cleanup = mount({
+          container, catalog, signal, search, searchPosition: snapshot.searchPosition,
+          restoreSearchPosition: position => {
+            if (signal.aborted || !position) return;
+            if (position.focusKey) {
+              const control = [...container.querySelectorAll("[data-search-key], [name]")]
+                .find(candidate => searchControlKey(candidate) === position.focusKey);
+              control?.focus({ preventScroll: true });
+            }
+            main.scrollTop = position.scrollTop;
+          },
+          setSearch: (next, options) => { if (!signal.aborted) setSearch(next, options); },
+          searchResultUrl: (next, entry) => routeQuery(searchTarget(next, entry)),
+          openSearchResults: (next, ids, entry) => {
+            if (signal.aborted) return;
+            const key = JSON.stringify(route.search);
+            if (activeSearch?.key !== key) activeSearch = { key, ids };
+            go(next, "all", searchTarget(next, entry));
+          },
+        });
+        return;
+      }
+      const work = searchScope ? {
+        ...emptyWork(), placeRole: searchPlaceRole,
+        collections: Object.fromEntries([...index.collections.keys()].map(id => [id, null])),
+      } : snapshot.work;
+      if (!searchScope && view !== "collections") activeIndex = { key: JSON.stringify(selectedIds(work)), value: index };
       const result = evaluateSelection(index, work);
-      if (from != null || to != null) {
+      if (!searchScope && (from != null || to != null)) {
         for (const id of result.ids) {
           if (!intersectsTime(index.objects.get(id)?.time, from, to)) result.ids.delete(id);
         }
@@ -263,15 +373,29 @@ export function startWorkspace(catalog) {
         route = { ...route, focus: clampFocus(next, result.ids) };
         rememberRoute(true);
       };
+      const searchBackLink = searchScope && h("a", {
+        class: "text-btn", text: "Back to search", href: routeQuery(navigationRoute("search")),
+        onclick: event => handleLink(event, () => go("search")),
+      });
       main.replaceChildren(container);
       cleanup = mount({
         ...repository,
         container, catalog, work, previousView: snapshot.previousView, view,
-        from, to, mode: mode === "focus" && !focus ? "all" : mode, signal,
+        from: searchScope ? null : from, to: searchScope ? null : to,
+        mode: mode === "focus" && !focus ? "all" : mode, signal, searchScope, searchBackLink, record,
         index, result, objects, focus, basket, basketObjects, commit, cancel, setFocus,
         mark: ids => updateBasket(ids, true),
         unmark: ids => updateBasket(ids, false),
         showCollections: () => go("collections"),
+        clearRecord: () => {
+          if (signal.aborted || !route.record) return;
+          route = { ...route, record: null };
+          rememberRoute(true);
+        },
+        changePlaceRole: next => {
+          if (searchScope) go(view, "all", { searchPlaceRole: next.placeRole, focus: null });
+          else commit(next, view);
+        },
         openFocus: next => {
           const matching = clampFocus(next, result.ids);
           if (!signal.aborted && matching) go("explorer", "focus", { focus: matching });

@@ -134,6 +134,10 @@ The register of decisions of the human operator. Each entry is dated; the journa
 | 2026-11-30 | Principles | The six principles under Principles are adopted; details that follow from them are decided by the orchestrator. | |
 | 2026-11-30 | Templates | The Second Brain and Grounded Vault templates stay in `templates/` in the public repository, untouched, with their own licence files. | |
 
+## Collections and Search
+
+On 1 December 2026 the operator requested Collections as the collection-led home and a second entry point for cross-collection object search, with a shared visual vocabulary, direct selection and less explanatory copy. The [implementation plan](collections-search-plan.md) defines the milestones and acceptance tasks. The [site design](../site/DESIGN.md#collection-workspace) records the resulting interaction and export contracts.
+
 ## Milestones for the stable S2 demo
 
 This sequence was proposed for stabilising the S2 demo. The [release record](journal.md#2026-11-30-publish-the-verified-s2-milestone) identifies the revision and the independent public checks performed. Use the [workspace acceptance cases](testing.md#collection-workspace) for the later local interface.

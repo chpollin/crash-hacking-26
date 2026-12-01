@@ -72,9 +72,7 @@ def read_jsonl(path: Path) -> Iterator[dict]:
 def _atomic_text_output(path: Path) -> Iterator[TextIO]:
     """Publish the temporary sibling only after writing and closing it successfully."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temporary = tempfile.mkstemp(
-        dir=path.parent, prefix=f".{path.name}.", suffix=".tmp"
-    )
+    fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".write-", suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
             yield handle

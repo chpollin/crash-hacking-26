@@ -261,11 +261,15 @@ export function evaluateSelection(index, work) {
   const result = {
     valid: false, ids: new Set(), parts, shared: new Map(), activeKeys: new Set(), reason: null,
   };
-  if (parts.size === 0 || [...parts.values()].some((ids) => ids.size === 0)) {
+  if (parts.size === 0) {
     result.reason = "empty";
     return result;
   }
-  if (parts.size > 1) {
+  if (work.scope === "shared" && parts.size > 1) {
+    if ([...parts.values()].some((ids) => ids.size === 0)) {
+      result.reason = "empty";
+      return result;
+    }
     result.reason = connectionIssue(work.connection);
     if (result.reason) return result;
     const ordered = [...parts].sort((a, b) => a[1].size - b[1].size);
@@ -275,8 +279,6 @@ export function evaluateSelection(index, work) {
       result.reason = "no-common-key";
       return result;
     }
-  }
-  if (work.scope === "shared" && parts.size > 1) {
     for (const key of work.keys ?? result.shared.keys()) {
       if (!result.shared.has(key)) continue;
       result.activeKeys.add(key);
@@ -292,6 +294,10 @@ export function evaluateSelection(index, work) {
     for (const ids of parts.values()) {
       for (const id of ids) result.ids.add(id);
     }
+    if (result.ids.size === 0) {
+      result.reason = "empty";
+      return result;
+    }
   }
   result.valid = true;
   return result;
@@ -300,6 +306,8 @@ export function evaluateSelection(index, work) {
 export function candidateSelection(index, work, collectionId, types = null) {
   return evaluateSelection(index, {
     ...work,
+    scope: "shared",
+    keys: null,
     collections: { ...work.collections, [collectionId]: types },
   });
 }
@@ -321,6 +329,15 @@ export function eligiblePlaces(index, work, result) {
     }
   }
   return output;
+}
+
+export function geographyCoverage(index, work, result) {
+  const mapped = new Set(eligiblePlaces(index, work, result).map(({ id }) => id));
+  let cube = 0;
+  for (const id of mapped) {
+    if (eligibleTime(index.objects.get(id)?.time, work.includeProposed)) cube++;
+  }
+  return { explorer: result.ids.size, map: mapped.size, cube };
 }
 
 export function intersectIds(ids, scope) {

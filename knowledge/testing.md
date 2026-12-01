@@ -116,6 +116,16 @@ The last action matched four records in S2 and 2,903 in full OPEN. It loads the 
 
 A separate desktop Chromium session accessed the local HTTP server on port 8775. Explore, Map and Space-time cube rendered at 1280 × 800. Opening Object type took 3,812 ms to display its options on one cold request of 110,132,066 bytes. The local server served the index uncompressed.
 
+## Collections and Search desktop acceptance, 1 December 2026
+
+The release search exercised in Chromium used 7,892 records in S2 and 770,175 records from 35 collections in S3. In the [desktop search harness](../tests/site/search-browser.cjs) the same Charlemagne query returned one object in S2 and 51 in S3. Keyboard completion, date refinement, empty results, recovery from a missing shard, object navigation, browser Back and reload passed. The S3 alias group included the MAK record with the title “Carl der Grosse” and an Albertina record with “Karolus Magnus”. These results measure textual retrieval.
+
+On S3 the 51 matching objects stayed in Explorer. Eight had an eligible place with all explicit roles enabled, six had a current location and zero had an eligible depicted place. The same numbers qualified for the cube under those three settings. An exact UUID lookup preserved the record ID through all three views. Full-release default depicted-place coverage was zero. Enabling all explicit roles gave 87,816 mappable and 87,028 cube-eligible objects across the release.
+
+Desktop Chromium at 1280 by 800 pixels used local intercepted file responses. Cold interactive search for Karl der Große took 68 ms and 16 requests for 503,159 uncompressed bytes on S2, and 240 ms and 60 requests for 16,176,866 bytes on S3. Separately, a Node cold-cache retrieval of Wien took 2.81 seconds to read, parse and rank 70,730 S3 results across 1,005 requests for 179,826,347 bytes. Refinements to that same query reuse the ranked results. Browser timings on a remote network remain open. S3 result transfer, especially for common terms, is the main performance limitation.
+
+The Collections browser checks covered native mixed checkboxes, unique counts, hidden selections, disjoint holdings, comparison criteria and keyboard focus during asynchronous updates. The screenshot review compared the large Albertina collection, five unclassified objects at the Austrian Centre for Digital Humanities and the mixed Graz Museum collection. A desktop density check still flagged the number of headings and text elements in the Collections grid and the three selectors on the search results page. Researcher evaluation of retrieval relevance and findability remains open.
+
 ## Collection workspace
 
 The checks recorded here apply to the local workspace at `72062ce`. The independent readback reproduced build fingerprints `2e0d34839b76a5ed38a3dc67` for S2 and `9cee96f037c57d56483b4233` for S3. For S3 it matched all 770,175 object IDs across the source, graph, object index, details, ID directory and historical export. It also checked 202,003 person-claim references against their source records and the bounds of 32,597 candidate groups. The generated reports are `data/site/qa/workspace-s2-readback.json` and `data/site/qa/workspace-s3-readback.json`.

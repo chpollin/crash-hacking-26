@@ -12,8 +12,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0 var(--space-5);
-    padding: var(--space-1) var(--space-4);
-    border-block-end: 1px solid var(--hairline);
+    padding: var(--space-1) clamp(1rem, 3.5vw, 2.5rem);
   }
 
   .workspace-head .brand {
@@ -77,6 +76,12 @@
     background: var(--ground);
   }
 
+  :where(.collection-page, .wg-stage, .ws-explorer)
+    :where(select, input:not([type="checkbox"])) {
+    border-color: var(--noplace-line);
+    font-size: 1rem;
+  }
+
   .workspace-nav a,
   .workspace-tools > a {
     display: inline-flex;
@@ -89,8 +94,10 @@
   }
 
   .workspace :is(.workspace-nav, .workspace-tools) a[aria-current="page"] {
+    border-radius: var(--radius);
     color: var(--accent-text);
-    box-shadow: inset 0 -2px var(--accent);
+    background: var(--surface-selected);
+    font-weight: 700;
   }
 
   .workspace-tools .icon-btn,
@@ -106,7 +113,7 @@
   }
 
   .workspace {
-    accent-color: var(--accent);
+    accent-color: var(--accent-text);
   }
 
   .workspace :is(.wg-stage, .ws-explorer-tools, .ws-explorer-pages) button:enabled:hover {
@@ -114,7 +121,6 @@
   }
 
   .workspace-message {
-    border-block-end: 1px solid var(--hairline);
     background: var(--floor);
   }
 
@@ -133,12 +139,15 @@
     .workspace-nav {
       order: 1;
       inline-size: 100%;
-      justify-content: space-between;
+      justify-content: start;
       gap: 0;
     }
+  }
 
+  @layer components {
     .workspace-nav a {
-      padding-inline: var(--space-1);
+      padding-inline: .2rem;
+      font-size: .8125rem;
     }
   }
 }

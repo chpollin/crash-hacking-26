@@ -27,6 +27,10 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-01 Add object search and revise the collection selection
+
+Collections now opens a union of holdings independently of the connection comparison. Search retrieves catalogue text across the release and preserves results through Explorer and the geographic views. The [acceptance record](testing.md#collections-and-search-desktop-acceptance-1-december-2026) covers the sample, full OPEN release, transfer measurements and outstanding review. See the [milestone plan](collections-search-plan.md).
+
 ### 2026-11-30 Distinguish evidence roles and repair workspace navigation
 
 The same source role code can describe a place or a date. Explorer now distinguishes “Depicted place” from “Depicted period” when filtering objects. Collections, Map, the cube and Explorer share the English role names. A [browser test](../tests/site/workspace-explorer-browser.cjs) selects each role and checks the exact matching record.

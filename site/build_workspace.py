@@ -27,6 +27,8 @@ import build_site_data as site
 sys.path.insert(0, str(site.REPO))
 import workspace_evidence as rules
 from workspace_people import project_people
+from workspace_search import Search
+from workspace_search import project as project_search
 
 from pipeline._common import canonical_json, sha256_text, write_atomic
 from pipeline.normalise import read_sample, sample_files
@@ -221,8 +223,10 @@ def _version(
         Path(site.__file__),
         Path(rules.__file__),
         rules.MAPPING_PATH,
+        Path(__file__).with_name("workspace_search.py"),
         site.REPO / "pipeline" / "_common.py",
         site.REPO / "pipeline" / "normalise.py",
+        site.REPO / "pipeline" / "values.py",
         site.REPO / "pipeline" / "places.py",
         site.REPO / "pipeline" / "roles.py",
         site.REPO / "pipeline" / "timespan.py",
@@ -475,6 +479,7 @@ def build(
     ids: dict[str, dict[str, list]] = defaultdict(dict)
     dates: set[str] = set()
     errors = []
+    search = Search(lambda kind, data: _publish(out, kind, version, data))
     for node, source, raw in _records(files, source_records, raw_sample):
         object_id = node.get("schema:identifier")
         try:
@@ -500,6 +505,7 @@ def build(
             )
             row = _object(node, object_id, collection_id, values, len(data.details))
             detail = _detail(node, row, values, entities)
+            search_row = project_search(row, detail, source, raw)
         except (site.Refused, KeyError, TypeError, ValueError) as error:
             errors.append({"id": object_id or node.get("@id"), "error": str(error)})
             continue
@@ -508,6 +514,7 @@ def build(
         bucket[object_id] = [collection_id, len(data.indexes)]
         data.index_buffer.append(row)
         data.detail_buffer[object_id] = detail
+        search.add(search_row)
         data.candidates(row, values)
         if len(data.detail_buffer) == DETAIL_SIZE:
             data.flush_details(out, version)
@@ -536,6 +543,7 @@ def build(
         "types": rules.TYPES,
         "fields": rules.FIELDS,
         "collections": rows,
+        "search": search.export(),
         "ids": {
             bucket: _publish(out, "ids", version, {"objects": ids[bucket]})
             for bucket in sorted(ids)

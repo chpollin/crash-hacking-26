@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { geographyGroups } from "../../site/workspace/geography.js";
-import { createSelectionIndex, evaluateSelection } from "../../site/workspace/selection.js";
+import { createSelectionIndex, evaluateSelection, geographyCoverage } from "../../site/workspace/selection.js";
 
 const graz = { id: "Graz", lat: 47.07, lon: 15.44, role: "depicted", status: "asserted", identityStatus: "confirmed" };
 const vienna = { ...graz, id: "Vienna", lat: 48.21, lon: 16.37 };
@@ -59,4 +59,24 @@ test("one year remains a single year and each object counts once across places",
   assert.deepEqual(cube.domain, [1900, 1900]);
   assert.equal(cube.groups.length, 2);
   assert.deepEqual([...cube.shown], ["A1"]);
+});
+
+test("view counts use the same unique-object eligibility as Map and Cube", () => {
+  const expanded = createSelectionIndex([...objects,
+    photo("A3", [], 1800),
+    photo("A4", [graz, vienna], null),
+    photo("B3", [graz], 1995, 1996, "proposed"),
+  ]);
+  for (const work of [
+    { ...full, connection: null },
+    { ...full, scope: "shared", includeProposed: true },
+    { ...full, connection: null, placeRole: "creation" },
+  ]) {
+    const result = evaluateSelection(expanded, work);
+    assert.deepEqual(geographyCoverage(expanded, work, result), {
+      explorer: result.ids.size,
+      map: geographyGroups(expanded, work, result, false).shown.size,
+      cube: geographyGroups(expanded, work, result, true).shown.size,
+    });
+  }
 });

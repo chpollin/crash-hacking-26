@@ -257,7 +257,7 @@ async function checkCollections(page, local) {
   assert.match(await a.locator(".collection-object-count").innerText(), /3 objects/);
   assert.equal(await page.locator("[data-collection] details").count(), 0);
   const selection = key(a, "selection-A");
-  assert.equal(await selection.getAttribute("aria-pressed"), "false");
+  assert.equal(await selection.isChecked(), false);
   assert.deepEqual(dataPaths(local), ["/data/workspace.json"]);
   await key(a, "field-A-depicted").waitFor();
   await key(a, "type-A-photo").waitFor();
@@ -272,20 +272,41 @@ async function checkCollections(page, local) {
   assert.equal(await page.getByRole("dialog").count(), 0);
   assert.deepEqual(dataPaths(local), ["/data/workspace.json"]);
   await screenshot(page, "fixture-collections");
+  const photo = key(a, "type-A-photo");
+  await photo.press("Space");
+  assert.equal(await selection.evaluate(input => input.indeterminate), true);
+  assert.equal(await photo.isChecked(), true);
+  await photo.press("Space");
+  assert.equal(await selection.evaluate(input => input.indeterminate || input.checked), false);
   await selection.press("Space");
-  assert.equal(await selection.getAttribute("aria-pressed"), "true");
+  assert.equal(await selection.isChecked(), true);
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.key), "selection-A");
 
-  await key(a, "type-A-photo").press("Space");
+  const letter = key(a, "type-A-letter");
+  await letter.press("Space");
   await key(a, "reset-types-A").press("Enter");
   await key(a, "reset-types-A").waitFor({ state: "hidden" });
-  assert.equal(await key(a, "type-A-photo").isChecked(), false);
-  await key(a, "type-A-letter").check();
-  await key(a, "type-A-letter").uncheck();
-  await key(a, "reset-types-A").waitFor({ state: "hidden" });
+  assert.equal(await photo.isChecked(), true);
   assert.equal(await a.locator(".collection-object-count").innerText(), "3 objects");
-  await key(a, "type-A-photo").press("Space");
-  assert.equal(await key(a, "type-A-photo").isChecked(), true);
+  await letter.press("Space");
+  assert.equal(await selection.evaluate(input => input.indeterminate), true);
+  assert.equal(await photo.isChecked(), true);
+  const filter = page.getByRole("searchbox", { name: "Filter by institution" });
+  const order = await page.locator("[data-collection]").evaluateAll(cards => cards.map(card => card.dataset.collection));
+  await filter.fill("b");
+  await a.waitFor({ state: "hidden" });
+  assert.equal(await page.locator(".collection-selected-names strong").innerText(), "Selected: A");
+  await filter.fill("missing institution");
+  await page.getByText("No matching institutions.", { exact: true }).waitFor();
+  await filter.fill("");
+  assert.deepEqual(await page.locator("[data-collection]").evaluateAll(cards => cards.map(card => card.dataset.collection)), order);
+  assert.equal(await photo.isChecked(), true);
+  await filter.fill("b");
+  await key(page, "remove-hidden-A").press("Enter");
+  assert.equal(await filter.evaluate(input => input === document.activeElement), true);
+  await filter.fill("");
+  assert.equal(await photo.isChecked(), false);
+  await photo.press("Space");
   for (const [field, percentage] of [["place", "100%"], ["date", "50%"], ["depicted", "50%"]]) {
     const row = a.locator("li").filter({ has: key(page, "field-A-" + field) });
     await row.getByText(percentage, { exact: true }).waitFor();
@@ -299,13 +320,22 @@ async function checkCollections(page, local) {
   await field.getByText("Graz", { exact: true }).waitFor();
   assert.equal(await field.getByRole("link", { name: "A1" }).getAttribute("href"), "https://example.invalid/A1");
   assert.equal(dataPaths(local).filter(path => path === "/data/A-detail.json").length, 1);
+  const article = await a.elementHandle();
+  const openedEvidence = await field.elementHandle();
+  const otherCollection = key(page, "selection-C");
+  await otherCollection.evaluate(input => input.click());
+  await page.waitForFunction(() => !document.querySelector('[data-key="collection-open-full"]').disabled);
+  assert.equal(await article.evaluate(node => node === document.querySelector('[data-collection="A"]')), true);
+  assert.equal(await openedEvidence.evaluate(node => node.isConnected && node.contains(document.activeElement)), true);
+  await otherCollection.evaluate(input => input.click());
+  assert.equal(await openedEvidence.evaluate(node => node.isConnected && node.contains(document.activeElement)), true);
   await screenshot(page, "fixture-collection-field");
   await dismiss(page, "field-A-depicted");
   await field.waitFor({ state: "hidden" });
+  await key(page, "connection-toggle").press("Enter");
   await key(page, "connection-kind").selectOption("place");
   local.blocked.add("/data/B-index.json");
   const panel = collection(page, "B");
-  await key(panel, "type-B-photo").check();
   await key(panel, "preview-B").press("Enter");
   const retry = key(panel, "retry-candidate-B");
   await retry.waitFor();
@@ -313,16 +343,26 @@ async function checkCollections(page, local) {
   local.blocked.clear();
   await retry.press("Enter");
   await panel.getByText(/1 shared key/).waitFor();
-  await key(panel, "type-B-photo").check();
-  await panel.getByText(/1 shared key/).waitFor();
   await panel.getByText(/Graz/).first().waitFor();
   assert.equal(await panel.getByText(/Wien/).count(), 0);
 
-  await key(page, "selection-B").click();
+  await key(panel, "type-B-photo").check();
   await key(page, "selection-C").click();
 
+  await key(page, "connection-compare").click();
   await page.locator(".collection-footer").getByText(/No qualifying key/).waitFor();
-  assert.equal(await key(page, "collection-open-full").isEnabled(), false);
+  assert.equal(await key(page, "collection-open-full").isEnabled(), true);
+  await key(page, "connection-kind").selectOption("period");
+  await key(page, "connection-role").selectOption("creation");
+  await key(page, "connection-from").fill("1900");
+  await key(page, "connection-to").fill("1930");
+  await key(page, "connection-compare").click();
+  await page.getByText("1 shared key, 4 unique objects", { exact: true }).waitFor();
+  await page.locator(".collection-shared-inline").getByText("Map: 4, Space-time cube: 4", { exact: true }).waitFor();
+  await key(page, "connection-kind").selectOption("place");
+  await key(page, "collection-open-full").click();
+  await ids(page, ["A1", "A2", "B1", "B2", "C1"]);
+  await nav(page, "Collections").click();
   await key(page, "selection-C").click();
   await page.waitForFunction(() => !document.querySelector('[data-key="collection-open-full"]').disabled);
   await key(page, "collection-open-full").press("Enter");
@@ -374,24 +414,26 @@ async function checkSelection(page, local, full) {
   const collectionA = collection(page, "A");
   const selection = key(collectionA, "selection-A");
   await selection.waitFor();
-  assert.equal(await selection.getAttribute("aria-pressed"), "true");
+  assert.equal(await selection.evaluate(input => input.indeterminate), true);
   assert.equal(await collectionA.locator(".collection-object-count").innerText(), "2 objects");
   assert.equal(await page.locator(".collection-selected-names").innerText(), "Selected: A, B");
   await screenshot(page, "fixture-collection-selection");
   const committedWork = new URL(page.url()).searchParams.get("work");
   await key(collectionA, "reset-types-A").press("Enter");
   assert.equal(new URL(page.url()).searchParams.get("work"), committedWork);
-  await selection.press("Enter");
-  assert.equal(await selection.getAttribute("aria-pressed"), "false");
+  await selection.press("Space");
+  assert.equal(await selection.isChecked(), false);
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.key), "selection-A");
   assert.equal(await page.locator(".collection-selected-names").innerText(), "Selected: B");
   await key(page, "collection-cancel").press("Enter");
   await nav(page, "Explorer").click();
   await ids(page, ["A1", "A2", "B1", "B2"]);
   await nav(page, "Collections").click();
-  assert.equal(await selection.getAttribute("aria-pressed"), "true");
+  assert.equal(await selection.evaluate(input => input.indeterminate), true);
   assert.equal(await collectionA.locator(".collection-object-count").innerText(), "2 objects");
   assert.equal(await page.locator(".collection-selected-names").innerText(), "Selected: A, B");
+  await key(page, "connection-toggle").click();
+  await key(page, "connection-compare").click();
   await key(page, "collection-open-shared").click();
   await nav(page, "Space-time cube").click();
   await page.locator(".wg-coverage").waitFor();
@@ -460,7 +502,7 @@ async function checkSelection(page, local, full) {
   await ids(page, ["A1"]);
 
   await nav(page, "Collections").click();
-  await key(page, "selection-A").click();
+  await key(page, "type-A-photo").uncheck();
   await key(page, "collection-open-full").click();
   await nav(page, "Explorer").click();
   await ids(page, ["B1", "B2"]);
@@ -505,24 +547,16 @@ async function checkS2(page, local) {
   await page.goto(local.url);
   await checkRealCatalogue(page, local, "s2", "300", /137,747/);
   const initialDetails = dataPaths(local).filter(path => path.includes("/detail-")).length;
-  const second = real.S2.collections[1];
   for (const id of real.S2.collections) {
     const panel = collection(page, id);
     await key(panel, "type-" + id + "-photo").check();
-    if (id === second) {
-      await key(panel, "preview-" + id).press("Enter");
-      await panel.getByText(/1 shared key/).waitFor();
-
-      await panel.getByText("Albertina (11), Museum der Moderne Salzburg (17)", { exact: true }).waitFor();
-    }
-
-    await key(collection(page, id), "selection-" + id).click();
   }
+  await key(page, "connection-toggle").press("Enter");
+  await key(page, "connection-compare").press("Enter");
   await key(page, "collection-open-shared").waitFor();
   await page.waitForFunction(() => !document.querySelector('[data-key="collection-open-shared"]').disabled);
   await collection(page, real.S2.collections[0]).scrollIntoViewIfNeeded();
   await screenshot(page, "s2-collections-selected");
-  await key(page, "keys-all").press("Enter");
   const sharedKeys = page.locator(".collection-footer .collection-shared-keys");
   await sharedKeys.getByText("Albertina (11), Museum der Moderne Salzburg (17)", { exact: true }).waitFor();
   const evidence = sharedKeys.locator('[data-key^="evidence-"]').first();
@@ -537,8 +571,6 @@ async function checkS2(page, local) {
   assert.equal(await page.getByRole("dialog").count(), 0);
   await button(inline, "Close").press("Enter");
   await page.waitForFunction(expected => document.activeElement?.dataset.key === expected, opener);
-  await key(page, "keys-all").press("Enter");
-  await sharedKeys.waitFor({ state: "hidden" });
   await key(page, "collection-open-shared").press("Enter");
   await pagedIds(page, Object.values(real.S2.expectedIds).flat());
   await screenshot(page, "s2-photographs");

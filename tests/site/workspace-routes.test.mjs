@@ -54,3 +54,25 @@ test("a missing catalogue allows fallback only on plain legacy Map and Cube link
   assert.equal(canUseLegacyFallback("?view=map"), true);
   assert.equal(canUseLegacyFallback("?view=cube"), true);
 });
+
+test("search query and facets survive links to each view and stay independent of collection dates", () => {
+  const search = { query: "Karl der Große", collection: "museum-a", type: "print", date: "dated", from: 700, to: 900 };
+  const base = { ...readRoute(""), search, from: 1900, to: 1910 };
+  for (const view of ["search", "explorer", "map", "cube"]) {
+    const expected = { ...base, view, searchScope: view !== "search" };
+    const url = routeQuery(expected);
+    assert.deepEqual(readRoute(url), expected);
+    assert.equal(usesLegacyRoute(url), false);
+    assert.equal(canUseLegacyFallback(url), false);
+  }
+});
+
+test("search links restore a record or place role without widening the result set", () => {
+  const base = readRoute("?view=map&q=Vienna&scope=search&searchPlaceRole=creation");
+  assert.equal(base.searchPlaceRole, "creation");
+  assert.deepEqual(readRoute(routeQuery(base)), base);
+  const object = readRoute("?view=explorer&q=Vienna&scope=search&record=ab123");
+  assert.equal(object.record, "ab123");
+  assert.deepEqual(readRoute(routeQuery(object)), object);
+  assert.equal(readRoute("?view=explorer&q=Vienna&record=ab123").record, null);
+});

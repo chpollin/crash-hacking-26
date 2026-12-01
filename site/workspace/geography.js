@@ -426,7 +426,7 @@ export function renderGeography(ctx) {
       placeRole: role,
       connection: work.connection?.kind === "place" ? { ...work.connection, role } : work.connection,
     };
-    ctx.commit(next, view);
+    ctx.changePlaceRole(next);
   };
   const roleSelector = roleIsSelectable && h("div", { class: "wg-role" },
     h("label", { for: "wg-place-role", text: "Place role" }),
@@ -436,19 +436,21 @@ export function renderGeography(ctx) {
       selected: role === (roleOptions.includes(placeRole) ? placeRole : "all"),
     }))),
   );
-  const summary = h("div", { class: "wg-summary" }, coverage, groups.length ? legend : null, roleSelector);
+  const summary = h("div", { class: "wg-summary" }, coverage, groups.length ? legend : null, roleSelector, ctx.searchBackLink);
   const stage = h("section", { class: "wg-stage", "aria-label": name }, summary, status, focus);
   if (groups.length) {
     chart.append(canvas, tooltip);
     stage.append(chart, cameraTools, fitButton, groupList);
     if (shown.size < result.ids.size) summary.append(button("Unplotted objects", missing));
   } else {
-    const emptyText = !result.ids.size ? "Choose collections to see their objects here." : isCube
+    const emptyText = !result.ids.size ? ctx.searchScope ? "No objects match this search."
+      : "Choose collections to see their objects here." : isCube
       ? "No objects have eligible coordinates and a finite dating range for this view."
       : "No objects have eligible coordinates for the selected place role.";
     stage.append(h("div", { class: "wg-empty" },
       h("p", { text: emptyText + (roleIsSelectable ? " Choose another place role or inspect the objects in Explorer." : "") }),
-      result.ids.size ? button("View in Explorer", missing) : button("Choose collections", () => ctx.showCollections()),
+      result.ids.size ? button("View in Explorer", missing)
+        : ctx.searchScope ? null : button("Choose collections", () => ctx.showCollections()),
     ));
   }
   stage.addEventListener("keydown", (event) => {

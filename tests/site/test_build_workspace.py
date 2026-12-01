@@ -12,6 +12,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "site"))
 import build_workspace as workspace  # noqa: E402
+import workspace_search  # noqa: E402
 
 
 def _write(path: Path, rows: list[dict]) -> None:
@@ -104,6 +105,9 @@ def test_full_index_resolves_nonplaced_objects_and_survives_failed_rebuild(
 
     paths = [
         *manifest["ids"].values(),
+        *manifest["search"]["pages"],
+        *manifest["search"]["terms"].values(),
+        manifest["search"]["suggestions"],
         *provider["index"],
         *provider["details"],
         provider["candidates"],
@@ -123,6 +127,75 @@ def test_full_index_resolves_nonplaced_objects_and_survives_failed_rebuild(
     ]
 
 
+def test_search_uses_the_same_release_and_indexes_original_fields(
+    tmp_path: Path,
+) -> None:
+    graph, nodes = _graph(tmp_path)
+    record = nodes[-3]
+    record["schema:name"] = "Die Krone"
+    record["schema:identifier"] = "d3fe59b8-1ad7-4c10-9296-932bf77f60f3"
+    source = tmp_path / "source.jsonl"
+    _write(graph, nodes)
+    _write(
+        source,
+        [
+            {
+                "id": record["schema:identifier"],
+                "identifier": "Inv. 123",
+                "title": ["Die Krone", "Kaiserkrone"],
+                "subject": ["Goldschmiedekunst"],
+                "description": ["Hier wird Kaiser Karl der Große erwähnt."],
+                "creatorLifespans": [{"label": ["Münster, Anna"]}],
+            },
+            {"id": "A2"},
+            {"id": "A3"},
+        ],
+    )
+    out = tmp_path / "data"
+
+    manifest = workspace.build(graph, out, source)
+    search = manifest["search"]
+    assert search["count"] == manifest["collections"][0]["count"] == 3
+    page = _read(out, search["pages"][0])
+    assert page["buildVersion"] == manifest["buildVersion"] and page["start"] == 0
+    row = page["objects"][0]
+    assert row == [
+        record["schema:identifier"],
+        "a",
+        "Die Krone",
+        ["undetermined"],
+        None,
+        None,
+        ["Münster, Anna"],
+        ["Goldschmiedekunst"],
+        ["Hier wird Kaiser Karl der Große erwähnt."],
+        ["Inv. 123"],
+        False,
+        False,
+        ["Kaiserkrone"],
+    ]
+    for token in (
+        row[0],
+        "krone",
+        "kaiserkrone",
+        "munster",
+        "goldschmiedekunst",
+        "grosse",
+        "karl der grosse",
+        "123",
+    ):
+        shard = _read(out, search["terms"][workspace_search._bucket(token)])
+        assert shard["buildVersion"] == manifest["buildVersion"]
+        assert shard["terms"][token] == [0]
+    assert "karl der grosse" in search["aliases"]["carolus magnus"]
+    assert "karls des grossen" in search["aliases"]["carolus magnus"]
+    suggestions = _read(out, search["suggestions"])
+    assert suggestions["buildVersion"] == manifest["buildVersion"]
+    assert {"Münster, Anna", "Kaiserkrone"} <= set(suggestions["labels"])
+    details = _read(out, manifest["collections"][0]["details"][0])
+    assert details["objects"][row[0]]["people"] == []
+
+
 def test_source_records_are_checked_before_publishing(tmp_path: Path) -> None:
     graph, _ = _graph(tmp_path)
     source = tmp_path / "source.jsonl"
@@ -131,6 +204,36 @@ def test_source_records_are_checked_before_publishing(tmp_path: Path) -> None:
     with pytest.raises(workspace.site.Refused, match="source order or ID disagrees"):
         workspace.build(graph, out, source)
     assert not (out / "workspace.json").exists()
+
+
+def test_search_plot_counts_follow_default_place_and_time_evidence() -> None:
+    place = {
+        "id": "test-place",
+        "role": "depicted",
+        "status": "asserted",
+        "identityStatus": "asserted",
+        "lat": 47.07,
+        "lon": 15.43,
+    }
+    time = {"start": 1900, "end": 1910, "status": "asserted"}
+    row = {
+        "id": "A1",
+        "collectionId": "a",
+        "title": None,
+        "types": ["undetermined"],
+        "places": [place],
+        "time": time,
+    }
+    detail = {"people": [], "originalFields": {}}
+    for fields, expected in (
+        ({}, [True, True]),
+        ({"time": None}, [True, False]),
+        ({"time": {**time, "status": "proposed"}}, [True, False]),
+        ({"places": [{**place, "identityStatus": "proposed"}]}, [False, False]),
+        ({"places": [{**place, "role": "publication"}]}, [False, False]),
+    ):
+        projected = workspace_search.project({**row, **fields}, detail, None, None)
+        assert projected[10:12] == expected
 
 
 def test_coverage_denominator_requires_the_same_graph_and_provider_counts(

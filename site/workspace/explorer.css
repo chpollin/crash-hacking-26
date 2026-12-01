@@ -17,6 +17,10 @@
     color: var(--ink);
   }
 
+  .ws-explorer :is(select, input:not([type="checkbox"])) {
+    font-size: 1rem;
+  }
+
   .ws-explorer button:not(.ws-explorer-title) {
     white-space: nowrap;
     cursor: pointer;

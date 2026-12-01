@@ -136,7 +136,8 @@ export function renderExplorer(ctx) {
     if (refresh) updateMatches();
     const pages = Math.ceil(matches.length / PAGE_SIZE);
     page = Math.max(0, Math.min(page, pages - 1));
-    const label = mode === "basket" ? "Basket" : mode === "focus" ? focus?.label ? "Focus on " + focus.label : "Focus" : "Working set";
+    const label = mode === "basket" ? "Basket" : mode === "focus" ? focus?.label ? "Focus on " + focus.label : "Focus"
+      : ctx.searchScope ? "Search results" : "Working set";
     status.textContent = `${label} (${matches.length.toLocaleString("en")} ${matches.length === 1 ? "object" : "objects"})`;
     const before = document.activeElement;
     const offset = page * PAGE_SIZE;
@@ -201,8 +202,10 @@ export function renderExplorer(ctx) {
       h("fieldset", {}, h("legend", { text: "Dating" }), h("label", {}, "From year", from),
         h("label", {}, "To year", to), dateError)));
   controls.append(query, sort);
+  if (ctx.searchBackLink) controls.append(ctx.searchBackLink);
   if (mode !== "basket") controls.append(button("Basket", () => ctx.showExplorer("basket")));
-  if (mode !== "all") controls.append(button("Show entire working set", () => ctx.showExplorer("all")));
+  if (mode !== "all") controls.append(button(ctx.searchScope ? "Show all search results" : "Show entire working set",
+    () => ctx.showExplorer("all")));
   const reset = () => { page = 0; draw(); };
   query.addEventListener("input", reset);
   sort.addEventListener("change", reset);
@@ -212,5 +215,10 @@ export function renderExplorer(ctx) {
     h("table", {}, h("thead", {}, h("tr", {}, columns.map((name) => h("th", { scope: "col", text: name })))), body),
     paging, dialog));
   draw();
+  const record = rows.find(row => row.id === ctx.record && !row.unavailable);
+  if (record) {
+    dialog.addEventListener("close", ctx.clearRecord, { once: true });
+    open(record);
+  }
   return () => { if (dialog.open) dialog.close(); };
 }

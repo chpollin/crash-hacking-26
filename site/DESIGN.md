@@ -4,9 +4,9 @@ The collection workspace uses the shared site assets and a dedicated static expo
 
 ## Collection workspace
 
-Collections is the home page and offers Retry if the catalogue cannot load. The navigation leads to Collections, Map, Space-time cube and Explorer. Collections keeps a draft of the provider and object-type selection until the reader opens it. A provider ID identifies a collection. Readers can select the complete collection, including records with undetermined types, or the union of selected types. Field profiles count each object once per field and report resolved values separately.
+Collections is the home page and offers Retry if the catalogue cannot load. Search is a second entry point alongside Collections. Both feed Explorer, Map and Space-time cube. Collections keeps a draft of the provider and object-type selection until the reader opens it. A provider ID identifies a collection. Readers can select the complete collection, including records with undetermined types, or the union of selected types. Field profiles count each object once per field and report resolved values separately.
 
-Connection previews use exact counts in the chosen subsets. A combination with several collections needs at least one key in every selected collection. The reader can open the union of the chosen subsets or the records linked by any of the chosen common keys. A place connection requires a canonical place and an explicit shared role. A person connection uses a canonical authority URI and can require a role on both sides. A period connection compares date ranges of the selected role with an inclusive window. The default admits asserted and confirmed evidence. Proposals can be included explicitly. A place or person claim and its identity link each have their own status, and a disputed claim or link cannot qualify.
+Connection previews use exact counts in the chosen subsets. Opening the union admits every selected collection. Comparing connections requires a key shared by every participating collection. The reader can open just the objects linked by the chosen common keys. A place connection requires a canonical place and an explicit shared role. A person connection uses a canonical authority URI and can require a role on both sides. A period connection compares date ranges of the selected role with an inclusive window. The default admits asserted and confirmed evidence. Proposals can be included explicitly. A place or person claim and its identity link each have their own status, and a disputed claim or link cannot qualify.
 
 The workspace URL records the view and applied selection. A focus holds the object IDs of the current mark or group and can be restored in the same browser session. Map bars and cube marks open the same IDs in Explorer and add those IDs to the basket. The basket stores Kulturpool IDs in the browser independently of the applied selection. Legacy query parameters open the earlier views where required. Time-view aliases migrate to a cube route with their time parameters preserved.
 
@@ -14,19 +14,25 @@ Map bars group by canonical place and stack unique object counts by collection o
 
 ### Selection and visual hierarchy
 
-The Collections page is a draft. The collection name is a toggle. A check mark and a tinted surface identify selected cards. Activating the name again removes the collection. Type choices narrow a collection. Clearing the last choice or using Reset types restores every type. Opening the selection applies it to the workspace.
+Collections keeps a draft selection. An institution checkbox selects all its objects. Checking a type selects its objects directly. A mixed institution checkbox marks a subset. Clearing the final type removes the collection. Filtering institutions preserves the draft. Opening the selection applies it to the workspace.
 
 Map and Space-time cube share a different interaction. Activating a mark focuses a group of objects. Its panel offers explicit actions to inspect those objects in Explorer or save them to the basket. Opening details, applying a collection selection and saving objects each have a separate effect. Name the action at the point where it takes place.
 
-On the home page, present all providers in one responsive grid. Each card shows the collection name, object count, represented object types and field coverage. One pictogram identifies each type, including Unclassified. The adjacent number gives its object count. Readers can compare the profiles directly and inspect source evidence in its collection context. Release scope and date belong in Sources and acknowledgements.
+On the home page, present all providers in one responsive grid. Each card shows the collection name, object count, represented object types and field coverage. One pictogram identifies each type, including Unclassified. The adjacent number gives its object count. Readers can compare the profiles directly and inspect source evidence in its collection context. The catalogue heading identifies the release scope. Sources and acknowledgements gives its date.
 
 Each type row pairs its exact count with a strip of pictograms on a common catalogue scale. Counts describe the full collection. An object with several types contributes to each applicable row. Collections smaller than one unit show the type icon and exact count alone. Larger collections show repeated marks, with a partial mark for the remainder. Indigo shades and shapes identify types. The grey Unclassified row also gives the share of the collection that lacks a mapped type.
 
 Field coverage shows the percentage of objects in the current subset with a recorded value. Activating the field reveals its numerator and denominator alongside the evidence. Type recorded counts objects with a source type value, including values that have no classification rule.
 
-Collections below one pictogram unit show the type icon and exact count alone. Field coverage uses percentages so readers can compare differently sized collections. Each field opens its exact numerator, denominator and source evidence. “Type recorded” counts records with a source type value. “Unclassified” counts objects outside the mapped categories. An object can meet both conditions.
+A record can have a supplied type value and still be unclassified when its wording matches no mapping.
 
-Collections, Map, Space-time cube and Explorer share the action and focus colours from `shared/tokens.css`. Neutral surfaces identify resting controls. A pale neutral surface signals hover. Teal identifies an active choice, paired with a check mark or an active navigation underline. Keep collection colours for contributions to data marks and their legends. Reserve horizontal rules for region boundaries and scales used to compare values.
+Collections, Search, Map, Space-time cube and Explorer share the action and focus colours from `shared/tokens.css`. Neutral surfaces identify resting controls. A pale neutral surface signals hover. Teal identifies an active choice, paired with a check mark, mixed checkbox or stronger navigation label. Keep collection colours for contributions to data marks and their legends. Reserve horizontal rules for region boundaries and scales used to compare values.
+
+### Object search
+
+Search runs against the displayed release. Its static term index points to pages of source text. An exact identifier can lead to one object. Catalogue titles, supplied names, subjects and descriptions provide other routes to it. Results show the holding institution and the wording that matched. The Charlemagne alias group expands historical and multilingual names. This establishes a textual match. Establishing a person's role requires evidence from the object.
+
+Search links preserve the query and refinements when opening Explorer, Map or Space-time cube. Geographic counts use the depicted-place role initially. The geographic views allow changing that role. Browser Back restores the search results. The [implementation plan](../knowledge/collections-search-plan.md) records the evaluation tasks.
 
 ### Workspace export
 

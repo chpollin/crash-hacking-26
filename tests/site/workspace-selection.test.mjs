@@ -73,15 +73,24 @@ test("A has three objects, or two photos with role-specific field coverage", () 
 });
 
 test("Graz alone is shared because Vienna's roles differ", () => {
-  const result = evaluateSelection(index, both);
+  const result = evaluateSelection(index, { ...both, scope: "shared" });
   assert.deepEqual([...result.shared.keys()], ["graz"]);
   const { parts } = result.shared.get("graz");
   assert.deepEqual([...parts.get("A").keys()], ["A1"]);
   assert.deepEqual([...parts.get("B").keys()], ["B1"]);
   assert.deepEqual(parts.get("A").get("A1").map(({ ref }) => ref), [0, 1]);
-  assert.deepEqual([...result.ids], ["A1", "A2", "B1", "B2"]);
-  assert.deepEqual([...presentOnMap(index, both, result)], ["A1", "B1", "B2"]);
-  assert.deepEqual(presentInCube(index, both, result).map(({ id }) => id), ["A1", "B1", "B2"]);
+  const union = evaluateSelection(index, both);
+  assert.deepEqual([...union.ids], ["A1", "A2", "B1", "B2"]);
+  assert.deepEqual([...presentOnMap(index, both, union)], ["A1", "B1", "B2"]);
+  assert.deepEqual(presentInCube(index, both, union).map(({ id }) => id), ["A1", "B1", "B2"]);
+});
+
+test("The union opens disjoint collections even when a comparison has no shared key", () => {
+  const work = { collections: { A: ["letter"], B: null }, scope: "full" };
+  assert.deepEqual([...evaluateSelection(index, work).ids], ["A3", "B1", "B2"]);
+  const typeComparison = { ...work, connection: { kind: "type" } };
+  assert.equal(evaluateSelection(index, { ...typeComparison, scope: "shared" }).reason, "no-common-key");
+  assert.deepEqual([...evaluateSelection(index, typeComparison).ids], ["A3", "B1", "B2"]);
 });
 
 test("Opening shared Graz yields equal segments and Cube bounds 1900 to 1912", () => {
@@ -155,7 +164,7 @@ test("Disputed or unresolved claims fail, while a proposed identity requires opt
     ]),
     object("B1", ["photo"], [place("graz"), place("vienna"), place("linz"), place("salzburg")]),
   ]);
-  assert.equal(evaluateSelection(extra, both).valid, false);
+  assert.equal(evaluateSelection(extra, { ...both, scope: "shared" }).valid, false);
   const work = { ...both, scope: "shared", includeProposed: true };
   const result = evaluateSelection(extra, work);
   assert.deepEqual([...result.shared.keys()], ["graz"]);
@@ -168,7 +177,7 @@ test("People retain both evidence roles and a filtered connection requires a mat
     { ...object("A1", ["photo"]), people: [place("person", "creator")] },
     { ...object("B1", ["photo"]), people: [place("person", "unknown")] },
   ]);
-  const work = { ...both, connection: { kind: "person" } };
+  const work = { ...both, scope: "shared", connection: { kind: "person" } };
   const result = evaluateSelection(extra, work);
   assert.equal(result.shared.get("person").parts.get("A").get("A1")[0].role, "creator");
   assert.equal(result.shared.get("person").parts.get("B").get("B1")[0].role, "unknown");
@@ -184,7 +193,7 @@ test("Time uses inclusive intersections and a shared documented dating role", ()
     object("C1", ["photo"], [], 1910, 1912, "publication"),
     object("C2", ["photo"], [], 1910, 1912, "unknown"),
   ]);
-  const work = { ...both, connection: { kind: "period", from: 1910, to: 1912 } };
+  const work = { ...both, scope: "shared", connection: { kind: "period", from: 1910, to: 1912 } };
   assert.deepEqual([...evaluateSelection(extra, work).shared.keys()], ["creation"]);
   assert.equal(candidateSelection(extra, work, "C").valid, false);
   assert.equal(evaluateSelection(extra, { ...work, connection: { kind: "period", from: 1910 } }).reason,
@@ -197,7 +206,7 @@ test("Time uses inclusive intersections and a shared documented dating role", ()
 test("A proposed dating requires opt-in and a disputed dating always fails", () => {
   const first = object("A1", ["photo"], [], 1900);
   const second = object("B1", ["photo"], [], 1900);
-  const work = { ...both, connection: { kind: "period", from: 1900, to: 1900 } };
+  const work = { ...both, scope: "shared", connection: { kind: "period", from: 1900, to: 1900 } };
   const proposed = createSelectionIndex([
     first, { ...second, time: { ...second.time, status: "proposed" } },
   ]);
@@ -222,7 +231,7 @@ test("Unknown types are selectable, while multi-typed objects count once per gro
   assert.equal(types.letter, 1);
   assert.equal(types[UNKNOWN_TYPE], 1);
   assert.equal(evaluateSelection(extra, {
-    collections: { A: null, B: null }, connection: { kind: "type" },
+    collections: { A: null, B: null }, scope: "shared", connection: { kind: "type" },
   }).valid, false);
 });
 
