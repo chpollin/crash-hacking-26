@@ -2,17 +2,20 @@ import { DEFAULT_PLACE_ROLE } from "./selection.js";
 
 export const views = [
   ["collections", "Collections"],
-  ["search", "Search"],
+  ["explore", "Explore"],
   ["map", "Map"],
   ["cube", "Space-time cube"],
-  ["explorer", "Explorer"],
 ];
 
 const timeAliases = new Set(["time", "timeline", "time-view", "zeit", "zeitansicht", "zeitleiste"]);
-const searchKeys = ["q", "searchCollection", "searchType", "searchDate", "searchFrom", "searchTo", "scope", "record", "searchPlaceRole"];
-const workspaceKeys = new Set(["view", "work", "mode", "from", "to", "von", "bis", ...searchKeys]);
-const searchTargets = ["explorer", "map", "cube"];
+const searchKeys = ["q", "searchMode", "searchCollection", "searchType", "searchDate", "searchFrom", "searchTo", "searchSort", "scope", "record", "searchPlaceRole"];
+const workspaceKeys = new Set(["view", "work", "mode", "from", "to", "von", "bis", "unknownPlaceProposals", "cubeFrom", "cubeTo", "hideCubeCollection", "cubeFloor", "cubeUnplaced", "cubeWriter", ...searchKeys]);
+const searchTargets = ["explore", "map", "cube"];
 const placeRoles = ["depicted", "creation", "publication", "current", "all"];
+
+export function usesSearchScope(view, requested) {
+  return Boolean(requested && searchTargets.includes(view));
+}
 
 export function migrateTimeRoute(search) {
   const params = new URLSearchParams(search);
@@ -27,7 +30,11 @@ export function usesLegacyRoute(search) {
   const oldView = params.get("ansicht");
   const view = params.get("view") ?? oldView;
   if (timeAliases.has(view)) return !params.has("work");
-  if (oldView || ["karte", "wuerfel", "explore", "list", "liste", "without-place", "ohne-ort"].includes(view)) return true;
+  if (oldView || ["karte", "wuerfel", "list", "liste", "without-place", "ohne-ort"].includes(view)) return true;
+  if (view === "explore") {
+    return !["collections", "search", "work-search"].includes(params.get("scope"))
+      || [...params.keys()].some(key => !workspaceKeys.has(key));
+  }
   if (!["map", "cube"].includes(view)) return false;
   const keys = [...params.keys()];
   return keys.some(key => !workspaceKeys.has(key))
@@ -79,16 +86,25 @@ function year(value) {
   return /^-?\d+$/.test(value ?? "") && Number.isSafeInteger(Number(value)) ? Number(value) : null;
 }
 
+function canonicalView(view) {
+  if (view === "about") return view;
+  if (view === "search" || view === "explorer") return "explore";
+  if (timeAliases.has(view)) return "cube";
+  return views.some(([key]) => key === view) ? view : null;
+}
+
 export function readRoute(query, state = {}) {
   const params = new URLSearchParams(query);
   const id = params.get("view") ?? params.get("ansicht");
-  const view = timeAliases.has(id) ? "cube" : views.some(([key]) => key === id) ? id : "collections";
+  const view = canonicalView(id) ?? "collections";
   const explicitMode = params.get("mode");
   let from = year(params.get("from") ?? params.get("von"));
   let to = year(params.get("to") ?? params.get("bis"));
   if (from != null && to != null && from > to) [from, to] = [to, from];
   const search = {
     query: params.get("q") ?? "",
+    ...(params.get("searchMode") === "text" && { mode: "text" }),
+    ...(["title", "oldest", "newest"].includes(params.get("searchSort")) && { sort: params.get("searchSort") }),
     collection: params.get("searchCollection") ?? "",
     type: params.get("searchType") ?? "",
     date: ["dated", "undated"].includes(params.get("searchDate")) ? params.get("searchDate") : "",
@@ -98,21 +114,31 @@ export function readRoute(query, state = {}) {
   if (search.from != null && search.to != null && search.from > search.to) {
     [search.from, search.to] = [search.to, search.from];
   }
-  const searchScope = searchTargets.includes(view) && params.get("scope") === "search";
+  const searchWithinWork = params.get("scope") === "work-search" && searchTargets.includes(view);
+  const searchScope = usesSearchScope(view, id === "search" || params.get("scope") === "search" || searchWithinWork);
   const searchPlaceRole = params.get("searchPlaceRole");
   return {
     view,
     work: readWork(params.get("work")),
-    previousView: views.some(([key]) => key === state?.previousView) ? state.previousView : null,
+    previousView: canonicalView(state?.previousView),
     previousSearchScope: state?.previousSearchScope === true,
     focus: stringArray(state?.focus?.ids) ? state.focus : null,
-    mode: view === "explorer" && ["basket", "focus"].includes(explicitMode) ? explicitMode : "all",
+    mode: view === "explore" && ["basket", "focus"].includes(explicitMode) ? explicitMode : "all",
     from,
     to,
+    unknownPlaceProposals: params.get("unknownPlaceProposals") === "1",
+    cubeFrom: year(params.get("cubeFrom")),
+    cubeTo: year(params.get("cubeTo")),
+    cubeFloor: ["auto", "types", "correspondence"].includes(params.get("cubeFloor")) ? params.get("cubeFloor") : "places",
+    cubeUnplaced: params.get("cubeUnplaced") === "1",
+    cubeWriter: params.get("cubeWriter"),
+    hiddenCubeCollections: [...new Set(params.getAll("hideCubeCollection").filter(Boolean))],
+    geographyCamera: state?.geographyCamera ?? {},
     search,
     searchScope,
+    searchWithinWork,
     searchPlaceRole: searchScope && placeRoles.includes(searchPlaceRole) ? searchPlaceRole : DEFAULT_PLACE_ROLE,
-    record: searchScope && view === "explorer" && explicitMode !== "basket" ? params.get("record") : null,
+    record: view === "explore" && explicitMode !== "basket" ? params.get("record") : null,
   };
 }
 
@@ -120,21 +146,32 @@ export function routeQuery(route) {
   const params = new URLSearchParams();
   params.set("view", route.view);
   if (Object.keys(route.work.collections).length) params.set("work", JSON.stringify(route.work));
-  if (route.view === "explorer" && route.mode !== "all") params.set("mode", route.mode);
+  if (route.view === "explore" && route.mode !== "all") params.set("mode", route.mode);
   for (const key of ["from", "to"]) {
     if (route[key] !== null) params.set(key, route[key]);
   }
+  if (route.unknownPlaceProposals) params.set("unknownPlaceProposals", "1");
+  for (const key of ["cubeFrom", "cubeTo"]) {
+    if (route[key] != null) params.set(key, route[key]);
+  }
+  for (const id of route.hiddenCubeCollections ?? []) params.append("hideCubeCollection", id);
+  if (["auto", "types", "correspondence"].includes(route.cubeFloor)) params.set("cubeFloor", route.cubeFloor);
+  if (route.cubeUnplaced) params.set("cubeUnplaced", "1");
+  if (route.cubeWriter) params.set("cubeWriter", route.cubeWriter);
   const search = route.search;
   for (const [key, value] of [
-    ["q", search?.query], ["searchCollection", search?.collection], ["searchType", search?.type],
+    ["q", search?.query], ["searchMode", search?.mode], ["searchSort", search?.sort],
+    ["searchCollection", search?.collection], ["searchType", search?.type],
     ["searchDate", search?.date], ["searchFrom", search?.from], ["searchTo", search?.to],
   ]) {
     if (value != null && value !== "") params.set(key, value);
   }
-  if (route.searchScope && searchTargets.includes(route.view)) {
-    params.set("scope", "search");
+  if (usesSearchScope(route.view, route.searchScope)) {
+    params.set("scope", route.searchWithinWork ? "work-search" : "search");
     if (route.searchPlaceRole && route.searchPlaceRole !== DEFAULT_PLACE_ROLE) params.set("searchPlaceRole", route.searchPlaceRole);
-    if (route.view === "explorer" && route.mode !== "basket" && route.record) params.set("record", route.record);
+  } else if (route.view === "explore") {
+    params.set("scope", "collections");
   }
+  if (route.view === "explore" && route.mode !== "basket" && route.record) params.set("record", route.record);
   return "?" + params;
 }

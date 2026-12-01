@@ -22,7 +22,7 @@ related: [project, specification, plan, data-model, operators]
 
 ## Open
 
-- Continue the evidence-led refactor cycle for data, discovery and geographic views. [Current assignments](../mission-control/board.md#current-round-1-december-2026) and [integration sequence](../mission-control/lanes.md#integration-sequence).
+- Review the integrated local workspace on the common full OPEN build. [Operator findings and open decisions](../mission-control/board.md#integrated-local-workspace-1-december-2026).
 
 - Full OPEN workspace hosting and the human operator's desktop review remain open. Mobile review is deferred. [Decision register](plan.md#open), [recorded checks](testing.md#collection-workspace).
 - The full-holding graph storage and provenance migration remain open. [Graph storage](data-model.md#storage), [provenance contract](data-model.md#provenance-in-prov-o-and-web-annotation).

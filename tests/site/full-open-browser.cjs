@@ -64,7 +64,7 @@ async function time(action, locator) {
         if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`);
       });
       await page.route("**/*", route => localAsset(route, resources));
-      const start = catalogue ? page.getByRole("heading", { name: "Collections", exact: true })
+      const start = catalogue ? page.getByRole("region", { name: "Collection catalogue" })
         : page.locator("#start-lede", { hasText: displayTotal });
       const atlas = page.getByRole("table", { name: "Records by collection and period" });
       const heading = page.locator("#explore-title");
@@ -73,9 +73,19 @@ async function time(action, locator) {
       stopwatch.startMs = await time(() => page.goto(base), start);
       if (catalogue) assert.equal(await page.locator(".collection-row").count(), catalogue.collections.length);
       if (run === 0) await page.screenshot({ path: path.join(output, "start.png") });
-      stopwatch.exploreMs = await time(() => page.goto(base + "/?view=explore&origin=a,l,t,x&role=d,e,a,o,p&specimens=1"), atlas);
+      if (catalogue) {
+        const explore = page.getByRole("navigation").getByRole("link", { name: "Explore", exact: true });
+        const query = page.getByRole("combobox", { name: "Name, subject, phrase or identifier" });
+        stopwatch.exploreMs = await time(() => explore.click(), query);
+        assert.equal(new URL(page.url()).search, "?view=explore&scope=search");
+        if (run === 0) await page.screenshot({ path: path.join(output, "explore.png") });
+        await page.goto(base + "/?view=search");
+        await query.waitFor();
+        assert.equal(new URL(page.url()).search, "?view=explore&scope=search");
+      }
+      stopwatch.atlasMs = await time(() => page.goto(base + "/?view=explore&origin=a,l,t,x&role=d,e,a,o,p&specimens=1"), atlas);
       assert.equal(await page.locator(".count-line").innerText(), displayTotal + " records");
-      if (run === 0) await page.screenshot({ path: path.join(output, "explore.png") });
+      if (run === 0) await page.screenshot({ path: path.join(output, "atlas.png") });
       const coverage = page.getByRole("dialog", { name: "Collection coverage" });
       stopwatch.coverageMs = await time(() => page.getByRole("button", { name: "Collection coverage" }).click(), coverage);
       const rows = new Map(await coverage.locator("tbody tr").evaluateAll(elements => elements.map(row =>
@@ -112,7 +122,7 @@ async function time(action, locator) {
       report.runs.push({ ...stopwatch, detailsCount, heading: await heading.innerText(),
         firstRecord: await detail.innerText(), requests: resources.length,
         binsIndexBytes: resources.find(([url]) => url.endsWith("/data/bins.json"))?.[1],
-        detailsRequests: resources.filter(([url]) => url.includes("/data/")).slice(2) });
+        detailsRequests: resources.filter(([url]) => url.startsWith("/data/explore-records/")) });
       console.log(JSON.stringify(report.runs.at(-1)));
       await page.close();
     }

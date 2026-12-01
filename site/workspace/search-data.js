@@ -1,4 +1,5 @@
 import { intersectsTime, UNKNOWN_TYPE } from "./selection.js";
+import { workspaceDataUrl } from "./data-url.js";
 
 const repositories = new WeakMap();
 const latestResults = new WeakMap();
@@ -7,6 +8,9 @@ const words = /[\p{L}\p{N}]+/gu;
 const fieldLabels = ["Identifier", "Title", "Supplied name", "Subject", "Description"];
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const prefixTerm = /[\p{L}\p{N}]+\*?/gu;
+
+export class SearchQueryError extends Error {}
 
 function fold(value) {
   return String(value ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
@@ -29,7 +33,7 @@ async function mapLimited(items, task, signal) {
     while (offset < items.length) {
       signal?.throwIfAborted();
       const current = offset++;
-      results[current] = await task(items[current]);
+      results[current] = await task(items[current], current);
     }
   }
   await Promise.all(Array.from({ length: Math.min(6, items.length) }, worker));
@@ -39,7 +43,7 @@ async function mapLimited(items, task, signal) {
 function repository(catalog) {
   if (!repositories.has(catalog)) repositories.set(catalog, { cache: new Map(), retries: new Set() });
   const { cache, retries } = repositories.get(catalog);
-  return async function read(path, valid) {
+  return async function read(path, valid, { retain = true } = {}) {
     if (typeof path !== "string" || !/^[\w./-]+\.json$/.test(path)
         || path.startsWith("/") || path.split("/").includes("..")) throw new Error("Invalid search path");
     if (cache.has(path)) {
@@ -49,11 +53,12 @@ function repository(catalog) {
       return pending;
     }
     const options = retries.has(path) ? { cache: "no-cache" } : undefined;
-    const pending = fetch("data/" + path, options).then(async response => {
+    const pending = fetch(workspaceDataUrl(path), options).then(async response => {
       if (!response.ok) throw new Error("Search request failed");
       const body = await response.json();
       if (body?.buildVersion !== catalog.buildVersion || !valid(body)) throw new Error("Invalid search shard");
       retries.delete(path);
+      if (!retain && cache.get(path) === pending) cache.delete(path);
       return body;
     }).catch(error => {
       if (cache.get(path) === pending) cache.delete(path);
@@ -139,11 +144,12 @@ function validPostings(postings, count) {
 
 async function findDocuments(index, patterns, read, signal) {
   const termGroups = patterns.map(pattern => {
-    if (pattern.exactPhrase) return [pattern.phrase];
-    if (uuid.test(pattern.literal)) return [pattern.literal];
-    return [...pattern.terms];
+    if (pattern.groups) return pattern.groups;
+    if (pattern.exactPhrase) return [[pattern.phrase]];
+    if (uuid.test(pattern.literal)) return [[pattern.literal]];
+    return [...pattern.terms].map(term => [term]);
   });
-  const terms = [...new Set(termGroups.flat())];
+  const terms = [...new Set(termGroups.flat(2))];
   const buckets = [...new Set(terms.map(searchBucket))];
   const shards = await mapLimited(buckets, bucket => {
     if (!Object.hasOwn(index.terms, bucket)) return null;
@@ -157,7 +163,10 @@ async function findDocuments(index, patterns, read, signal) {
   }));
   const docs = new Map();
   for (const [pattern, group] of termGroups.entries()) {
-    const [smallest, ...rest] = group.map(term => postings.get(term)).sort((a, b) => a.length - b.length);
+    const [smallest, ...rest] = group.map(alternatives => {
+      if (alternatives.length === 1) return postings.get(alternatives[0]);
+      return [...new Set(alternatives.flatMap(term => postings.get(term)))].sort((a, b) => a - b);
+    }).sort((a, b) => a.length - b.length);
     const matching = rest.reduce(intersectPostings, smallest);
     for (const id of matching) {
       if (!docs.has(id)) docs.set(id, []);
@@ -165,6 +174,26 @@ async function findDocuments(index, patterns, read, signal) {
     }
   }
   return docs;
+}
+
+async function prefixPattern(index, query, read, signal) {
+  const tokens = fold(query).match(prefixTerm) ?? [];
+  const wildcardTokens = tokens.filter(token => token.endsWith("*"));
+  if (/\*[\p{L}\p{M}\p{N}]/u.test(query) || wildcardTokens.length !== query.split("*").length - 1
+      || wildcardTokens.some(token => [...token].length < 4)) {
+    throw new SearchQueryError("Put * after at least three letters or digits, as in radier*.");
+  }
+  if (!index.prefixes) throw new SearchQueryError("This release has no prefix index. Search without *.");
+  const groups = await mapLimited(tokens, async token => {
+    if (!token.endsWith("*")) return [token];
+    const prefix = token.slice(0, -1);
+    const path = index.prefixes[searchBucket([...prefix].slice(0, 2).join(""))];
+    if (!path) return [];
+    const { words: vocabulary } = await read(path, body => Array.isArray(body.words)
+      && body.words.every(word => typeof word === "string"));
+    return vocabulary.filter(word => word.startsWith(prefix));
+  }, signal);
+  return { phrase: normalizeSearch(query), literal: fold(query), priority: 0, terms: new Set(groups.flat()), groups };
 }
 
 function sourceTokens(value) {
@@ -220,17 +249,51 @@ function validResult(row) {
       && values.every(value => typeof value === "string"));
 }
 
-async function retrieve(catalog, query, phrase, signal) {
-  const records = [];
+async function loadDirectResults(term, direct, indexCount, pattern, read, signal) {
+  const { count, pageSize, pages } = direct;
+  if (!Number.isSafeInteger(count) || count < 1 || count > indexCount
+      || !Number.isSafeInteger(pageSize) || pageSize < 1 || !Array.isArray(pages)
+      || pages.length !== Math.ceil(count / pageSize) || new Set(pages).size !== pages.length) {
+    throw new Error("Invalid direct search manifest");
+  }
+  const groups = await mapLimited(pages, async (path, page) => {
+    const start = page * pageSize;
+    const length = Math.min(pageSize, count - start);
+    const valid = body => body.term === term && body.start === start
+      && Array.isArray(body.objects) && body.objects.length === length && body.objects.every(validResult);
+    // Keep decoded hits in the query cache and leave the larger source pages to the HTTP cache.
+    const { objects } = await read(path, valid, { retain: false });
+    signal?.throwIfAborted();
+    return objects.map(row => decodeResult(row, [pattern])).filter(Boolean);
+  }, signal);
+  return groups.flat();
+}
+
+export function searchUsesVariants(catalog, query) {
+  return !query.includes("*") && Object.hasOwn(catalog.search?.aliases ?? {}, normalizeSearch(query));
+}
+
+async function retrieve(catalog, query, phrase, aliasedName, signal) {
   const index = getManifest(catalog);
   const read = repository(catalog);
-  const aliasedName = index.aliases && Object.hasOwn(index.aliases, phrase);
   const aliases = aliasedName ? index.aliases[phrase] : [];
   const phrases = [...new Set([phrase, ...aliases])];
-  const patterns = phrases.map((phrase, i) => ({
+  const patterns = query.includes("*") ? [await prefixPattern(index, query, read, signal)] : phrases.map((phrase, i) => ({
     phrase, literal: i === 0 ? fold(query).trim() : phrase,
     priority: i === 0 ? 0 : 1, exactPhrase: aliasedName, terms: new Set(phrase.split(" ")),
   }));
+  const direct = index.direct && Object.hasOwn(index.direct, phrase) && index.direct[phrase];
+  const records = direct && !aliasedName && !query.includes("*")
+    ? await loadDirectResults(phrase, direct, index.count, patterns[0], read, signal)
+    : await loadPostingResults(index, patterns, read, signal);
+  signal?.throwIfAborted();
+  records.sort((a, b) => a.match.score - b.match.score || collator.compare(a.title ?? "", b.title ?? "")
+    || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return records;
+}
+
+async function loadPostingResults(index, patterns, read, signal) {
+  const records = [];
   const documents = await findDocuments(index, patterns, read, signal);
   const pages = new Map();
   for (const id of documents.keys()) {
@@ -249,9 +312,6 @@ async function retrieve(catalog, query, phrase, signal) {
       if (entry) records.push(entry);
     }
   }, signal);
-  signal?.throwIfAborted();
-  records.sort((a, b) => a.match.score - b.match.score || collator.compare(a.title ?? "", b.title ?? "")
-    || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   return records;
 }
 
@@ -260,19 +320,28 @@ function increment(facet, value) {
 }
 
 /** Search a catalogue without accessing collection shards. Result IDs retain relevance order. */
-export async function searchRecords(catalog, state, { signal } = {}) {
+export async function searchRecords(catalog, state, { signal, allowedIds } = {}) {
   const records = [];
   const counts = { explorer: 0, map: 0, cube: 0 };
   const facets = { collection: new Map(), type: new Map(), date: new Map() };
   const phrase = normalizeSearch(state.query);
-  if (!phrase) return { records, counts, facets };
-  const key = fold(state.query).trim();
+  if ((!phrase && !state.query?.includes("*")) || allowedIds?.size === 0) return { records, counts, facets };
+  const aliasedName = state.mode !== "text" && searchUsesVariants(catalog, state.query);
+  const key = JSON.stringify([fold(state.query).trim(), aliasedName]);
   const cached = latestResults.get(catalog);
-  const matches = cached?.key === key ? cached.matches : await retrieve(catalog, state.query, phrase, signal);
+  const matches = cached?.key === key ? cached.matches : await retrieve(catalog, state.query, phrase, aliasedName, signal);
   signal?.throwIfAborted();
   latestResults.set(catalog, { key, matches });
+  return filterSearchRecords(matches, state, allowedIds);
+}
+
+export function filterSearchRecords(matches, state, allowedIds) {
+  const records = [];
+  const counts = { explorer: 0, map: 0, cube: 0 };
+  const facets = { collection: new Map(), type: new Map(), date: new Map() };
   const bounded = state.from != null || state.to != null;
   for (const record of matches) {
+    if (allowedIds && !allowedIds.has(record.id)) continue;
     const types = record.types.length ? record.types : [UNKNOWN_TYPE];
     const collection = !state.collection || state.collection === record.collectionId;
     const type = !state.type || types.includes(state.type);
@@ -299,15 +368,31 @@ export function searchExcerpt({ text, field, pattern, phrase }, full = false) {
     return tokens.map(token => ({ token, start: match.index, end: match.index + match[0].length }));
   });
   const sequence = pattern.phrase.split(" ");
-  const first = phrase
-    ? source.findIndex((entry, i) => sequence.every((token, offset) => source[i + offset]?.token === token))
-    : source.findIndex(entry => pattern.terms.has(entry.token));
-  const highlightStart = source[first]?.start ?? 0;
-  const highlightEnd = source[first + (phrase ? sequence.length - 1 : 0)]?.end ?? 0;
+  const ranges = [];
+  for (const [i, entry] of source.entries()) {
+    const matches = phrase ? sequence.every((token, offset) => source[i + offset]?.token === token)
+      : pattern.terms.has(entry.token);
+    if (!matches) continue;
+    const end = source[i + (phrase ? sequence.length - 1 : 0)].end;
+    const previous = ranges.at(-1);
+    if (previous && entry.start < previous.end) previous.end = Math.max(previous.end, end);
+    else ranges.push({ start: entry.start, end });
+  }
+  const { start: highlightStart = 0, end: highlightEnd = 0 } = ranges[0] ?? {};
   const start = full ? 0 : Math.max(0, highlightStart - 45);
   const end = full ? text.length : Math.min(text.length, Math.max(highlightEnd + 65, start + 140));
+  const parts = [];
+  let cursor = start;
+  for (const range of ranges) {
+    if (range.start >= end) break;
+    parts.push({ text: text.slice(cursor, range.start) }, { text: text.slice(range.start, Math.min(range.end, end)), hit: true });
+    cursor = Math.min(range.end, end);
+  }
+  if (start) parts.unshift({ text: "…" });
+  parts.push({ text: text.slice(cursor, end) + (end < text.length ? "…" : "") });
   return {
     label: fieldLabels[field],
+    parts,
     before: (start ? "…" : "") + text.slice(start, highlightStart),
     highlight: text.slice(highlightStart, highlightEnd),
     after: text.slice(highlightEnd, end) + (end < text.length ? "…" : ""),

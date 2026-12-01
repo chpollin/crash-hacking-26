@@ -9,7 +9,7 @@
     gap: var(--space-2);
     min-block-size: 24rem;
     block-size: 100%;
-    padding: var(--space-3);
+    padding: var(--space-3) var(--workspace-gutter, var(--space-3));
   }
 
   .wg-summary {
@@ -19,8 +19,91 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1) var(--space-3);
+    gap: var(--space-2) var(--space-4);
     justify-content: flex-start;
+    padding-block-end: var(--space-2);
+    border-block-end: 1px solid var(--hairline);
+  }
+
+  .wg-scope,
+  .wg-summary-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .wg-scope strong {
+    overflow-wrap: anywhere;
+  }
+
+  .wg-coverage {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wg-summary-tools {
+    margin-inline-start: auto;
+  }
+
+  .wg-layers {
+    display: flex;
+    flex: 0 0 100%;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .wg-layers label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    cursor: pointer;
+    font-size: var(--step--1);
+  }
+
+  .wg-layer-count {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wg-years {
+    position: relative;
+  }
+
+  .wg-years > summary {
+    color: var(--accent-text);
+  }
+
+  .wg-years .wg-legend-content {
+    inset-inline: 0 auto;
+  }
+
+  .wg-category-controls {
+    grid-area: 3 / 1 / 4 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-2);
+  }
+
+  .wg-category-controls label {
+    display: grid;
+    gap: var(--space-1);
+    max-inline-size: 100%;
+  }
+
+  .wg-category-controls select {
+    max-inline-size: 100%;
+  }
+
+  .wg-category-note {
+    grid-area: 4 / 1 / 5 / -1;
+    color: var(--muted);
+    font-size: var(--step--1);
   }
 
   .wg-stage button {
@@ -37,6 +120,11 @@
     min-block-size: 2rem;
     padding-inline: var(--space-1);
     cursor: pointer;
+  }
+
+  .wg-legend[open] > summary,
+  .wg-list[open] > summary {
+    color: var(--accent-text);
   }
 
   .wg-role {
@@ -60,8 +148,8 @@
   .wg-legend-content {
     position: absolute;
     z-index: 1;
-    inset-inline-start: 0;
-    inset-block-start: 2rem;
+    inset-inline-end: 0;
+    inset-block-start: 100%;
     inline-size: min(17rem, 75cqi);
     max-block-size: 60dvh;
     overflow: auto;
@@ -73,13 +161,145 @@
     gap: var(--space-2);
   }
 
+  .wg-plot {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-area: 2 / 1 / 3 / -1;
+    min-block-size: 0;
+  }
+
+  .wg-offscreen {
+    position: absolute;
+    inset: 0.3rem;
+    z-index: 2;
+    display: grid;
+    grid-template: auto 1fr auto / auto 1fr auto;
+    pointer-events: none;
+  }
+
+  .wg-offscreen[hidden] {
+    display: none;
+  }
+
+  .wg-offscreen button {
+    place-self: center;
+    pointer-events: auto;
+    color: var(--accent-text);
+    background: var(--ground);
+  }
+
+  .wg-offscreen-nw { grid-area: 1 / 1; }
+  .wg-offscreen-n  { grid-area: 1 / 2; }
+  .wg-offscreen-ne { grid-area: 1 / 3; }
+  .wg-offscreen-w  { grid-area: 2 / 1; }
+  .wg-offscreen-e  { grid-area: 2 / 3; }
+  .wg-offscreen-sw { grid-area: 3 / 1; }
+  .wg-offscreen-s  { grid-area: 3 / 2; }
+  .wg-offscreen-se { grid-area: 3 / 3; }
+
+  .wg-top-view .wg-time-axis,
+  .wg-stage:has(.wg-top-view) .wg-orbit-tools {
+    display: none;
+  }
+
   .wg-scene {
     position: relative;
-    grid-area: 2 / 1 / 3 / -1;
+    grid-column: 2;
     min-inline-size: 0;
     min-block-size: 0;
     display: grid;
     overflow: hidden;
+  }
+
+  .wg-time-axis {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    inline-size: 4.5rem;
+    padding-block: var(--space-2);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    font-size: var(--step--1);
+  }
+
+  .wg-time-title {
+    line-height: 1.15;
+    padding-inline-end: var(--space-2);
+  }
+
+  .wg-time-axis ol {
+    position: relative;
+    list-style: none;
+    margin: var(--space-3) 0;
+    padding: 0 var(--space-2) 0 0;
+    border-inline-end: 1px solid var(--hairline);
+    text-align: end;
+  }
+
+  .wg-time-axis li {
+    position: absolute;
+    inset-block-start: var(--wg-year-fraction);
+    inset-inline-end: var(--space-2);
+    transform: translateY(-50%);
+  }
+
+  @container (min-width: 39.01rem) {
+    .wg-time-axis {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      inline-size: auto;
+      pointer-events: none;
+    }
+
+    .wg-time-axis ol {
+      position: absolute;
+      inset: 0;
+      padding: 0;
+      margin: 0;
+      border: 0;
+    }
+
+    .wg-time-axis li {
+      inset-inline-start: var(--wg-axis-x);
+      inset-inline-end: auto;
+      inset-block-start: var(--wg-axis-y);
+      transform: translate(-100%, -50%);
+      background: var(--ground);
+      padding-inline: 0.2em;
+    }
+  }
+
+  .wg-proposals-toggle,
+  .wg-date-filter {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  .wg-date-filter {
+    flex-wrap: wrap;
+  }
+
+  .wg-date-filter input {
+    display: block;
+    inline-size: 7ch;
+  }
+
+  .wg-proposals-active {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+
+  .wg-proposal-key {
+    inline-size: 0.9rem;
+    block-size: 0.9rem;
+    border: 1px dashed currentColor;
+    border-radius: 50%;
   }
 
   .wg-scene canvas {
@@ -111,20 +331,31 @@
     pointer-events: none;
   }
 
+  .wg-tooltip > span {
+    display: block;
+  }
+
+  .wg-perspectives,
+  .wg-orbit-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
   .wg-focus {
-    position: absolute;
-    z-index: 2;
-    inset-inline-end: var(--space-3);
-    inset-block-start: 3.25rem;
-    inline-size: min(24rem, calc(100% - 2 * var(--space-3)));
-    max-block-size: calc(100% - 7rem);
+    grid-area: 2 / 3;
+    align-self: stretch;
+    inline-size: min(21rem, 33cqi);
     overflow: auto;
     overscroll-behavior: contain;
     padding: var(--space-3);
     border: 1px solid var(--hairline);
     border-radius: var(--radius);
     background: var(--ground);
-    box-shadow: 0 0.3rem 1rem color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+
+  .wg-stage:has(.wg-focus:not([hidden])) .wg-plot {
+    grid-column-end: 3;
   }
 
   .wg-focus h2 {
@@ -134,6 +365,37 @@
 
   .wg-focus > :where(:not(:first-child)) {
     margin-block-start: var(--space-2);
+  }
+
+  .wg-single-preview {
+    max-inline-size: 100%;
+  }
+
+  .wg-single-preview img {
+    display: block;
+    max-inline-size: 100%;
+    max-block-size: min(28vh, 15rem);
+    object-fit: contain;
+    object-position: left center;
+  }
+
+  .wg-single-preview figcaption,
+  .wg-place-wording {
+    display: block;
+    color: var(--muted);
+    font-size: var(--step--1);
+    overflow-wrap: anywhere;
+  }
+
+  .wg-single-preview .ws-image-links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
+  }
+
+  .wg-actions [aria-pressed="true"] {
+    color: var(--accent-text);
+    background: var(--surface-selected);
   }
 
   .wg-focus-head {
@@ -232,6 +494,12 @@
     border-radius: var(--radius);
   }
 
+  .wg-list input {
+    display: block;
+    inline-size: 100%;
+    margin-block: var(--space-2);
+  }
+
   .wg-rows > li {
     padding-block: var(--space-2);
   }
@@ -269,6 +537,29 @@
   }
 
   @container (max-width: 39rem) {
+    .wg-category .wg-focus {
+      grid-area: 4 / 1 / 5 / -1;
+    }
+
+    .wg-category-note {
+      grid-area: 5 / 1 / 6 / -1;
+    }
+    .wg-years {
+      position: static;
+    }
+
+    .wg-scope {
+      flex-basis: 100%;
+    }
+
+    .wg-summary {
+      column-gap: var(--space-2);
+    }
+
+    .wg-time-axis {
+      inline-size: 3.5rem;
+    }
+
     .wg-camera {
       grid-area: 3 / 1 / 4 / -1;
     }
@@ -283,9 +574,13 @@
     }
 
     .wg-focus {
-      inset-block: auto var(--space-3);
-      inline-size: calc(100% - 2 * var(--space-3));
-      max-block-size: 58%;
+      grid-area: 5 / 1 / 6 / -1;
+      inline-size: 100%;
+      max-block-size: 12rem;
+    }
+
+    .wg-stage:has(.wg-focus:not([hidden])) .wg-plot {
+      grid-column-end: -1;
     }
 
     .wg-list[open] {

@@ -23,6 +23,8 @@ function fixture(mock) {
     aliasLabels: ["Karl der Große", "Carl der Grosse", "Carolus Magnus"],
   } };
   const bodies = { "suggestions.json": { labels: ["Carl Spitzweg", "Carolus Magnus", "Glass negative", "Gláss negative"] } };
+  catalog.search.prefixes = { [searchBucket("do")]: "prefix-do.json" };
+  bodies["prefix-do.json"] = { words: ["door", "doors"] };
   for (const [term, docs] of Object.entries({
     [uuid]: [0], a: [0, 1], 12: [0, 1], two: [0, 1], doors: [0, 1],
     historic: [2], door: [2],
@@ -43,6 +45,21 @@ function fixture(mock) {
   return { catalog, bodies, fetch };
 }
 
+test("suffix star expands words and intersects other terms and the working set", async ({ mock }) => {
+  const { catalog } = fixture(mock);
+  const result = await searchRecords(catalog, { query: "doo*" });
+  assert.deepEqual(result.records.map(record => record.id).sort(), [uuid, "b", "c"]);
+  const refined = await searchRecords(catalog, { query: "two doo*" }, { allowedIds: new Set(["b", "c"]) });
+  assert.deepEqual(refined.records.map(record => record.id), ["b"]);
+  assert.equal(searchExcerpt(refined.records[0].match).highlight, "Two");
+  assert.equal((await searchRecords(catalog, { query: "zzzzz*" })).records.length, 0);
+  for (const query of ["do*", "*door", "doo*rs", "door**"]) {
+    await assert.rejects(searchRecords(catalog, { query }), /Put \*/);
+  }
+  delete catalog.search.prefixes;
+  await assert.rejects(searchRecords(catalog, { query: "door*" }), /has no prefix index/);
+});
+
 test("exact UUID and source identifiers outrank title and metadata matches", async ({ mock }) => {
   const { catalog, fetch } = fixture(mock);
   const exact = await searchRecords(catalog, { query: uuid.toUpperCase() });
@@ -53,6 +70,37 @@ test("exact UUID and source identifiers outrank title and metadata matches", asy
   const source = await searchRecords(catalog, { query: "A-12" });
   assert.deepEqual(source.records.map(record => record.id), [uuid, "b"]);
   assert.equal(searchExcerpt(source.records[0].match).label, "Identifier");
+});
+
+test("direct term pages preserve original matching and fall back to postings for compounds", async ({ mock }) => {
+  const { catalog, bodies, fetch } = fixture(mock);
+  const baseline = await searchRecords(catalog, { query: "Two" });
+  const accelerated = { ...catalog, search: { ...catalog.search, direct: {
+    two: { count: 2, pageSize: 1, pages: ["direct-0.json", "direct-1.json"] },
+  } } };
+  for (const [start, row] of bodies["page-0.json"].objects.entries()) {
+    bodies[`direct-${start}.json`] = { term: "two", start, objects: [row] };
+  }
+  const before = fetch.mock.callCount();
+  assert.deepEqual(await searchRecords(accelerated, { query: "Two" }), baseline);
+  assert.deepEqual(fetch.mock.calls.slice(before).map(call => call.arguments[0]), [
+    "data/direct-0.json", "data/direct-1.json",
+  ]);
+  const cached = fetch.mock.callCount();
+  assert.deepEqual((await searchRecords(accelerated, { query: "Two", collection: "a" })).records,
+    [baseline.records[0]]);
+  assert.equal(fetch.mock.callCount(), cached);
+  assert.deepEqual(await searchRecords(accelerated, { query: "Two Doors" }),
+    await searchRecords(catalog, { query: "Two Doors" }));
+  const beforeReturn = fetch.mock.callCount();
+  assert.deepEqual(await searchRecords(accelerated, { query: "Two" }), baseline);
+  assert.equal(fetch.mock.callCount() - beforeReturn, 2, "large pages are left to the HTTP cache");
+
+  const unavailable = { ...accelerated };
+  bodies["direct-1.json"].start = 0;
+  await assert.rejects(searchRecords(unavailable, { query: "Two" }), /Invalid search shard/);
+  bodies["direct-1.json"].start = 1;
+  assert.deepEqual(await searchRecords(unavailable, { query: "Two" }), baseline);
 });
 
 test("aliases retrieve attested phrases and report the original matched field", async ({ mock }) => {
@@ -67,6 +115,15 @@ test("aliases retrieve attested phrases and report the original matched field", 
     assert.equal(excerpt.before + excerpt.highlight + excerpt.after, "Ein Bild Karls des Großen (768–814).");
     assert.equal(searchExcerpt(records.find(record => record.id === "c").match).label, "Supplied name");
   }
+  const fullText = await searchRecords(catalog, { query: "Carolus Magnus", mode: "text" });
+  assert.ok(fullText.records.every(({ id }) => id !== "c" && id !== "d"));
+});
+
+test("the excerpt marks each occurrence in the original spelling", () => {
+  const text = "ÖK/Steinfeld/8 und ÖK/Steinfeld/9";
+  const excerpt = searchExcerpt({ text, field: 0, phrase: true, pattern: { phrase: "ok" } }, true);
+  assert.deepEqual(excerpt.parts.filter(part => part.hit).map(part => part.text), ["ÖK", "ÖK"]);
+  assert.equal(excerpt.parts.map(part => part.text).join(""), text);
 });
 
 test("compound terms can span metadata fields with an exact title ranked first", async ({ mock }) => {
@@ -77,6 +134,18 @@ test("compound terms can span metadata fields with an exact title ranked first",
   const alt = await searchRecords(catalog, { query: "Historic door" });
   assert.deepEqual(alt.records.map(record => record.id), ["c"]);
   assert.equal(searchExcerpt(alt.records[0].match).highlight, "Historic door");
+});
+
+test("working-set IDs restrict hits, facet counts and geography without narrowing the catalogue cache", async ({ mock }) => {
+  const { catalog } = fixture(mock);
+  const query = { query: "Karl der Große" };
+  const selected = await searchRecords(catalog, query, { allowedIds: new Set(["d"]) });
+  assert.deepEqual(selected.records.map(row => row.id), ["d"]);
+  assert.deepEqual([...selected.facets.collection], [["b", 1]]);
+  assert.deepEqual([...selected.facets.type], [["drawing", 1]]);
+  assert.deepEqual(selected.counts, { explorer: 1, map: 1, cube: 0 });
+  assert.equal((await searchRecords(catalog, query)).records.length, 3);
+  assert.equal((await searchRecords(catalog, query, { allowedIds: new Set() })).records.length, 0);
 });
 
 test("collection, type and inclusive dates filter the same records before projection", async ({ mock }) => {

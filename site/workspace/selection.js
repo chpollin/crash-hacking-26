@@ -317,7 +317,7 @@ export function candidateSelection(index, work, collectionId, types = null) {
   });
 }
 
-export function eligiblePlaces(index, work, result) {
+export function eligiblePlaces(index, work, result, unknownPlaceProposals = false) {
   const role = activePlaceRole(work);
   const placeRestriction = work.scope === "shared" && work.connection?.kind === "place"
     && result.parts.size > 1;
@@ -325,11 +325,16 @@ export function eligiblePlaces(index, work, result) {
   for (const id of result.ids) {
     const object = index.objects.get(id);
     for (const claim of object.places ?? []) {
-      if (!claimEligible(claim, work.includeProposed) || !placeRoleMatches(claim.role, role)) continue;
-      if (placeRestriction && !result.activeKeys.has(connectionKey(claim, work))) continue;
       if (!Number.isFinite(claim.lat) || Math.abs(claim.lat) > 90
         || !Number.isFinite(claim.lon) || Math.abs(claim.lon) > 180) continue;
-      output.push({ ...claim, id, placeId: claim.id, collectionId: object.collectionId });
+      const unknownProposal = !placeRestriction && unknownPlaceProposals
+        && (!claim.role || claim.role === "unknown") && claim.status === "proposed"
+        && claimEligible(claim, true);
+      const explicit = claimEligible(claim, work.includeProposed) && placeRoleMatches(claim.role, role)
+        && (!placeRestriction || result.activeKeys.has(connectionKey(claim, work)));
+      if (explicit || unknownProposal) {
+        output.push({ ...claim, id, placeId: claim.id, collectionId: object.collectionId, unknownProposal });
+      }
     }
   }
   return output;

@@ -149,7 +149,9 @@ export function glyph(kind, size = 14) {
 
 /** Line icons of the interface (24-unit grid, stroked in the text colour), one meaning each. */
 const ICONS = {
+  bookmark: "M6 4h12v17l-6-4-6 4z",
   external: "M14 4h6v6 M20 4l-9 9 M10 5H5v14h14v-5",
+  rights: "M12 3v17 M8 21h8 M4 7l16-2 M5 7l-3 7h6L5 7z M19 5l-3 7h6l-3-7z",
   karte: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14",
   wuerfel: "M12 3 4 7.5v9L12 21l8-4.5v-9L12 3z M4 7.5 12 12l8-4.5 M12 12v9",
   explore: "M3 3h7v8H3z M14 3h7v5h-7z M14 12h7v9h-7z M3 15h7v6H3z",
@@ -168,6 +170,9 @@ const ICONS = {
   "object-type": "M4 4h7l9 9-7 7-9-9V4z M8 8h.01",
   zeit: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2",
   rolle: "M12 21s-6-6.3-6-11a6 6 0 0 1 12 0c0 4.7-6 11-6 11z M12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
+  calendar: "M4 5h16v15H4z M4 9h16 M8 3v4 M16 3v4 M8 13h2 M14 13h2 M8 16h2",
+  "depicted-place": "M3 4h18v16H3z M12 17s-3.5-3.6-3.5-6a3.5 3.5 0 0 1 7 0c0 2.4-3.5 6-3.5 6z M12 11h.01",
+  person: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M5 20v-1a7 5 0 0 1 14 0v1z",
   naturkunde: "M5 19c0-8 5-14 15-14 0 10-6 15-14 15 M5 19l7-7",
 };
 

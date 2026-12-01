@@ -29,9 +29,9 @@
     --hairline: #dde2e7;
     /* Selection only: opened mark, chosen part, chosen range. Text in the accent hue uses
        --accent-text. */
-    --accent: #0e7c86;
-    --accent-text: #0b6870;
-    --focus: #0b6870;
+    --accent: #873e51;
+    --accent-text: #763349;
+    --focus: #873e51;
     --surface-hover: color-mix(in srgb, var(--ink) 4%, var(--ground));
     --surface-selected: color-mix(in srgb, var(--accent) 8%, var(--ground));
     /* Object types in the collection pictograms. Shapes identify each type. */
@@ -101,6 +101,8 @@
 
     --radius: 4px;
     --workspace-card-radius: .625rem;
+    --workspace-chrome: color-mix(in srgb, var(--accent) 3%, var(--ground));
+    --workspace-gutter: clamp(1rem, 3vw, 2.5rem);
     --workspace-title-size: clamp(1.75rem, 1.15rem + 1.8vw, 2.45rem);
     --side-width: minmax(20rem, 1fr);
   }

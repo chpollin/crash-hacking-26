@@ -112,6 +112,16 @@ python site/build_explore_records.py --graph data/graph/S2 --out site/data --ful
 python site/build_model_records.py --graph data/graph/S2 --out site/data --pilot pipeline/frozen/deepseek-s2-pilot --pilot pipeline/frozen/deepseek-s2-extension
 ```
 
+### Package the public workspace for two hosts
+
+After building the full workspace, run the following command with a new output directory and the actual HTTPS data root in the last argument.
+
+```sh
+node scripts/prepare-pages-release.mjs data/site/full-open/data data/site/public-release https://data.example.invalid/releases/
+```
+
+Upload the contents of the generated `data/` directory under the data root, preserving the build-version directory. Serve JSON with browser-readable CORS headers for the Pages origin and HTTP compression. Publish the contents of `pages/` to GitHub Pages after the versioned catalogue and shards are available. Keep the preceding data version available for clients using the earlier HTML. The Pages bundle includes the local pilot files used by legacy deep links. An unconfigured checkout continues to read the workspace from its own `data/` directory.
+
 ### Build a local full OPEN site
 
 The local S3 site uses the OPEN records of the frozen nightly archive. Its graph and website have separate output directories from the S2 demo. Stages 4 and 5 use the local authority cache. The published S2 graph also includes a reviewed place-name expansion and DeepSeek replay specific to that sample. The local S3 website uses the stage 7 merge without network relations.

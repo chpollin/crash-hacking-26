@@ -100,15 +100,24 @@ async function screenshot(page, name) {
 }
 
 async function cubeYears(page, first, last) {
-  await page.waitForFunction(([expectedFirst, expectedLast]) =>
-    [expectedFirst, expectedLast].every(year => window.workspaceCanvas.labels.includes(String(year))), [first, last]);
-  const years = await page.evaluate(() => window.workspaceCanvas.labels.filter(label => /^-?\d+$/.test(label)).map(Number));
-  assert.deepEqual([Math.min(...years), Math.max(...years)], [first, last]);
+  const scale = page.getByRole("complementary", { name: "Catalogue dates" });
+  await scale.waitFor();
+  const bounds = async () => {
+    const ticks = (await scale.locator("li").allTextContents()).map(Number);
+    return [Math.min(...ticks), Math.max(...ticks)];
+  };
+  assert.deepEqual(await bounds(), [1500, 2026]);
+  await page.locator(".wg-years summary").click();
+  await page.getByRole("spinbutton", { name: "First year", exact: true }).fill(String(first));
+  await page.getByRole("spinbutton", { name: "Last year", exact: true }).fill(String(last));
+  await button(page, "Apply years").click();
+  await scale.getByText(String(first), { exact: true }).waitFor();
+  assert.deepEqual(await bounds(), [first, last]);
 }
 
 async function ids(page, expected) {
-  const rows = page.locator(".ws-explorer tbody tr[data-record-id]");
-  await page.locator(".ws-explorer-status").waitFor();
+  const rows = page.locator(".ws-explorer tbody tr[data-record-id], .ws-search-result[data-record-id]");
+  await page.locator(".ws-explorer-status, .ws-search-status").waitFor();
   const actual = async () => rows.evaluateAll(items =>
     items.map(row => row.dataset.recordId).sort());
   const sorted = [...expected].sort();
@@ -116,10 +125,18 @@ async function ids(page, expected) {
   while (JSON.stringify(await actual()) !== JSON.stringify(sorted) && Date.now() < deadline) {
     await page.waitForTimeout(20);
   }
-  assert.deepEqual(await actual(), sorted, "Rendered Explorer IDs");
+  assert.deepEqual(await actual(), sorted, "Rendered Explore IDs");
 }
 
 async function pagedIds(page, expected) {
+  const grouped = page.locator(".ws-search-result[data-record-id]");
+  await grouped.or(page.locator(".ws-explorer tbody tr[data-record-id]")).first().waitFor();
+  if (await grouped.count()) {
+    const more = button(page, "Show more results");
+    while (await more.count()) await more.press("Enter");
+    await ids(page, expected);
+    return;
+  }
   const rows = page.locator(".ws-explorer tbody tr[data-record-id]");
   await rows.first().waitFor();
   const found = [];
@@ -140,7 +157,7 @@ async function pagedIds(page, expected) {
     changedPage = true;
     assert.ok(await firstResultVisible(), "Next reveals and focuses the first result");
   }
-  assert.deepEqual(found.sort(), [...expected].sort(), "Explorer IDs across every page");
+  assert.deepEqual(found.sort(), [...expected].sort(), "Explore IDs across every page");
   if (changedPage) {
     while (await previous.isEnabled()) {
       await previous.press("Enter");
@@ -199,6 +216,14 @@ async function fixture() {
   }));
   const directory = Object.fromEntries(records.map(record => [record.id, [record.collectionId, 0]]));
   await write("ids.json", { objects: directory });
+  const { searchBucket } = await import("../../site/workspace/search-data.js");
+  await write("search-terms.json", { terms: { wien: [1, 4, 5] } });
+  await write("search-page.json", { start: 0, objects: records.map(record => [
+    record.id, record.collectionId, record.title, record.types,
+    record.time?.start ?? null, record.time?.end ?? null, [],
+    record.places.map(place => place.label), [], [], Boolean(record.places.length),
+    Boolean(record.places.length && record.time), [],
+  ]) });
   await write("workspace.json", {
     schemaVersion: 1, testData: true, dataStand: "Constructed acceptance case", collections,
     ids: { a1: "ids.json", a2: "ids.json", a3: "ids.json", b1: "ids.json", b2: "ids.json", c1: "ids.json" },
@@ -206,44 +231,26 @@ async function fixture() {
     types: [{ id: "photo", label: "Photograph" }, { id: "letter", label: "Letter" }],
     fields: [{ id: "place", label: "Place", sources: ["description"] }, { id: "depicted", label: "Depicted place", role: "depicted", sources: ["description"] },
       { id: "date", label: "Dating" }],
+    search: { schemaVersion: 1, encoding: "tuple-v1", pageSize: records.length, count: records.length,
+      terms: { [searchBucket("wien")]: "search-terms.json" }, pages: ["search-page.json"] },
   });
   return root;
 }
 
 const dataPaths = local => local.requests.filter(item => item.path.startsWith("/data/")).map(item => item.path);
 
-async function checkCloud(card, unit, expected, showMarks = true) {
-  assert.equal(await card.locator(".collection-pictogram-group:not(.collection-types li *)").count(), 0);
-  const figure = card.locator(".collection-types");
-  if (!showMarks) {
-    assert.equal(await card.locator(".collection-pictogram-mark").count(), 0);
-    return;
-  }
-  const groups = await figure.locator(".collection-pictogram-group").evaluateAll(items => items.map(group => ({
-    type: group.dataset.type,
-    count: Number(group.dataset.count),
-    marks: group.querySelectorAll("svg.collection-pictogram-mark").length,
-    partials: group.querySelectorAll(".collection-pictogram-fraction").length,
-    subunit: group.classList.contains("collection-pictogram-subunit"),
+async function checkQuantities(card, expected) {
+  const rows = card.locator(".collection-types li");
+  const actual = await rows.evaluateAll(items => items.map(row => ({
+    type: row.querySelector("[data-type]").dataset.type,
+    icons: row.querySelectorAll("svg").length,
+    quantityIcons: row.querySelectorAll(".collection-type-quantity svg").length,
+    count: row.querySelector(".collection-type-quantity .num")?.textContent,
   })).sort((a, b) => a.type.localeCompare(b.type)));
-  const fractions = await figure.locator(".collection-pictogram-fraction").evaluateAll(marks => marks.map(mark => ({
-    type: mark.parentElement.dataset.type,
-    opacity: Number(getComputedStyle(mark.firstElementChild).opacity),
-    outlineDash: getComputedStyle(mark.firstElementChild).strokeDasharray,
-    filledDash: getComputedStyle(mark.lastElementChild).strokeDasharray,
-    clip: getComputedStyle(mark.lastElementChild).clipPath,
-  })));
-  for (const { type, opacity, outlineDash, filledDash, clip } of fractions) {
-    assert.notEqual(outlineDash, "none", "Remainder outline has a dashed stroke");
-    assert.equal(filledDash, "none", "The proportional fill uses a solid stroke");
-    assert.ok(opacity > 0 && opacity < 1, "The unfilled outline stays visible and lighter than a full symbol");
-    const percentage = clip.match(/([\d.]+)%/);
-    const hidden = 100 * (1 - (expected[type] % unit) / unit);
-    assert.ok(percentage && Math.abs(Number(percentage[1]) - hidden) < 0.001, "Proportional clipping for " + type);
-  }
-  assert.deepEqual(groups, Object.entries(expected).filter(([, count]) => count > 0).map(([type, count]) => ({
-    type, count, marks: Math.ceil(count / unit), partials: Number(count % unit !== 0), subunit: count < unit,
+  assert.deepEqual(actual, Object.entries(expected).filter(([, count]) => count > 0).map(([type, count]) => ({
+    type, icons: 1, quantityIcons: 1, count: count.toLocaleString("en"),
   })).sort((a, b) => a.type.localeCompare(b.type)));
+  assert.doesNotMatch(await rows.allInnerTexts().then(texts => texts.join(" ")), /%/);
 }
 async function dismiss(page, opener) {
   await page.keyboard.press("Escape");
@@ -260,12 +267,28 @@ async function checkCollections(page, local) {
   assert.equal(await selection.isChecked(), false);
   assert.deepEqual(dataPaths(local), ["/data/workspace.json"]);
   await key(a, "field-A-depicted").waitFor();
+  const placeCoverage = key(a, "field-A-place");
+  const idleColor = await placeCoverage.evaluate(button => getComputedStyle(button).color);
+  await placeCoverage.hover();
+  await page.getByRole("tooltip").filter({ hasText: /^Place, 2 \/ 3$/ }).waitFor();
+  const hoverColor = await placeCoverage.evaluate(button => getComputedStyle(button).color);
+  assert.notEqual(hoverColor, idleColor);
+  await placeCoverage.press("Escape");
+  await page.getByRole("tooltip").waitFor({ state: "hidden" });
+  const depictedCoverage = key(a, "field-A-depicted");
+  await placeCoverage.focus();
+  await page.keyboard.press("Tab");
+  assert.equal(await depictedCoverage.evaluate(node => document.activeElement === node), true);
+  await page.getByRole("tooltip").filter({ hasText: /^Depicted place, 1 \/ 3$/ }).waitFor();
+  assert.equal(await depictedCoverage.evaluate(button => getComputedStyle(button).color), hoverColor);
+  await page.keyboard.press("Escape");
+  await page.getByRole("tooltip").waitFor({ state: "hidden" });
   await key(a, "type-A-photo").waitFor();
-  await checkCloud(a, 1, { photo: 2, letter: 1 });
-  await checkCloud(collection(page, "B"), 1, { photo: 2, letter: 0 });
+  await checkQuantities(a, { photo: 2, letter: 1 });
+  await checkQuantities(collection(page, "B"), { photo: 2, letter: 0 });
   const empty = collection(page, "D");
   assert.match(await empty.locator(".collection-object-count").innerText(), /0 objects/);
-  assert.equal(await empty.locator(".collection-pictogram-mark").count(), 0);
+  await checkQuantities(empty, {});
   await empty.locator(".collection-fields li").first().getByText("—", { exact: true }).waitFor();
   assert.equal(await page.locator('[data-key^="whole-"]').count(), 0);
   assert.equal(await a.locator("input:checked").count(), 0);
@@ -291,27 +314,13 @@ async function checkCollections(page, local) {
   await letter.press("Space");
   assert.equal(await selection.evaluate(input => input.indeterminate), true);
   assert.equal(await photo.isChecked(), true);
-  const filter = page.getByRole("searchbox", { name: "Filter by institution" });
-  const order = await page.locator("[data-collection]").evaluateAll(cards => cards.map(card => card.dataset.collection));
-  await filter.fill("b");
-  await a.waitFor({ state: "hidden" });
-  assert.equal(await page.locator(".collection-selected-names strong").innerText(), "Selected: A");
-  await filter.fill("missing institution");
-  await page.getByText("No matching institutions.", { exact: true }).waitFor();
-  await filter.fill("");
-  assert.deepEqual(await page.locator("[data-collection]").evaluateAll(cards => cards.map(card => card.dataset.collection)), order);
-  assert.equal(await photo.isChecked(), true);
-  await filter.fill("b");
-  await key(page, "remove-hidden-A").press("Enter");
-  assert.equal(await filter.evaluate(input => input === document.activeElement), true);
-  await filter.fill("");
-  assert.equal(await photo.isChecked(), false);
-  await photo.press("Space");
+  assert.equal(await page.getByRole("searchbox", { name: "Filter by institution" }).count(), 0);
+  assert.equal(await page.getByRole("heading", { name: "Collections", exact: true }).count(), 0);
   for (const [field, percentage] of [["place", "100%"], ["date", "50%"], ["depicted", "50%"]]) {
-    const row = a.locator("li").filter({ has: key(page, "field-A-" + field) });
+    const row = key(a, "field-A-" + field);
     await row.getByText(percentage, { exact: true }).waitFor();
   }
-  await checkCloud(a, 1, { photo: 2, letter: 1 });
+  await checkQuantities(a, { photo: 2, letter: 1 });
   await screenshot(page, "fixture-collection-details");
   assert.equal(dataPaths(local).some(path => /detail|[BC]-index/.test(path)), false);
   await key(a, "field-A-depicted").press("Enter");
@@ -357,16 +366,19 @@ async function checkCollections(page, local) {
   await key(page, "connection-from").fill("1900");
   await key(page, "connection-to").fill("1930");
   await key(page, "connection-compare").click();
-  await page.getByText("1 shared key, 4 unique objects", { exact: true }).waitFor();
-  await page.locator(".collection-shared-inline").getByText("Map: 4, Space-time cube: 4", { exact: true }).waitFor();
+  await page.getByText("4 matching objects", { exact: true }).waitFor();
+  await page.locator(".collection-shared-inline").getByText("4 objects with an eligible place, 4 also with a date.", { exact: true }).waitFor();
   await key(page, "connection-kind").selectOption("place");
-  await key(page, "collection-open-full").click();
+  await button(page.locator(".collection-footer"), "Open in Explore").click();
   await ids(page, ["A1", "A2", "B1", "B2", "C1"]);
+  const params = new URL(page.url()).searchParams;
+  assert.equal(params.get("view"), "explore");
+  assert.equal(params.get("scope"), "collections");
   await nav(page, "Collections").click();
   await key(page, "selection-C").click();
   await page.waitForFunction(() => !document.querySelector('[data-key="collection-open-full"]').disabled);
   await key(page, "collection-open-full").press("Enter");
-  await nav(page, "Explorer").click();
+  await nav(page, "Explore").click();
   await ids(page, ["A1", "A2", "B1", "B2"]);
   return page.url();
 }
@@ -392,10 +404,10 @@ async function checkFailure(page, local) {
     const request = page.waitForRequest(path);
     await page.goto(workUrl(local.url, "map", { ...placed, scope: "shared" }));
     await request;
-    await nav(page, "Explorer").click();
+    await nav(page, "Explore").click();
     release();
     await ids(page, ["A1", "B1"]);
-    assert.equal(await page.locator(".wg-stage").count(), 0, "A late map load cannot replace Explorer");
+    assert.equal(await page.locator(".wg-stage").count(), 0, "A late map load cannot replace Explore");
   } finally {
     release();
     await page.unroute(path, slowShard);
@@ -408,6 +420,7 @@ async function checkSelection(page, local, full) {
   await screenshot(page, "fixture-map-full");
   await nav(page, "Space-time cube").click();
   assert.match(await page.locator(".wg-coverage").innerText(), /3 (of|\/) 4/);
+  await page.locator(".wg-legend summary").click();
   await button(page, "Unplotted objects").click();
   await ids(page, ["A2"]);
   await nav(page, "Collections").click();
@@ -425,8 +438,8 @@ async function checkSelection(page, local, full) {
   assert.equal(await selection.isChecked(), false);
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.key), "selection-A");
   assert.equal(await page.locator(".collection-selected-names").innerText(), "Selected: B");
-  await key(page, "collection-cancel").press("Enter");
-  await nav(page, "Explorer").click();
+  assert.equal(await page.getByRole("button", { name: "Cancel", exact: true }).count(), 0);
+  await nav(page, "Explore").click();
   await ids(page, ["A1", "A2", "B1", "B2"]);
   await nav(page, "Collections").click();
   assert.equal(await selection.evaluate(input => input.indeterminate), true);
@@ -456,7 +469,7 @@ async function checkSelection(page, local, full) {
 
   await scene.press("PageDown");
   await scene.press("Enter");
-  await button(focus, "View in Explorer").press("Enter");
+  await button(focus, "View objects").press("Enter");
   await ids(page, ["A1", "B1"]);
   await page.reload();
   await ids(page, ["A1", "B1"]);
@@ -490,23 +503,23 @@ async function checkSelection(page, local, full) {
   });
   assert.ok(point, "Rendered Graz segment A has the catalogue colour");
   await page.mouse.move(point.x, point.y);
-  await page.getByRole("tooltip").filter({ hasText: /Graz.*A \(1\)/ }).waitFor();
+  await page.getByRole("tooltip").filter({ hasText: /Graz.*1 object.*A/ }).waitFor();
   await page.mouse.click(point.x, point.y);
-  assert.deepEqual(await focus.locator(".wg-breakdown strong").allTextContents(), ["1"]);
+  await button(focus, "View object").waitFor();
   await screenshot(page, "fixture-segment");
   await button(focus, "Save to basket").press("Enter");
-  await button(focus, "Save to basket").click();
-  await button(focus, "View in Explorer").click();
+  await button(focus, "Remove from basket").waitFor();
+  await button(focus, "View object").click();
   await ids(page, ["A1"]);
-  await button(page, "Basket").click();
+  await page.locator("#workspace-basket").click();
   await ids(page, ["A1"]);
 
   await nav(page, "Collections").click();
   await key(page, "type-A-photo").uncheck();
   await key(page, "collection-open-full").click();
-  await nav(page, "Explorer").click();
+  await nav(page, "Explore").click();
   await ids(page, ["B1", "B2"]);
-  await button(page, "Basket").click();
+  await page.locator("#workspace-basket").click();
   await ids(page, ["A1"]);
   await page.getByText("Outside the working set", { exact: true }).waitFor();
   await page.reload();
@@ -519,25 +532,36 @@ async function checkSelection(page, local, full) {
 
   await page.goto(full);
   await ids(page, ["A1", "A2", "B1", "B2"]);
-  const a1 = page.locator('tr[data-record-id="A1"]');
+  const a1 = page.locator('.ws-search-result[data-record-id="A1"]');
   local.blocked.add("/data/A-detail.json");
-  await button(a1, "A1").click();
-  const dialog = page.getByRole("dialog");
+  const a1Title = a1.getByRole("link", { name: "A1", exact: true });
+  await a1Title.click();
+  const dialog = page.locator(".ws-explorer-detail");
   const retry = button(dialog, "Retry");
   await retry.waitFor();
   local.blocked.clear();
   await retry.press("Enter");
   await dialog.getByRole("link", { name: "Open original record", exact: true }).waitFor();
   await page.keyboard.press("Escape");
-  assert.equal(await button(a1, "A1").evaluate(node => node === document.activeElement), true);
-  const search = page.getByRole("searchbox", { name: "Search title or place" });
+  assert.equal(await a1Title.evaluate(node => node === document.activeElement), true);
+  const search = page.getByRole("combobox", { name: "Search these objects" });
   await search.fill("wien");
-  await ids(page, ["A2", "B2"]);
+  await button(page, "Find").click();
+  const hits = page.locator(".ws-search-result .ws-search-record");
+  await hits.first().waitFor();
+  assert.deepEqual(await hits.evaluateAll(links => links.map(link =>
+    new URL(link.href).searchParams.get("record")).sort()), ["A2", "B2"]);
+  assert.deepEqual(await page.locator(".ws-search-geography a").allTextContents(),
+    ["Map (2)", "Space-time cube (1)"]);
+  const searchParams = new URL(page.url()).searchParams;
+  assert.equal(searchParams.get("view"), "explore");
+  assert.equal(searchParams.get("scope"), "work-search");
   await search.fill("");
+  await button(page, "Find").click();
   await ids(page, ["A1", "A2", "B1", "B2"]);
   await page.goto(workUrl(local.url, "map", { collections: { A: ["letter"] } }));
   assert.match(await page.locator(".wg-coverage").innerText(), /0 (of|\/) 1/);
-  await button(page, "View in Explorer").click();
+  await button(page, "View objects").click();
   await ids(page, ["A3"]);
   await nav(page, "Space-time cube").click();
   assert.match(await page.locator(".wg-coverage").innerText(), /0 (of|\/) 1/);
@@ -597,7 +621,7 @@ async function checkS2(page, local) {
   const focus = page.locator(".wg-focus");
   assert.match(await focus.locator("h2").innerText(), /Wien/);
   assert.deepEqual((await focus.locator(".wg-breakdown strong").allTextContents()).sort(), ["5", "9"]);
-  await button(focus, "View in Explorer").press("Enter");
+  await button(focus, "View objects").press("Enter");
   await pagedIds(page, viennaIds);
   await nav(page, "Space-time cube").click();
   assert.match(await page.locator(".wg-coverage").innerText(), /8 of 14/);
@@ -616,10 +640,10 @@ async function checkS3(page, local) {
   await button(page.locator(".wg-rows"), "Graz, 37 objects").click();
   const focus = page.locator(".wg-focus");
   assert.deepEqual(await focus.locator(".wg-breakdown strong").allTextContents(), ["31", "6"]);
-  await focus.locator("summary").click();
+  await focus.locator("summary").press("Enter");
   assert.match(await focus.locator(".wg-source-summary").innerText(), /Place of publication/);
   await screenshot(page, "s3-graz-map");
-  await button(focus, "View in Explorer").press("Enter");
+  await button(focus, "View objects").press("Enter");
   await pagedIds(page, Object.values(real.S3.expectedIds).flat());
   await nav(page, "Space-time cube").click();
   assert.match(await page.locator(".wg-coverage").innerText(), /6 of 37/);
@@ -627,18 +651,54 @@ async function checkS3(page, local) {
   await screenshot(page, "s3-graz-cube");
   await page.locator(".wg-list summary").click();
   await page.locator(".wg-rows li > button").first().click();
-  await button(focus, "View entire place").press("Enter");
-  await button(focus, "View in Explorer").press("Enter");
+  await button(focus, "All objects in Graz").press("Enter");
+  await button(focus, "View objects").press("Enter");
   await pagedIds(page, Object.keys(real.S3.dateRanges));
   const example = "a154f11c-d10e-46e2-b0cf-adfa95a7ec12";
   await key(page, "record-" + example).click();
-  const detail = page.getByRole("dialog");
+  const detail = page.locator(".ws-explorer-detail");
+  await detail.getByText("Record evidence", { exact: true }).click();
   const reference = detail.getByText(real.S3.statementRefs[example], { exact: true });
   await reference.scrollIntoViewIfNeeded();
   await detail.getByText("No identified person. See original fields.", { exact: true }).waitFor();
   await detail.getByText(/Kienzl, Wilhelm.*d-nb\.info\/gnd\/118777149/).waitFor();
   await detail.getByText(/Mahler, Gustav.*d-nb\.info\/gnd\/118576291/).waitFor();
   await screenshot(page, "s3-graz-evidence");
+}
+
+async function checkDraftGeography(page, local) {
+  const mak = "mak-museum-fuer-angewandte-kunst-wien";
+  for (const [view, name] of [["map", "Map"], ["cube", "Space-time cube"]]) {
+    await page.goto(local.url);
+    await key(page, "selection-albertina").check();
+    const target = nav(page, name);
+    const href = await target.getAttribute("href");
+    await target.press("Enter");
+    const coverage = page.locator(".wg-coverage");
+    await coverage.waitFor({ timeout: 60000 });
+    assert.equal(page.url(), new URL(href, local.url).href);
+    assert.equal(new URL(page.url()).searchParams.get("view"), view);
+    assert.equal(await coverage.innerText(), "0 of 137,747 objects shown");
+    assert.match(await page.locator(".wg-empty").innerText(), /8,815 objects have no assigned place role/);
+    await button(page, "View objects").waitFor();
+
+    await nav(page, "Collections").click();
+    await key(page, "selection-albertina").uncheck();
+    await key(page, "type-" + mak + "-book").check();
+    await key(page, "connection-toggle").click();
+    await key(page, "connection-kind").selectOption("place");
+    await key(page, "connection-role").selectOption("current");
+    await target.click();
+    await coverage.waitFor({ timeout: 60000 });
+    const work = JSON.parse(new URL(page.url()).searchParams.get("work"));
+    assert.deepEqual(work.collections, { [mak]: ["book"] });
+    assert.equal(work.placeRole, "current");
+    const expected = (view === "map" ? 18 : 16) + " of 18 objects shown";
+    assert.equal(await coverage.innerText(), expected);
+    await page.reload();
+    await coverage.waitFor({ timeout: 60000 });
+    assert.equal(await coverage.innerText(), expected);
+  }
 }
 
 async function checkRealCatalogue(page, local, release, count, labelCount) {
@@ -658,21 +718,22 @@ async function checkRealCatalogue(page, local, release, count, labelCount) {
     ["/data/workspace.json"]);
   for (const width of [1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
-    const columns = await page.locator(".collection-row").evaluateAll(cards => {
-      const firstTop = cards[0].getBoundingClientRect().top;
-      return cards.filter(card => Math.abs(card.getBoundingClientRect().top - firstTop) < 1).length;
-    });
+    const bounds = await page.locator(".collection-row").evaluateAll(cards =>
+      cards.map(card => card.getBoundingClientRect().toJSON()));
+    const columns = bounds.filter(card => card.top === bounds[0].top).length;
+    const bottoms = new Map();
+    for (const card of bounds) {
+      if (bottoms.has(card.top)) assert.equal(card.bottom, bottoms.get(card.top));
+      bottoms.set(card.top, card.bottom);
+    }
     console.log(release, width, columns, "columns");
-    assert.ok(columns >= 3, "At least three collection cards share the first row");
+    assert.equal(columns, width === 1280 ? 3 : 4, "Desktop column count fits the viewport");
   }
   await page.setViewportSize({ width: 1440, height: 900 });
-  const unit = release === "s2" ? 5 : 2000;
-  const legend = page.locator(".collection-pictogram-legend");
-  assert.equal(await legend.count(), 1);
-  assert.ok((await legend.innerText()).includes(unit.toLocaleString("en")));
-  await checkCloud(collection(page, "austrian-centre-for-digital-humanities"), unit, { undetermined: 5 }, release === "s2");
+  assert.equal(await page.locator(".collection-head p, .collection-pictogram").count(), 0);
+  await checkQuantities(collection(page, "austrian-centre-for-digital-humanities"), { undetermined: 5 });
   if (release === "s3") {
-    await checkCloud(collection(page, "ooe-landes-kultur-gmbh"), unit, { specimen: 184713 });
+    await checkQuantities(collection(page, "ooe-landes-kultur-gmbh"), { specimen: 184713 });
   }
   await screenshot(page, release + "-collections");
   if (release === "s3") {
@@ -682,24 +743,27 @@ async function checkRealCatalogue(page, local, release, count, labelCount) {
     await albertina.scrollIntoViewIfNeeded();
   }
   const expectedTypes = release === "s2"
-    ? { drawing: "102", photo: "11", print: "42", undetermined: "145" }
-    : { book: "33", drawing: "42,128", painting: "6", photo: "5,338", print: "19,808", undetermined: "70,434" };
-  await checkCloud(albertina, unit, Object.fromEntries(Object.entries(expectedTypes)
-    .map(([type, formatted]) => [type, Number(formatted.replaceAll(",", ""))])));
+    ? { drawing: 102, photo: 11, print: 42, undetermined: 145 }
+    : { book: 33, drawing: 42128, painting: 6, photo: 5338, print: 19808, undetermined: 70434 };
+  await checkQuantities(albertina, expectedTypes);
   const expectedDate = release === "s2" ? "261 / 300" : "117,772 / 137,747";
-  for (const [type, count] of Object.entries(expectedTypes)) {
-    const row = albertina.locator(".collection-types li").filter({ has: key(page, "type-albertina-" + type) });
-    await row.locator("svg path").first().waitFor({ state: "attached" });
-    assert.ok((await row.innerText()).includes(count), "Exact count for " + type);
+  const date = key(albertina, "field-albertina-date");
+  assert.deepEqual(await albertina.locator(".collection-fields button > svg").evaluateAll(icons =>
+    icons.map(icon => icon.getAttribute("class"))),
+  ["icon icon-calendar", "icon icon-rolle", "icon icon-depicted-place", "icon icon-person", "icon icon-object-type"]);
+  assert.equal(await albertina.locator(".collection-fields button").count(), 5);
+  await page.setViewportSize({ width: 360, height: 740 });
+  assert.equal(await albertina.locator(".collection-fields").evaluate(list => list.scrollWidth <= list.clientWidth), true);
+  if (release === "s3") {
+    await albertina.scrollIntoViewIfNeeded();
+    await screenshot(page, "s3-collections-360");
   }
-  const dateRow = albertina.locator("li").filter({ has: key(page, "field-albertina-date") });
-  await dateRow.getByText(release === "s2" ? "87%" : "85%", { exact: true }).waitFor();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  assert.equal(await date.locator(".collection-field-value").innerText(), release === "s2" ? "87%" : "85%");
   assert.ok((await key(albertina, "field-albertina-date").getAttribute("aria-label")).includes(expectedDate));
   const recordedRow = albertina.locator(".collection-fields li").filter({ has: key(page, "field-albertina-objectType") });
   await recordedRow.getByRole("button", { name: /Type recorded/ }).waitFor();
   await recordedRow.getByText("100%", { exact: true }).waitFor();
-  const unknown = albertina.locator(".collection-types li").filter({ has: key(page, "type-albertina-undetermined") });
-  assert.match(await unknown.innerText(), release === "s2" ? /48%/ : /51%/);
   const small = collection(page, "austrian-centre-for-digital-humanities");
   await small.locator(".collection-fields li").filter({ has: key(page, "field-austrian-centre-for-digital-humanities-objectType") }).getByText("100%", { exact: true }).waitFor();
   assert.equal(await page.locator(".collection-page [aria-haspopup=dialog]").count(), 0);
@@ -736,26 +800,26 @@ async function measureS3(page, local, dataRoot) {
   const commitStart = local.requests.length;
   start = performance.now();
   await key(page, "collection-open-full").click();
-  const explorerStatus = page.locator(".ws-explorer-status");
+  const explorerStatus = page.locator(".ws-search-status");
   await explorerStatus.waitFor({ timeout: 60000 });
   assert.ok((await explorerStatus.innerText()).includes(largest.count.toLocaleString("en")));
   const commitMs = Math.round(performance.now() - start);
   const commitResources = local.requests.slice(commitStart);
   assert.equal(commitResources.filter(item => largest.index.includes(item.path.slice(6))).length, 0,
     "Committing a prepared selection reuses its index");
-  const explorerSearch = await page.getByRole("searchbox", { name: "Search title or place" }).evaluate((input) =>
-    ["a", "al", "", "a"].map((query) => {
-      input.value = query;
-      const start = performance.now();
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      return {
-        query,
-        milliseconds: Math.round(performance.now() - start),
-        result: document.querySelector(".ws-explorer-status").textContent,
-      };
-    }));
+  const search = page.getByRole("combobox", { name: "Search these objects" });
+  const terminalSearchStatus = page.locator(".ws-search-status").filter({ hasText: /^(?:[\d,]+ results?|No results)/ });
+  const explorerSearch = [];
+  for (const query of ["a", "al", "", "a"]) {
+    await search.fill(query);
+    const start = performance.now();
+    await button(page, "Find").click();
+    const status = query ? terminalSearchStatus : explorerStatus.filter({ hasText: new RegExp("^" + largest.count.toLocaleString("en")) });
+    await status.waitFor({ timeout: 60000 });
+    explorerSearch.push({ query, milliseconds: Math.round(performance.now() - start), result: await status.innerText() });
+  }
   assert.equal(explorerSearch[0].result, explorerSearch[3].result);
-  assert.equal(explorerSearch[2].result, `Working set (${largest.count.toLocaleString("en")} objects)`);
+  assert.equal(explorerSearch[2].result, `${largest.count.toLocaleString("en")} results`);
   // The biggest collection is mostly specimens. Use Vienna's larger mapped holding for drawing latency.
   const rotationCollection = manifest.collections.find(row => row.id === "wienbibliothek-im-rathaus") ?? largest;
   await page.goto(workUrl(local.url, "map", {
@@ -806,6 +870,8 @@ async function main() {
       console.log("Desktop workbench acceptance passed for the real S2 photography and Vienna pairs.");
     }
     if (s3) {
+      await desktop(browser, s3, checkDraftGeography);
+      console.log("Collections drafts open directly in Map and Cube for Albertina and MAK books.");
       await desktop(browser, s3, checkS3);
       console.log("Desktop workbench acceptance passed for the real S3 publication-place pair.");
       await desktop(browser, s3, (page, local) => measureS3(page, local, s3));

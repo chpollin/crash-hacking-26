@@ -2,7 +2,10 @@
 /data/
 __pycache__/
 .venv/
+# Obsidian UI state and Chromium diagnostics are local to the workstation.
+/vault/.obsidian/
 .obsidian/workspace*.json
+/debug.log
 
 # Secrets: the cluster key lives only here, never in the repository
 .env

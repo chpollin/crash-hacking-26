@@ -1,4 +1,5 @@
 import { createSelectionIndex } from "./selection.js";
+import { workspaceDataUrl } from "./data-url.js";
 
 async function fetchJSON(url, options) {
   const response = await fetch(url, options);
@@ -11,7 +12,7 @@ async function fetchJSON(url, options) {
 }
 
 export async function loadCatalog() {
-  const catalog = await fetchJSON("data/workspace.json", { cache: "no-cache" });
+  const catalog = await fetchJSON(workspaceDataUrl("workspace.json"), { cache: "no-cache" });
   if (catalog?.schemaVersion !== 1 || !catalog.buildVersion || !Array.isArray(catalog.collections)
       || !Array.isArray(catalog.fields) || !Array.isArray(catalog.types) || !catalog.ids) {
     throw new Error("Unsupported collection catalogue");
@@ -53,7 +54,7 @@ export function createRepository(catalog) {
     }
     if (!pending.has(path)) {
       const options = revalidate.has(path) ? { cache: "no-cache" } : undefined;
-      pending.set(path, fetchJSON("data/" + path, options).then(body => {
+      pending.set(path, fetchJSON(workspaceDataUrl(path), options).then(body => {
         if (body?.buildVersion !== catalog.buildVersion) throw new Error("Collection data version mismatch");
         revalidate.delete(path);
         cache.set(path, body);

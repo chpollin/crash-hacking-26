@@ -1,18 +1,19 @@
-import { h, icon, installTips } from "../shared/dom.js";
+import { h, icon, installTips, updateTip } from "../shared/dom.js";
 import { createRepository } from "./data.js";
 import { createSelectionIndex, DEFAULT_PLACE_ROLE, evaluateSelection, intersectsTime } from "./selection.js";
-import { emptyWork, readRoute, routeQuery, views } from "./routes.js";
+import { emptyWork, readRoute, routeQuery, usesSearchScope, views } from "./routes.js";
 
 const BASKET_KEY = "crash-hacking-26:basket";
 const FOCUS_PREFIX = "crash-hacking-26:focus:";
 const viewLabels = new Map(views);
+viewLabels.set("about", "About");
 
 const loadViews = {
   collections: () => import("./collections.js").then(module => module.renderCollections),
-  search: () => import("./search.js").then(module => module.renderSearch),
+  search: () => Promise.all([import("./search.js"), import("./search-data.js")]),
   map: () => import("./geography.js").then(module => module.renderGeography),
   cube: () => import("./geography.js").then(module => module.renderGeography),
-  explorer: () => import("./explorer.js").then(module => module.renderExplorer),
+  explore: () => import("./explorer.js").then(module => module.renderExplorer),
 };
 
 const element = id => document.getElementById("workspace-" + id);
@@ -58,6 +59,19 @@ function selectedIds(work) {
   return Object.keys(work.collections).sort();
 }
 
+function showsQuery(route) {
+  return route.view === "explore" && route.mode === "all";
+}
+
+function usesCollectionSearch(route) {
+  return route.searchWithinWork || !route.searchScope;
+}
+
+function searchKey(route) {
+  return JSON.stringify(route.searchScope && !route.searchWithinWork
+    ? [route.search] : [route.search, route.work, route.from, route.to]);
+}
+
 export function startWorkspace(catalog) {
   installTips();
   const repository = createRepository(catalog);
@@ -65,25 +79,19 @@ export function startWorkspace(catalog) {
   const home = element("home");
   const nav = element("nav");
   const basketLink = element("basket");
+  const aboutLink = element("about");
   const message = element("message");
   const basket = readBasket(report);
-  const info = element("info");
-  const infoButton = element("info-btn");
-  infoButton.append(icon("info", 18));
-  infoButton.addEventListener("click", () => info.showModal());
-  const institutions = [...new Set(catalog.collections.map(row => row.institution).filter(Boolean))];
-  const release = catalog.testData ? "Test data" : catalog.coverageScope === "full-open" ? "Full OPEN export"
-    : catalog.coverageScope === "open-sample" ? "Sample of OPEN records" : catalog.sample ? "Sample export" : "";
-  const date = catalog.dataStand?.split("T")[0];
-  const releaseNote = element("release");
-  releaseNote.textContent = [release, date && `Data as of ${date}`].filter(Boolean).join(" / ");
-  releaseNote.hidden = !releaseNote.textContent;
-  element("institutions").textContent = institutions.sort((a, b) => a.localeCompare(b, "en")).join(", ");
 
   const navigation = new Map(views.map(([view, label]) => [view,
-    h("a", { text: label, onclick: event => handleLink(event, () => go(view)) })]));
+    h("a", { text: label, onclick: event => handleLink(event, () => {
+      const { work } = navigationRoute(view);
+      if (work !== route.work && selectedIds(work).length) commit(work, view);
+      else go(view);
+    }) })]));
   nav.replaceChildren(...navigation.values());
-  basketLink.addEventListener("click", event => handleLink(event, () => go("explorer", "basket")));
+  basketLink.addEventListener("click", event => handleLink(event, () => go("explore", "basket")));
+  aboutLink.addEventListener("click", event => handleLink(event, () => go("about")));
   home.addEventListener("click", event => handleLink(event, () => go("collections")));
 
   const focuses = new Map();
@@ -96,7 +104,15 @@ export function startWorkspace(catalog) {
   let cleanup;
   let activeIndex = { key: "[]", value: createSelectionIndex() };
   let activeSearch;
+  let collectionDraft;
   let commitVersion = 0;
+  let lastSearchControl;
+
+  main.addEventListener("focusin", ({ target }) => {
+    if (target instanceof HTMLElement && target.closest(".ws-search") && searchControlKey(target)) {
+      lastSearchControl = target;
+    }
+  });
 
   function report(text, retry) {
     message.replaceChildren(text, ...(retry ? [" ", h("button", {
@@ -120,14 +136,14 @@ export function startWorkspace(catalog) {
     const restored = readRoute(location.search, { ...state, focus });
     return {
       ...restored,
-      searchPosition: restored.view === "search" ? state?.searchPosition : null,
+      searchPosition: showsQuery(restored) ? state?.searchPosition : null,
       searchReturnPosition: restored.searchScope ? state?.searchReturnPosition : null,
     };
   }
 
   function rememberRoute(replace) {
-    const { focus, previousView, previousSearchScope, searchPosition, searchReturnPosition } = route;
-    const state = { previousView, previousSearchScope, searchPosition, searchReturnPosition };
+    const { focus, previousView, previousSearchScope, searchPosition, searchReturnPosition, geographyCamera } = route;
+    const state = { previousView, previousSearchScope, searchPosition, searchReturnPosition, geographyCamera };
     if (focus?.ids.length > 200) {
       let key = focusKeys.get(focus);
       if (!key) {
@@ -149,29 +165,41 @@ export function startWorkspace(catalog) {
   }
 
   function updateNavigation() {
-    const viewingBasket = route.view === "explorer" && route.mode === "basket";
+    const viewingBasket = route.view === "explore" && route.mode === "basket";
     for (const [view, link] of navigation) {
       link.href = routeQuery(navigationRoute(view));
       if (view === route.view && !viewingBasket) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     }
     home.href = navigation.get("collections").href;
-    basketLink.href = routeQuery(navigationRoute("explorer", "basket"));
+    basketLink.href = routeQuery(navigationRoute("explore", "basket"));
     if (viewingBasket) basketLink.setAttribute("aria-current", "page");
     else basketLink.removeAttribute("aria-current");
-    basketLink.textContent = basket.size ? "Basket (" + formatCount(basket.size) + ")" : "Basket";
+    const basketLabel = basket.size ? `Basket (${formatCount(basket.size)})` : "Basket";
+    basketLink.replaceChildren(icon("bookmark", 20));
+    if (basket.size) basketLink.append(h("span", { text: formatCount(basket.size), "aria-hidden": "true" }));
+    basketLink.setAttribute("aria-label", basketLabel);
+    basketLink.dataset.tip = basketLabel;
+    updateTip(basketLink);
     basketLink.hidden = false;
+    aboutLink.href = routeQuery(navigationRoute("about"));
+    if (route.view === "about") aboutLink.setAttribute("aria-current", "page");
+    else aboutLink.removeAttribute("aria-current");
   }
 
   function navigationRoute(view, mode = "all") {
     const openingCollections = view === "collections" && route.view !== "collections";
-    const searchScope = view !== "collections" && view !== "search" && route.searchScope;
+    const searchScope = usesSearchScope(view, (route.searchScope && (view === "explore" || route.search.query.trim()))
+      || (route.view !== "explore" && view === "explore" && mode === "all" && !selectedIds(route.work).length));
     return {
       ...route, view, mode, searchScope,
+      work: route.view === "collections" && (view === "map" || view === "cube")
+        ? collectionDraft ?? route.work : route.work,
       previousView: openingCollections ? route.view : route.previousView,
       previousSearchScope: openingCollections ? route.searchScope : route.previousSearchScope,
-      searchPosition: view === "search"
-        ? route.searchReturnPosition ?? searchPositions.get(JSON.stringify(route.search)) : null,
+      searchWithinWork: searchScope && route.searchWithinWork,
+      searchPosition: view === "explore" && mode === "all"
+        ? route.searchReturnPosition ?? searchPositions.get(searchKey(route)) : null,
       focus: route.searchScope && !searchScope ? null : route.focus,
       record: null,
     };
@@ -180,8 +208,10 @@ export function startWorkspace(catalog) {
   function go(view, mode = "all", patch = {}) {
     if (view === route.view && mode === route.mode && !route.record && !Object.keys(patch).length) return;
     saveSearchPosition();
-    const returnPosition = route.view === "search" ? route.searchPosition : route.searchReturnPosition;
+    if (route.geographyCamera?.[route.view]) rememberRoute(true);
     const next = { ...navigationRoute(view, mode), ...patch };
+    const returnPosition = searchKey(route) === searchKey(next)
+      ? showsQuery(route) ? route.searchPosition : route.searchReturnPosition : null;
     route = { ...next, searchReturnPosition: next.searchScope ? returnPosition : null };
     rememberRoute(false);
     render(true);
@@ -215,7 +245,7 @@ export function startWorkspace(catalog) {
     return repository.loadIndex(ids);
   }
 
-  async function commit(work, view = "explorer") {
+  async function commit(work, view = "explore") {
     const version = ++commitVersion;
     const signal = controller.signal;
     try {
@@ -228,7 +258,10 @@ export function startWorkspace(catalog) {
       }
       activeIndex = { key: JSON.stringify(selectedIds(work)), value: index };
       report("");
-      go(viewLabels.has(view) ? view : "explorer", "all", { work, searchScope: false });
+      go(viewLabels.has(view) ? view : "explore", "all", {
+        work, searchScope: false, searchWithinWork: false, searchPosition: null, focus: null,
+        ...(view === "cube" && route.view === "collections" && { cubeFloor: "auto" }),
+      });
     } catch {
       if (!signal.aborted && version === commitVersion) {
         report("The selected collections could not be loaded.", () => commit(work, view));
@@ -236,25 +269,24 @@ export function startWorkspace(catalog) {
     }
   }
 
-  function cancel() {
-    report("");
-    if (route.previousView && route.previousView !== "collections") {
-      go(route.previousView, "all", { searchScope: route.previousSearchScope });
-    } else render(true);
-  }
-
   function searchTarget(view, record) {
     return {
       ...navigationRoute(view),
-      searchScope: true, searchPlaceRole: DEFAULT_PLACE_ROLE,
+      searchScope: record ? route.searchScope : true,
+      searchWithinWork: route.searchWithinWork, searchPlaceRole: DEFAULT_PLACE_ROLE,
       focus: null, record: record?.id ?? null,
     };
   }
 
   function setSearch(search, { replace = false } = {}) {
-    if (JSON.stringify(search) === JSON.stringify(route.search)) return;
+    const searchWithinWork = usesCollectionSearch(route) && Boolean(search.query.trim());
+    const searchScope = !usesCollectionSearch(route) || searchWithinWork;
+    if (JSON.stringify(search) === JSON.stringify(route.search) && searchScope === route.searchScope) {
+      clearRecord();
+      return;
+    }
     saveSearchPosition();
-    route = { ...route, search, searchPosition: null };
+    route = { ...route, search, searchScope, searchWithinWork, searchPosition: null, focus: null, record: null };
     rememberRoute(replace);
     updateNavigation();
   }
@@ -264,14 +296,16 @@ export function startWorkspace(catalog) {
   }
 
   function saveSearchPosition() {
-    if (route.view !== "search") return;
+    if (!showsQuery(route)) return;
     const active = document.activeElement;
+    const focusKey = (active && main.contains(active) && searchControlKey(active))
+      || (lastSearchControl && main.contains(lastSearchControl) && searchControlKey(lastSearchControl)) || null;
     const searchPosition = {
       scrollTop: main.scrollTop,
       visible: main.querySelectorAll(".ws-search-result").length,
-      focusKey: active && main.contains(active) ? searchControlKey(active) : null,
+      focusKey,
     };
-    const key = JSON.stringify(route.search);
+    const key = searchKey(route);
     searchPositions.delete(key);
     searchPositions.set(key, searchPosition);
     if (searchPositions.size > 12) searchPositions.delete(searchPositions.keys().next().value);
@@ -279,14 +313,26 @@ export function startWorkspace(catalog) {
     rememberRoute(true);
   }
 
-  async function getSearchIndex(search, signal) {
-    const key = JSON.stringify(search);
+  function workSelection(index, snapshot) {
+    const result = evaluateSelection(index, snapshot.work);
+    if (snapshot.from != null || snapshot.to != null) {
+      for (const id of result.ids) {
+        if (!intersectsTime(index.objects.get(id)?.time, snapshot.from, snapshot.to)) result.ids.delete(id);
+      }
+    }
+    return result;
+  }
+
+  async function getSearchIndex(snapshot, signal) {
+    const key = searchKey(snapshot);
     const cached = activeSearch?.key === key ? activeSearch : null;
     if (cached?.index) return cached.index;
     let matches = cached?.ids;
     if (!matches) {
       const { searchRecords } = await import("./search-data.js");
-      const { records } = await searchRecords(catalog, search, { signal });
+      const allowedIds = snapshot.searchWithinWork
+        ? workSelection(await getIndex(snapshot.work), snapshot).ids : undefined;
+      const { records } = await searchRecords(catalog, snapshot.search, { signal, allowedIds });
       matches = records.map(({ id }) => id);
     }
     signal.throwIfAborted();
@@ -299,15 +345,43 @@ export function startWorkspace(catalog) {
     return index;
   }
 
+  function restoreSearchPosition(container, position) {
+    if (!position) return;
+    if (position.focusKey) {
+      const control = [...container.querySelectorAll("[data-search-key], [name]")]
+        .find(candidate => searchControlKey(candidate) === position.focusKey);
+      control?.focus({ preventScroll: true });
+    }
+    main.scrollTop = position.scrollTop;
+  }
+
+  function openRecord(id) {
+    if (route.record === id) return;
+    saveSearchPosition();
+    route = { ...route, record: id, searchPosition: null };
+    rememberRoute(false);
+  }
+
+  function clearRecord() {
+    if (!route.record) return;
+    route = { ...route, record: null };
+    rememberRoute(true);
+  }
+
   async function render(moveFocus = false) {
     controller?.abort();
     cleanup?.();
     cleanup = null;
+    lastSearchControl = null;
+    collectionDraft = null;
     controller = new AbortController();
     const { signal } = controller;
     updateNavigation();
     const snapshot = route;
-    const { view, mode, from, to, search, searchScope, searchPlaceRole, record } = snapshot;
+    const { view, mode, from, to, searchScope, searchPlaceRole, record } = snapshot;
+    const queryPanel = showsQuery(snapshot);
+    const collectionSearch = usesCollectionSearch(snapshot);
+    const collectionTable = queryPanel && collectionSearch;
     const label = viewLabels.get(view);
     const container = h("div", { class: "workspace-page", "data-view": view });
     main.replaceChildren(h("p", { class: "workspace-notice", role: "status", text: "Loading " + label + "…" }));
@@ -315,96 +389,173 @@ export function startWorkspace(catalog) {
     if (moveFocus) main.focus({ preventScroll: true });
 
     try {
-      const [mount, index] = await Promise.all([loadViews[view](), searchScope
-        ? getSearchIndex(search, signal) : view === "search" ? null : getIndex(snapshot.work)]);
-      if (signal.aborted) return;
-      if (view === "search") {
+      if (view === "about") {
+        const { renderAbout } = await import("./about.js");
+        if (signal.aborted) return;
+        renderAbout(container, catalog);
         main.replaceChildren(container);
-        cleanup = mount({
-          container, catalog, signal, search, searchPosition: snapshot.searchPosition,
-          restoreSearchPosition: position => {
-            if (signal.aborted || !position) return;
-            if (position.focusKey) {
-              const control = [...container.querySelectorAll("[data-search-key], [name]")]
-                .find(candidate => searchControlKey(candidate) === position.focusKey);
-              control?.focus({ preventScroll: true });
-            }
-            main.scrollTop = position.scrollTop;
-          },
-          setSearch: (next, options) => { if (!signal.aborted) setSearch(next, options); },
-          searchResultUrl: (next, entry) => routeQuery(searchTarget(next, entry)),
-          openSearchResults: (next, ids, entry) => {
-            if (signal.aborted) return;
-            const key = JSON.stringify(route.search);
-            if (activeSearch?.key !== key) activeSearch = { key, ids };
-            go(next, "all", searchTarget(next, entry));
-          },
-        });
         return;
       }
-      const work = searchScope ? {
+      const [mount, index, searchModules] = await Promise.all([
+        queryPanel && !collectionTable ? null : loadViews[view](),
+        mode === "basket" || (queryPanel && !collectionTable) ? createSelectionIndex()
+          : searchScope && !queryPanel ? getSearchIndex(snapshot, signal) : getIndex(snapshot.work),
+        queryPanel ? loadViews.search() : null,
+      ]);
+      if (signal.aborted) return;
+      const mountSearch = searchModules && (!collectionTable || searchModules[1].searchAvailable(catalog))
+        ? searchModules[0].renderSearch : null;
+      const resultsScope = searchScope && !queryPanel && mode !== "basket";
+      const work = resultsScope ? {
         ...emptyWork(), placeRole: searchPlaceRole,
         collections: Object.fromEntries([...index.collections.keys()].map(id => [id, null])),
       } : snapshot.work;
-      if (!searchScope && view !== "collections") activeIndex = { key: JSON.stringify(selectedIds(work)), value: index };
-      const result = evaluateSelection(index, work);
-      if (!searchScope && (from != null || to != null)) {
-        for (const id of result.ids) {
-          if (!intersectsTime(index.objects.get(id)?.time, from, to)) result.ids.delete(id);
-        }
+      if (!resultsScope && view !== "collections" && mode !== "basket" && (!queryPanel || collectionTable)) {
+        activeIndex = { key: JSON.stringify(selectedIds(work)), value: index };
       }
+      const result = resultsScope ? evaluateSelection(index, work) : workSelection(index, snapshot);
       const objects = [...result.ids].map(id => index.objects.get(id));
-      let basketObjects = [];
-      if (mode === "basket") {
-        const ids = [...basket];
-        const unresolved = ids.filter(id => !index.objects.has(id));
-        basketObjects = ids.filter(id => index.objects.has(id)).map(id => index.objects.get(id));
-        for (const object of await repository.lookup(unresolved)) basketObjects.push(object);
-      }
+      const basketObjects = mode === "basket" ? await repository.lookup([...basket]) : [];
       if (signal.aborted) return;
-      const focus = clampFocus(snapshot.focus, result.ids);
+      const focus = mode === "basket" || (queryPanel && searchScope) ? snapshot.focus : clampFocus(snapshot.focus, result.ids);
       if (focus !== snapshot.focus || (!focus && mode === "focus")) {
         if (!focus && mode === "focus") report("This focus is unavailable here. Showing the working set.");
         route = { ...route, focus, mode: !focus && mode === "focus" ? "all" : mode };
         rememberRoute(true);
+        if (mode === "focus" && !focus) return render(moveFocus);
       }
       const setFocus = next => {
         if (signal.aborted) return;
         route = { ...route, focus: clampFocus(next, result.ids) };
         rememberRoute(true);
       };
-      const searchBackLink = searchScope && h("a", {
-        class: "text-btn", text: "Back to search", href: routeQuery(navigationRoute("search")),
-        onclick: event => handleLink(event, () => go("search")),
+      const searchBackLink = resultsScope && view !== "explore" && h("a", {
+        class: "text-btn", text: "Back to Explore", href: routeQuery(navigationRoute("explore")),
+        onclick: event => handleLink(event, () => go("explore")),
       });
+      const searchRegion = mountSearch ? h("div") : null;
       main.replaceChildren(container);
-      cleanup = mount({
+      if (mountSearch) container.append(searchRegion);
+      const mountList = mountSearch ? null : mount;
+      const stopTable = mountList?.({
         ...repository,
         container, catalog, work, previousView: snapshot.previousView, view,
-        from: searchScope ? null : from, to: searchScope ? null : to,
-        mode: mode === "focus" && !focus ? "all" : mode, signal, searchScope, searchBackLink, record,
-        index, result, objects, focus, basket, basketObjects, commit, cancel, setFocus,
+        from: resultsScope ? null : from, to: resultsScope ? null : to,
+        mode: mode === "focus" && !focus ? "all" : mode, signal,
+        searchScope: resultsScope, searchBackLink, record,
+        index, result, objects, focus, basket, basketObjects, commit, setFocus,
+        onDraftChange: draft => {
+          if (signal.aborted) return;
+          commitVersion++;
+          collectionDraft = structuredClone(draft);
+          updateNavigation();
+        },
+        onSelectionCleared: draft => {
+          if (signal.aborted) return;
+          route = { ...route, work: structuredClone(draft), focus: null, hiddenCubeCollections: [] };
+          rememberRoute(true);
+          updateNavigation();
+        },
         mark: ids => updateBasket(ids, true),
         unmark: ids => updateBasket(ids, false),
         showCollections: () => go("collections"),
-        clearRecord: () => {
-          if (signal.aborted || !route.record) return;
-          route = { ...route, record: null };
-          rememberRoute(true);
+        showCube: () => {
+          if (!signal.aborted) go("cube", "all", { cubeFloor: "auto", focus: null });
         },
+        openRecord: mode === "basket" ? undefined : id => { if (!signal.aborted) openRecord(id); },
+        clearRecord: () => { if (!signal.aborted) clearRecord(); },
         changePlaceRole: next => {
           if (searchScope) go(view, "all", { searchPlaceRole: next.placeRole, focus: null });
           else commit(next, view);
         },
+        geographyOptions: {
+          unknownPlaceProposals: snapshot.unknownPlaceProposals,
+          from: snapshot.cubeFrom, to: snapshot.cubeTo,
+          floor: snapshot.cubeFloor,
+          withoutPlace: snapshot.cubeUnplaced,
+          writer: snapshot.cubeWriter,
+          hiddenCollections: view === "cube" ? snapshot.hiddenCubeCollections : [],
+          camera: snapshot.geographyCamera?.[view],
+          control: snapshot.geographyControl,
+        },
+        saveGeographyCamera: camera => {
+          if (!signal.aborted) route = { ...route, geographyCamera: { ...route.geographyCamera, [view]: camera } };
+        },
+        changeGeographyOptions: options => {
+          if (!signal.aborted) go(view, "all", { ...options, focus: null });
+        },
         openFocus: next => {
           const matching = clampFocus(next, result.ids);
-          if (!signal.aborted && matching) go("explorer", "focus", { focus: matching });
+          if (!signal.aborted && matching) {
+            const record = matching.ids.length === 1 && matching.ids[0] === next.recordId ? next.recordId : null;
+            go("explore", "focus", { focus: matching, record });
+          }
         },
-        showExplorer: (mode = "all") => go("explorer", mode),
+        showExplorer: (mode = "all") => go("explore", mode),
+        showAllCollectionsExplore: () => go("explore", "all", {
+          searchScope: true, searchWithinWork: false, search: readRoute("").search, searchPosition: null, focus: null,
+        }),
       });
+      const stopSearch = mountSearch && mountExploreSearch(mountSearch, snapshot, searchRegion, result, objects, signal);
+      cleanup = () => { stopSearch?.(); stopTable?.(); };
     } catch {
       if (!signal.aborted) failure(main, label + " could not be loaded.", () => render(true));
     }
+  }
+
+  function mountExploreSearch(mountSearch, state, region, result, objects, signal) {
+    const collectionSearch = usesCollectionSearch(state);
+    const collectionIds = selectedIds(state.work);
+    const collectionName = collectionIds.length === 1 && catalog.collections.find(row => row.id === collectionIds[0])?.name;
+    const scopeLink = h("a", {
+      class: "text-btn",
+      text: collectionSearch ? "Search all collections" : "Search selected collections",
+    });
+    const scopeTarget = () => {
+      const query = route.searchScope ? route.search.query : "";
+      return {
+        searchPosition: null, focus: null, record: null,
+        searchScope: collectionSearch || Boolean(query.trim()),
+        searchWithinWork: !collectionSearch && Boolean(query.trim()),
+        search: { ...route.search, query },
+      };
+    };
+    const updateScopeLink = () => {
+      scopeLink.href = routeQuery({ ...route, ...scopeTarget() });
+    };
+    updateScopeLink();
+    scopeLink.addEventListener("click", event => handleLink(event, () => go("explore", "all", scopeTarget())));
+    return mountSearch({
+      ...repository,
+      container: region, catalog, signal,
+      search: state.searchScope ? state.search : { ...state.search, query: "" },
+      record: state.record,
+      searchPosition: state.searchPosition,
+      allowedIds: collectionSearch ? result.ids : undefined,
+      searchScopeLabel: collectionSearch ? "Search these objects" : undefined,
+      scopeSummary: collectionSearch && collectionIds.length
+        ? `Within ${collectionName || "selected collections"}` : !collectionSearch ? "All collections" : null,
+      scopeLink: collectionSearch || collectionIds.length ? scopeLink : null,
+      workingObjects: collectionSearch ? objects : undefined,
+      restoreSearchPosition: position => {
+        if (!signal.aborted) restoreSearchPosition(region, position);
+      },
+      setSearch: (next, options) => {
+        if (signal.aborted) return;
+        setSearch(next, options);
+        updateScopeLink();
+      },
+      basket, mark: ids => updateBasket(ids, true), unmark: ids => updateBasket(ids, false),
+      openRecord: id => { if (!signal.aborted) openRecord(id); },
+      clearRecord: () => { if (!signal.aborted) clearRecord(); },
+      searchResultUrl: (next, entry) => routeQuery(searchTarget(next, entry)),
+      openSearchResults: (next, ids, entry) => {
+        if (signal.aborted) return;
+        const key = searchKey(route);
+        if (activeSearch?.key !== key) activeSearch = { key, ids };
+        go(next, "all", searchTarget(next, entry));
+      },
+    });
   }
 
   window.addEventListener("popstate", event => {

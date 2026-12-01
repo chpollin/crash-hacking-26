@@ -1,40 +1,104 @@
 # Site design
 
-The collection workspace uses the shared site assets and a dedicated static export. Historical routes keep their earlier cube and export. [Project decisions](../knowledge/plan.md#decisions).
+Space Time Kultur(pool)Cube lets a researcher choose museum objects, examine their catalogue records and trace them across space and time. Collections, Explore, Map and Space-time cube are the four workspace entries. The local full OPEN workspace and the published historical pilot have different data and interfaces. [Project decisions](../knowledge/plan.md#decisions) and [release evidence](../knowledge/testing.md#collection-workspace).
 
 ## Collection workspace
 
-Collections is the home page and offers Retry if the catalogue cannot load. Search is a second entry point alongside Collections. Both feed Explorer, Map and Space-time cube. Collections keeps a draft of the provider and object-type selection until the reader opens it. A provider ID identifies a collection. Readers can select the complete collection, including records with undetermined types, or the union of selected types. Field profiles count each object once per field and report resolved values separately.
+### Current behaviour
 
-Connection previews use exact counts in the chosen subsets. Opening the union admits every selected collection. Comparing connections requires a key shared by every participating collection. The reader can open just the objects linked by the chosen common keys. A place connection requires a canonical place and an explicit shared role. A person connection uses a canonical authority URI and can require a role on both sides. A period connection compares date ranges of the selected role with an inclusive window. The default admits asserted and confirmed evidence. Proposals can be included explicitly. A place or person claim and its identity link each have their own status, and a disputed claim or link cannot qualify.
+Collections opens on a grid of institutions. A collection checkbox selects all its objects. Individual type controls select the union of those types. A mixed checkbox identifies a partial collection. Field coverage uses the current subset as its denominator and counts each object once per field. Objects can have several types. The percentage with a supplied type and the percentage mapped to a workspace category answer different questions.
 
-The workspace URL records the view and applied selection. A focus holds the object IDs of the current mark or group and can be restored in the same browser session. Map bars and cube marks open the same IDs in Explorer and add those IDs to the basket. The basket stores Kulturpool IDs in the browser independently of the applied selection. Legacy query parameters open the earlier views where required. Time-view aliases migrate to a cube route with their time parameters preserved.
-
-Map bars group by canonical place and stack unique object counts by collection on a common linear scale. The cube plots finite intervals from the catalogue's primary dating and derives its time axis from the objects it can plot. Labeled year ticks and a pale outer frame show the time scale, leaving the space between them open. Both views use authority coordinates from the same evidence used for the focus. The Explorer list includes undated and unplaced records. Its filters operate before pagination, and object IDs resolve sorting ties. Individual details expose the original wording, source, rights and evidence.
-
-### Selection and visual hierarchy
-
-Collections keeps a draft selection. An institution checkbox selects all its objects. Checking a type selects its objects directly. A mixed institution checkbox marks a subset. Clearing the final type removes the collection. Filtering institutions preserves the draft. Opening the selection applies it to the workspace.
-
-Map and Space-time cube share a different interaction. Activating a mark focuses a group of objects. Its panel offers explicit actions to inspect those objects in Explorer or save them to the basket. Opening details, applying a collection selection and saving objects each have a separate effect. Name the action at the point where it takes place.
-
-On the home page, present all providers in one responsive grid. Each card shows the collection name, object count, represented object types and field coverage. One pictogram identifies each type, including Unclassified. The adjacent number gives its object count. Readers can compare the profiles directly and inspect source evidence in its collection context. The catalogue heading identifies the release scope. Sources and acknowledgements gives its date.
-
-Each type row pairs its exact count with a strip of pictograms on a common catalogue scale. Counts describe the full collection. An object with several types contributes to each applicable row. Collections smaller than one unit show the type icon and exact count alone. Larger collections show repeated marks, with a partial mark for the remainder. Indigo shades and shapes identify types. The grey Unclassified row also gives the share of the collection that lacks a mapped type.
-
-Field coverage shows the percentage of objects in the current subset with a recorded value. Activating the field reveals its numerator and denominator alongside the evidence. Type recorded counts objects with a source type value, including values that have no classification rule.
-
-A record can have a supplied type value and still be unclassified when its wording matches no mapping.
-
-Collections, Search, Map, Space-time cube and Explorer share the action and focus colours from `shared/tokens.css`. Neutral surfaces identify resting controls. A pale neutral surface signals hover. Teal identifies an active choice, paired with a check mark, mixed checkbox or stronger navigation label. Keep collection colours for contributions to data marks and their legends. Reserve horizontal rules for region boundaries and scales used to compare values.
+Opening the selection applies it. Direct navigation from Collections to Map or Space-time cube also carries the current draft. An optional comparison selects keys shared by all participating subsets. Geographic keys require an identified place and an explicit shared role. Person keys use authority identifiers. Period comparisons use an inclusive window and dating role. Both a claim and its identity link must qualify. [Selection rules](workspace/selection.js).
 
 ### Object search
 
-Search runs against the displayed release. Its static term index points to pages of source text. An exact identifier can lead to one object. Catalogue titles, supplied names, subjects and descriptions provide other routes to it. Results show the holding institution and the wording that matched. The Charlemagne alias group expands historical and multilingual names. This establishes a textual match. Establishing a person's role requires evidence from the object.
+The bookmark saves an object by Kulturpool ID. On a group it saves the remaining members. A filled bookmark identifies a fully saved object or group and offers removal. The bookmark in the navigation opens the Basket and shows its unique object count. Saved objects persist in the same browser. Researchers can inspect and filter the list or download the whole Basket as CSV with titles, collections, types, dates, identifiers and object links.
 
-Search links preserve the query and refinements when opening Explorer, Map or Space-time cube. Geographic counts use the depicted-place role initially. The geographic views allow changing that role. Browser Back restores the search results. The [implementation plan](../knowledge/collections-search-plan.md) records the evaluation tasks.
+Explore supports release-wide retrieval and searching within a working set. The query searches identifiers, titles, names, subjects and descriptions. Name variants can resolve to the same query. Ranked hits show the matched excerpt when the title does not explain the result. Result facets and geographic actions use the same search scope. An object opens inline and can be saved by its Kulturpool ID. Browser history and older Search and Explorer links preserve the relevant context. [Routes](workspace/routes.js) and [desktop acceptance](../tests/site/search-browser.cjs).
 
-### Workspace export
+Map circles group objects by canonical place. Circle area follows the unique object count, with a minimum visible radius. Sectors show collection contributions. The cube plots finite catalogue intervals and shows the plotted domain on a fixed year scale. The year filter selects intervals that intersect the requested range. Both views can display explicitly marked place proposals whose roles are unknown. Opening a geographic group supplies its underlying IDs to Explore. A saved Basket entry survives a change of search or collection. A record without eligible geography remains available in Explore. [Geographic implementation](workspace/geography.js).
+
+## Proposed project-wide redesign
+
+### Follow the same objects
+
+Make the scope of each action visible at the point of use. For example, searching the release for Karl der Große, choosing Albertina and refining to Print gives three different sets. Opening the map should answer how many objects from the last set have eligible geographic evidence. Opening a mark should reveal the exact records behind that count. Going back should recover the query, filters and position. A researcher can then follow an aggregate all the way to its catalogue evidence.
+
+| Surface | Principal decision | Proposed presentation |
+|---|---|---|
+| Collections | Which holdings should I use? | Keep comparable, equal-height cards per row. Align the coverage fields. Place the denominator beside the percentages. With one collection selected, show its name, count and a single action to view objects. Offer comparison once two collections are selected. |
+| Explore | Which object answers my question? | Keep the search scope beside the query. Offer collection and type counts and a dated range. Give the title and the matching passage first priority. Open the image, original metadata and source links inline. The grouped layout below is a target for evaluation. |
+| Map | Which places are evidenced for this set? | Give the map the available canvas. Put the role and number of plotted objects together. A selected mark opens its contributing objects. Offer one route to the unplotted remainder. |
+| Space-time cube | How are the dated objects distributed in space and time? | Preserve the selected set and place role from Map. Use the extra dimension for dating intervals. Show how many mapped objects the date requirement excludes. |
+| Basket | Which objects do I want to keep? | Reuse the object row and card. Saving from a geographic group should name the number of objects affected. Preserve saved IDs across changes of scope. |
+
+### Selection and visual hierarchy
+
+Use the existing locally served Inter family. Give object and institution names the strongest weight. Use tabular numerals for comparable counts. Let long original titles wrap, including volume numbers. Use a single scrolling content region on desktop, with column headings visible in long tables. A white reading surface holds the image and metadata, with the caption and its accessible source and rights links directly beneath the image.
+
+| Visual cue | Meaning across the workspace |
+|---|---|
+| Burgundy emphasis plus a check, disclosure arrow or visible focus outline | An interaction state. Object titles use ink at rest. The shape distinguishes selecting a set, opening a record and moving keyboard focus. |
+| Type pictogram with a name in an indigo shade | An object category. Reuse the same glyph in cards, filters and results. The neutral minus in a circle means Unclassified. A dash in a metadata cell means that field is unavailable. |
+| Collection colour within a geographic mark and its legend | The institution contributing those objects. Keep the legend close to the data. |
+| Source wording, a named role and a review status | Evidence for an interpretation. A source attribution under an image identifies the image provider. A proposed place or type belongs beside the affected value and links to the passage that supports it. |
+
+Use spacing for groups and a subtle divider where readers need to track a table row. Icons for actions have English accessible names, keyboard focus and a tooltip. Keep original titles, names and source quotations in their supplied language. [Design tokens](shared/tokens.css).
+
+### First desktop acceptance walk
+
+1. Compare Albertina with a small holding. Identify which objects a coverage percentage describes and select a type without opening a dialog.
+2. Run the S3 Karl der Große search. Check 51 release-wide matches, 20 in Albertina and seven after choosing Print. Expand a record, save it and return to the same result position. Test the grouped proposal against the ranked list, especially when leading titles are nearly identical.
+3. Switch an Albertina selection to Map and Cube. In the documented S3 build, 8,815 objects have proposals without an assigned place role. Explain the empty explicit-role view and provide access to its objects. A separate proposal layer would require its own opt-in, role wording and evaluation. Use a collection with eligible coordinates as a positive control.
+4. Measure time to the first usable result and bytes transferred on a cold search and a broad working-set query. A layout that looks complete while delaying every row still needs work. Record build, viewport, query and observed behaviour with the evidence.
+
+[Albertina source sample](../analysis/albertina-place-sample.md) and [workspace checks](../knowledge/testing.md#collection-workspace).
+
+### Explore design target
+
+Researchers use Explore to find objects, see which collections hold them, inspect source metadata and save objects to the Basket. The following grouping and layout describe the design target. Collections supplies an applied working set, and Map and Space-time cube can supply a focused object set. The search field identifies the active scope. For a working set it reads `Search these objects`. An explicit `Search all collections` action switches to the release-wide scope.
+
+```text
+Desktop, 1280 px
+Collections    Explore    Map    Space-time cube                                Basket
+[ Karl der Große                    ] Find   Collection ▾   Object type ▾   Dating ▾   51 results
+
+Volkskundemuseum Wien                                                           [count]
+▸  Andachtsbild: Hl. Karl I. „der Große“                       ?      1751–1800     Save
+
+Showing 30 of 51                                                     Show more results
+
+Phone, 360 px
+[ Karl der Große                  ] Find
+Collection ▾  Object type ▾  Dating ▾
+51 results
+Volkskundemuseum Wien             [count]
+▸  Andachtsbild: Hl. Karl I.
+   „der Große“       ?  1751–1800  Save
+```
+
+The search form sits above a single grouped results list. On desktop, the search field takes the flexible space on the left. Collection, Object type and Dating sit to its right, with the total at the far edge. Dating offers `Any`, `Dated`, `Undated` and an optional year range. An applied filter shows its value in the control. The Collection filter lists every collection with matches and its count, including collections whose object rows are still beyond the current batch.
+
+Typing opens a short autocomplete list under the field. Arrow keys move through it, Enter chooses the highlighted item, and Escape closes it. `Find` and Enter without a highlighted entry run the typed full-text query across indexable catalogue fields. A magnifying glass identifies that action. A text icon identifies a documented name-variant suggestion such as `Karl der Große`, which searches its attested variants together. Show an exact count of unique matching objects beside each suggestion when available. Derive counts from the same scope, filters and retrieval rules used when opening the results. An object suggestion can use its existing type pictogram and collection name when the index identifies a specific record. It opens that object within the matching set. In exports with a prefix index, a trailing `*` after at least three letters or digits expands a word, as in `radier*`.
+
+Each visible collection starts with its name and a right-aligned count. A collection heading, alignment and vertical spacing mark each group boundary. Groups are always open and ordered by match count, with ties sorted by name. Within each group, search results follow relevance. A plain working set uses title order. Collection totals partition the unique objects in the current results. Show the first 30 object rows, then append 30 at a time through `Show more results`. Put `Showing 30 of 51` and the action in separate positions. Continue the same group when the next batch includes it, and move keyboard focus to the first newly shown object.
+
+An object row contains its expandable title, the existing type pictograms, its dating and `Save`. The grey circle with a minus represents `Unclassified`. Type names are available in the filter, through accessible labels and in tooltips. A matching excerpt earns a second line when it explains a hit that the title leaves unclear. Long titles can wrap. `Save` adds the object by its Kulturpool ID and changes to `Remove`. The Basket count updates and the open card stays in place. Use spacing, alignment or line breaks between fields.
+
+The open object card uses the full width under its row. A rights-eligible image appears on the left with attribution, image source and rights. On the right, show the supplied types, dating, people and places under their source roles, along with institutional and Kulturpool links. `Record evidence` exposes full source fields, mappings and provenance. With no preview, the metadata use the card width. If image loading fails, show `Image could not be loaded` and keep the sources and Basket action usable. `Close` and Escape return focus to the object title. Use spacing and alignment for all authored separators and omit the middle dot.
+
+With zero matches, keep the query and filters visible. Offer `Clear filters` when refinements are active and keep the working set when clearing them. When retrieval fails, show `Search is unavailable.` with `Retry` for the same query. The current workspace router identifies Explore by `view=explore` with `scope=collections`, `scope=search` or `scope=work-search`. Existing `view=search` and `view=explorer` links retain their result scope, refinements and open `record`. A bare historical `view=explore` link still opens the earlier interface. Browser Back and reload restore the query, visible results and the return position for an opened result.
+
+The first slice uses the unfiltered S3 search for `Karl der Große` and the Volkskundemuseum Wien Andachtsbild. Check the 51 unique matches, collection counts across both batches, suggestion count against the opened results, source types and the Public Domain Mark image, plus Save and Remove. Check keyboard navigation, the return after opening a later result, both existing URL entry points, a Collections working set, the zero-result state, and an image or index load failure. Inspect the desktop layout at 1280 × 800 with the work density profile. The 51 is a reference for the tested S3 export. Counts in the interface come from the active release.
+
+#### Implementation and acceptance sequence
+
+1. Group the compact search results once by collection ID and derive the group counts before rendering the first 30 rows. Keep result IDs for geographic links independent of the visible row count. Resolve an expanded object by its ID after grouping. Fetch the object index entry and detail on expansion.
+2. Verify the grouped list with the S3 reference. The seven collection counts in descending order are 20, 9, 6, 6, 5, 4 and 1. The first 30 rows end at the first MAK result. The next batch appends the remaining five MAK rows under the same heading and focuses the first appended object. The Wiener Andachtsbild is result 40 in the proposed order. Its existing Kulturpool ID provides the direct-link and return test. Run the same task within Albertina and check the 20 matching objects before switching to the full 51. Check Map and Space-time cube with the whole filtered result set, including rows beyond the first batch.
+3. Use the same grouped list for a working set without a query and reuse the object card in both search and working-set results. Verify Basket state across both entry points and after reload.
+4. Measure the first suggestion-count implementation on the full export. Evaluate counts after typing pauses, limit concurrent retrieval and discard stale counts when the query, filter or scope changes. A suggestion can appear while its count is pending. Test that a delayed count cannot attach to a newer suggestion and that the displayed count matches the executed search.
+
+## Workspace export
 
 `site/build_workspace.py` projects the graph into `data/workspace.json` and immutable versioned shards. The [build recipe](../knowledge/pipeline.md#build-the-collection-workspace) provides the source joins. The collection workspace is an export of the existing graph contract.
 
@@ -50,13 +114,42 @@ Search links preserve the query and refinements when opening Explorer, Map or Sp
 
 The build writes the catalogue after the shards. The browser checks the build version of each fetched shard and defers details until the reader opens a record. Incomplete loads produce retryable errors. The scope of the real-data acceptance cases and the observed checks are recorded in [Testing](../knowledge/testing.md#collection-workspace).
 
-## Earlier site agent briefing
+## Operator feedback
+
+- 2026-11-30, “auch heir stären die gränen kreise”. Map and cube now draw groups on one count scale and expose provenance through Filters and record details. Checked on desktop and phone in `2856b49`.
+- 2026-11-30, “das ist doch keine infovis.” The collection overview now compares periods across institutions. The paired view shows aligned decade distributions, with unknown dates and places counted separately. Each non-empty period opens its records.
+
+- 2026-11-30, "hier ist zu viel text! deutlich weniger udn viel besse rlösen!" The four source filters also serve as the map key. Each row shows its mark, name and count. The only reading instruction explains marker size. A dark label identifies the selected place. The time distribution and result count are in Filters, and records open below the geographic view.
+
+Feedback of the human operator on this interface; the decisions it led to are in the register (see above). Rule numbers refer to "Messbare Gestaltungsregeln" of the vault yardstick "UI-Praxis für agentisch erzeugte Frontends".
+
+- 2026-11-30, paraphrase via coordinator: "ich will zuerst ein sehr gutes Design und UI haben. Ohne Text. Nur die Strukturen und Farben und Fonts." Rule: none. Status: fixed in 46db0a6 (three text-free variants).
+- 2026-11-30, paraphrase via coordinator: "B mit C-Elementen". Rules 39 (representations as a switch of one object) and 42 (each dimension as a linked overview). Status: fixed in 85ef88a.
+- 2026-11-30, paraphrase via coordinator: remove the subtitle "Offen lizenzierte Objekte nach Ort und Zeit." and the footer line from the main view; the credits move into an info panel opened from an info icon in the header. Rule: none. Status: fixed in 0b3e7f4 (info button and native dialog).
+- 2026-11-30, coordinator's check on S2, approved as the first MVP on real data: the largest mark carried no name; "Vienna" is English; the former “Würfel” tab seemed not to render; "Auf der Karte 1.190" did not match the export. Rule: 7 (labels). Status: names fixed in 0b3e7f4; the cube tab and count were stale cached modules (reproduced only without a reload, both correct after it). The preference for German display names was part of backend’s fix round 2..
+- 2026-11-30, paraphrase via coordinator, UI-01 ("Ja, umsetzen"): three layers (header, map with overlaid bar and origin legend, time band) and a start page. Rules: 29 (icons only in tool rows), 38 (composition as disjoint parts). Status: fixed in 59039db.
+- 2026-11-30, paraphrase via coordinator, change to UI-01: one collapsible left sidebar "Auswahl" with all filters as facets and live counts instead of the funnel menu; active filters as chips above the map; "Ohne Ort nach Bestand und Zeit" as its own view; the right side only the record drawer; an empty map with hits offers the list. Rule: none. Status: fixed in 59039db; the origin legend lives only in the sidebar (no second legend on the map).
+- 2026-11-30, paraphrase via coordinator, FEEDBACK-01 on the start page: "Startseite komplett anders. Die ganze Seite nutzen. Weniger Text. Und dann einen fancy Space-Time-Cube darstellen, der eine sinnvolle Teilsammlung sichtbar macht, rechts und groß und interaktiv. Und eben deutlich besser machen." Addendum: "deutlich innovativer" (hero cube of the Graz Museum, trust switch, story card, time scrubber, holding ribbon). Title of the project: "Found in Space and Time" "(by a team of AI agents)". Rule: none. Status: built, then superseded by FEEDBACK-06 (no demo); the cube code deleted in bc81448.
+- 2026-11-30, paraphrase via coordinator, UI-02 ("lass uns das jetzt umsetzen"): one dimension in one place (time only in the band, no composition bar, one filter line, breadcrumb in the map corner, sidebar of categories with Objektart, nur mit Bild, Datierungsgenauigkeit, full-text title search, one band scale, map and cube fill the space). Rule: none. Status: open, with REFACTOR-01 and TILES-01; A2/A3 (no composition bar, total in the chip line, undated in the band) done early as FEEDBACK-03.
+- 2026-11-30, paraphrase via coordinator, FEEDBACK-02 on the start page: "Das ist gut." Remove the holding line and bar; entries directly under the text; cube to the bottom; scrubber aligned to the cube; switch on the title line; full time axis; label collision. Rule: 7 (labels). Status: built, then superseded by FEEDBACK-06.
+- 2026-11-30, paraphrase via coordinator, FEEDBACK-03 on the main view: "das auch entfernen" (count line and composition bar). Rule: 38 (composition as disjoint parts, now shown by the band). Status: fixed in the start-page commit; the undated parts are named "mit Ort" / "ohne Ort" in the band after the independent check.
+- 2026-11-30, paraphrase via coordinator, FEEDBACK-04 on the start cube: "hier eine Karte einbauen. Was heißt blau und was grün?" Legend with counts, axis fitted to the data, colour mode prepared behind the former `?farbe=` parameter. Rule: none. Status: built in the showcase cube, then superseded by FEEDBACK-06; the Graz floor map is no longer needed.
+- 2026-11-30, paraphrase via coordinator, FEEDBACK-05 on the cube view: "hier ist die Karte noch nicht passend. Es soll ganz Europa sein." Rule: none. Status: open, decided in plan.md (Europe map); base map cut in fd827d2, drawing in phase 2.
+- 2026-11-30, paraphrase via coordinator, FEEDBACK-06: "Demo komplett entfernen." Rule: none. Status: fixed in the start-page commit (minimal start page); the cube code deleted in bc81448.
+- 2026-11-30, the human operator in this session, on the time axis, the count line and the base map: "ja arbeite das alles ab". Band and cube on one compressed time scale, the cube's height the band's chosen range (default the dense core, the rest named); one total in the chip line with a tooltip of what the filters hide, part counts only at their place, chips as "−" / "+". Rule: none. Status: count line and chips fixed in bc81448; the time axis is open in phase 1.
+- 2026-11-30, the human operator in this session, on the drawer opened from a mark in the cube: "wie kann man das optimieren? wenn man auf ein icon klickt im würfel. mach das deutlich besser im ui!" Head with unit, granularity and count line, cards with thumbnail, origin and status tag, the placement chain in a disclosure, a quiet link row with a licence pill. Rule: none. Status: fixed in bc81448 (screenshots `data/site/design/drawer-before-*` and `drawer-after-*`).
+
+## Historical pilot reference
+
+The following sections document the earlier pilot, its decisions and outstanding questions at that stage. Current workspace work starts at Collection workspace above.
+
+### Earlier site agent briefing
 
 No-build regime: ES modules, plain CSS with cascade layers, prebuilt JSON, vendored fonts (Inter, OFL), no runtime CDN, no API call at runtime. Skill `web-style` and the vault yardstick "UI-Praxis für agentisch erzeugte Frontends" apply. Colour values live only in `site/shared/tokens.css`. Regime trigger: none of the Vite thresholds holds (one page, no npm module graph). Camera, projection and fit are ported from `chpollin/regesta-assertive-edition` (`js/itinerary.js`, `js/map.js`, code MIT).
 
 Run: `python -X utf8 site/build_site_data.py --graph data/graph/<sample>` (or no argument for the stub), then serve the repository root (`python -m http.server 8772 --bind 127.0.0.1`) and open `/site/`. After a rebuild or a code change, reload with the browser cache cleared: the local server lets the browser keep old ES modules, and old modules with new data show wrong counts or no view switch.
 
-## Decisions and their consequences for the site
+### Decisions and their consequences for the site
 
 Source: [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions), and the acceptance of CUBE-02 ("B mit C-Elementen") in `mission-control/lanes.md`.
 
@@ -76,7 +169,7 @@ Source: [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions), and the 
 | Model suggestions | The reader can enable the Model suggestion filter to include unverified placements and read the evidence. |
 | Every point licensed and linked to its source (Material) | drawer line: Kulturpool (id in link and title), Institution, provider, "Metadata CC0", "Rights: <name>" linked to the rights URI; attribution under every CC image; images shown whole, a no-derivatives image never cropped or overlaid; the exporter refuses a record without source or rights |
 
-## Structure (A2, commit 516496c; UI-01)
+### Structure (A2, commit 516496c; UI-01)
 
 - `site/shared/` contains the filter and count model, URL state, sidebar, time histogram, record drawer and view registry. Its model serves the same filtered counts to all three views.
 - `site/geo/` contains the geographic projections, canvas renderer, semantic zoom, selection controls and local basemap layers for Map and Space-time cube.
@@ -84,7 +177,7 @@ Source: [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions), and the 
 - `site/explore/` groups records by collection, decade and place. It opens details from geographic bins or a collection-specific file for undated and unplaced objects. Model evidence uses the same catalogue IDs.
 - `site/main.js` imports the views and starts the shell; further views (`site/categorial/`, `site/relational/`, the LLM Lab) register the same way without touching `site/geo/`.
 
-## Design as built (CUBE-01 and UI-01)
+### Design as built (CUBE-01 and UI-01)
 
 - The start page links directly to Map, Space-time cube and Explore through previews drawn from the local export. Credits identify Kulturpool, the holding institutions and DHinfra.at.
 - Map and Space-time cube fill the figure column. Selecting a mark opens the matching records below it on desktop and phone. Closing the results restores the figure height.
@@ -100,7 +193,7 @@ Source: [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions), and the 
 - Explore opens with a matrix of collections and time periods. Cell intensity shows the number of matching objects on one scale. An Undated column includes objects with no usable date. Selecting a cell opens the underlying decades and records. The two-collection comparison uses aligned decade distributions and a separate breakdown of missing dates and places. Earlier List and Without place links preserve their filters and selection.
 - Collection coverage in Explore lists every collection in the export, including collections with zero dated or placed records. Its counts cover the export before filters. The dated and placed counts overlap for records that have both. For sample exports, the table can also show the full OPEN record count by collection from the source snapshot. A verified full OPEN export marks its scope with `meta.coverageScope: "full-open"` and reports its record count once.
 
-## Geographic marks and provenance colours
+### Geographic marks and provenance colours
 
 Place source filters geographic records by how the link was established. The drawer gives the record-local evidence. Neutral geographic marks use a common quantity scale across sources and views. Both geographic views load local sheets around Burghausen, Melk, Wien, Berlin and Hamburg as the window narrows. The sheets show actual waterways, woodland, built-up areas and main roads in quieter basemap colours. The flat Map can label nearby towns at wider zooms, including after a search for Bezirk Melk. These labels describe the map, independently of the authority places that position records. Outside the bundled sheets, the background uses Natural Earth. The local sheets and regional labels derive from OpenFreeMap vector tiles and are distributed under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). When those data are shown, the map credits OpenFreeMap, OpenMapTiles and OpenStreetMap contributors. The [build script](assets/make_burghausen.py) records the source snapshot and tile ranges.
 
@@ -129,7 +222,7 @@ The source glyphs identify provenance in research figures and evidence displays.
   | dark, #15191e | inst 14.5, auth 5.3, rule 9.3, llm 6.7, no-place line 5.9 | 14.9 | 16.3 | 15.6 | 15.0 |
   | licence greens, white | 6.5, 3.5, 1.9 | 16.5 | 15.5 | 16.6 | 16.5 |
 
-## Semantic zoom (ZOOM-01, approved by the human operator 2026-11-30)
+### Semantic zoom (ZOOM-01, approved by the human operator 2026-11-30)
 
 As the floor window narrows, the unit of a mark changes. A record hangs at its finest place and is counted into every coarser unit through the chain `places[*].within` (from `kp:within`, nearest first). Thresholds are the window width in degrees of longitude; the Space-time cube view uses the same unit as the Map.
 
@@ -152,7 +245,7 @@ Rules:
 
 Export change: every place carries `within` (list of enclosing place keys with coordinates, nearest first); places that only enclose others are exported too. No new bin files: the site maps each bin's place to its display unit per level.
 
-## Export contract (`site/data/`)
+### Export contract (`site/data/`)
 
 Built by `site/build_site_data.py` from graph JSONL/JSON-LD (one file or a folder of shards; `summary.json` is skipped). Refused at the trust boundary: an `llm-agent` place statement without `kp:span` and `kp:run`, a place whose `schema:geo` origin is not `authority`, a drawable place without granularity.
 
@@ -189,18 +282,18 @@ Built by `site/build_site_data.py` from graph JSONL/JSON-LD (one file or a folde
 
 Test inputs: `tests/site/fixtures/graph-stub.jsonl` (Graz Museum, coordinates via GND → Wikidata, frozen in `wikidata-coords.json`; its LLM statements are a string-match stand-in, run `kp:run/stub-string-match`); `data/site/stub-graph/` = that stub plus all other OPEN search documents without place statements (`tests/site/fixtures/make_open_stub.py`). Real input: `data/graph/<sample>` from backend. The exporter refuses a graph that does not meet the record contract (`kp:placementRuleKind`, `kp:objectRightsUri`, `kp:metadataRights`); backend's graphs carry them since fix round 2 (fa2205f), and `site/data` is built from the real S2. `tests/site` runs the exporter on `tests/fixtures/pipeline/graph-sample.jsonl`; the test skips itself only when that sample does not meet the record contract.
 
-## Checks
+### Checks
 
 - First slice (2026-11-30, independent walk-through): all 315 stub records match the harvest in link, title, rights, preview and retrieval date; all 68 LLM verbatims stand at their spans; coordinates equal the frozen Wikidata answer. Fixed from it: a finer LLM proposal hid the institution's place ("Institution names" since 778d26f); a label-rule link to Wikidata looked like an authority link (`sameAsStatus`).
 - Design B (2026-11-30): density check within the work profile at 1280 and 360 px for the entry view and an opened mark; on S1 a double count of placed-but-undated records was found and fixed (2ba00ac). Screenshots `data/site/design/app-b-*.png` (stub) and `app-b-s1-*.png` (S1).
 - CUBE-02 variants (A cube with time wall, B map and time band, C confirmed or proposed): prototypes removed after the decision, kept in git at commit 46db0a6 (`site/prototype/`), screenshots `data/site/design/{a,b,c}-*.png`, contrast table `data/site/design/contrast.md`, independent web-style review recommended B with C's composition bar and proposal ring.
 - Licence and origin round (2026-11-30, independent check on the S2 test harness): export recount exact per origin slot and composition part, default chips, "On the map" = placed − publication places − places from text, drawer source and licence links, "Place only" list. Fixed from it in 0b3e7f4: "Place only" ignored the origin and role filters; undated placements were not validated. Density check within the work profile at 1280 and 360 px for the entry view, `view=without-place&part=place-only` and an opened mark.
 
-## Open points
+### Open points
 
 The current [open decisions](../knowledge/plan.md#open) cover the four-view collection workspace. The questions below refer to the earlier Map, cube and Explore interface. Its [frontend handover](../mission-control/handover/frontend.md) preserves the evidence and commands from that phase.
 
-### Earlier interface feedback
+#### Earlier interface feedback
 
 - Place search: a chosen place becomes the chip "Place: Graz" and the map zooms to it; the drawer opens only from a mark. Recommended in the phase 1 plan (D1) and accepted by the orchestrator, not built; the alternative is to zoom and open the drawer without filtering.
 - Place status in four words: "On the map" (placed, dated), "Place without year" (placed, undated), "Name only" (place statement without coordinate or placing statement), "Without place". Recommended (D3) and accepted by the orchestrator, not built; the approved three words would call the placed undated records "On the map", although no view draws them there.
@@ -209,7 +302,7 @@ The current [open decisions](../knowledge/plan.md#open) cover the four-view coll
 - Whether "dargestellt" should be on by default for photographs.
 - Terms a first-time reader did not understand, to be explained by glossary tooltips: Authority record, Rule-based link, Place from text, LLM suggestion, unverified, Place source (place versus object), Collection, Place role, Natural history, Undated, "somewhere in …", the breadcrumb, "with place / without place", "Space-time cube" (a cube of what), the "i" icon, the faint grey dots (bins outside the filters) and the meaning of ring size.
 
-### Design gaps
+#### Design gaps
 
 - Relations are not built (FR-03, US-08): no relation control, none in the drawer.
 - Object type uses institution-supplied EDM classes and original type terms. Its optional index loads on opening the facet or following a typed link. Users can choose a class, an exact source term or objects without a usable source term. Existing exports without the index keep their original filters.
@@ -221,28 +314,3 @@ The current [open decisions](../knowledge/plan.md#open) cover the four-view coll
 - The Natural Earth base map covers Europe. The size of the full export on a static host remains open for phase 2.
 - Space-time cube floors (phase 4) reuse the story card and trust switch of the deleted showcase cube (in git up to f6d29d0, `site/shared/showcube.js`). Lessons from its independent check (2026-11-30): the scrubber's domain follows the axis core, not the first and last year; year labels need the wall nearest the camera or a hover readout, since depth shifts the reading by 5–10 years; spans crossing the axis top name their overflow; the authority step names the record's own authority (GND) before derived links; the legend does not overlay the canvas; the tab order follows the visual order.
 - Later in content order: phase 4 (Record page, Trust report, Space-time cube floors, Gesamtbestand), LAB-01, ABGLEICH-01, WebGL for single points at full scale, the categorial and relational views on the plug-in API.
-
-## Operator feedback
-
-- 2026-11-30, “auch heir stären die gränen kreise”. Map and cube now draw groups on one count scale and expose provenance through Filters and record details. Checked on desktop and phone in `2856b49`.
-- 2026-11-30, “das ist doch keine infovis.” The collection overview now compares periods across institutions. The paired view shows aligned decade distributions, with unknown dates and places counted separately. Each non-empty period opens its records.
-
-- 2026-11-30, "hier ist zu viel text! deutlich weniger udn viel besse rlösen!" The four source filters also serve as the map key. Each row shows its mark, name and count. The only reading instruction explains marker size. A dark label identifies the selected place. The time distribution and result count are in Filters, and records open below the geographic view.
-
-Feedback of the human operator on this interface; the decisions it led to are in the register (see above). Rule numbers refer to "Messbare Gestaltungsregeln" of the vault yardstick "UI-Praxis für agentisch erzeugte Frontends".
-
-- 2026-11-30, paraphrase via coordinator: "ich will zuerst ein sehr gutes Design und UI haben. Ohne Text. Nur die Strukturen und Farben und Fonts." Rule: none. Status: fixed in 46db0a6 (three text-free variants).
-- 2026-11-30, paraphrase via coordinator: "B mit C-Elementen". Rules 39 (representations as a switch of one object) and 42 (each dimension as a linked overview). Status: fixed in 85ef88a.
-- 2026-11-30, paraphrase via coordinator: remove the subtitle "Offen lizenzierte Objekte nach Ort und Zeit." and the footer line from the main view; the credits move into an info panel opened from an info icon in the header. Rule: none. Status: fixed in 0b3e7f4 (info button and native dialog).
-- 2026-11-30, coordinator's check on S2, approved as the first MVP on real data: the largest mark carried no name; "Vienna" is English; the former “Würfel” tab seemed not to render; "Auf der Karte 1.190" did not match the export. Rule: 7 (labels). Status: names fixed in 0b3e7f4; the cube tab and count were stale cached modules (reproduced only without a reload, both correct after it). The preference for German display names was part of backend’s fix round 2..
-- 2026-11-30, paraphrase via coordinator, UI-01 ("Ja, umsetzen"): three layers (header, map with overlaid bar and origin legend, time band) and a start page. Rules: 29 (icons only in tool rows), 38 (composition as disjoint parts). Status: fixed in 59039db.
-- 2026-11-30, paraphrase via coordinator, change to UI-01: one collapsible left sidebar "Auswahl" with all filters as facets and live counts instead of the funnel menu; active filters as chips above the map; "Ohne Ort nach Bestand und Zeit" as its own view; the right side only the record drawer; an empty map with hits offers the list. Rule: none. Status: fixed in 59039db; the origin legend lives only in the sidebar (no second legend on the map).
-- 2026-11-30, paraphrase via coordinator, FEEDBACK-01 on the start page: "Startseite komplett anders. Die ganze Seite nutzen. Weniger Text. Und dann einen fancy Space-Time-Cube darstellen, der eine sinnvolle Teilsammlung sichtbar macht, rechts und groß und interaktiv. Und eben deutlich besser machen." Addendum: "deutlich innovativer" (hero cube of the Graz Museum, trust switch, story card, time scrubber, holding ribbon). Title of the project: "Found in Space and Time" "(by a team of AI agents)". Rule: none. Status: built, then superseded by FEEDBACK-06 (no demo); the cube code deleted in bc81448.
-- 2026-11-30, paraphrase via coordinator, UI-02 ("lass uns das jetzt umsetzen"): one dimension in one place (time only in the band, no composition bar, one filter line, breadcrumb in the map corner, sidebar of categories with Objektart, nur mit Bild, Datierungsgenauigkeit, full-text title search, one band scale, map and cube fill the space). Rule: none. Status: open, with REFACTOR-01 and TILES-01; A2/A3 (no composition bar, total in the chip line, undated in the band) done early as FEEDBACK-03.
-- 2026-11-30, paraphrase via coordinator, FEEDBACK-02 on the start page: "Das ist gut." Remove the holding line and bar; entries directly under the text; cube to the bottom; scrubber aligned to the cube; switch on the title line; full time axis; label collision. Rule: 7 (labels). Status: built, then superseded by FEEDBACK-06.
-- 2026-11-30, paraphrase via coordinator, FEEDBACK-03 on the main view: "das auch entfernen" (count line and composition bar). Rule: 38 (composition as disjoint parts, now shown by the band). Status: fixed in the start-page commit; the undated parts are named "mit Ort" / "ohne Ort" in the band after the independent check.
-- 2026-11-30, paraphrase via coordinator, FEEDBACK-04 on the start cube: "hier eine Karte einbauen. Was heißt blau und was grün?" Legend with counts, axis fitted to the data, colour mode prepared behind the former `?farbe=` parameter. Rule: none. Status: built in the showcase cube, then superseded by FEEDBACK-06; the Graz floor map is no longer needed.
-- 2026-11-30, paraphrase via coordinator, FEEDBACK-05 on the cube view: "hier ist die Karte noch nicht passend. Es soll ganz Europa sein." Rule: none. Status: open, decided in plan.md (Europe map); base map cut in fd827d2, drawing in phase 2.
-- 2026-11-30, paraphrase via coordinator, FEEDBACK-06: "Demo komplett entfernen." Rule: none. Status: fixed in the start-page commit (minimal start page); the cube code deleted in bc81448.
-- 2026-11-30, the human operator in this session, on the time axis, the count line and the base map: "ja arbeite das alles ab". Band and cube on one compressed time scale, the cube's height the band's chosen range (default the dense core, the rest named); one total in the chip line with a tooltip of what the filters hide, part counts only at their place, chips as "−" / "+". Rule: none. Status: count line and chips fixed in bc81448; the time axis is open in phase 1.
-- 2026-11-30, the human operator in this session, on the drawer opened from a mark in the cube: "wie kann man das optimieren? wenn man auf ein icon klickt im würfel. mach das deutlich besser im ui!" Head with unit, granularity and count line, cards with thumbnail, origin and status tag, the placement chain in a disclosure, a quiet link row with a licence pill. Rule: none. Status: fixed in bc81448 (screenshots `data/site/design/drawer-before-*` and `drawer-after-*`).

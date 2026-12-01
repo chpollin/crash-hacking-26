@@ -67,6 +67,14 @@ Selection is deterministic: within each provider, records are ordered by the SHA
 
 The register of decisions of the human operator. Each entry is dated; the journal records how they came about. Rows are grouped by topic. A row that a later row supersedes or refines stays in the register, and its last column names that row.
 
+### Public workspace V1
+
+| Date | Subject | Decision | Later row |
+|---|---|---|---|
+| 2026-12-01 | Public release scope | Publish all 35 collections in the full OPEN export (770,175 objects in the verified build). The interface can stay on GitHub Pages and load the versioned export from a separate data host. | |
+| 2026-12-01 | Local acceptance | Use a separate local preview of the full OPEN candidate for desktop review. Defer the public data upload and host selection until after this review. | |
+| 2026-12-01 | Geographic entry state | Start the map with evidenced place roles. Offer an explicit action to include place suggestions with an unresolved role and show the affected object count for the active selection. | |
+
 ### Material and rights
 
 | Date | Subject | Decision | Later row |
@@ -153,7 +161,7 @@ This sequence was proposed for stabilising the S2 demo. The [release record](jou
 
 ### Desktop release
 
-- Choose a host for the full OPEN collection workspace and verify its delivery under the host's limits. The local S3 workspace files total about 2.62 GB before HTTP compression, including object detail shards fetched on demand. The earlier phase 2 sizing proposal covered a different export. [Local sizes and desktop measurements](testing.md#local-workspace-export-size).
+- Select the data host for the public full OPEN export and test delivery from the GitHub Pages interface. Verify cross-origin access, compression and cold-load performance for a broad search and a single object. The measured workspace files total about 2.62 GB before HTTP compression. [Local sizes and desktop measurements](testing.md#local-workspace-export-size).
 - Review the desktop collection workspace with the human operator. Existing checks cover the selection and provenance cases. Mobile review is deferred. Earlier interface questions remain in the [site design](../site/DESIGN.md#open-points). [Workspace acceptance cases](testing.md#collection-workspace).
 - Measure network transfer and redraw costs for large working sets on the chosen host. The local browser run provides the Map and Space-time cube baseline. [S3 desktop measurements](testing.md#s3-desktop-workspace-measurements).
 

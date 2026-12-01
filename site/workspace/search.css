@@ -3,13 +3,21 @@
     display: grid;
     align-content: start;
     gap: var(--space-4);
-    max-inline-size: 64rem;
-    margin-inline: auto;
-    padding: var(--space-5) clamp(1rem, 3.5vw, 2.5rem);
+    padding: clamp(1rem, 3vw, 2.5rem);
   }
 
-  .ws-search-form,
-  .ws-search-refine label {
+  .ws-search:has(.ws-search-refine[hidden]) {
+    padding-block-end: 0;
+  }
+  .ws-search-form {
+    display: grid;
+    grid-template-columns: minmax(14rem, 1fr) minmax(23rem, 1fr) max-content;
+    align-items: end;
+    gap: var(--space-2);
+  }
+
+  .ws-search-form label,
+  .ws-search-date-field {
     display: grid;
     gap: var(--space-1);
     min-inline-size: 0;
@@ -26,17 +34,27 @@
     min-inline-size: 0;
   }
 
-  .ws-search-refine {
-    display: grid;
-    grid-template-columns: minmax(10rem, 2fr) minmax(8rem, 1.2fr) repeat(3, minmax(5rem, 1fr));
+  .ws-search-buttons {
+    display: flex;
     gap: var(--space-2);
-    margin-block-start: var(--space-2);
   }
 
-  .ws-search-summary,
-  .ws-search-actions,
-  .ws-search-geography,
-  .ws-search-record-line {
+  .ws-search-refine {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .ws-search-years {
+    display: flex;
+    gap: var(--space-2);
+    grid-column: 1 / -1;
+  }
+
+  .ws-search-years input { inline-size: 7rem; }
+
+  .ws-search-label,
+  .ws-search-geography {
     display: flex;
     flex-wrap: wrap;
     column-gap: var(--space-4);
@@ -48,31 +66,41 @@
     column-gap: var(--space-2);
   }
 
-  .ws-search-summary {
-    justify-content: space-between;
+  .ws-search-label { grid-column: 1 / -1; }
+
+  .ws-search-count {
+    grid-column: 3;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 2.5rem;
   }
 
-  .ws-search-summary:has(.ws-search-status:empty) {
-    display: none;
+  .ws-search-status {
+    font-weight: 650;
+  }
+
+  .ws-search-count:has(.ws-search-status[data-message]) { grid-column: 1 / -1; }
+  .ws-search-count:has(.ws-search-status:empty),
+  .ws-search-actions:empty { display: none; }
+
+  .ws-search-record-line,
+  .ws-search-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 4rem 6rem 4rem;
+    align-items: baseline;
+    gap: var(--space-2);
   }
 }
 
 @layer components {
-  .ws-search h1 {
-    margin: 0;
-    color: var(--ink);
-    font-size: var(--workspace-title-size, 1.75rem);
-    font-weight: 650;
-    line-height: 1.12;
-    letter-spacing: -.035em;
-  }
-
-  .ws-search label {
+  .ws-search label,
+  .ws-search-date-field {
     font-size: var(--step-0);
     color: var(--muted);
   }
 
-  .ws-search :is(input, select, .ws-search-submit) {
+  .ws-search :is(input, select, .ws-search-submit, .ws-search-reset, .ws-search-dating summary) {
     min-block-size: 2.5rem;
     min-inline-size: 0;
     padding: var(--space-1) var(--space-2);
@@ -87,6 +115,40 @@
   .ws-search input {
     inline-size: 100%;
   }
+
+  .ws-search-dating { position: relative; }
+
+  .ws-search-dating summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-1);
+    cursor: pointer;
+  }
+
+  .ws-search-dating summary::after { content: "▾" / ""; }
+
+  .ws-search-date-options {
+    position: absolute;
+    z-index: 1;
+    inset-inline-end: 0;
+    min-inline-size: max-content;
+    margin-block-start: var(--space-1);
+    border: 1px solid var(--noplace-line);
+    border-radius: var(--radius);
+    background: var(--ground);
+  }
+
+  .ws-search-date-options button {
+    display: block;
+    inline-size: 100%;
+    background: var(--ground);
+    border: 0;
+    padding: var(--space-2);
+    text-align: start;
+  }
+
+  .ws-search-date-options button:is(:hover, [aria-pressed="true"]) { background: var(--surface-selected); }
 
   .ws-search input:disabled {
     background: var(--floor);
@@ -104,6 +166,8 @@
     text-decoration: underline;
   }
 
+  .ws-search-reset:hover { background: var(--surface-hover); }
+
   .ws-search-suggestions {
     position: absolute;
     z-index: 1;
@@ -120,9 +184,19 @@
   }
 
   .ws-search-suggestions li {
+    display: grid;
+    grid-template-columns: 1.4rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: var(--space-2);
     padding: var(--space-2);
     cursor: pointer;
     overflow-wrap: anywhere;
+  }
+
+  .ws-suggestion-count {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .ws-search-suggestions li:hover {
@@ -142,7 +216,8 @@
   }
 
   .ws-search-actions,
-  .ws-search-collection,
+  .ws-search-label,
+  .ws-search-types,
   .ws-search-year,
   .ws-search-excerpt {
     color: var(--muted);
@@ -185,6 +260,26 @@
     text-decoration: underline;
   }
 
+  .ws-search .ws-search-record {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-1);
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .ws-search .ws-search-record[aria-expanded="true"] { color: var(--accent-text); }
+
+  .ws-search-record .icon {
+    flex: none;
+    align-self: flex-start;
+    margin-block-start: .22em;
+  }
+
+  .ws-search-record[aria-expanded="true"] .icon {
+    transform: rotate(90deg);
+  }
+
   .ws-search-results {
     padding: 0;
     list-style: none;
@@ -196,29 +291,100 @@
   }
 
   .ws-search-result {
-    padding-block: var(--space-3);
+    padding-block: var(--space-2);
     overflow-wrap: anywhere;
   }
 
+  .ws-search-save {
+    margin-inline-start: auto;
+  }
+
+  .ws-search .ws-search-save {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: var(--radius);
+  }
+
+  .ws-search-save:is(:hover, :focus-visible, [aria-pressed="true"]) {
+    color: var(--accent-text);
+    background: var(--surface-selected);
+  }
+
+  .ws-search-save[aria-pressed="true"] path { fill: currentColor; }
+
+  .ws-search-types .ws-type-label { padding: .25rem; }
+
+  .ws-search-group + .ws-search-group { margin-block-start: var(--space-4); }
+
+  .ws-search-group h2 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-block-end: var(--space-2);
+    border-block-end: 1px solid var(--hairline);
+    font-size: var(--step-1);
+    line-height: 1.25;
+    letter-spacing: -.025em;
+  }
+
+  .ws-search-group h2 .num { color: var(--muted); font-size: var(--step-0); font-weight: 500; }
+  .ws-search-group ul { list-style: none; padding: 0; margin: 0; }
+
+  .ws-search-columns {
+    padding-block: var(--space-1);
+    border-block-end: 1px solid var(--hairline);
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+
+  .ws-column-sort { position: relative; justify-self: start; }
+  .ws-column-sort summary { display: flex; align-items: baseline; gap: var(--space-1); cursor: pointer; }
+  .ws-column-sort summary:is(:hover, [data-sort-active]) { color: var(--accent-text); }
+  .ws-column-sort .ws-search-date-options { z-index: 2; }
+  .ws-column-title .ws-search-date-options { inset-inline: 0 auto; }
+  .ws-column-basket { text-align: end; }
+
+  .ws-search-types {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex-wrap: wrap;
+  }
+
+  .ws-search-more { display: flex; justify-content: space-between; align-items: center; }
+
+  .ws-search .ws-search-detail {
+    padding: var(--space-3);
+    margin-block-start: var(--space-2);
+  }
+
   .ws-search mark {
-    background: var(--floor);
-    color: inherit;
+    background: var(--surface-selected);
+    color: var(--accent-text);
+    border-radius: .15em;
     font-weight: 650;
+  }
+
+  .ws-search-mode { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .ws-search-mode-icon { font-weight: 650; }
+  .ws-suggestion-kind { margin-inline-start: var(--space-2); color: var(--muted); }
+}
+
+@media (max-width: 55rem) {
+  @layer layout {
+    .ws-search-form { grid-template-columns: minmax(0, 1fr); }
+    .ws-search-count, .ws-search-years { grid-column: 1; }
   }
 }
 
-@media (max-width: 43rem) {
+@media (max-width: 39rem) {
   @layer layout {
-    .ws-search-refine {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-
-    .ws-search-refine label {
-      grid-column: span 2;
-    }
-
-    .ws-search-refine label:nth-child(-n + 2) {
-      grid-column: span 3;
-    }
+    .ws-search-record-line { grid-template-columns: 1fr auto auto; }
+    .ws-search-record { grid-column: 1 / -1; }
+    .ws-search-columns { grid-template-columns: minmax(0, 1fr) auto; }
+    .ws-column-type, .ws-column-basket { display: none; }
   }
 }

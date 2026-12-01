@@ -144,7 +144,7 @@ def test_search_uses_the_same_release_and_indexes_original_fields(
                 "identifier": "Inv. 123",
                 "title": ["Die Krone", "Kaiserkrone"],
                 "subject": ["Goldschmiedekunst"],
-                "description": ["Hier wird Kaiser Karl der Große erwähnt."],
+                "description": ["Hier wird Kaiser Karl der Große in Wien erwähnt."],
                 "creatorLifespans": [{"label": ["Münster, Anna"]}],
             },
             {"id": "A2"},
@@ -168,7 +168,7 @@ def test_search_uses_the_same_release_and_indexes_original_fields(
         None,
         ["Münster, Anna"],
         ["Goldschmiedekunst"],
-        ["Hier wird Kaiser Karl der Große erwähnt."],
+        ["Hier wird Kaiser Karl der Große in Wien erwähnt."],
         ["Inv. 123"],
         False,
         False,
@@ -182,12 +182,26 @@ def test_search_uses_the_same_release_and_indexes_original_fields(
         "goldschmiedekunst",
         "grosse",
         "karl der grosse",
+        "wien",
         "123",
     ):
         shard = _read(out, search["terms"][workspace_search._bucket(token)])
         assert shard["buildVersion"] == manifest["buildVersion"]
         assert shard["terms"][token] == [0]
+    direct = search["direct"]["wien"]
+    assert direct["count"] == 1
+    assert len(direct["pages"]) == 1
+    direct_shard = _read(out, direct["pages"][0])
+    assert direct_shard == {
+        "buildVersion": manifest["buildVersion"],
+        "term": "wien",
+        "start": 0,
+        "objects": [row],
+    }
     assert "karl der grosse" in search["aliases"]["carolus magnus"]
+    prefixes = _read(out, search["prefixes"][workspace_search._bucket("ka")])
+    assert prefixes["buildVersion"] == manifest["buildVersion"]
+    assert "kaiserkrone" in prefixes["words"]
     assert "karls des grossen" in search["aliases"]["carolus magnus"]
     suggestions = _read(out, search["suggestions"])
     assert suggestions["buildVersion"] == manifest["buildVersion"]

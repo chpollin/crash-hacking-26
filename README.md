@@ -1,4 +1,4 @@
-# Found in Space and Time
+# Space Time Kultur(pool)Cube
 
 *(by a team of AI agents)*
 
@@ -50,7 +50,7 @@ Six working principles guide the project ([knowledge/plan.md](knowledge/plan.md#
 
 The published S2 demo uses the deterministic sample. Explore presents collection chronologies and gives access to dated, undated, placed and unplaced objects. Map, Space-time cube and Explore share filters and record provenance. The release uses both frozen DeepSeek runs alongside qualified institutional place-name matches. [Public demo](https://chpollin.github.io/crash-hacking-26/), [release record](knowledge/journal.md#2026-11-30-publish-the-verified-s2-milestone), [offline rebuild](knowledge/pipeline.md#rebuild-the-expanded-s2-site).
 
-The local workspace opens in Collections. Choose collections or object types, then open Explore to search the selected objects, inspect a catalogue record and save it to the Basket. Explore also offers a search across all 35 collections. Map shows objects with eligible places, and the space-time cube uses their catalogue dates. A mark in either view opens its contributing objects in Explore. The full OPEN export is undergoing local desktop acceptance. [Build and entry points](knowledge/pipeline.md#build-the-collection-workspace), [verification and measurements](knowledge/testing.md#collection-workspace), [open work](knowledge/journal.md#open).
+The local full OPEN workspace uses data build `22fa4ac4305126b9c6c6ec56` with 770,175 objects from 35 collections. Start in Collections, search or filter in Explore, and follow a mark on the map or in the cube back to its catalogue records. A bookmark saves a record or group in the Basket for inspection and CSV export. The geographic cube plots catalogue dates above eligible places. The object-type prototype also admits dated objects without coordinates. The correspondence prototype presents three source readings from the Wienbibliothek. [Build instructions](knowledge/pipeline.md#build-the-collection-workspace), [desktop checks](knowledge/testing.md#collection-workspace), [correspondence evidence](knowledge/relations.md#dated-wienbibliothek-correspondence-in-the-full-open-export).
 
 ## Running it
 

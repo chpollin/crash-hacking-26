@@ -20,6 +20,9 @@ from pipeline.values import texts
 
 SCHEMA_VERSION = 1
 PAGE_SIZE = 512
+DIRECT_PAGE_SIZE = 4096
+# This query spread 70,730 S3 postings across 1,004 of 1,505 generic pages.
+_DIRECT_TERMS = ("wien",)
 _WORD = re.compile(r"[^\W_]+")
 _UUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 _ACCEPTED = frozenset({"asserted", "confirmed"})
@@ -161,16 +164,24 @@ class Search:
         self._pages: list[str] = []
         self._objects: list[list] = []
         self._postings: dict[str, array[int]] = {}
+        self._direct_objects: dict[str, list[list]] = {term: [] for term in _DIRECT_TERMS}
+        self._direct_pages: dict[str, list[str]] = {term: [] for term in _DIRECT_TERMS}
         self._people: Counter[str] = Counter()
         self._labels: Counter[str] = Counter()
         self._count = 0
 
     def add(self, row: list) -> None:
-        for term in _terms(row):
+        terms = _terms(row)
+        for term in terms:
             posting = self._postings.get(term)
             if posting is None:
                 posting = self._postings[term] = array("I")
             posting.append(self._count)
+        for term in self._direct_objects.keys() & terms:
+            objects = self._direct_objects[term]
+            objects.append(row)
+            if len(objects) == DIRECT_PAGE_SIZE:
+                self._flush_direct(term)
         self._people.update(self._suggestible(row[6]))
         self._labels.update(self._suggestible((row[2], *row[7], *row[12])))
         self._count += 1
@@ -223,13 +234,44 @@ class Search:
             )
             self._objects.clear()
 
+    def _flush_direct(self, term: str) -> None:
+        objects = self._direct_objects[term]
+        if objects:
+            self._direct_pages[term].append(
+                self._publish(
+                    "search-direct",
+                    {
+                        "term": term,
+                        "start": len(self._direct_pages[term]) * DIRECT_PAGE_SIZE,
+                        "objects": objects,
+                    },
+                )
+            )
+            objects.clear()
+
     def export(self) -> dict:
         """Publish the complete search index before its parent manifest."""
         self._flush_objects()
+        direct = {}
+        for term in _DIRECT_TERMS:
+            self._flush_direct(term)
+            if self._direct_pages[term]:
+                direct[term] = {
+                    "count": len(self._postings[term]),
+                    "pageSize": DIRECT_PAGE_SIZE,
+                    "pages": self._direct_pages[term],
+                }
         suggestions = self._suggestions()
         buckets: dict[str, list[str]] = {}
+        prefix_buckets: dict[str, list[str]] = {}
         for term in self._postings:
             buckets.setdefault(_bucket(term), []).append(term)
+            if len(term) >= 3 and term.isalnum():
+                prefix_buckets.setdefault(_bucket(term[:2]), []).append(term)
+        prefixes = {
+            key: self._publish("search-prefix", {"words": sorted(words)})
+            for key, words in sorted(prefix_buckets.items())
+        }
         terms = {
             key: self._publish(
                 "search-terms",
@@ -248,6 +290,8 @@ class Search:
             "pageSize": PAGE_SIZE,
             "pages": self._pages,
             "terms": terms,
+            "direct": direct,
+            "prefixes": prefixes,
             "suggestions": suggestions,
             "aliases": {
                 name: [other for other in _NAMES if other != name] for name in _NAMES

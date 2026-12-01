@@ -80,3 +80,39 @@ test("view counts use the same unique-object eligibility as Map and Cube", () =>
     });
   }
 });
+
+test("unknown place proposals are opt-in, preserve evidence and stay outside place comparisons", () => {
+  const unknown = { ...graz, role: "unknown", status: "proposed", identityStatus: "proposed", ref: "source" };
+  const records = createSelectionIndex([
+    photo("A1", [unknown, graz], 1900, 1912),
+    photo("A2", [unknown], null),
+    photo("B1", [graz], 1900),
+    photo("B2", [{ ...unknown, lat: 91 }], 1912),
+  ]);
+  const result = evaluateSelection(records, full);
+  assert.deepEqual([...geographyGroups(records, full, result, false).shown], ["A1", "B1"]);
+  const options = { unknownPlaceProposals: true };
+  const map = geographyGroups(records, full, result, false, options);
+  assert.deepEqual([...map.proposals], ["A1", "A2"]);
+  const proposed = map.groups.find(group => group.unknownProposal);
+  assert.deepEqual([...proposed.ids], ["A1", "A2"]);
+  assert.equal(proposed.parts.get("A").claims[0].ref, "source");
+  assert.deepEqual([...geographyGroups(records, full, result, true, { ...options, from: 1912 }).shown], ["A1"]);
+  const shared = { ...full, scope: "shared" };
+  assert.equal(geographyGroups(records, shared, evaluateSelection(records, shared), false, options).proposals.size, 0);
+});
+
+test("hiding a cube collection preserves the domain and the available object counts", () => {
+  const index = createSelectionIndex([
+    photo("A1", [graz, vienna], 1850),
+    photo("B1", [graz], 1900, 1920),
+  ]);
+  const work = { ...full, connection: null };
+  const result = evaluateSelection(index, work);
+  const cube = geographyGroups(index, work, result, true, { hiddenCollections: ["A"] });
+  assert.deepEqual(cube.domain, [1850, 1920]);
+  assert.deepEqual([...cube.shown], ["B1"]);
+  assert.deepEqual([...cube.plottable], ["A1", "B1"]);
+  assert.deepEqual([...cube.availableByCollection.get("A")], ["A1"]);
+  assert.deepEqual(cube.groups.map(group => [...group.ids]), [["B1"]]);
+});

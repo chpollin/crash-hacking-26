@@ -1,4 +1,5 @@
 // Usage: node tests/site/search-browser.cjs [S2-data] [S3-data]
+//        node tests/site/search-browser.cjs http://127.0.0.1:8844
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -6,11 +7,389 @@ const { chromium } = require("playwright");
 
 const site = path.resolve(__dirname, "../../site");
 const output = path.resolve(site, "../data/site/qa/search-desktop");
-const origin = "http://search.test";
+const query = "Karl der Große";
+const workingCollection = "austrian-centre-for-digital-humanities";
+const albertinaPrints = [
+  "a63cb06f-be50-4e88-baee-6d356c004c6d",
+  "02d4d688-b168-415f-ac3c-76f72d5d0a4b",
+  "bec996ed-f919-4b21-b9d4-c0ab7bc8d936",
+  "cd5d95eb-9279-4a27-86e5-6a758acfc4b8",
+  "45d0bc37-f44c-4693-9704-32f72c73b9fb",
+  "efba3a6e-3f91-4bcd-8814-c747d31c77e2",
+  "4ac33d42-a948-45bd-870f-9a13abbdb338",
+];
 
-async function examine(browser, release, data) {
+const queryInput = page => page.locator("#ws-search-query");
+const rows = page => page.locator(".ws-search-result");
+const status = page => page.locator(".ws-search-status");
+const location = page => new URL(page.url()).searchParams;
+const rowIds = page => rows(page).evaluateAll(items => items.map(item =>
+  new URL(item.querySelector(".ws-search-record").href).searchParams.get("record")));
+
+async function open(page, origin, params) {
+  await page.goto(new URL("?" + new URLSearchParams(params), origin).href);
+}
+
+async function expectCount(page, count) {
+  await status(page).filter({ hasText: new RegExp("^" + count.toLocaleString("en") + " results?$") }).waitFor();
+}
+
+async function chooseDating(page, label) {
+  const dating = page.locator(".ws-search-date-field details");
+  await dating.locator("summary").press("Enter");
+  await dating.getByRole("button", { name: new RegExp("^" + label + "(?: \\(.*\\))?$") }).press("Enter");
+}
+
+async function checkNavigation(page) {
+  const links = page.getByRole("navigation", { name: "Views" }).getByRole("link");
+  assert.deepEqual(await links.allTextContents(), ["Collections", "Explore", "Map", "Space-time cube"]);
+}
+
+async function checkOpenAndSave(page, expectedId) {
+  const row = rows(page).first();
+  const hit = row.locator(".ws-search-record");
+  const save = row.locator(".ws-search-save");
+  const detail = row.locator(".ws-search-detail");
+  const input = queryInput(page);
+  const oldInput = await input.elementHandle();
+  const ids = await rowIds(page);
+  const existingURL = location(page);
+  assert.equal(ids[0], expectedId);
+  assert.match(await save.getAttribute("aria-label"), /^Save/);
+  await hit.press("Enter");
+  await detail.locator(".ws-object-card").waitFor();
+  await page.waitForURL(url => url.searchParams.get("record") === expectedId);
+  assert.equal(await hit.getAttribute("aria-expanded"), "true");
+  assert.equal(await oldInput.evaluate(el => el.isConnected), true, "Opening a hit retains the search surface");
+  assert.deepEqual(await rowIds(page), ids);
+  for (const key of ["view", "q", "searchCollection", "searchType"]) {
+    assert.equal(location(page).get(key), existingURL.get(key));
+  }
+  await save.click();
+  assert.match(await save.getAttribute("aria-label"), /^Remove/);
+  assert.equal(await detail.isVisible(), true);
+  await page.reload();
+  await detail.locator(".ws-object-card").waitFor();
+  assert.match(await save.getAttribute("aria-label"), /^Remove/);
+  await hit.press("Escape");
+  await detail.waitFor({ state: "hidden" });
+  assert.equal(await hit.getAttribute("aria-expanded"), "false");
+  assert.equal(await hit.evaluate(el => el === document.activeElement), true);
+  await save.click();
+  assert.match(await save.getAttribute("aria-label"), /^Save/);
+}
+
+async function checkBackAfterPagination(page) {
+  const date = page.locator(".ws-search-date-field summary");
+  await chooseDating(page, "Dated");
+  await expectCount(page, 42);
+  await page.getByRole("button", { name: "Show more results" }).press("Enter");
+  const hit = rows(page).nth(30).locator(".ws-search-record");
+  await hit.waitFor();
+  const searchURL = page.url();
+  const position = () => hit.evaluate(el => ({
+    focused: el === document.activeElement,
+    count: document.querySelectorAll(".ws-search-result").length,
+    top: el.getBoundingClientRect().top,
+  }));
+  const before = await position();
+  assert.equal(before.focused, true);
+  await hit.press("Enter");
+  await rows(page).nth(30).locator(".ws-search-detail .ws-object-card").waitFor();
+  await page.goBack();
+  await page.waitForURL(searchURL);
+  await hit.waitFor();
+  await page.waitForFunction(() => document.activeElement === document.querySelectorAll(".ws-search-record")[30]);
+  const restored = await position();
+  assert.equal(await date.innerText(), "Dated");
+  assert.equal(restored.count, before.count);
+  assert.ok(Math.abs(restored.top - before.top) <= 1, JSON.stringify({ before, restored }));
+  await page.reload();
+  await hit.waitFor();
+}
+
+async function checkBasketReturn(page, origin) {
+  const recordId = "127023c9-4579-4255-85e8-5b27357eebce";
+  await open(page, origin, { view: "collections" });
+  await page.locator('[data-key="selection-albertina"]').check();
+  await page.locator('[data-key="collection-open-full"]').click();
+  await page.getByRole("link", { name: "Search all collections", exact: true }).click();
+  await queryInput(page).fill(query);
+  await queryInput(page).press("Enter");
+  await expectCount(page, 51);
+  const sort = page.locator(".ws-search-group .ws-column-title").first();
+  await sort.locator("summary").press("Enter");
+  await sort.getByRole("button", { name: "Title A–Z", exact: true }).press("Enter");
+  const firstBatch = await rowIds(page);
+  assert.equal(firstBatch.length, 30);
+  assert.ok(!firstBatch.includes(recordId));
+  await page.getByRole("button", { name: "Show more results" }).press("Enter");
+  const expected = await rowIds(page);
+  assert.equal(new Set(expected).size, 51);
+  const mak = page.locator('.ws-search-group[data-collection^="mak-"]');
+  const dating = mak.locator(".ws-column-date");
+  await dating.locator("summary").press("Enter");
+  await dating.getByRole("button", { name: "Oldest first", exact: true }).press("Enter");
+  assert.equal(await rows(page).count(), 51);
+  assert.equal(location(page).get("searchSort"), "oldest");
+  assert.equal(await dating.locator("summary").evaluate(node => node === document.activeElement), true);
+  assert.equal(await page.locator('.ws-column-date summary[data-sort-active="oldest"]').count(),
+    await page.locator(".ws-search-group").count());
+  const titleSort = mak.locator(".ws-column-title");
+  await titleSort.locator("summary").press("Enter");
+  await titleSort.getByRole("button", { name: "Title A–Z", exact: true }).press("Enter");
+  assert.deepEqual(await rowIds(page), expected);
+  const result = page.locator(`.ws-search-result[data-record-id="${recordId}"]`);
+  const trigger = result.locator(".ws-search-record");
+  await trigger.press("Enter");
+  const card = result.locator(".ws-search-detail");
+  await card.getByText("Image could not be loaded.", { exact: true }).waitFor();
+  await card.getByRole("link", { name: /Image rights.*Public Domain Mark/ }).waitFor();
+  const bookmark = result.locator(".ws-search-save");
+  await bookmark.press("Enter");
+  assert.equal(await bookmark.getAttribute("aria-pressed"), "true");
+  const position = () => page.locator("#workspace-main").evaluate(main => main.scrollTop);
+  const before = await position();
+  assert.ok(before > 0);
+  const exploreUrl = page.url();
+
+  await page.locator("#workspace-basket").click();
+  const saved = page.locator(`tr[data-record-id="${recordId}"]`);
+  await saved.waitFor();
+  assert.equal(await page.locator(".ws-explorer tr[data-record-id]").count(), 1);
+  await page.screenshot({ path: path.join(output, "m3-basket.png") });
+  await page.goBack();
+  await page.waitForURL(exploreUrl);
+  await card.getByText("Image could not be loaded.", { exact: true }).waitFor();
+  assert.deepEqual(await rowIds(page), expected);
+  assert.equal(location(page).get("searchSort"), "title");
+  assert.ok(Math.abs(await position() - before) <= 1);
+  assert.equal(await bookmark.evaluate(node => node === document.activeElement), true);
+  await page.screenshot({ path: path.join(output, "m3-return.png") });
+  await bookmark.press("Escape");
+  await card.waitFor({ state: "hidden" });
+  assert.equal(await trigger.evaluate(node => node === document.activeElement), true);
+  await bookmark.press("Enter");
+  assert.equal(await bookmark.getAttribute("aria-pressed"), "false");
+}
+
+async function checkLegacyLinks(page, origin, expectedId, full) {
+  const filters = full ? { searchCollection: "albertina", searchType: "print" } : {};
+  for (const legacy of [{ view: "search" }, { view: "explorer", scope: "search" }]) {
+    await open(page, origin, { ...legacy, ...filters, q: query, record: expectedId });
+    await page.waitForURL(url => url.searchParams.get("view") === "explore");
+    await rows(page).first().locator(".ws-search-detail .ws-object-card").waitFor();
+    assert.equal(await queryInput(page).inputValue(), query);
+    assert.equal(location(page).get("scope"), "search");
+    assert.equal(location(page).get("record"), expectedId);
+    if (full) assert.deepEqual(await rowIds(page), albertinaPrints);
+  }
+  const work = JSON.stringify({ collections: { [workingCollection]: null } });
+  await open(page, origin, { view: "explorer", work });
+  await rows(page).first().waitFor();
+  assert.equal(location(page).get("view"), "explore");
+  assert.equal(location(page).get("scope"), "collections");
+  assert.deepEqual(JSON.parse(location(page).get("work")).collections, { [workingCollection]: null });
+  await open(page, origin, { view: "explorer", mode: "basket", work });
+  await page.locator(".ws-explorer-status").filter({ hasText: /^Basket \(0 objects\)$/ }).waitFor();
+  assert.equal(location(page).get("view"), "explore");
+  assert.equal(location(page).get("mode"), "basket");
+}
+
+async function checkSelectedCollections(page, origin) {
+  const work = JSON.stringify({ collections: { albertina: null } });
+  await open(page, origin, { view: "explorer", work });
+  await expectCount(page, 137747);
+  const workingLink = rows(page).first().locator(".ws-search-record");
+  const workingUrl = new URL(await workingLink.getAttribute("href"), origin);
+  assert.equal(workingUrl.searchParams.get("scope"), "collections");
+  await page.goto(workingUrl.href);
+  await rows(page).first().locator(".ws-object-card").waitFor();
+  const input = queryInput(page);
+  await input.fill(query);
+  await input.press("Enter");
+  await expectCount(page, 20);
+  assert.equal(location(page).get("scope"), "work-search");
+  await page.getByRole("link", { name: "Search all collections", exact: true }).click();
+  await expectCount(page, 51);
+  assert.equal(location(page).get("scope"), "search");
+  await page.getByRole("link", { name: "Search selected collections", exact: true }).click();
+  await expectCount(page, 20);
+  await page.getByRole("button", { name: "Reset search" }).press("Enter");
+  await expectCount(page, 137747);
+  assert.equal(location(page).get("scope"), "collections");
+  assert.deepEqual(JSON.parse(location(page).get("work")).collections, { albertina: null });
+  assert.equal(await input.inputValue(), "");
+  assert.equal(await rows(page).count(), 30);
+}
+
+async function checkGlobalReset(page, origin) {
+  await open(page, origin, { view: "explore", scope: "search", q: query, searchCollection: "albertina",
+    searchType: "drawing", searchDate: "dated", searchSort: "title", record: "e4b80b24-69dd-4052-ae77-78c58f03bb37" });
+  await page.locator(".ws-object-card").waitFor();
+  await page.getByRole("button", { name: "Reset search" }).press("Enter");
+  await page.waitForURL(url => !url.searchParams.has("q"));
+  assert.deepEqual([...location(page)], [["view", "explore"], ["scope", "search"]]);
+  assert.equal(await queryInput(page).inputValue(), "");
+  assert.equal(await queryInput(page).evaluate(input => input === document.activeElement), true);
+  assert.equal(await rows(page).count(), 0);
+  assert.equal(await page.locator(".ws-search-refine").isVisible(), false);
+  assert.equal(await page.locator(".ws-search-label").innerText(), "All collections");
+  await page.reload();
+  await queryInput(page).waitFor();
+  assert.equal(await rows(page).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Reset search" }).count(), 0);
+}
+
+async function checkHighlightsAndMode(page, origin) {
+  await open(page, origin, { view: "explore", scope: "search", q: "Ok" });
+  await expectCount(page, 35);
+  await page.locator(".ws-search-mode").getByText("Full text", { exact: true }).waitFor();
+  const firstHit = rows(page).first().locator(".ws-search-excerpt mark").first();
+  assert.equal(await firstHit.innerText(), "ÖK");
+  assert.notEqual(await firstHit.evaluate(node => getComputedStyle(node).backgroundColor), "rgba(0, 0, 0, 0)");
+  await open(page, origin, { view: "explore", scope: "search", q: query });
+  await expectCount(page, 51);
+  await page.locator(".ws-search-mode").getByText("Name variants", { exact: true }).waitFor();
+  const input = queryInput(page);
+  await input.focus();
+  await input.press("ArrowDown");
+  await input.press("Enter");
+  await page.waitForURL(url => url.searchParams.get("searchMode") === "text");
+  await page.locator(".ws-search-mode").getByText("Full text", { exact: true }).waitFor();
+  await page.reload();
+  await page.locator(".ws-search-mode").getByText("Full text", { exact: true }).waitFor();
+}
+
+async function checkSearch(page, origin, release, setFailure) {
+  const full = release === "S3";
+  const expectedCount = full ? 51 : 1;
+  await open(page, origin, { view: "collections" });
+  await page.getByRole("link", { name: "Explore", exact: true }).click();
+  const input = queryInput(page);
+  await input.waitFor();
+  await checkNavigation(page);
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: path.join(output, release + "-entry.png") });
+  const start = performance.now();
+  await input.fill(query);
+  await input.press("Enter");
+  await expectCount(page, expectedCount);
+  console.log(release + " keyword search: " + expectedCount + " records in " + Math.round(performance.now() - start) + " ms");
+  assert.equal(location(page).get("view"), "explore");
+  assert.equal(location(page).get("q"), query);
+  assert.equal(await page.locator(".ws-search-actions").getByRole("link", { name: "Explorer", exact: true }).count(), 0);
+  if (full) assert.equal(await page.locator(".ws-search-geography").count(), 0);
+  await page.screenshot({ path: path.join(output, release + "-karl.png") });
+  if (full) {
+    const groups = page.locator(".ws-search-group");
+    const mak = page.locator('.ws-search-group[data-collection^="mak-"]');
+    const firstGroup = groups.first();
+    const columns = await firstGroup.locator(".ws-search-columns").boundingBox();
+    assert.ok(columns.y > (await firstGroup.getByRole("heading").boundingBox()).y);
+    assert.ok(columns.y < (await rows(page).first().boundingBox()).y);
+    assert.ok((await firstGroup.locator("h2").boundingBox()).y < (await rows(page).first().boundingBox()).y);
+    assert.equal(await firstGroup.getByRole("img", { name: "Unclassified" }).first().innerText(), "");
+    const albertina = rows(page).filter({ has: page.locator('[data-search-key="record-e4b80b24-69dd-4052-ae77-78c58f03bb37"]') });
+    await albertina.locator(".ws-search-record").press("Enter");
+    const albertinaCard = albertina.locator(".ws-object-card");
+    const facts = albertinaCard.locator(".ws-object-summary");
+    await facts.getByRole("link", { name: "CC0 1.0", exact: true }).waitFor();
+    assert.equal(await facts.getByText("1510", { exact: true }).count(), 1);
+    await facts.getByText("From the institution", { exact: true }).waitFor();
+    await albertinaCard.getByRole("link", { name: "Image rights: Public Domain Mark" }).waitFor();
+    assert.equal(await albertinaCard.locator("details").first().getAttribute("open"), null);
+    await albertina.locator(".ws-search-record").press("Enter");
+    assert.equal(await rows(page).count(), 30);
+    assert.equal(await mak.locator(".ws-search-result").count(), 1);
+    await page.getByRole("button", { name: "Show more results" }).press("Enter");
+    assert.equal(await rows(page).count(), 51);
+    assert.equal(await mak.count(), 1);
+    assert.equal(await mak.locator(".ws-search-result").count(), 6);
+    assert.deepEqual(await groups.locator("h2 .num").evaluateAll(nodes =>
+      nodes.map(node => node.firstChild.textContent)), ["20", "9", "6", "6", "5", "4", "1"]);
+    assert.equal(new Set(await rowIds(page)).size, 51);
+    assert.equal((await rowIds(page))[39], "127023c9-4579-4255-85e8-5b27357eebce");
+    const art = rows(page).nth(39);
+    await art.locator(".ws-search-record").press("Enter");
+    await art.locator(".ws-object-card").waitFor();
+    assert.match(await art.locator(".ws-object-card").innerText(), /Andachtsbild, kleines/);
+    const summary = art.locator(".ws-object-summary");
+    await summary.getByText("Inventory number", { exact: true }).waitFor();
+    assert.equal(await summary.getByText("AÖMV/15932", { exact: true }).count(), 1);
+    assert.equal(await summary.getByText("Current location", { exact: true }).count(), 0);
+    assert.equal(await art.getByRole("link", { name: "Open original record" }).count(), 1);
+    const date = art.locator(".ws-field-note").filter({ hasText: "Catalogue wording" });
+    await date.waitFor();
+    assert.match(await date.innerText(), /2\. Hälfte 18\. Jh\./);
+    await page.screenshot({ path: path.join(output, "s3-explore-object-desktop.png") });
+    await page.setViewportSize({ width: 360, height: 740 });
+    await art.scrollIntoViewIfNeeded();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+    assert.equal(await page.locator("#workspace-main").evaluate(main => main.scrollWidth), 360);
+    await page.screenshot({ path: path.join(output, "s3-explore-object-mobile.png") });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const artTitle = art.locator(".ws-search-record");
+    await artTitle.press("Enter");
+    assert.equal(await artTitle.getAttribute("aria-expanded"), "false");
+    assert.equal(await artTitle.evaluate(node => node === document.activeElement), true);
+  }
+
+  await input.fill("Carolus");
+  const suggestion = page.getByRole("option", { name: "Carolus Magnus", exact: true });
+  await suggestion.getByText(expectedCount + (full ? " results" : " result"), { exact: true }).waitFor();
+  await input.press("ArrowDown");
+  assert.ok(await input.getAttribute("aria-activedescendant"));
+  await input.press("Escape");
+  assert.equal(await input.getAttribute("aria-expanded"), "false");
+  await input.press("ArrowDown");
+  await input.press("ArrowDown");
+  await input.press("Enter");
+  await page.waitForURL(url => url.searchParams.get("q") === "Carolus Magnus");
+  await expectCount(page, expectedCount);
+
+  await input.fill(query);
+  await input.press("Enter");
+  await expectCount(page, expectedCount);
+  const expectedId = full ? albertinaPrints[0] : "56bd2025-8153-4b25-89aa-cda22da12362";
+  if (full) {
+    await checkBackAfterPagination(page);
+    await chooseDating(page, "Any date");
+    await expectCount(page, 51);
+    await page.locator("select[name=collection]").selectOption("albertina");
+    await expectCount(page, 20);
+    assert.equal(location(page).get("searchCollection"), "albertina");
+    await page.locator("select[name=type]").selectOption("print");
+    await expectCount(page, 7);
+    assert.equal(location(page).get("searchType"), "print");
+    assert.deepEqual(await rowIds(page), albertinaPrints);
+  }
+  await checkOpenAndSave(page, expectedId);
+  await checkLegacyLinks(page, origin, expectedId, full);
+  if (full) {
+    await checkSelectedCollections(page, origin);
+    await checkGlobalReset(page, origin);
+    await checkHighlightsAndMode(page, origin);
+  }
+  await open(page, origin, { view: "search", q: "zzqqxxnonexistent" });
+  await page.getByText(/No results for/).waitFor();
+  assert.equal(await rows(page).count(), 0);
+  await chooseDating(page, "Dated");
+  await page.getByRole("button", { name: "Clear filters" }).press("Enter");
+  assert.equal(location(page).has("searchDate"), false);
+  assert.equal(await queryInput(page).inputValue(), "zzqqxxnonexistent");
+
+  setFailure(true);
+  await open(page, origin, { view: "search", q: query });
+  await page.getByText(/The search index is unavailable/).waitFor();
+  setFailure(false);
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expectCount(page, expectedCount);
+  console.log(release + " unified navigation, inline details, basket, legacy links and retry passed.");
+}
+
+async function examine(browser, { origin, release, data }) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  const requests = [];
   const errors = [];
   let simulateFailure = false;
   page.on("pageerror", error => errors.push(error.message));
@@ -20,13 +399,12 @@ async function examine(browser, release, data) {
     if (simulateFailure && url.pathname.includes("/search-terms-")) {
       return route.fulfill({ status: 503, body: "" });
     }
+    if (!data) return route.continue();
     const isData = url.pathname.startsWith("/data/");
     const root = isData ? data : site;
     const file = path.resolve(root, decodeURIComponent(url.pathname.slice(isData ? 6 : 1)) || "index.html");
     assert.ok(file.startsWith(root + path.sep));
     try {
-      const { size } = await fs.stat(file);
-      requests.push({ path: url.pathname, bytes: size });
       await route.fulfill({ path: file });
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
@@ -34,62 +412,38 @@ async function examine(browser, release, data) {
     }
   });
   try {
-    await page.goto(origin + "/?view=search");
-    const input = page.locator("#ws-search-query");
-    await input.waitFor();
-    await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({path: path.join(output, release + "-entry.png")});
-    const start = performance.now();
-    const offset = requests.length;
-    await input.fill("Karl der Große");
-    await input.press("Enter");
-    const status = page.locator(".ws-search-status");
-    await page.waitForFunction(() => /record|unavailable/i.test(document.querySelector(".ws-search-status")?.textContent));
-    const message = await status.innerText();
-    const elapsed = Math.round(performance.now() - start);
-    const assets = requests.slice(offset);
-    const bytes = assets.reduce((sum, asset) => sum + asset.bytes, 0);
-    console.log(JSON.stringify({release, message, elapsed, requests: assets.length, bytes}));
-    assert.match(message, /^[\d,]+ records?$/);
-    await page.screenshot({path: path.join(output, release + "-karl.png")});
-    const first = page.locator(".ws-search-record").first();
-    const title = await first.innerText();
-    await first.click();
-    await page.waitForURL(/view=explorer/);
-    await page.goBack();
-    await first.waitFor();
-    assert.equal(await first.innerText(), title);
-    assert.equal(await input.inputValue(), "Karl der Große");
-    await input.fill("Carolus");
-    await page.getByRole("option", {name: "Carolus Magnus", exact: true}).waitFor();
-    await input.press("ArrowDown");
-    assert.ok(await input.getAttribute("aria-activedescendant"));
-    await input.press("Escape");
-    assert.equal(await input.getAttribute("aria-expanded"), "false");
-    await input.fill("Carolus Magnus");
-    await input.press("Enter");
-    await page.waitForURL(/q=Carolus/);
-    await first.waitFor();
-    assert.equal(await status.innerText(), message);
-    await page.reload();
-    await first.waitFor();
-    assert.equal(await status.innerText(), message);
-    const selectedDate = page.locator("select[name=date]");
-    await selectedDate.selectOption("undated");
-    assert.equal(await page.locator("input[name=from]").isDisabled(), true);
-    await selectedDate.selectOption("");
-    await first.waitFor();
-    await input.fill("zzqqxxnonexistent");
-    await input.press("Enter");
-    await page.getByText(/No matching records/).waitFor();
-    assert.equal(await page.locator(".ws-search-record").count(), 0);
-    simulateFailure = true;
-    await page.goto(origin + "/?view=search&q=Karl+der+Gro%C3%9Fe");
-    await page.getByText(/The search index is unavailable/).waitFor();
-    simulateFailure = false;
-    await page.getByRole("button", {name: "Retry"}).click();
-    await page.locator(".ws-search-record").first().waitFor();
-    assert.equal(await status.innerText(), message);
+    await checkSearch(page, origin, release, value => { simulateFailure = value; });
+    if (release === "S3") {
+      await checkBasketReturn(page, origin);
+      const exploreUrl = page.url();
+      await page.getByRole("link", { name: "About", exact: true }).click();
+      const about = page.getByRole("article", { name: "Space Time Kultur(pool)Cube" });
+      await about.waitFor();
+      assert.equal(location(page).get("view"), "about");
+      assert.equal(await about.locator(".ws-about-institutions li").count(), 35);
+      await about.getByText("770,175 records from 35 holding institutions.", { exact: true }).waitFor();
+      await about.getByText("26 November 2026", { exact: true }).waitFor();
+      assert.equal(await about.getByRole("link", { name: "Kulturpool", exact: true }).getAttribute("href"), "https://kulturpool.at/");
+      const works = about.getByRole("combobox", { name: "Select a work" });
+      await works.waitFor();
+      const choices = await works.locator("option").evaluateAll(options => options.map(option => option.value));
+      assert.ok(choices.length > 1);
+      const another = choices.find(id => id && id !== choices[0]);
+      await works.selectOption(another);
+      const openRecord = about.getByRole("link", { name: "Open in Explore" });
+      const recordUrl = new URL(await openRecord.getAttribute("href"), origin);
+      assert.equal(recordUrl.searchParams.get("record"), another);
+      assert.equal(recordUrl.searchParams.get("q"), query);
+      await page.goBack();
+      await page.waitForURL(exploreUrl);
+      await expectCount(page, 51);
+    }
+    if (data && JSON.parse(await fs.readFile(path.join(data, "workspace.json"), "utf8")).search.prefixes) {
+      const work = JSON.stringify({ collections: { [workingCollection]: null } });
+      await open(page, origin, { view: "explore", scope: "work-search", work, q: "baedek* konstantinop*" });
+      await expectCount(page, 1);
+      assert.deepEqual(await rowIds(page), ["2d72ff32-ffd9-4c35-9ff7-1959bfac591c"]);
+    }
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
@@ -97,11 +451,17 @@ async function examine(browser, release, data) {
 }
 
 (async () => {
-  await fs.mkdir(output, {recursive: true});
-  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_EXECUTABLE_PATH});
+  await fs.mkdir(output, { recursive: true });
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
   try {
-    await examine(browser, "S2", path.resolve(process.argv[2] ?? "site/data"));
-    await examine(browser, "S3", path.resolve(process.argv[3] ?? "data/site/full-open/data"));
+    const [arg, s3Data] = process.argv.slice(2);
+    if (arg?.startsWith("http")) {
+      await examine(browser, { origin: new URL(arg).origin, release: "S3" });
+    } else {
+      const origin = "http://search.test";
+      await examine(browser, { origin, release: "S2", data: path.resolve(arg ?? "site/data") });
+      await examine(browser, { origin, release: "S3", data: path.resolve(s3Data ?? "data/site/full-open/data") });
+    }
   } finally {
     await browser.close();
   }

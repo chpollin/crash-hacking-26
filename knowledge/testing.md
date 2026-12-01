@@ -172,6 +172,23 @@ The workspace export over the full OPEN graph, source records and raw archive to
 
 The S2 catalogue is 52,686 bytes and the files it references total 26,425,191 bytes including the catalogue. The S2 and S3 catalogue files compress with gzip to 15,305 and 144,389 bytes. The local browser harness serves uncompressed files. Details and the object index are fetched when needed.
 
+### Public V1 delivery preflight (1 December 2026)
+
+The local full OPEN catalogue for build `3d8a330607a84fb572449d00` is 517,066 bytes. All 8,301 distinct workspace JSON paths referenced directly in it exist on disk. Including the catalogue, these files total 3,055,182,438 bytes. The count includes 1,762 search files in addition to the candidate, detail, object index and ID files counted above. This checks file presence and size. Content and cross-origin delivery require separate checks.
+
+Cold desktop Chromium sessions on local port 8847 opened Explore directly with each query. The measurement reads same-origin data resource timings after the first result row appears. Body sizes exclude HTTP headers. The final column measures the end of the last data response from navigation start.
+
+| Query | Unique results | Data requests | Encoded body bytes | Last data response |
+|---|---:|---:|---:|---:|
+| Karl der Große | 51 | 60 | 16,672,944 | 331 ms |
+| Wien | 70,730 | 1,006 | 180,361,090 | 3,741 ms |
+
+Encoded and decoded sizes matched on this local server. Repeat on the chosen host with compression and cold caches before accepting public performance.
+
+The candidate-row index for the single-word query “Wien” was replayed against the same 770,175 records in build `2cc0b0b8683a35469ad5be3c`. Both paths returned the same 70,730 ordered IDs, match fields, snippets and facet counts. The control query “Karl der Große” returned 51 results through the existing index. In fresh Chromium contexts with local file responses, “Wien” fell from 1,006 to 19 data requests and from 180,361,090 to 35,405,919 uncompressed bytes. Compressing each response offline with gzip level 6 reduced the respective totals to 44.68 MB and 7.91 MB. The median time to the first result row across three desktop runs per path was 4.81 s before and 2.71 s after. This timing includes the local browser harness. At 360 × 740, the same comparison yielded 5.38 s and 2.49 s in one run per path. The export costs 18 additional immutable shards totaling 34.86 MB before HTTP compression. The replay report is at `data/site/qa/search-direct-replay/performance.json`.
+
+Two independent full exports of build `22fa4ac4305126b9c6c6ec56` produced byte-identical catalogues and direct shards. All 18 direct shard fingerprints matched their filenames. In the new build, the same local harness recorded 1,006 versus 19 requests and 180,361,190 versus 35,393,551 uncompressed bytes. One fresh desktop run per path reached the first result row in 5.07 s and 2.36 s respectively. The report is at `data/site/qa/search-direct-s3/performance.json`.
+
 ### S3 desktop workspace measurements
 
 At 1280 × 800, Collections opened in 341 ms and loaded 599,621 uncompressed bytes. The 402,322-byte catalogue was the only data file in the startup path. Adding OÖ Landes-Kultur GmbH, the largest collection with 184,713 objects, loaded 46,493,397 bytes and took 1,638 ms to show the draft. Opening the working set took a further 1,738 ms and loaded 17,583 bytes. Explorer reused the index shards already loaded for the draft. Searching for “al” returned 34,833 objects in 173 ms. Clearing the search restored the full set in 1 ms.
@@ -179,6 +196,8 @@ At 1280 × 800, Collections opened in 341 ms and loaded 599,621 uncompressed byt
 The Wienbibliothek map plotted 92,488 of 166,012 objects under the roles and evidence enabled by the test. The median time from a drag event to the animation frame after the redraw was 7 ms, and the 95th percentile was 33 ms. The cube represented 89,597 objects in 5,877 place and date groups. A separate direct cube load fetched 90.45 MB, and the first frame appeared after 2.19 s. During rotation, simplified drawing took 23 ms at the median and 30 ms at the 95th percentile. The full marks return when the gesture ends. The harness measures local Chromium with uncompressed files and writes the map and Explorer results to `data/site/qa/workspace-desktop/performance.json`. Public delivery would depend on hosting, compression, network conditions and the reader's device.
 
 ## How to run
+
+For the local full OPEN acceptance preview, run `node tests/site/full-open-reference-cases.mjs http://127.0.0.1:8848/`. It reads the served catalogue and immutable shards through the workspace loader, checks the five reference IDs under three combinations of place role and proposal visibility, and verifies the associated map and cube group IDs. The image cases cover the devotional print's Public Domain Mark and the Mahler typescript's InC status. A sixth case checks the literal Albertina date and its missing primary interval. The older export fails on that final assertion with 2–1912.
 
 For the [local full OPEN build](pipeline.md#build-a-local-full-open-site), run `node tests/site/full-open-browser.cjs data/site/full-open full data/open/manifest.json`. To measure the same desktop path on S2, use `node tests/site/full-open-browser.cjs site sample data/open/manifest.json`. Both open Explore in fresh Chromium contexts, read the 35 coverage rows and drill into an Albertina period, decade and record group. The optional harvest manifest supplies independent expected OPEN counts.
 
