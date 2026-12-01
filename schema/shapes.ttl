@@ -1,0 +1,77 @@
+@prefix kp: <https://chpollin.github.io/crash-hacking-26/vocab/> .
+@prefix oa: <http://www.w3.org/ns/oa#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix schema: <https://schema.org/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+kp:EvidenceClaimShape a sh:NodeShape ;
+    sh:targetClass kp:EvidenceClaim ;
+    sh:property [
+        sh:path kp:subject ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:maxCount 1
+    ], [
+        sh:path kp:predicate ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:maxCount 1
+    ], [
+        sh:path kp:object ; sh:minCount 1 ; sh:maxCount 1
+    ], [
+        sh:path kp:status ; sh:hasValue "proposal" ; sh:maxCount 1
+    ], [
+        sh:path prov:wasDerivedFrom ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class oa:SpecificResource ; sh:node kp:EvidenceResourceShape
+    ], [
+        sh:path prov:wasGeneratedBy ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ; sh:class prov:Activity ; sh:node kp:EvidenceActivityShape
+    ], [
+        sh:path schema:sameAs ; sh:maxCount 0
+    ] .
+
+kp:EvidenceResourceShape a sh:NodeShape ;
+    sh:property [
+        sh:path oa:hasSource ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ; sh:class prov:Entity ; sh:node kp:SourceFieldShape
+    ], [
+        sh:path oa:hasSelector ;
+        sh:qualifiedValueShape [
+            sh:class oa:TextQuoteSelector ;
+            sh:property [ sh:path oa:exact ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ]
+        ] ;
+        sh:qualifiedMinCount 1 ; sh:qualifiedMaxCount 1
+    ], [
+        sh:path oa:hasSelector ;
+        sh:qualifiedValueShape [
+            sh:class oa:TextPositionSelector ;
+            sh:property [
+                sh:path oa:start ; sh:datatype xsd:integer ; sh:minInclusive 0 ;
+                sh:minCount 1 ; sh:maxCount 1 ; sh:lessThan oa:end
+            ], [
+                sh:path oa:end ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1
+            ]
+        ] ;
+        sh:qualifiedMinCount 1 ; sh:qualifiedMaxCount 1
+    ] ;
+    sh:sparql [
+        sh:message "The quote must exactly match the frozen source text at its code point offsets." ;
+        sh:select """
+            SELECT $this WHERE {
+                $this <http://www.w3.org/ns/oa#hasSource>/<https://schema.org/text> ?text ;
+                      <http://www.w3.org/ns/oa#hasSelector> ?pos, ?quote .
+                ?pos <http://www.w3.org/ns/oa#start> ?start ;
+                     <http://www.w3.org/ns/oa#end> ?end .
+                ?quote <http://www.w3.org/ns/oa#exact> ?exact .
+                FILTER (?end > STRLEN(?text) || SUBSTR(?text, ?start + 1, ?end - ?start) != ?exact)
+            }
+        """
+    ] .
+
+kp:SourceFieldShape a sh:NodeShape ;
+    sh:property [
+        sh:path schema:text ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1
+    ], [
+        sh:path kp:sourceSnapshot ; sh:class prov:Entity ; sh:nodeKind sh:IRI ;
+        sh:minCount 1 ; sh:maxCount 1
+    ] .
+
+kp:EvidenceActivityShape a sh:NodeShape ;
+    sh:property [
+        sh:path prov:used ; sh:class prov:Entity ; sh:nodeKind sh:IRI ; sh:minCount 1
+    ] .

@@ -163,13 +163,21 @@ Decided on 2026-11-30 after the pattern of Klawiter-Rescue (`pipeline/print_volu
 
 | Concept | Standard form | Replaces or explains |
 |---|---|---|
-| Where a value stands in the record | `oa:hasSource` (the record) and `oa:hasSelector` with an `oa:TextPositionSelector` (`oa:start`, `oa:end`, `oa:exact`) | `kp:span`, `kp:verbatim` |
+| Where a value stands in the record | An `oa:SpecificResource` links to the frozen field value with `oa:hasSource`. Its `oa:TextPositionSelector` stores `oa:start` and `oa:end`, and its `oa:TextQuoteSelector` stores `oa:exact`. | `kp:span`, `kp:verbatim` |
 | A rule or a prompt version | node of type `prov:Plan` with `kp:algorithmVersion` and `kp:sourceSha256` (rule) or `kp:promptSha256` (prompt) | the rule or prompt id in `kp:producer` |
 | A run of a rule set or an LLM | `prov:Activity` with `prov:qualifiedAssociation` (`prov:agent` as `prov:SoftwareAgent`, `prov:hadPlan`) and `prov:used` for every input file with its SHA-256 | `kp:run` |
 | A value | `prov:wasGeneratedBy` the activity; type `kp:VerbatimValue` when it quotes the record, `kp:DerivedValue` when a rule or an authority derived it (EDTF date, coordinate, normalised name) with `prov:wasDerivedFrom` its basis | `kp:origin` stays as the summary the cube counts |
 | A person's decision | `prov:Activity` with the person as `prov:Agent` (`prov:Person`), `prov:endedAtTime`, the decision (confirm, correct, reject, missing value) and the value it is about; a correction is a new value with `prov:wasRevisionOf` the proposal, which stays in the graph | `kp:humanVerified` becomes true only through such a node; LLM judgements are separate activities with a `prov:SoftwareAgent` and never set it |
 
 Checks in stage 7, run per shard: every term is defined in `schema/context.jsonld`; a JSON-LD to RDF round trip keeps every node; SHACL shapes in `schema/shapes.ttl` (every value has a generating activity, every activity a plan and an agent, every LLM value status `proposal` unless a person's decision confirms it, every coordinate a `prov:wasDerivedFrom` an authority); a SPARQL constraint that every `oa:exact` equals the text of its source field at `oa:start`–`oa:end`. Deliberately broken copies must fail. RDF libraries (`rdflib`, `pyshacl`) are admitted for validation only, not for the build.
+
+### Evidence claims for Gazetteer and archived DeepSeek proposals
+
+The candidate projection emits `kp:EvidenceClaim` as an additional type on a `kp:Statement` and `prov:Entity`. Its `kp:subject`, `kp:predicate` and `kp:object` express the proposed content. The subject and predicate are IRIs. The object can be a candidate place IRI or literal text when the extracted name has no authority resolution in the case. The statement has status `proposal`. Domain relations such as `schema:sameAs` are asserted only in an explicitly admitted projection.
+
+`prov:wasDerivedFrom` identifies the selected source passage. The field value records the original text, its locator and the identified source snapshot. Position offsets start at zero, count Unicode code points and exclude the end. Legacy offsets over newline-joined fields are translated to the delivered item. `prov:wasGeneratedBy` identifies a `prov:Activity`, and `prov:used` identifies the frozen input. The candidate records historical script paths and the available fingerprints. For the archived LLM run, the existing fingerprint covers the rendered system prompt and response schema. Script revisions and other execution details require recorded evidence.
+
+The candidate profile has an executable SHACL gate in `pipeline.validate_provenance`. It validates the sample claims and rejects a missing source node, a missing activity node and an incorrect quote. It targets the candidate type `kp:EvidenceClaim`. The stage 7 gate for all claim types, per-shard RDF round trips and the full migration of runs and decisions remain follow-up work. [Candidate exporter](../analysis/provenance_preview.py) and [migration plan](../analysis/provenance-migration-plan.md).
 
 ## Storage
 

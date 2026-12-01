@@ -20,6 +20,8 @@
     "kp:source": {"@type": "@id"},
     "kp:target": {"@type": "@id"},
     "kp:record": {"@type": "@id"},
+    "kp:sourceSnapshot": {"@type": "@id"},
+    "kp:sourceLocator": {"@type": "@json"},
     "schema:provider": {"@type": "@id"},
     "schema:sameAs": {"@container": "@set"},
     "schema:latitude": {"@type": "xsd:decimal"},
@@ -27,6 +29,10 @@
     "kp:begin": {"@type": "xsd:integer"},
     "kp:end": {"@type": "xsd:integer"},
     "kp:humanVerified": {"@type": "xsd:boolean"},
-    "prov:wasDerivedFrom": {"@type": "@id"}
+    "prov:wasDerivedFrom": {"@type": "@id"},
+    "prov:wasGeneratedBy": {"@type": "@id"},
+    "prov:used": {"@type": "@id"},
+    "oa:hasSource": {"@type": "@id"},
+    "oa:hasSelector": {"@container": "@set"}
   }
 }

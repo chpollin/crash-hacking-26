@@ -26,12 +26,7 @@ CASES = frozenset(
         "ffc73f94-a7e9-44c3-b65d-47535826b10d",
     }
 )
-CONTEXT = {
-    "oa": "http://www.w3.org/ns/oa#",
-    "prov": "http://www.w3.org/ns/prov#",
-    "kp": "https://chpollin.github.io/crash-hacking-26/vocab/",
-    "schema": "https://schema.org/",
-}
+CONTEXT = json.loads(Path("schema/context.jsonld").read_bytes())["@context"]
 GAZETTEER = "rule:gazetteer-text"
 
 
@@ -68,7 +63,7 @@ def evidence(
             "@type": "prov:Entity",
             "prov:wasDerivedFrom": {"@id": f"https://id.kulturpool.at/{record}/cho"},
             "kp:sourceSnapshot": {"@id": snapshot},
-            "kp:sourceLocator": {"@value": locator, "@type": "@json"},
+            "kp:sourceLocator": locator,
             "schema:text": value,
         },
         "oa:hasSelector": [
@@ -83,7 +78,7 @@ def proposal(
 ) -> dict:
     return {
         "@id": f"urn:sha256:{digest([record, source['@id'], relation, target, run['@id']])}",
-        "@type": ["kp:Statement", "prov:Entity"],
+        "@type": ["kp:Statement", "kp:EvidenceClaim", "prov:Entity"],
         "kp:subject": {"@id": f"https://id.kulturpool.at/{record}/cho"},
         "kp:predicate": {"@id": relation},
         "kp:object": target,
