@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 generated-with: Claude Code (Opus 5.5), research coordinator
 method:
   name: Promptotyping
@@ -22,12 +22,15 @@ related: [project, specification, plan, data-model, operators]
 
 ## Open
 
-- Review the integrated local workspace on the common full OPEN build. [Operator findings and open decisions](../mission-control/board.md#integrated-local-workspace-1-december-2026).
-
-- Full OPEN workspace hosting and the human operator's desktop review remain open. Mobile review is deferred. [Decision register](plan.md#open), [recorded checks](testing.md#collection-workspace).
+- Human desktop review precedes the public hosting decision. The integrated workspace passed its automated desktop checks. Mobile human review is deferred. [Decision register](plan.md#open), [recorded checks](testing.md#collection-workspace).
+- Assess the twelve type and place-role pilot cases. Future use of the separate correspondence export must retain its proposed roles. The dedicated historical itinerary follows the [decision register](plan.md#decisions). [Operator findings and responsibilities](../mission-control/board.md#integrated-local-workspace-1-december-2026).
 - The full-holding graph storage and provenance migration remain open. [Graph storage](data-model.md#storage), [provenance contract](data-model.md#provenance-in-prov-o-and-web-annotation).
 
 ## Entries
+
+### 2026-12-01 Reconcile the operator reports with the local acceptance build
+
+The independent desktop run checked the installed frontend at revision `56c63d3` against full OPEN build `22fa4ac4305126b9c6c6ec56`. It followed saved object IDs through search, group selection and CSV export, tested the three cube floors and decoded all 38 works in the About catalogue. The [local acceptance report](../data/qa-open-date-20261201/release-desktop-56c63d3/acceptance.json) identifies the files and the checks. The [operator board](../mission-control/board.md#integrated-local-workspace-1-december-2026) relates this build to the separate correspondence review export. The [vault home](../vault/HOME.md) identifies the smaller graph used for its generated entity notes.
 
 ### 2026-12-01 Prepare local acceptance and measure dated correspondence
 

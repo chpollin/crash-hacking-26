@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 method:
   name: Promptotyping
   url: https://dhcraft.org/Promptotyping/
@@ -130,7 +130,17 @@ The Collections browser checks covered native mixed checkboxes, unique counts, h
 
 The checks recorded here apply to the local workspace at `72062ce`. The independent readback reproduced build fingerprints `2e0d34839b76a5ed38a3dc67` for S2 and `9cee96f037c57d56483b4233` for S3. For S3 it matched all 770,175 object IDs across the source, graph, object index, details, ID directory and historical export. It also checked 202,003 person-claim references against their source records and the bounds of 32,597 candidate groups. The generated reports are `data/site/qa/workspace-s2-readback.json` and `data/site/qa/workspace-s3-readback.json`.
 
-The [constructed selection checks](../tests/site/workspace-browser.cjs) use three collections with known memberships to test profiles, exact shared keys across all selected collections, distinct IDs despite duplicate evidence, map and cube coverage, date bounds, focus and basket membership. The Chromium harness uses a 1280 × 800 viewport and also exercises URL navigation and reload, keyboard focus, tooltip actions and recovery from missing detail and index shards. Mobile review is deferred. Public delivery remains unverified for the workspace.
+The [constructed selection checks](../tests/site/workspace-browser.cjs) use three collections with known memberships to test profiles, exact shared keys across all selected collections, distinct IDs despite duplicate evidence, map and cube coverage, date bounds, focus and basket membership. The Chromium harness uses a 1280 × 800 viewport and also exercises URL navigation and reload, keyboard focus, tooltip actions and recovery from missing detail and index shards. These runs cover desktop. Public delivery remains unverified for the workspace.
+
+### Integrated local full OPEN checks
+
+The [HTTP reference check](../tests/site/full-open-reference-cases.mjs) exercises five catalogue records and the corrected Albertina date against build `22fa4ac4305126b9c6c6ec56`. It reads source and image-rights fields, compares the exact ID sets behind map and cube groups, and verifies the preserved original date and empty primary time. A Chromium run checked the visible Explore state for the [Albertina date](data.md#how-far-the-derived-span-can-be-trusted), its map and cube eligibility with the unresolved-place proposal layer enabled, and a publication-place record that remains visible in both views. The browser report is at `data/qa-open-date-20261201/desktop-acceptance.json`.
+
+A separate Chromium run on the same data build carried the positive Vienna publication-place group to its five selected records and downloaded the Wiener Andachtsbild from Basket as CSV. The live browser report is at `data/qa-open-date-20261201/live-basket-desktop.json`. The [search regression](../tests/site/search-browser.cjs) exercises the Charlemagne result list, the saved record and the return to the result context.
+
+In the operator's About check at frontend revision `56c63d3`, all 38 local previews decoded at desktop and mobile widths and under a simulated deployment subpath. Six undated images remained selectable. The image catalogue links to source records and records preview rights. The checks cover delivery, selection and navigation. The catalogue matches a title or subject, so identifying depictions remains an interpretation of the evidence. [Image catalogue](../site/workspace/charlemagne-works.json).
+
+Human desktop acceptance and public transfer measurements remain open for the integrated local workspace. The separate Charlemagne itinerary falls outside the frozen workspace acceptance build. Its historical event dates and locations require their own source checks, independently of catalogue dates and About's image previews.
 
 The workspace Python checks passed for export integrity and evidence projection, and the site JavaScript unit suite passed for the shared selection, routes, data loading and geography.
 

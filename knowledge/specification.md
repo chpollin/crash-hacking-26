@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 generated-with: Claude Code (Opus 5.5), research coordinator
 method:
   name: Promptotyping
@@ -154,11 +154,11 @@ The local geographic cube places records by coordinates and catalogue date. Its 
 
 The proposed cube selector offers one full-size view at a time. Switching between `Places`, `Object types` and `Correspondence` retains the collection or search selection and the time window. Each cube reports how many distinct selected objects it can display. Selecting a mark opens the contributing object IDs in Explore.
 
-Build the categorial prototype first. Give each object type a labelled area on a treemap floor and keep the layout stable when the time window changes. Group dated objects by type and period. Count a multi-typed object once in each applicable type and once in the selection total. Keep `Unclassified` available for objects without a mapped type. Provide an `Undated` action for records without a usable date.
+The local object-type prototype groups dated records by type and period and provides an `Undated` action. Each type should occupy a labelled area on a treemap floor that stays stable when the time window changes. Count a multi-typed object once in each applicable type and once in the selection total. Keep `Unclassified` available for objects without a mapped type. [Object-type cube](../site/workspace/category-cube.js).
 
 For acceptance, open the same Albertina selection in both cubes. A dated drawing without an eligible place must be reachable through the drawing group. Verify the IDs behind a type and period against Explore, including intervals that cross a window boundary. Verify the undated subset separately.
 
-Status: proposal (agent, 2026-11-30); the categorial view is a later step (journal, 2026-11-30, Details derived from the principles).
+Status (agent, 2026-12-01). Local prototype available. The acceptance checks above describe the intended coverage of the object-type view.
 
 Derivation: FR-06, FR-07; parallel space-time cubes after Windhager et al.
 
@@ -170,9 +170,9 @@ Derivation: FR-06, FR-07; parallel space-time cubes after Windhager et al.
 
 For the first relational prototype, place a selected writer and their correspondents on a network floor. Keep each person's position stable as the year range changes. Each directed edge represents letters from a writer to an addressee. Its height represents the letters' catalogue dating. Selecting an edge opens the contributing letters with the evidence for the two roles.
 
-Before building, measure the intersection of identifiable writers, candidate addressees and eligible dates in the same export. Review ambiguous surnames against the letter records. For acceptance, choose a person and period, follow one outgoing edge to its letters and verify direction, distinct count, dating and identity evidence. [Wienbibliothek data](data.md) and [correspondence relation](relations.md#relation-set).
+The local prototype uses three source readings. The separate role export supplies proposals, including records without usable dates. For acceptance of a graph-backed view, choose a person and period, follow one outgoing edge to the contributing catalogue records and check the proposed direction, distinct catalogue count, date role and identity evidence. Check a multi-recipient record and a bundle so that repeat edges preserve the count of distinct catalogue records. Make the creator proxy and other role evidence visible with the proposal. [Role proposals and counting unit](relations.md#participant-claims-and-the-counting-unit).
 
-Status: proposal (agent, 2026-11-30); needs persons as graph entities, decided in [plan.md](plan.md#decisions) and pending in the pipeline.
+Status (agent, 2026-12-01). The source-reading prototype is available locally. Graph and workspace integration of the role export is pending. The proposed roles retain their proposal status.
 
 Derivation: FR-03, [relations.md](relations.md) (correspondence).
 

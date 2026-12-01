@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 generated-with: Claude Code (Opus 5.5), research coordinator
 method:
   name: Promptotyping
@@ -47,7 +47,7 @@ The [Collections and Search plan](collections-search-plan.md) distinguishes work
 
 ## Reading paths
 
-- For the integrated local version, the [operator synthesis](../mission-control/board.md#integrated-local-workspace-1-december-2026) brings together the data evidence, Explore and Basket checks, geographic selection and cube prototypes. It identifies the remaining human review and public release work.
+- For the integrated local version, the [operator synthesis](../mission-control/board.md#integrated-local-workspace-1-december-2026) brings together the data evidence, Explore and Basket checks, geographic selection and cube prototypes. The [project vault reading guide](../vault/CLAUDE.md#reading-the-workspace-evidence) connects the generated entity notes to those findings. The [decision register](plan.md#decisions) distinguishes the historical itinerary from the image cube and records the status of correspondence proposals.
 
 - Start with [open work](journal.md#open), then read the [project charter](project.md), [decisions](plan.md#decisions), [requirements](specification.md) and [graph contract](data-model.md).
 - **Checking a point in the cube.** data-model.md (statement, origin, placement), pipeline.md (which stage made it), reconciliation.md (how its place was linked), testing.md (what is checked): the chain from the point back to its record.

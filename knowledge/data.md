@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 generated-with: Claude Code (Opus 5.5), backend operator
 method:
   name: Promptotyping
@@ -174,6 +174,8 @@ In 523,233 of the 526,572 dated records that also have a year in `created`, `dat
 - With no creation date, Kulturpool falls back to `temporal`, which names a depicted period.
 
 Century expressions become their first year, which produces the Albertina peak in the 1400s decade. The Nationalbibliothek's "[1770-1801]" in its Lavater holdings produces the peak at 1770. The pipeline therefore parses the date fields itself and treats `dateMin`/`dateMax` as a derived reading (journal, [Details derived from the principles](journal.md#2026-11-30-details-derived-from-the-principles)).
+
+In the full OPEN comparison of `3d8a330607a84fb572449d00` and `22fa4ac4305126b9c6c6ec56`, 47 Albertina records lost a spurious primary date after the parser rejected short comma suffixes as interval endpoints. For object `d44d0c81-fb29-4d6b-81b9-dca1d916dfd1`, the exported original `created` value is “1912, 2” and the primary time is empty with date gap `unreadable`. Its unresolved-role place proposal remains eligible on the map when that layer is enabled. The time cube requires a usable interval, so this record drops out of that layer's cube count. The comparison and case readback are in `data/qa-open-date-20261201/comparison.json` and `data/qa-open-date-20261201/reference-cases.json`.
 
 ![In which decade does the derived time span of each record begin?](figures/04-decades.svg)
 

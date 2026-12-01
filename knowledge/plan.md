@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 generated-with: Claude Code (Opus 5.5), research coordinator
 method:
   name: Promptotyping
@@ -73,6 +73,8 @@ The register of decisions of the human operator. Each entry is dated; the journa
 |---|---|---|---|
 | 2026-12-01 | Public release scope | Publish all 35 collections in the full OPEN export (770,175 objects in the verified build). The interface can stay on GitHub Pages and load the versioned export from a separate data host. | |
 | 2026-12-01 | Local acceptance | Use a separate local preview of the full OPEN candidate for desktop review. Defer the public data upload and host selection until after this review. | |
+| 2026-12-01 | Correspondence role proposals | Keep technically verified writer and addressee proposals labelled as proposals. The data operator records that no scholarly confirmation round is planned for this export. | |
+| 2026-12-01 | Historical itinerary | Give the source-based Charlemagne itinerary its own page. Distinguish the date of the historical event from the catalogue date of a later depiction. | |
 | 2026-12-01 | Geographic entry state | Start the map with evidenced place roles. Offer an explicit action to include place suggestions with an unresolved role and show the affected object count for the active selection. | |
 
 ### Material and rights

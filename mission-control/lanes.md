@@ -2,7 +2,16 @@
 
 ## Current contracts
 
-Each operator returns its evidence, actual changes, remaining doubt and a candidate refactor with its regression check. The coordinator updates the board for this round.
+The [local acceptance board](board.md#integrated-local-workspace-1-december-2026) records the delivered workspace. The remaining questions belong to these operators.
+
+| Operator | Continuation |
+|---|---|
+| Sources and Enrichment | Maintain the type and place-role pilot and the separate technically checked correspondence proposals. Preserve the source wording, role, processing run and review status through the graph and workspace exports. |
+| Collections and Explore | Use the integrated search, inline record and Basket workflow for desktop feedback. Keep the 51-hit search and image-rights cases reproducible as the interface changes. |
+| Map and Cube | Check geographic coverage against the place-role setting. Assess each proposed cube extension against the evidence required for its floor and time axis. |
+| Research Coordinator | Reconcile the operator findings with the project knowledge and vault. Record the human desktop assessment and subsequent hosting decision. |
+
+### First curation round, 1 December
 
 - **DATA-02** owns the data profile correction in `knowledge/data.md`. Bind counts to the S3 build and source evidence. Preserve unresolved place roles.
 - **EXPLORE-01** owns the Search and Explorer section of `site/DESIGN.md`. Distinguish current routes from the proposed merged view. Preserve existing local edits.
