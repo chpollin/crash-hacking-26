@@ -14,11 +14,13 @@ Map bars group by canonical place and stack unique object counts by collection o
 
 ### Selection and visual hierarchy
 
-The Collections page is a draft. Adding or removing a collection changes the draft in place. Opening the selection applies it to the workspace. Each collection has one reversible selection control beside its name. Opening collection details only reveals information. Keyboard focus stays with the control after an update, and readers can identify a selected collection from its label and control state as well as its appearance.
+The Collections page is a draft. The collection name is a toggle. A check mark and a tinted surface identify selected cards. Activating the name again removes the collection. Opening the selection applies it to the workspace. The separate Details button lets readers inspect metadata or restrict object types. Closing the dialog returns focus to the card.
 
 Map and Space-time cube share a different interaction. Activating a mark focuses a group of objects. Its panel offers explicit actions to inspect those objects in Explorer or save them to the basket. Opening details, applying a collection selection and saving objects each have a separate effect. Name the action at the point where it takes place.
 
-On the home page, show the collection name, object count and leading types together. Keep the complete type distribution and field coverage within reach through Collection details. Use alignment and spacing to group rows. Reserve horizontal rules for boundaries between regions and for scales that readers use to compare values. Preserve visible keyboard focus and the distinction between an unknown value and a measured zero.
+On the home page, present all providers in one responsive grid. Each card shows the collection name, object count and leading types. Display unclassified objects with their exact count. Keep the grid in place while readers inspect a complete distribution, edit type choices or examine field coverage in a dialog. Release scope and date belong in Sources and acknowledgements.
+
+Collections, Map, Space-time cube and Explorer share the action and focus colours from `shared/tokens.css`. Neutral surfaces identify resting controls. A pale neutral surface signals hover. Teal identifies an active choice, paired with a check mark or an active navigation underline. Keep collection colours for contributions to data marks and their legends. Reserve horizontal rules for region boundaries and scales used to compare values.
 
 ### Workspace export
 

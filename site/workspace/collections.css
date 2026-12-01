@@ -2,9 +2,9 @@
   .collection-page {
     container-type: inline-size;
     color: var(--ink);
-    max-inline-size: 60rem;
+    max-inline-size: 103rem;
     margin-inline: auto;
-    padding: clamp(1rem, 4vw, 3rem);
+    padding: clamp(1rem, 3vw, 2rem) clamp(1rem, 4vw, 3rem);
   }
 
   .collection-page h1 {
@@ -23,7 +23,7 @@
   .collection-head {
     display: grid;
     gap: .45rem;
-    margin-block-end: 1.8rem;
+    margin-block-end: var(--space-4);
   }
 
   .collection-muted,
@@ -36,6 +36,10 @@
     display: grid;
     gap: .5rem;
     margin-block: 0 1.4rem;
+  }
+
+  .collection-catalog + .collection-connection {
+    margin-block-start: var(--space-4);
   }
 
   .collection-controls,
@@ -94,38 +98,44 @@
     margin-block-end: .6rem;
   }
 
-  .collection-row {
+  .collection-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: .85rem;
-    padding-block: .5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: var(--space-3);
   }
 
-  .collection-row + .collection-row {
-    margin-block-start: .45rem;
+  .collection-row {
+    --collection-name-offset: calc(1.15rem + var(--space-2));
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
   }
 
-  .collection-row > :not(.collection-identity, .collection-add) {
-    grid-column: 1 / -1;
+  .collection-row-included {
+    border-color: var(--accent);
+    background: var(--surface-selected);
   }
 
-  .collection-row-included .collection-identity {
-    color: var(--accent-text);
-  }
-
-  .collection-summary,
   .collection-leading-types {
     display: flex;
     flex-wrap: wrap;
-    column-gap: .8rem;
+    column-gap: var(--space-2);
     align-items: baseline;
   }
 
   .collection-summary {
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
     color: var(--muted);
     font-size: var(--step--1);
     min-inline-size: 0;
+    overflow-wrap: anywhere;
+    padding-inline-start: var(--collection-name-offset);
   }
 
   .collection-object-count {
@@ -182,24 +192,72 @@
   }
 
   .collection-selection {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 .85rem;
-    margin-block-start: .2rem;
+    padding-inline-start: var(--collection-name-offset);
   }
 
-  .collection-add {
-    min-inline-size: 4.3rem;
+  .collection-row .collection-add {
+    display: flex;
+    align-items: start;
+    gap: var(--space-2);
+    position: relative;
+    inline-size: 100%;
+    min-block-size: 1.5rem;
+    padding: var(--space-1) 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-weight: 650;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
+  .collection-row .collection-add:not(:disabled, [aria-disabled="true"]):hover {
+    background: var(--surface-hover);
+  }
+
+  .collection-add::before {
+    content: "";
+    flex: 0 0 1.15rem;
+    block-size: 1.15rem;
+    margin-block-start: .1rem;
+    border: 1px solid var(--noplace-line);
+    border-radius: var(--radius);
+  }
+
+  .collection-add[aria-pressed="true"]::before {
+    border-color: var(--accent-text);
+    background: var(--accent-text);
+  }
+
+  .collection-add[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset-block-start: .5rem;
+    inset-inline-start: .42rem;
+    inline-size: .3rem;
+    block-size: .58rem;
+    border: solid var(--ground);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
   }
 
   .collection-row-included .collection-add {
     color: var(--accent-text);
-    border-color: var(--accent-text);
   }
 
-  .collection-selection > details[open] {
-    flex-basis: 100%;
+  .collection-selection > button {
+    min-block-size: 1.5rem;
+    padding: var(--space-1) 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent-text);
+    font-size: var(--step--1);
+    text-decoration: underline;
+    text-underline-offset: .15em;
+  }
+
+  .collection-selection > button:hover {
+    color: var(--ink);
   }
 
   .collection-page summary {
@@ -222,10 +280,6 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: .2rem .4rem;
-  }
-
-  .collection-profile {
-    font-size: var(--step--1);
   }
 
   .collection-detail-content {
@@ -326,6 +380,14 @@
     padding: clamp(1rem, 4vw, 2rem);
     overflow: auto;
     overflow-wrap: anywhere;
+  }
+
+  .collection-inspection {
+    inline-size: min(46rem, 94vw);
+  }
+
+  .collection-inspection .collection-detail-content {
+    padding-inline-start: 0;
   }
 
   .collection-dialog::backdrop {

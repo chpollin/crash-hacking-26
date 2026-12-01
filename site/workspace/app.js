@@ -71,6 +71,12 @@ export function startWorkspace(catalog) {
   infoButton.append(icon("info", 18));
   infoButton.addEventListener("click", () => info.showModal());
   const institutions = [...new Set(catalog.collections.map(row => row.institution).filter(Boolean))];
+  const release = catalog.testData ? "Test data" : catalog.coverageScope === "full-open" ? "Full OPEN export"
+    : catalog.coverageScope === "open-sample" ? "Sample of OPEN records" : catalog.sample ? "Sample export" : "";
+  const date = catalog.dataStand?.split("T")[0];
+  const releaseNote = element("release");
+  releaseNote.textContent = [release, date && `Data as of ${date}`].filter(Boolean).join(" / ");
+  releaseNote.hidden = !releaseNote.textContent;
   element("institutions").textContent = institutions.sort((a, b) => a.localeCompare(b, "en")).join(", ");
 
   const navigation = new Map(views.map(([view, label]) => [view,
@@ -135,13 +141,16 @@ export function startWorkspace(catalog) {
   }
 
   function updateNavigation() {
+    const viewingBasket = route.view === "explorer" && route.mode === "basket";
     for (const [view, link] of navigation) {
       link.href = routeQuery({ ...route, view, mode: "all" });
-      if (view === route.view) link.setAttribute("aria-current", "page");
+      if (view === route.view && !viewingBasket) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     }
     home.href = navigation.get("collections").href;
     basketLink.href = routeQuery({ ...route, view: "explorer", mode: "basket" });
+    if (viewingBasket) basketLink.setAttribute("aria-current", "page");
+    else basketLink.removeAttribute("aria-current");
     basketLink.textContent = basket.size ? "Basket (" + formatCount(basket.size) + ")" : "Basket";
     basketLink.hidden = false;
   }

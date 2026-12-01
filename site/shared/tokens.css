@@ -32,6 +32,8 @@
     --accent: #0e7c86;
     --accent-text: #0b6870;
     --focus: #0b6870;
+    --surface-hover: color-mix(in srgb, var(--ink) 4%, var(--ground));
+    --surface-selected: color-mix(in srgb, var(--accent) 8%, var(--ground));
     /* Placement origins (site/DESIGN.md › Colour semantics). Institution is ink; authority
        blue; rule aqua, always with its dotted or hatched form; everything an LLM made orange,
        hollow dashed for proposals, filled once a person confirmed it. CVD check, CIEDE2000

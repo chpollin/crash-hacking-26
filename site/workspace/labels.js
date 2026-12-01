@@ -1,3 +1,7 @@
+import { UNKNOWN_TYPE } from "./selection.js";
+
+export const unclassifiedType = { id: UNKNOWN_TYPE, label: "Unclassified", icon: UNKNOWN_TYPE };
+
 // The same catalogue code can describe a place or a date.
 export const placeRoles = {
   depicted: "Depicted place", creation: "Place of creation", current: "Current location",

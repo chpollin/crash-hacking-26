@@ -98,7 +98,7 @@ async function main() {
     await page.getByRole("button", { name: "Object 33", exact: true }).click();
     await page.getByRole("link", { name: "Open original record" }).waitFor();
     assert.equal(await page.getByText("type-photo", { exact: true }).count(), 1);
-    assert.equal(await page.getByText("Undetermined type", { exact: true }).count(), 1);
+    assert.equal(await page.getByText("Unclassified", { exact: true }).count(), 1);
     assert.equal(await page.getByText("Gratz", { exact: true }).count(), 1);
     assert.equal(await page.getByText("proposed", { exact: true }).count(), 1);
     assert.equal(await page.getByRole("dialog").locator("img").count(), 0);

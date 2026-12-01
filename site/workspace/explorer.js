@@ -1,6 +1,6 @@
 import { fold, h, replaceKeepingFocus, safeUrl } from "../shared/dom.js";
 import { intersectsTime, UNKNOWN_TYPE, validTime } from "./selection.js";
-import { dateRoles, originName, personRoles, placeRoles, roleLabel } from "./labels.js";
+import { dateRoles, originName, personRoles, placeRoles, roleLabel, unclassifiedType } from "./labels.js";
 
 const MISSING = "No information";
 const PAGE_SIZE = 30;
@@ -57,7 +57,7 @@ function typeEvidence(detail, typeName) {
     const rule = mapped.find((entry) => entry.sourceField === sourceField && entry.value === value);
     return h("li", {}, h("strong", { text: value }), h("dl", {},
       datum("Source field", sourceField),
-      datum("Object type", rule ? typeName(rule.id) : "Undetermined type"),
+      datum("Object type", typeName(rule?.id ?? UNKNOWN_TYPE)),
       rule ? datum("Mapping rule", rule.ruleId) : null,
       rule?.provider ? datum("Rule scope", rule.provider === "*" ? "All collections" : rule.provider) : null));
   }));
@@ -141,8 +141,9 @@ export function renderExplorer(ctx) {
   const { container, catalog, objects, focus, mode, basket, basketObjects, loadDetail, signal } = ctx;
   const collections = new Map(catalog.collections.map(({ id, name }) => [id, name]));
   const typeNames = new Map(catalog.types.map(({ id, label }) => [id, label]));
+  typeNames.set(unclassifiedType.id, unclassifiedType.label);
   const typeIds = (row) => row.types?.length ? row.types : [UNKNOWN_TYPE];
-  const typeName = (id) => typeNames.get(id) ?? (id === UNKNOWN_TYPE ? "Undetermined type" : id);
+  const typeName = (id) => typeNames.get(id) ?? id;
   const active = new Set(objects.map(({ id }) => id));
   const focused = new Set(focus?.ids ?? []);
   const known = new Map(basketObjects.map((row) => [row.id, row]));
