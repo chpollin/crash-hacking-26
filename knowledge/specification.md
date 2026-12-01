@@ -150,7 +150,13 @@ Derivation: plan.md › LLM judges, [benchmark.md](benchmark.md).
 
 *As a collection historian, I want to explore the records without a place by collection, object type or theme over time, so that most of the holding is not invisible.*
 
-Acceptance criterion: a categorial view (treemap base, time vertical) shows every record, also those without place, and shares the time range and selection with the geographic view.
+The local geographic cube places records by coordinates and catalogue date. Its camera controls are `3D`, `From above` and `Time axis`. It opens at 1500–2026 and offers `Show all years` when eligible dates extend beyond that window. [Workspace implementation](../site/workspace/geography.js).
+
+The proposed cube selector offers one full-size view at a time. Switching between `Places`, `Object types` and `Correspondence` retains the collection or search selection and the time window. Each cube reports how many distinct selected objects it can display. Selecting a mark opens the contributing object IDs in Explore.
+
+Build the categorial prototype first. Give each object type a labelled area on a treemap floor and keep the layout stable when the time window changes. Group dated objects by type and period. Count a multi-typed object once in each applicable type and once in the selection total. Keep `Unclassified` available for objects without a mapped type. Provide an `Undated` action for records without a usable date.
+
+For acceptance, open the same Albertina selection in both cubes. A dated drawing without an eligible place must be reachable through the drawing group. Verify the IDs behind a type and period against Explore, including intervals that cross a window boundary. Verify the undated subset separately.
 
 Status: proposal (agent, 2026-11-30); the categorial view is a later step (journal, 2026-11-30, Details derived from the principles).
 
@@ -162,7 +168,9 @@ Derivation: FR-06, FR-07; parallel space-time cubes after Windhager et al.
 
 *As a network historian, I want to select a writer of the Wienbibliothek letters and see addressees and letters over time, so that I can follow a correspondence.*
 
-Acceptance criterion: selecting a person shows the correspondence edges with letter counts and opens the letter records.
+For the first relational prototype, place a selected writer and their correspondents on a network floor. Keep each person's position stable as the year range changes. Each directed edge represents letters from a writer to an addressee. Its height represents the letters' catalogue dating. Selecting an edge opens the contributing letters with the evidence for the two roles.
+
+Before building, measure the intersection of identifiable writers, candidate addressees and eligible dates in the same export. Review ambiguous surnames against the letter records. For acceptance, choose a person and period, follow one outgoing edge to its letters and verify direction, distinct count, dating and identity evidence. [Wienbibliothek data](data.md) and [correspondence relation](relations.md#relation-set).
 
 Status: proposal (agent, 2026-11-30); needs persons as graph entities, decided in [plan.md](plan.md#decisions) and pending in the pipeline.
 

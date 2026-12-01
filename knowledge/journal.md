@@ -29,6 +29,10 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-01 Distinguish cube views from camera perspectives
+
+The coordinator compared the three-cube sketch with the geographic controls and the Wienbibliothek letter profile. The geographic cube already has three camera perspectives. The proposed categorial and relational cubes each change what the floor represents. The letter profile supplies candidate identities, while the dated subset and ambiguous surnames still need checking. The [specification](specification.md#us-07-see-the-unplaced-majority) now gives an acceptance case for each proposed cube.
+
 ### 2026-12-01 Reopen Research Mission Control
 
 Collections and object discovery have a separate frontend owner from Map and Cube. The data operator retains ownership of source interpretation and enrichment. The first curation round checks claims against the local S3 export and interface. [Responsibilities](operators.md#current-sessions).
