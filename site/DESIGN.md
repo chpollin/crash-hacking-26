@@ -145,6 +145,86 @@ The first slice uses the unfiltered S3 search for `Karl der Große` and the Volk
 
 The build writes the catalogue after the shards. The browser checks the build version of each fetched shard and defers details until the reader opens a record. Incomplete loads produce retryable errors. The scope of the real-data acceptance cases and the observed checks are recorded in [Testing](../knowledge/testing.md#collection-workspace).
 
+## Provenance view
+
+Interface plan for the workspace view Provenance (working name in the paper: Herkunftsbuch, provenance ledger), written by a planning agent on 9 December 2026 and adopted with the decisions below. The first slice is built ([testing](../knowledge/testing.md#provenance-view)). No count in this plan has been taken over the real holding.
+
+### Reader, question and name
+
+- Readers: someone checking how far the workspace rests on the sources, including readers of the paper, and curators ([personas](../knowledge/specification.md#epics-and-user-stories)).
+- Tasks: compare, per collection and field, the shares supplied by the institution, read by a rule and added by a rule or an LLM; look up the producers of a cell; open a collection's objects in Explore.
+- Question: which share of date, place, person and object type did the institutions supply themselves, and what did a rule or an LLM have to add so that the objects of many institutions stand in one view?
+- Navigation label "Provenance", page title "Provenance of values by collection". "Ledger" is a metaphor and stays out of the interface (yardstick rule 34).
+
+### Counting unit and states
+
+The unit is the catalogue object (Kulturpool ID). Each object receives exactly one state per column. Several values of one object are resolved by a fixed precedence: Supplied, Normalised, Rule, LLM, Unreadable, Absent, None. An object therefore counts at the strongest value through which it enters the shared view, the states are disjoint, and every cell sums to the collection's object count (composition mode, rule 38). The bar draws the states in the order Supplied, Normalised, Unreadable, Rule, LLM, Absent, None.
+
+| Column | Supplied | Normalised | Unreadable or unresolved | Rule | LLM | Absent (source states none) | None (no field) |
+|---|---|---|---|---|---|---|---|
+| Date (primary span, `kp:dateGap`) | span read by `rule:date-year`, `rule:date-range`, `rule:date-iso-day` or `rule:date-iso-month` without qualifiers | any other `rule:date-*` span | `kp:dateGap` `unreadable` or `depicted-only`, or a span the workspace drops for an open or invalid bound | span with origin `rule` from a non-date rule | span with LLM origin or producer | `undated-by-institution` | `no-date-given` |
+| Place (claims without role `current`) | institution statement, asserted identity, authority coordinate | institution or authority statement whose identity link is proposed, with coordinate | institution or authority statement without coordinate or with unknown or disputed identity; a non-placeholder place value without statement | statement with origin `rule` (text gazetteer) | statement with LLM origin, including the archived Rome claim | every `spatial` and `coverage` value a placeholder | no place field |
+| Person | claim with asserted authority identity | claim whose identity link is proposed | name without authority identity | statement with origin `rule` | statement with LLM origin | every `creator` and `contributor` value a placeholder | no person field |
+| Object type | none, see decision 7 | mapped by a rule of `site/workspace_types.json` | `dc:type` value no rule maps | the `hasType` pilot, not integrated | none produced | every `dc:type` value a placeholder | only the EDM category or nothing |
+
+Absent for place and person needs the source records and the raw sample, because placeholders never become statements. A workspace build without `--source-records` and `--raw-sample` therefore publishes no aggregate, and the view is omitted.
+
+### Parts, rows and visual grammar
+
+1. Title line with one sentence: "Each bar divides a collection's objects by where the value that places them in the workspace came from. Every object counts once per column." The sentence links "How these shares differ from the data profile" to [data.md](../knowledge/data.md#provenance-shares-in-the-workspace).
+2. Control row, which is also the legend: seven toggles with pattern mark and word that highlight their state in every bar, and "Show all N collections".
+3. Main figure as native table with the columns Date, Place, Person and Object type. Each row starts with the collection name and object count, each cell holds a 100 % bar.
+4. Detail row under the selected table row.
+
+Rows are sorted by object count. The default shows the five largest collections, then one rest row "N smaller collections" pooled by objects, then "All collections" in `tfoot`. `ledgerRows=all` shows every collection in the same place.
+
+| State | Mark |
+|---|---|
+| Supplied | fill `--inst` |
+| Normalised | `--inst` with 45° hatching in `--rule` |
+| Unreadable | white with `--inst` outline and dot raster |
+| Rule | 45° hatching in `--rule` on white, solid outline |
+| LLM | fill `--llm`, dashed outline |
+| Absent | fill `--noplace-fill`, outline `--noplace-line` |
+| None | white, dotted outline `--noplace-line` |
+
+Meaning rests on pattern and position, never on colour alone, and `--rule` never stands without hatching.
+
+### Wording, numbers and interaction
+
+- State words: "Supplied", "Supplied, normalised by a rule", "Supplied, unreadable or unresolved", "Added by a rule (proposal)", "Added by an LLM (proposal)", "Source states none", "No field". Empty state "No collections in this build." Error state "The provenance counts could not be loaded." with Retry.
+- Each number appears once. The object count in the row head is the denominator of the row. A segment of at least 8 % width carries its rounded percentage; smaller shares appear in the tooltip and the detail row only.
+- The detail row gives, per state, the object count, the producers with their object counts (an object with two producers counts for both) and the reasons (unreadable, depicted-only, open-bound, disputed and the like, one reason per object).
+- A segment shows a tooltip with state and count on hover, focus and tap. Click or Enter on a cell opens the detail row. Its only action is "Open the N objects of <collection> in Explore", which commits the collection as working set. A cell click does not jump to Explore, because a one-pixel segment is no safe target and the producers should be read first. The Explore proposal filter is not the target, because it counts an institutional value with a rule link as rule-based and would disagree with the segment. The rest row and "All collections" carry no action.
+- URL: `view=ledger`, `ledgerRows=all`, `ledgerState=<state>`, `ledgerCell=<collectionId>.<column>`. Every figure of the paper has a stable address.
+
+### Data contract, budgets and accessibility
+
+- `workspace/ledger-<hash>.json`, content-addressed like every shard and named in the catalogue under `ledger`: `{buildVersion, schemaVersion, unit: "object", columns, states, precedence, rows: [{collectionId, count, cells, producers, reasons}], total}`. The state function and the accumulator live in `site/workspace_ledger.py`. The index tuple stays `tuple-v1`.
+- Budgets: title and one sentence; at most three levels before the figure; a table row has two levels; aggregate below 64 KB; density profile `work`; at 1280 px at most two layout rows before the figure, the figure begins by 220 px and uses at least 90 % of the width; at 360 px at most three rows before the figure and the table scrolls in its own container with the first column visible.
+- Native table with `caption`, column headers and `th scope=row`; each cell has a hidden list of the seven states with counts; cells take a roving tabindex with arrow keys, Escape closes the detail row and returns focus.
+- Shown: names, object counts, shares and the producer identifiers in the detail row. Evidence only: build version, file paths and statement IDs, reachable through the "Counts (JSON)" download in the detail row.
+- Left out: time distribution, image rights, relations, benchmark judgements, the status `confirmed` (no stage sets it; it becomes its own state when it appears) and the material outside the OPEN holding.
+
+### Decisions of the coordinating session, 9 December 2026
+
+The coordinating session took these decisions on the human operator's instruction to decide what it can decide itself. They are not decisions of the human operator and stand outside the [decision register](../knowledge/plan.md#decisions); the human operator can overrule each of them.
+
+1. A plain year or ISO date read by a rule without interpretation counts as Supplied; every other rule-read span as "Supplied, normalised by a rule". This is a setting, and the view's linked explanation says so.
+2. The current location is not a place of the object and stays out of the Place column.
+3. Every object counts once per column at its strongest value, in the fixed precedence above.
+4. The thirty smaller collections form one rest row by default; all rows can be shown.
+5. Kulturpool's own derived date (`dateMin`) is not shown as a producer, because the pipeline does not carry it. Open extension.
+6. Provenance enters the header navigation.
+7. Object type has no Supplied state; the workspace's type mapping counts as normalised by a rule.
+8. `depicted-only` and open-bounded dates count as unreadable or unresolved, with the reason in the detail row.
+
+### Open extensions
+
+- A state shard per collection (four characters per object in index order) for exact drill-downs from a single cell into Explore.
+- Kulturpool's derived date as a producer of its own, once the pipeline carries it as a span (decision 5).
+- The reason for an unresolved place, once stage 4 writes it into the graph ([plan](../knowledge/plan.md#display-and-provenance)).
+
 ## Operator feedback
 
 - 2026-11-30, “auch heir stären die gränen kreise”. Map and cube now draw groups on one count scale and expose provenance through Filters and record details. Checked on desktop and phone in `2856b49`.
