@@ -38,7 +38,7 @@ The start page houses the 38-work image cube and a list of examples. Collections
 
 ## Integrated local workspace, 1 December 2026
 
-The acceptance dataset is full OPEN build `22fa4ac4305126b9c6c6ec56`. It covers 770,175 distinct Kulturpool IDs across 35 collections. The project keeps the public S2 pilot and the preceding local acceptance baseline available for comparison. Christopher requested local desktop acceptance before choosing a public data host.
+The acceptance dataset is full OPEN build `22fa4ac4305126b9c6c6ec56`. It covers 770,175 distinct Kulturpool IDs across 35 collections. The project keeps the public S2 pilot and the preceding local acceptance baseline available for comparison. The human operator requested local desktop acceptance before choosing a public data host.
 
 | Operator | Result and evidence | Remaining work |
 |---|---|---|
@@ -55,7 +55,7 @@ The optional correspondence export in `86460ba` also admits undated objects. It 
 
 Of those 140,899 records, 119,372 have proposals for both roles and 107,690 of those have an eligible catalogue date. The date describes creation in 107,688 cases and publication in two. A dispatch date requires separate evidence. Across the export, 1,368 records have multiple proposed recipients. A catalogue UUID can represent a bundle. [Local readback](../data/analysis/correspondence-export-readback.json).
 
-The full search for “Karl der Große” spans seven institutions and includes 42 dated catalogue objects. For instance, 1884 dates the MAK photograph of a representation of the coronation. A historical itinerary would need a separate source for each event, its date and its location. The object can then be linked as a later representation. Christopher chose the existing Map and Space-time cube views for the historical itinerary. The case and selected station travel together in the workspace URL. This integration follows the frozen revision below.
+The full search for “Karl der Große” spans seven institutions and includes 42 dated catalogue objects. For instance, 1884 dates the MAK photograph of a representation of the coronation. A historical itinerary would need a separate source for each event, its date and its location. The object can then be linked as a later representation. The human operator chose the existing Map and Space-time cube views for the historical itinerary. The case and selected station travel together in the workspace URL. This integration follows the frozen revision below.
 
 The [frozen comparison on port 8850](http://127.0.0.1:8850/) records the earlier desktop acceptance at frontend revision `56c63d3`. All 38 image previews loaded on desktop and mobile, including the six undated works. Port 8848 retains the preceding baseline. [Operator ownership](../knowledge/operators.md#current-sessions), [project decisions](../knowledge/plan.md#decisions).
 
