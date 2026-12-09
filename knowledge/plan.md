@@ -6,8 +6,8 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-01
-generated-with: Claude Code (Opus 5.5), research coordinator
+updated: 2026-12-09
+generated-with: Claude Code (Opus 5.5), research coordinator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
   url: https://dhcraft.org/Promptotyping/
@@ -54,14 +54,14 @@ The sample stages below are built from the records OPEN by aggregation rights so
 
 S1 is contained in S2 and S2 in S3, so results stay comparable across steps; S0, the Graz Museum records OPEN by aggregation rights, stands apart as the dense reference slice (S1 holds only 30 of its records).
 
-| Stage | Content | Records | Purpose |
-|---|---|---|---|
-| S0 | Graz Museum, all OPEN records | 315 | end-to-end test on a dense, well-described collection |
-| S1 | up to 30 OPEN records per provider | 924 | inventory of place, time and relation patterns |
-| S2 | up to 300 OPEN records per provider | 7,892 | fill rates, error rates, tuning, LLM tokens per record |
-| S3 | all OPEN records | 770,175 | full run |
+| Stage | Content | Purpose |
+|---|---|---|
+| S0 | Graz Museum, all OPEN records | end-to-end test on a dense, well-described collection |
+| S1 | up to 30 OPEN records per provider | inventory of place, time and relation patterns |
+| S2 | up to 300 OPEN records per provider | fill rates, error rates, tuning, LLM tokens per record |
+| S3 | all OPEN records | full run |
 
-Selection is deterministic: within each provider, records are ordered by the SHA-256 of their Kulturpool id, and a stage takes the first n. `scripts/sample.py` builds the stages from the nightly export into `data/samples/`.
+Selection is deterministic: within each provider, records are ordered by the SHA-256 of their Kulturpool id, and a stage takes the first n. `scripts/sample.py` builds the stages from the nightly export into `data/samples/`. The sizes of the stages in the export of 26 November 2026 are in [data.md](data.md#sample-stage-sizes).
 
 ## Decisions
 
@@ -155,22 +155,26 @@ Collections opens the institution grid directly. Explore searches the chosen col
 
 ## Milestones for the stable S2 demo
 
-This sequence was proposed for stabilising the S2 demo. The [release record](journal.md#2026-11-30-publish-the-verified-s2-milestone) identifies the revision and the independent public checks performed. Use the [workspace acceptance cases](testing.md#collection-workspace) for the later local interface.
-
-| Milestone | Work | Acceptance evidence |
-|---|---|---|
-| 1. Reproducible baseline | Explore the handovers, reconcile them with the working tree, and identify the exact source and data used by the demo. Separate project-owned changes from historical notes before cleanup. | From an isolated checkout, record the revision, test results and skips. Rebuild the site from the identified S2 graph and verify its record counts. Preserve a recoverable baseline before removing code. |
-| 2. Trust and selection | Refactor the selection and provenance paths where independent recounts reveal discrepancies. Follow each placement from its source field through its own authority link. | Melk opens precisely the records in the chosen decade, including after sharing the link. The Wienbibliothek filter matches a direct record recount. Two records that reach the same authority entity by different routes retain their own provenance. A missing detail file produces a loading error. |
-| 3. Readable map | Implement geographic clipping for the flat map, distinguish offscreen records from plotted places, group records at a shared location and simplify repeated interface labels. | Burghausen stays visibly labelled when its five records open. Distant places cannot appear or receive focus as local neighbours. Controls and the overview do not obscure interactive marks. Complete the selection and return by keyboard, on a narrow screen and on desktop. |
-| 4. Release candidate | Build the static site with its data, verify image attribution and the English interface, and exercise the published directory layout. | From a clean build, open the home page, an English deep link, a legacy link and a record with provenance. Check that each required asset and detail file loads. Record the source revision and data version, then apply the release decision and repeat the smoke test at the public URL. |
+Four milestones stabilised the S2 demo on 30 November 2026, a reproducible baseline, trust and selection, a readable map and the release candidate. Each was completed, and its acceptance evidence stands in the journal: [baseline](journal.md#2026-11-30-reproduce-the-s2-demo-from-its-release-baseline), [selection and provenance](journal.md#2026-11-30-verify-selection-and-placement-provenance-for-milestone-2), [readable map](journal.md#2026-11-30-verify-the-readable-map-for-milestone-3) and the [release record](journal.md#2026-11-30-publish-the-verified-s2-milestone). The milestone table with its acceptance criteria stands in this document at commit `0a19135`. Use the [workspace acceptance cases](testing.md#collection-workspace) for the later local interface.
 
 ## Open
 
 ### Desktop release
 
-- Select the data host for the public full OPEN export and test delivery from the GitHub Pages interface. Verify cross-origin access, compression and cold-load performance for a broad search and a single object. The measured workspace files total about 2.62 GB before HTTP compression. [Local sizes and desktop measurements](testing.md#local-workspace-export-size).
+- Select the data host for the public full OPEN export and test delivery from the GitHub Pages interface. Verify cross-origin access, compression and cold-load performance for a broad search and a single object. [Export sizes](testing.md#local-workspace-export-size) and the [delivery preflight](testing.md#public-v1-delivery-preflight-1-december-2026) give the measured files.
 - Review the desktop collection workspace with the human operator. Existing checks cover the selection and provenance cases. Mobile review is deferred. Earlier interface questions remain in the [site design](../site/DESIGN.md#open-points). [Workspace acceptance cases](testing.md#collection-workspace).
 - Measure network transfer and redraw costs for large working sets on the chosen host. The local browser run provides the Map and Space-time cube baseline. [S3 desktop measurements](testing.md#s3-desktop-workspace-measurements).
+
+### Display and provenance
+
+Each point below was checked against the documents and the code on 9 December 2026.
+
+- Show the date-gap reason. Every record without a primary time span carries one of four reasons in the graph (`kp:dateGap`, [data-model.md](data-model.md#record)), and the workspace export passes it on (`site/build_workspace.py`). No view reads it, so Explore lists undated records without saying why they are undated. The design review of 30 November recorded the same gap for the earlier interface ([journal](journal.md#2026-11-30-design-review-and-close-of-the-operator-collaboration)).
+- Show the source field of a date. For the primary dating the record card shows the year, its role, origin and status and the catalogue wording, but not the field the span was read from (`datingSummary` in `site/workspace/record-detail.js`). The same field means different dates at different providers ([data.md](data.md#conflicts-between-date-fields)), and [US-04](specification.md#us-04-uncertain-dates) asks for the original string and the rule that read it.
+- Compare the screen with the graph. No automated test checks what a view or record card shows against the record's statements in the graph ([testing.md](testing.md#what-is-deliberately-not-checked)). The display and provenance errors recorded on 30 November were found by fresh-context reviews and independent recounts ([design review](journal.md#2026-11-30-design-review-and-close-of-the-operator-collaboration), [milestone 2](journal.md#2026-11-30-verify-selection-and-placement-provenance-for-milestone-2)).
+- Carry the reason for an unresolved place into the graph. Stage 4 writes why a place label stays unresolved only to its working files `unresolved.jsonl` and `resolution.json` ([reconciliation.md](reconciliation.md#cascade)). The place entity in the graph carries no reason (`_unresolved` in `pipeline/reconcile.py`). A statement for it needs a change of the [data contract](data-model.md#entities).
+- Decide how a country-level place is drawn. `site/DESIGN.md` still lists, for the earlier interface, that a country unit is drawn as a disc at its centroid ([design gaps](../site/DESIGN.md#design-gaps)). The workspace groups records by place ID without reading granularity (`site/workspace/geography-model.js`), which as a reading of the code means that a record whose finest place is a country stands at that country's authority coordinate like a town. Principle 3 asks that a coarse value stays coarse ([Principles](#principles)).
+- Obtain the first confirmations. No stage can set the status `confirmed`. The producer register knows the person producer `person:operator`, but no stage emits it, and no rule is adopted as confirming (`ADOPTED_RULES` in `schema/producers.py`). Every rule and LLM value therefore stays a proposal. The twelve type and place-role pilot cases are prepared for a person's review ([board](../mission-control/board.md#integrated-local-workspace-1-december-2026)), and no confirmation round is planned for the correspondence role export ([decision](#public-workspace-v1)).
 
 ### Source curation
 

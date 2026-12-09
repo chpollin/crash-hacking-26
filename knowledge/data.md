@@ -6,8 +6,8 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-01
-generated-with: Claude Code (Opus 5.5), backend operator
+updated: 2026-12-09
+generated-with: Claude Code (Opus 5.5), backend operator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
   url: https://dhcraft.org/Promptotyping/
@@ -57,6 +57,17 @@ The holding reaches the project in two forms, and the pipeline needs both.
 | Lacks | `dateMin`/`dateMax`, `edmRightsReusePolicy`, `previewImage` | entity ids, links, coordinates, all but the first rights statement |
 
 The export holds one JSON Lines file per institution pipeline, with the compact JSON-LD keys of the object endpoint ([api.md](api.md#export-nightly-dataset)); `dataProvider` is a string for most providers and a language map for some. Per provider, the number of records OPEN by aggregation rights equals the count of the legacy search's OPEN filter, which the harvest uses (`data/samples/stats.json` against `data/open/manifest.json`). The two forms join on the Kulturpool UUID (`kp_id`, `id`, and `https://id.kulturpool.at/<uuid>/aggregation` in EDM). The sample stages S0 to S3 are defined in [plan.md](plan.md#sample-stages).
+
+### Sample stage sizes
+
+Sizes in the export of 26 November 2026 (`data/samples/stats.json`).
+
+| Stage | Records |
+|---|---:|
+| S0 | 315 |
+| S1 | 924 |
+| S2 | 7,892 |
+| S3 | 770,175 |
 
 ## Rights
 

@@ -6,8 +6,8 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-01
-generated-with: Claude Code (Opus 5.5), research coordinator
+updated: 2026-12-09
+generated-with: Claude Code (Opus 5.5), research coordinator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
   url: https://dhcraft.org/Promptotyping/
@@ -20,7 +20,7 @@ related: [project, plan, data, data-model, pipeline, reconciliation, benchmark, 
 
 # Specification
 
-What the artefact is to do for the people who explore the Kulturpool holding with it. Requirements state what must hold and change rarely; epics and user stories describe the use and are revised with every Promptotype; the range of functions lists the views as they are built. Decisions of the human operator stand in the register of [plan.md](plan.md#decisions), the design and export contract of the site in `site/DESIGN.md`.
+What the Space Time (Kulturpool) Cube, the web application with its knowledge graph and views ([project.md](project.md#purpose)), is to do for the people who explore the Kulturpool holding with it. Requirements state what must hold and change rarely; epics and user stories describe the use and are revised with every Promptotype; the range of functions lists the views as they are built. Decisions of the human operator stand in the register of [plan.md](plan.md#decisions), the design and export contract of the site in `site/DESIGN.md`.
 
 ## Requirements
 
@@ -38,7 +38,7 @@ The [collection workspace decision](plan.md#display-and-design) governs the curr
 - **FR-08 Semantic zooming.** Zooming in changes the unit from countries over cities and districts to streets and single records; a record never appears finer than its own place.
 - **FR-09 Knowledge layer.** `vault/` provides a generated note for each selected entity. The generator includes every collection in the graph and selects other entities under the [vault selection rules](../vault/CLAUDE.md#what-the-vault-is). Entity notes cite their records and collection notes include their figures.
 - **FR-10 Compare collections.** In Explore, two named collections share a decade axis and count or percentage scale. Activating a populated decade opens the matching collection and period. The two series are distinguishable by name and shape as well as by accent. Missing dates and places remain in the breakdown.
-- **FR-11 Collection workspace.** Collections opens one applied set of Kulturpool IDs across Map, Space-time cube and Explorer. A shared key must occur in every selected collection subset under the active evidence rules. Geographic marks open their exact record IDs in Explorer, and basket membership survives a change of working set. [Workspace design](../site/DESIGN.md#collection-workspace), [acceptance cases](testing.md#collection-workspace).
+- **FR-11 Collection workspace.** Collections opens one applied set of Kulturpool IDs across Map, Space-time cube and Explore. A shared key must occur in every selected collection subset under the active evidence rules. Geographic marks open their exact record IDs in Explore, and basket membership survives a change of working set. [Workspace design](../site/DESIGN.md#collection-workspace), [acceptance cases](testing.md#collection-workspace).
 
 ### Non-functional requirements
 
@@ -152,7 +152,7 @@ Derivation: plan.md › LLM judges, [benchmark.md](benchmark.md).
 
 The local geographic cube places records by coordinates and catalogue date. Its camera controls are `3D`, `From above` and `Time axis`. The time axis follows the eligible dates in the active selection. Search bounds and the geographic year filter can narrow that range. [Geographic model](../site/workspace/geography-model.js), [filter resolution](../site/workspace/geography-options.js), [camera controls](../site/workspace/geography-controls.js).
 
-The proposed cube selector offers one full-size view at a time. Switching between `Places`, `Object types` and `Correspondence` retains the collection or search selection and the time window. Each cube reports how many distinct selected objects it can display. Selecting a mark opens the contributing object IDs in Explore.
+The cube selector offers one full-size view at a time. Switching between `Places` and `Object types` retains the collection or search selection and the time window. Correspondence is retired as a grouping ([Cube grouping](plan.md#public-workspace-v1)). Each cube reports how many distinct selected objects it can display. Selecting a mark opens the contributing object IDs in Explore.
 
 The local object-type prototype groups dated records by type and period and provides an `Undated` action. Each type should occupy a labelled area on a treemap floor that stays stable when the time window changes. Count a multi-typed object once in each applicable type and once in the selection total. Keep `Unclassified` available for objects without a mapped type. [Object-type cube](../site/workspace/category-cube.js).
 
@@ -172,7 +172,7 @@ For the first relational prototype, place a selected writer and their correspond
 
 The local prototype uses three source readings. The separate role export supplies proposals, including records without usable dates. For acceptance of a graph-backed view, choose a person and period, follow one outgoing edge to the contributing catalogue records and check the proposed direction, distinct catalogue count, date role and identity evidence. Check a multi-recipient record and a bundle so that repeat edges preserve the count of distinct catalogue records. Make the creator proxy and other role evidence visible with the proposal. [Role proposals and counting unit](relations.md#participant-claims-and-the-counting-unit).
 
-Status (agent, 2026-12-01). The source-reading prototype is available locally. Graph and workspace integration of the role export is pending. The proposed roles retain their proposal status.
+Status (agent, 2026-12-01, updated 2026-12-09). The correspondence floor was a local prototype and is retired as a cube grouping ([Cube grouping](plan.md#public-workspace-v1)). The role export stays separate from the workspace graph, and its roles keep their proposal status.
 
 Derivation: FR-03, [relations.md](relations.md) (correspondence).
 
@@ -190,15 +190,15 @@ The table below records the earlier S2 pilot and its planned extensions.
 | Explore (`site/explore/`) | collection chronology matrix, collection coverage, aligned decade distributions for two collections, and groups of undated and unplaced objects with source details | aggregate export, bin files and per-collection companions | S2 demo and local full OPEN export |
 | Detail panel | provenance, source and licence of a record | record, statements | built; relations not yet shown |
 | LLM Lab | benchmark runs, single cases and the judges' verdicts | run and judgement files of [benchmark.md](benchmark.md#run-files) | planned (LAB-01) |
-| Categorial cube | all records by category over time | collection, `dcType`, subject | proposed |
-| Relational cube | persons and correspondence over time | relations | proposed |
+| Categorial cube | all records by category over time | collection, `dcType`, subject | object-type cube in the local workspace (US-07) |
+| Relational cube | persons and correspondence over time | relations | retired as a cube grouping (plan.md › Cube grouping); correspondence roles remain a separate export (US-08) |
 
 The [site design](../site/DESIGN.md) describes current view and export behavior. The historical frontend handover is in [mission control](../mission-control/handover/).
 
 ## Limits to show
 
-- Collection distributions are calculated within the [S2 sample](data.md#search-document-fields). The selection cap and aggregation rights filter limit comparisons across institutions.
+- In the public S2 demo, collection distributions are calculated within the [S2 sample](data.md#search-document-fields). The selection cap and aggregation rights filter limit comparisons across institutions.
 - A plausible but wrong place, such as a homonym resolved to the wrong town, that the cube shows with confidence.
 - Fields whose meaning differs by provider: a place in `spatial` can be a depicted place, a place of writing, a concert city or an exhibition venue.
 - Dates whose precision differs between field and description.
-- Records that lack an eligible place, usable date or both remain in Explore, with gap reasons where available. A map or cube subset alone does not represent the scope of its collection.
+- Records that lack an eligible place, usable date or both remain in Explore. The graph holds a reason for each missing date, which no view shows yet ([plan.md](plan.md#display-and-provenance)). A map or cube subset alone does not represent the scope of its collection.

@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-01
+updated: 2026-12-09
 method:
   name: Promptotyping
   url: https://dhcraft.org/Promptotyping/
@@ -34,7 +34,7 @@ What the project's checks guarantee about the graph, the knowledge layer and the
 
 ## What is guaranteed
 
-Each check states its claim; the result of the last run stands where the check reports it. A result counts as `geprüft` only when an agent that took no part in building ran or re-ran the check (`mission-control/board.md`, Rules).
+Each check states its claim; the result of the last run stands where the check reports it. A result counts as `verified` only when an agent that took no part in building ran or re-ran the check (`mission-control/board.md`, Rules).
 
 | Check | Claim | Current result in |
 |---|---|---|
@@ -66,6 +66,7 @@ The benchmark is a level of its own: per task and case group it estimates whethe
 
 - Scholarly validation of places and dates. No person with knowledge of the collections has judged a sample; agentic hand checks stay proposals.
 - Confirmation. There is no human gold standard; Trust check 3 rests on LLM judgements, which estimate and do not confirm.
+- The rendered interface against the graph. No automated test compares what a view or record card shows with the record's statements in the graph. `site/verify_workspace.py` compares the export with the graph, and the browser tests compare displayed IDs and selected values with fixtures. The task is recorded in [plan.md](plan.md#display-and-provenance).
 - Dry model runs only exercise the pipeline mechanics. The two frozen S2 runs also exercise real model output. Browser checks follow individual proposals to their catalogue evidence. A passing check establishes that the proposal is traceable.
 - The provenance checks in standard vocabulary (SHACL, SPARQL, round trip) until backend's refactoring adds them to stage 7.
 - Samples beyond the largest one built and validated, and the full material; stage 7 and `check_relations.py` are written to run at any sample size, but a run counts only where its report exists.
@@ -120,7 +121,7 @@ A separate desktop Chromium session accessed the local HTTP server on port 8775.
 
 The release search exercised in Chromium used 7,892 records in S2 and 770,175 records from 35 collections in S3. In the [desktop search harness](../tests/site/search-browser.cjs) the same Charlemagne query returned one object in S2 and 51 in S3. Keyboard completion, date refinement, empty results, recovery from a missing shard, object navigation, browser Back and reload passed. The S3 alias group included the MAK record with the title “Carl der Grosse” and an Albertina record with “Karolus Magnus”. These results measure textual retrieval.
 
-On S3 the 51 matching objects stayed in Explorer. Eight had an eligible place with all explicit roles enabled, six had a current location and zero had an eligible depicted place. The same numbers qualified for the cube under those three settings. An exact UUID lookup preserved the record ID through all three views. With proposals off, the release-wide depicted-place filter used in that run returned zero. Enabling all explicit roles gave 87,816 mappable and 87,028 cube-eligible objects across the release. The [presentation workspace measurements](data.md#place-coverage-in-the-full-open-workspace) include proposals and unspecified roles.
+On S3 the 51 matching objects stayed in Explore. Eight had an eligible place with all explicit roles enabled, six had a current location and zero had an eligible depicted place. The same numbers qualified for the cube under those three settings. An exact UUID lookup preserved the record ID through all three views. With proposals off, the release-wide depicted-place filter used in that run returned zero. Enabling all explicit roles gave 87,816 mappable and 87,028 cube-eligible objects across the release. The [presentation workspace measurements](data.md#place-coverage-in-the-full-open-workspace) include proposals and unspecified roles.
 
 Desktop Chromium at 1280 by 800 pixels used local intercepted file responses. Cold interactive search for Karl der Große took 68 ms and 16 requests for 503,159 uncompressed bytes on S2, and 240 ms and 60 requests for 16,176,866 bytes on S3. Separately, a Node cold-cache retrieval of Wien took 2.81 seconds to read, parse and rank 70,730 S3 results across 1,005 requests for 179,826,347 bytes. Refinements to that same query reuse the ranked results. Browser timings on a remote network remain open. S3 result transfer, especially for common terms, is the main performance limitation.
 
@@ -140,7 +141,7 @@ A separate Chromium run on the same data build carried the positive Vienna publi
 
 In the operator's About check at frontend revision `56c63d3`, all 38 local previews decoded at desktop and mobile widths and under a simulated deployment subpath. Six undated images remained selectable. The image catalogue links to source records and records preview rights. The 32 dated works span 1473–1912. Height follows the midpoint of each dating interval. Horizontal placement separates the pictures. The catalogue matches a title or subject, so identifying depictions remains an interpretation of the evidence. [Image catalogue](../site/workspace/charlemagne-works.json).
 
-At the same revision the legacy Basket deep link passed with the updated empty-state assertion, “0 saved objects, 0 collections”. The [frozen browser log](../data/qa-open-date-20261201/release-desktop-56c63d3/search.log) closes the earlier failure on “Basket (0 objects)”.
+At the same revision the legacy Basket deep link passed with the updated empty-state assertion, “0 saved objects, 0 collections”. The frozen browser log, locally `data/qa-open-date-20261201/release-desktop-56c63d3/search.log`, closes the earlier failure on “Basket (0 objects)”.
 
 Human desktop acceptance and public transfer measurements remain open for the integrated local workspace. The Charlemagne itinerary in the workspace Map and Space-time cube follows the frozen workspace acceptance build. Its historical event dates and locations require their own source checks, independently of catalogue dates and About's image previews.
 
@@ -154,7 +155,7 @@ The desktop S2 run matched all 28 IDs in the Albertina and Museum der Moderne Sa
 
 The production selector found a common person in S2 through the institution-supplied [Dagobert Peche identity](https://d-nb.info/gnd/118881701). The Albertina catalogues one object with Peche as creator (`88eebe04-872a-4c83-a07b-de65a89a2de1`). The MAK, Museum of Applied Arts, supplies contributor evidence on two (`36ffca00-0635-47ec-a838-2799e3c9d579` and `6ef1a059-640c-4ad0-ad3b-e615bc8cd22c`). The general person connection includes all three. The creator-only constraint excludes this common key. The same key in S3 connects 87 Albertina objects as creator with 351 MAK objects as contributor. [Person evidence in the S3 export](data.md#entities-and-linking-fields).
 
-The desktop S3 run checked the publication place Graz. It matched 31 objects from the Franziskanerkloster Graz collection and six letters from Wienbibliothek im Rathaus. Map and Explorer matched all 37 expected IDs, and the cube drilldown returned the six dated letters with bounds of 1865–1900. Explorer also exposed an expected verbatim statement and its reference. The expected IDs, statement references and date bounds are in the [real-data fixture](../tests/site/fixtures/workspace-real-pair.json). The choice of role follows the [coverage of depicted-place roles in the graph](data.md#place-roles-per-provider).
+The desktop S3 run checked the publication place Graz. It matched 31 objects from the Franziskanerkloster Graz collection and six letters from Wienbibliothek im Rathaus. Map and Explore matched all 37 expected IDs, and the cube drilldown returned the six dated letters with bounds of 1865–1900. Explore also exposed an expected verbatim statement and its reference. The expected IDs, statement references and date bounds are in the [real-data fixture](../tests/site/fixtures/workspace-real-pair.json). The choice of role follows the [coverage of depicted-place roles in the graph](data.md#place-roles-per-provider).
 
 Run the Python provenance and export checks and the JavaScript unit suite from the checkout. The desktop harness also accepts the built S2 and S3 data directories. It serves the generated shards locally, exercises the constructed case and checks the real pairings. When given S3 it also records startup, selection and rotation timings with the loaded response sizes.
 
@@ -215,9 +216,9 @@ Two independent full exports of build `22fa4ac4305126b9c6c6ec56` produced byte-i
 
 ### S3 desktop workspace measurements
 
-At 1280 × 800, Collections opened in 341 ms and loaded 599,621 uncompressed bytes. The 402,322-byte catalogue was the only data file in the startup path. Adding OÖ Landes-Kultur GmbH, the largest collection with 184,713 objects, loaded 46,493,397 bytes and took 1,638 ms to show the draft. Opening the working set took a further 1,738 ms and loaded 17,583 bytes. Explorer reused the index shards already loaded for the draft. Searching for “al” returned 34,833 objects in 173 ms. Clearing the search restored the full set in 1 ms.
+At 1280 × 800, Collections opened in 341 ms and loaded 599,621 uncompressed bytes. The 402,322-byte catalogue was the only data file in the startup path. Adding OÖ Landes-Kultur GmbH, the largest collection with 184,713 objects, loaded 46,493,397 bytes and took 1,638 ms to show the draft. Opening the working set took a further 1,738 ms and loaded 17,583 bytes. Explore reused the index shards already loaded for the draft. Searching for “al” returned 34,833 objects in 173 ms. Clearing the search restored the full set in 1 ms.
 
-The Wienbibliothek map plotted 92,488 of 166,012 objects under the roles and evidence enabled by the test. The median time from a drag event to the animation frame after the redraw was 7 ms, and the 95th percentile was 33 ms. The cube represented 89,597 objects in 5,877 place and date groups. A separate direct cube load fetched 90.45 MB, and the first frame appeared after 2.19 s. During rotation, simplified drawing took 23 ms at the median and 30 ms at the 95th percentile. The full marks return when the gesture ends. The harness measures local Chromium with uncompressed files and writes the map and Explorer results to `data/site/qa/workspace-desktop/performance.json`. Public delivery would depend on hosting, compression, network conditions and the reader's device.
+The Wienbibliothek map plotted 92,488 of 166,012 objects under the roles and evidence enabled by the test. The median time from a drag event to the animation frame after the redraw was 7 ms, and the 95th percentile was 33 ms. The cube represented 89,597 objects in 5,877 place and date groups. A separate direct cube load fetched 90.45 MB, and the first frame appeared after 2.19 s. During rotation, simplified drawing took 23 ms at the median and 30 ms at the 95th percentile. The full marks return when the gesture ends. The harness measures local Chromium with uncompressed files and writes the map and Explore results to `data/site/qa/workspace-desktop/performance.json`. Public delivery would depend on hosting, compression, network conditions and the reader's device.
 
 ## How to run
 

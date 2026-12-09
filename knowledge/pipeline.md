@@ -6,8 +6,8 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-01
-generated-with: Claude Code (Opus 5.5), backend operator
+updated: 2026-12-09
+generated-with: Claude Code (Opus 5.5), backend operator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
   url: https://dhcraft.org/Promptotyping/
@@ -67,13 +67,13 @@ The role of a place statement comes from a per-provider table in `pipeline/roles
 
 The granularity of a place (`kp:granularity`) is derived deterministically in stage 4 and carries no statement of its own: from the GND record's type (table `GRANULARITY` in `pipeline/reconcile.py`), else from the GeoNames feature code, else from the Wikidata P31 class, else from the label guess of stage 2. An enclosing place added for `kp:within` takes the granularity of its authority record, else `district` below a street, building or address and `region` otherwise. No node records which of these set the value. The orchestrator decided on 2026-11-30 to drop the four registered but never emitted rule ids that would name them (`rule:gnd-type-granularity`, `rule:geonames-feature-granularity`, `rule:wikidata-class-granularity`, `rule:label-granularity`); the code change is open ([handover](../mission-control/handover/backend.md#curation-round)), and a view that needs this provenance comes back as a contract change.
 
-Time spans parse every date field with documented rules, keep the original string and the EDTF form, give each span a role and mark spans derived from centuries, open bounds ("vor 1900") or vague expressions with their rule id. Which span is the record's primary one is fixed in [data-model.md](data-model.md). A record the rules leave without a primary span takes LLM time values of stage 5 (in the working tree, not committed, as of 2026-11-30): the verbatim span is read by the same date rules (EDTF and bounds from the rule, its id in `kp:qualifiers`), the span carries origin `llm-agent`, `kp:span` and `kp:run` (a contract proposal for time spans), and only an object value of role creation, publication or collecting becomes the primary span. Values of roles the contract lacks (acquisition, birth, death) are left out.
+Time spans parse every date field with documented rules, keep the original string and the EDTF form, give each span a role and mark spans derived from centuries, open bounds ("vor 1900") or vague expressions with their rule id. Which span is the record's primary one is fixed in [data-model.md](data-model.md). A record the rules leave without a primary span takes LLM time values of stage 5 (committed in `f089f8b`): the verbatim span is read by the same date rules (EDTF and bounds from the rule, its id in `kp:qualifiers`), the span carries origin `llm-agent`, `kp:span` and `kp:run` (a contract proposal for time spans), and only an object value of role creation, publication or collecting becomes the primary span. Values of the roles the validator does not admit yet ([data-model.md](data-model.md#record)) are left out.
 
 The contribution of each stage is regenerated with every run in `data/spacetime/<sample>/report.md` and `data/graph/<sample>/summary.json`. A first measurement of 2026-11-30, made on the graph of commit c79dccd before the stricter label and gazetteer rules, stands in the section "Measured contribution of the stages" of this document as of commit 717a41c.
 
 ## Merge and validation
 
-Stage 7 writes one record node per line, entity nodes, relation nodes and run nodes, all with `schema/context.jsonld`. It fails when a statement has no origin, a coordinate has no authority origin, a verbatim value is not found in the raw export line (an institution value as a whole list item, an LLM value as a token-bounded span), a producer is not registered or a rule-made value claims more than `proposal`, or a relation points to a record, statement or place outside the graph. Its summary reports per provider how many records have a place and a time span, by origin, and how many relations of each type exist. Until STORE-01 delivers the decided storage (shards per institution with a manifest and an id index, [data-model.md](data-model.md#storage)), stage 7 writes uncompressed shards of 10,000 records.
+Stage 7 writes one record node per line, entity nodes, relation nodes and run nodes, all with `schema/context.jsonld`. It fails when a statement has no origin, a coordinate has no authority origin, a verbatim value is not found in the raw export line (an institution value as a whole list item, an LLM value as a token-bounded span), a producer is not registered or a rule-made value claims more than `proposal`, or a relation points to a record, statement or place outside the graph. Its summary reports per provider how many records have a place and a time span, by origin, and how many relations of each type exist. The shards it writes today and the decided storage are described in [data-model.md](data-model.md#storage).
 
 ## Running
 

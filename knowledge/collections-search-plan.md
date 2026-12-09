@@ -18,7 +18,7 @@ Build a static, versioned search index during export. Search identifier, title, 
 
 ## 4. Integrate and verify
 
-Pass the same filtered objects to Explorer, Map and Space-time cube. Preserve the query and filters on return and show how many results can be plotted under each view's rules. Keep undated and unlocated objects discoverable. Verify navigation, keyboard selection, reload and browser Back. Check exact ID lookup, ambiguous names, alias matches, mentions in descriptions, missing fields, no matches and fetch failure. Use Karl der Große, Carl der Grosse and Carolus Magnus as a real retrieval exercise. A mention alone establishes no depicted-person role.
+Pass the same filtered objects to Explore, Map and Space-time cube. Preserve the query and filters on return and show how many results can be plotted under each view's rules. Keep undated and unlocated objects discoverable. Verify navigation, keyboard selection, reload and browser Back. Check exact ID lookup, ambiguous names, alias matches, mentions in descriptions, missing fields, no matches and fetch failure. Use Karl der Große, Carl der Grosse and Carolus Magnus as a real retrieval exercise. A mention alone establishes no depicted-person role.
 
 ## Evidence and release
 
