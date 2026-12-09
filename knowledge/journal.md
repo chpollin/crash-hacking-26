@@ -6,8 +6,8 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-01
-generated-with: Claude Code (Opus 5.5), research coordinator
+updated: 2026-12-09
+generated-with: Claude Code (Opus 5.5), research coordinator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
   url: https://dhcraft.org/Promptotyping/
@@ -22,11 +22,21 @@ related: [project, specification, plan, data-model, operators]
 
 ## Open
 
-- Human desktop review precedes the public hosting decision. The integrated workspace passed its automated desktop checks. Mobile human review is deferred. [Decision register](plan.md#open), [recorded checks](testing.md#collection-workspace).
-- Assess the twelve type and place-role pilot cases. Future use of the separate correspondence export must retain its proposed roles. The integration of the historical itinerary into Map and Space-time cube follows the [decision register](plan.md#decisions). [Operator findings and responsibilities](../mission-control/board.md#integrated-local-workspace-1-december-2026).
-- The full-holding graph storage and provenance migration remain open. [Graph storage](data-model.md#storage), [provenance contract](data-model.md#provenance-in-prov-o-and-web-annotation).
+- Human desktop review precedes the public hosting decision. The integrated workspace passed its automated desktop checks. Mobile human review is deferred. [Desktop release](plan.md#desktop-release), [recorded checks](testing.md#collection-workspace).
+- The interface does not yet show the date-gap reason or the source field of a date, no test compares the screen with the graph, unresolved-place reasons stay outside the graph, the drawing of country-level places is undecided, and no statement is confirmed. [Display and provenance](plan.md#display-and-provenance).
+- Assess the twelve type and place-role pilot cases. Future use of the separate correspondence export must retain its proposed roles. [Operator findings](../mission-control/board.md#integrated-local-workspace-1-december-2026).
+- Source curation and the full-holding graph storage and provenance migration remain open. [Source curation](plan.md#source-curation), [research proposals](plan.md#research-proposals-for-later-milestones), [provenance contract](data-model.md#provenance-in-prov-o-and-web-annotation).
 
 ## Entries
+
+### 2026-12-09 Curate the knowledge base to the decided project state
+
+- Trigger: the human operator's decisions of 9 December 2026 on the name and purpose of the tool, and a curation of the knowledge folder against documents, code and Git history.
+- Decided (human operator): "Space Time (Kulturpool) Cube" names the whole tool, a web application with a knowledge graph and several views, of which the space-time cube is the main view. The tool serves the exploration of the Kulturpool records. A paper and a blog article that use the findings are developed in a separate repository.
+- Found: the workspace export carries `kp:dateGap`, but no view reads it. The record card names no source field for the primary dating. No automated test compares the rendered interface with the graph. Stage 4 keeps the reasons for unresolved places in its working files only. `site/DESIGN.md` still lists the country centroid for the earlier interface, and the workspace groups by place ID without granularity. No stage can set `confirmed`. The git history shows the trailer `Co-Authored-By: Claude Opus 5.5` on every commit of 30 November up to `80c54a7`, none from `f089f8b` through 1 December, and Claude Fable 5.2 on `0a19135`.
+- Corrected: data-model.md called the time roles acquisition, birth and death decided while pipeline.md said the contract lacks them; the validator admits five roles, which both documents now state. pipeline.md called the LLM time values uncommitted although `f089f8b` committed them. specification.md still offered correspondence as a cube grouping and the relational cube as proposed after the Cube grouping decision. plan.md › Open cited a workspace size superseded by the delivery preflight. Four links pointed into the unversioned `data/` folder. testing.md used `geprüft` for `verified`, and several documents wrote Explorer for the view Explore.
+- Changed: project.md (name, purpose, cube port, downstream use), operators.md (new section Agents and LLMs as the one place for builders, reviewers and pipeline LLMs), plan.md (Display and provenance under Open, sample sizes moved to data.md, completed S2 milestone table condensed to its evidence), specification.md, testing.md, data.md, data-model.md, pipeline.md, architecture.md, benchmark.md, relations.md, collections-search-plan.md, INDEX.md.
+- Evidence: `site/build_workspace.py`, `site/verify_workspace.py`, `site/workspace/record-detail.js`, `site/workspace/geography-model.js`, `pipeline/reconcile.py` (`_unresolved`), `schema/producers.py` (`TIME_ROLES`, `ADOPTED_RULES`, `person:operator`); `git log` trailers; a link and anchor check over `knowledge/`; the `gh-pages` tree holds no file from `knowledge/`.
 
 ### 2026-12-01 Reconcile the knowledge base after the workspace refactor
 
@@ -40,7 +50,7 @@ The S2 vault contains 235 entity notes and five maps of content. Rebuilding it f
 
 ### 2026-12-01 Reconcile the operator reports with the local acceptance build
 
-The independent desktop run checked the installed frontend at revision `56c63d3` against full OPEN build `22fa4ac4305126b9c6c6ec56`. It followed saved object IDs through search, group selection and CSV export, tested the three cube floors and decoded all 38 works in the About catalogue. The [local acceptance report](../data/qa-open-date-20261201/release-desktop-56c63d3/acceptance.json) identifies the files and the checks. The [operator board](../mission-control/board.md#integrated-local-workspace-1-december-2026) relates this build to the separate correspondence review export. The [vault home](../vault/HOME.md) identifies the smaller graph used for its generated entity notes.
+The independent desktop run checked the installed frontend at revision `56c63d3` against full OPEN build `22fa4ac4305126b9c6c6ec56`. It followed saved object IDs through search, group selection and CSV export, tested the three cube floors and decoded all 38 works in the About catalogue. The local acceptance report `data/qa-open-date-20261201/release-desktop-56c63d3/acceptance.json` identifies the files and the checks. The [operator board](../mission-control/board.md#integrated-local-workspace-1-december-2026) relates this build to the separate correspondence review export. The [vault home](../vault/HOME.md) identifies the smaller graph used for its generated entity notes.
 
 ### 2026-12-01 Prepare local acceptance and measure dated correspondence
 

@@ -6,8 +6,8 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-01
-generated-with: Claude Code (Opus 5.5), research coordinator
+updated: 2026-12-09
+generated-with: Claude Code (Opus 5.5), research coordinator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
   url: https://dhcraft.org/Promptotyping/
@@ -22,20 +22,26 @@ related: [plan, specification, data, operators, pipeline, data-model, cube-refer
 
 ## Purpose
 
-Space Time ([Kulturpool](https://kulturpool.at/)) Cube, by a team of AI agents. crash-hacking-26 puts the records of Kulturpool on a map of Europe with time on its vertical axis, and investigates how knowledge that AI agents produce about a cultural heritage holding is represented so that every point stays traceable to its source. The agents normalise time, clean, reconcile and enrich places, and link records into a network; everything flows into one JSON-LD graph in which each statement records how it was made ([data-model.md](data-model.md)). What the artefact must do is the [specification](specification.md).
+Space Time ([Kulturpool](https://kulturpool.at/)) Cube is the name of the whole tool, a static web application that consists of a knowledge graph built from the Kulturpool records and several views on that graph. The tool serves the exploration of the Kulturpool records by place and time. It shows what the records hold when they are arranged in this way, what has to be added to bring records of different institutions into one view, and which values the institutions supplied and which a rule or an LLM (Large Language Model) added. The graph is one JSON-LD graph in which each statement records its source field, wording, producer and status ([data-model.md](data-model.md)). The views are Map, Space-time cube and Explore, opened from Home and Collections; the space-time cube is the main view, with geography on its floor and time on its vertical axis. What the tool must do is the [specification](specification.md).
 
 ## Context
 
-The project is built at CRASH 2026, the Cultural Heritage Advanced Search Hackathon (30 November and 1 December 2026, UNICORN Graz). The team presents a three-minute result showing one check for its focus area. The focus area is Trust. The jury scores Check, Clarity, Limits and the comparison with all teams; a public demo link and a transfer to another team's dataset each add a point.
+The tool was built at CRASH 2026, the Cultural Heritage Advanced Search Hackathon (30 November and 1 December 2026, UNICORN Graz), in the focus area Trust. The jury scored Check, Clarity, Limits and the comparison with all teams; a public demo link and a transfer to another team's dataset each added a point.
 
 ## Material
 
-Every Kulturpool record, defined in [plan.md](plan.md#material); [data.md](data.md) describes the holding, its rights and its coverage of place and time. The Graz Museum photographs are the dense reference slice S0, because every record there carries place, date, description and subjects with authority links.
+Every Kulturpool record, defined in [plan.md](plan.md#material). The graph and the views are built so far from the records OPEN by aggregation rights, the public demo from the sample S2 of them ([data.md](data.md#terms)). [data.md](data.md) describes the holding, its rights and its coverage of place and time. The Graz Museum photographs are the dense reference slice S0, because every record there carries place, date, description and subjects with authority links.
 
 ## Method
 
-The work runs as a Research Mission Control: an orchestrator and AI operators with fixed packages ([operators.md](operators.md), `mission-control/`). Knowledge is kept as Promptotyping documents in `knowledge/` ([INDEX.md](INDEX.md)). The Grounded Vault supplies the chain from frozen source over statement to checked claim, which the JSON-LD graph carries per statement. The [project vault](../vault/HOME.md) contains a note for each collection, each entity named in the Graz Museum slice, and each correspondent who reaches the generator’s threshold of 50 letters as sender or addressee. The [selection code](../network/build_vault.py) then counts records mentioning these entities across the source network. The stages are defined in [pipeline.md](pipeline.md).
+The work ran as a Research Mission Control, a research coordinator and AI operators with fixed packages ([operators.md](operators.md), `mission-control/`). Which agents and LLMs built, reviewed and ran in the pipeline is recorded once, in [operators.md](operators.md#agents-and-llms). Knowledge is kept as Promptotyping documents in `knowledge/` ([INDEX.md](INDEX.md)). The Grounded Vault supplies the chain from frozen source over statement to checked claim, which the JSON-LD graph carries per statement. The [project vault](../vault/HOME.md) holds generated notes for collections and selected entities, chosen by the [vault selection rules](../vault/CLAUDE.md#what-the-vault-is). The stages are defined in [pipeline.md](pipeline.md).
 
 ## Prior work
 
-The Kulturpool API was explored agentically in March 2026 for an exploratory interface to the Volkskundemuseum Wien holdings (repository `chpollin/kulturpool-demo`). That project built a static interface without a model at runtime and without a knowledge layer between data and interface. The space-time cube is ported from `chpollin/regesta-assertive-edition` ([cube-reference.md](cube-reference.md)).
+The space-time cube was built first for the regesta of Frederick Barbarossa in `chpollin/regesta-assertive-edition`, where the dated places of issue of one ruler form an itinerary. Its cube code was ported into this project. [cube-reference.md](cube-reference.md) records what was adopted, adapted or replaced and where the regesta approach stops scaling.
+
+The Kulturpool API was explored agentically in March 2026 for an exploratory interface to the Volkskundemuseum Wien holdings (repository `chpollin/kulturpool-demo`). That project built a static interface without a model at runtime and without a knowledge layer between data and interface.
+
+## Downstream use
+
+The findings of this repository are the material of a paper on CRASH 2026 and of a blog article, which the human operator develops in a separate repository. This knowledge base is their source. Their text and their argument are kept there and are not repeated here.

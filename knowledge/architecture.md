@@ -6,8 +6,8 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-01
-generated-with: Claude Code (Opus 5.5), research coordinator
+updated: 2026-12-09
+generated-with: Claude Code (Opus 5.5), research coordinator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
   url: https://dhcraft.org/Promptotyping/
@@ -39,7 +39,7 @@ A static Python pipeline turns the Kulturpool nightly export into one JSON-LD gr
 
 The public pages of DHinfra.at (<https://dhinfra.at/gpu-cluster>, <https://dhinfra.at/policy/technical>, read 2026-11-30) describe an OpenAI-compatible chat and embedding API reached with a project key, behind a gateway that checks key validity, group budget, model access and per-model concurrency; rate limits are set per key. The cluster paper (Atzenhofer-Baumgartner et al., 2026, arXiv:2609.10552, §5.4–5.5) adds that the models are served by vLLM and that each group has daily and weekly token budgets. The named hosted models are Qwen 3.5 (397B, multimodal) and DeepSeek V4.1 Flash; smaller models are mentioned without names. Batch jobs run through Slurm on H200, RTX PRO 6000 and L40S GPUs, and the GPU cluster is reserved for CRASH from 30 November 08:00 to 1 December 18:00, with the model APIs staying available. Endpoint URL, model IDs, numeric limits, token budget and support for JSON schema output are shown only in the console. The console of the CRASH project listed on 2026-11-30 (screenshot of the human operator): `deepseek-v4.1-flash` (text, vision, tools, reasoning, 1,048,576 tokens context), `glm-5.3-flash` (text, vision, tools, reasoning, 524,288), the embedding models `qwen3-embedding-8b`, `qwen3-vl-embedding-8b`, `nemotron-3-embed-1b`, `nemotron-3-embed-8b` and `embeddinggemma-2`, and the reranker `qwen3-reranker-4b`. Default model of the project for extraction: `deepseek-v4.1-flash`; `glm-5.3-flash` serves as a second model for agreement checks. Candidates for reconciliation can be ranked with `qwen3-reranker-4b` against the record's context, always ending in a proposal.
 
-The benchmark sends requests through the OpenAI-compatible standard-library client in `pipeline/dhinfra.py`. The Keys rule in [CLAUDE.md](../CLAUDE.md) governs credentials. The extract stage reads frozen benchmark or sample-specific answers. The S2 release can be rebuilt offline from those archives and the frozen authority cache. See the [pipeline run order](pipeline.md#rebuild-the-expanded-s2-site).
+Which of these LLMs ran in the pipeline, and which agents built and reviewed it, is recorded in [operators.md](operators.md#agents-and-llms). The benchmark sends requests through the OpenAI-compatible standard-library client in `pipeline/dhinfra.py`. The Keys rule in [CLAUDE.md](../CLAUDE.md) governs credentials. The extract stage reads frozen benchmark or sample-specific answers. The S2 release can be rebuilt offline from those archives and the frozen authority cache. See the [pipeline run order](pipeline.md#rebuild-the-expanded-s2-site).
 
 Consequences for the pipeline: the LLM returns compact field JSON for several records per request, and code builds the JSON-LD. Which tasks an LLM takes over is measured in the benchmark, against the rule alternative and with LLM judges, before it runs at scale ([benchmark.md](benchmark.md)). The token budget decides how much of the material gets LLM extraction; the institution statements cover every record without an LLM.
 

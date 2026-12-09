@@ -65,7 +65,7 @@ Known limits of LLM judges, reported with every score: an LLM value has a single
 
 ## Models and settings
 
-`deepseek-v4.1-flash` is the default model and `glm-5.3-flash` the second model for agreement, both on the DHinfra.at cluster ([architecture.md](architecture.md)). Thinking is switched off with `chat_template_kwargs` `{"thinking": false}`, because in the orchestrator's trial of 2026-11-30 the model spent the whole budget of 4,000 output tokens on thinking without answering. The benchmark decides whether thinking brings a gain.
+`deepseek-v4.1-flash` is the default model and `glm-5.3-flash` the second model for agreement, both on the DHinfra.at cluster ([architecture.md](architecture.md)). Where else they ran is recorded in [operators.md](operators.md#agents-and-llms). Thinking is switched off with `chat_template_kwargs` `{"thinking": false}`, because in the orchestrator's trial of 2026-11-30 the model spent the whole budget of 4,000 output tokens on thinking without answering. The benchmark decides whether thinking brings a gain.
 
 Limit: `glm-5.3-flash` reasons regardless of the thinking switch. It reports reasoning tokens even on tiny prompts, and on 2026-11-30 a single record spent the whole 4,096-token budget on reasoning both with `thinking` and with `enable_thinking` set to false. Its runs therefore send `reasoning_effort` `"low"`, which brought that record to about 300 reasoning tokens, and five records per request instead of ten. The setting is part of the run's setting and of its cache key; glm answers frozen before it are not used. Each run records model, prompt hash, temperature, seed and raw answer as in [data-model.md](data-model.md#run), and its answers are frozen so that a rerun sends nothing.
 

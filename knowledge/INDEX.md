@@ -6,8 +6,8 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-01
-generated-with: Claude Code (Opus 5.5), research coordinator
+updated: 2026-12-09
+generated-with: Claude Code (Opus 5.5), research coordinator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
   url: https://dhcraft.org/Promptotyping/
@@ -26,7 +26,7 @@ Knowledge base of crash-hacking-26, following the Promptotyping document functio
 
 | Document | Function | Question it answers |
 |---|---|---|
-| [project.md](project.md) | Charter | What is this project, for whom, with which material and method? |
+| [project.md](project.md) | Charter | What is the Space Time (Kulturpool) Cube, for whom, with which material and method, and where are its findings used? |
 | [plan.md](plan.md) | Planning | Which principles hold, in which sample stages does the work proceed, what is decided, what is open? |
 | [specification.md](specification.md) | Specification | What must graph, views and knowledge layer do, for whom, and how is Trust checked? |
 | [data-model.md](data-model.md) | Specification | What is the JSON-LD contract between the stages, including provenance, storage and the judged sample? |
@@ -40,23 +40,23 @@ Knowledge base of crash-hacking-26, following the Promptotyping document functio
 | [cube-reference.md](cube-reference.md) | Architecture | What do we adopt, adapt or replace from the regesta space-time cube, and where are the measured rendering limits? |
 | [benchmark.md](benchmark.md) | Quality assurance | How are the LLM prompts P1 to P5 scored against their rule alternatives on a sample judged by LLMs, with which models and run files? |
 | [testing.md](testing.md) | Quality assurance | Which checks exist, what do they guarantee, and what is not checked? |
-| [operators.md](operators.md) | Governance | Which operator owns which package and which paths? |
+| [operators.md](operators.md) | Governance | Which operator owns which package and which paths, and which agents and LLMs built, reviewed and ran in the pipeline? |
 | [journal.md](journal.md) | Provenance | What is open, and how did we get here? Read its section Open first. |
 
 The [Collections and Search plan](collections-search-plan.md) distinguishes working sets from release-wide retrieval. The [site design](../site/DESIGN.md#collection-workspace) describes the interface and export. The [coordination board](../mission-control/board.md) tracks current assignments and preserves earlier lane closures. The [vault home](../vault/HOME.md) introduces the generated knowledge layer, and [the data profile](data.md) explains the figures in `knowledge/figures/`.
 
 ## Reading paths
 
-- For the integrated local version, the [operator synthesis](../mission-control/board.md#integrated-local-workspace-1-december-2026) brings together the data evidence, Explore and Basket checks, geographic selection and cube prototypes. The [project vault reading guide](../vault/CLAUDE.md#reading-the-workspace-evidence) connects the generated entity notes to those findings. The [decision register](plan.md#decisions) identifies Map and Space-time cube as the views for the historical itinerary and distinguishes their event dates from the image cube’s catalogue dates and records the status of correspondence proposals.
-
 - Start with [open work](journal.md#open), then read the [project charter](project.md), [decisions](plan.md#decisions), [requirements](specification.md) and [graph contract](data-model.md).
-- **What does a point count?** Open the records behind a mark and read the place role and catalogue date. The [Mahler collection example](data.md#place-coverage-in-the-full-open-workspace) accounts for the difference between objects with resolved places and objects plotted with proposals enabled. For an S2 entity note, check the graph identified in [Vault Home](../vault/HOME.md) before comparing counts with Explore.
-- **Why does Explore call this place a proposal?** In the [Rome record](../site/workspace/rome-evidence.json), the model extracted “Rom” from the title. A rule then proposed a GND identity for that value. Compare the [reconciliation cascade](reconciliation.md#cascade) with the [browser check](../tests/site/proposal-filter-browser.cjs), which verifies that the metadata card displays both producers.
-- **Why does Vienna stand out in 1848?** Open the [publication-place case](data.md#vienna-publication-places-18401855) to see the year bounds, evidence rules and count behind the cluster.
-- **Judging an LLM value.** case-catalogue.md (its case group), benchmark.md (prompt, judges, scores), data-model.md › Judged sample.
+- For the integrated local version, the [operator synthesis](../mission-control/board.md#integrated-local-workspace-1-december-2026) brings together the data evidence, Explore and Basket checks, geographic selection and cube prototypes. The [project vault reading guide](../vault/CLAUDE.md#reading-the-workspace-evidence) connects the generated entity notes to those findings.
+- To see what a point counts, open the records behind a mark and read the place role and catalogue date. The [Mahler collection example](data.md#place-coverage-in-the-full-open-workspace) accounts for the difference between objects with resolved places and objects plotted with proposals enabled. For an S2 entity note, check the graph identified in [Vault Home](../vault/HOME.md) before comparing counts with Explore.
+- To see why Explore calls a place a proposal, read the [Rome record](../site/workspace/rome-evidence.json). The LLM extracted “Rom” from the title, and a rule then proposed a GND identity for that value. Compare the [reconciliation cascade](reconciliation.md#cascade) with the [browser check](../tests/site/proposal-filter-browser.cjs), which verifies that the metadata card displays both producers.
+- To see why Vienna stands out in 1848, open the [publication-place case](data.md#vienna-publication-places-18401855) with the year bounds, evidence rules and count behind the cluster.
+- To judge an LLM value, read its case group in [case-catalogue.md](case-catalogue.md), the prompt, judges and scores in [benchmark.md](benchmark.md) and the [judged sample](data-model.md#judged-sample).
+- To see which agents and LLMs built, reviewed and ran in the pipeline, read [operators.md](operators.md#agents-and-llms). What the interface does not yet show of the graph is listed in [plan.md](plan.md#display-and-provenance).
 - Rebuild the [published S2 demo](pipeline.md#rebuild-the-expanded-s2-site) from the frozen source and model runs. The [release record](journal.md#2026-11-30-publish-the-verified-s2-milestone) identifies the deployed revision.
 - Build the [local collection workspace](pipeline.md#build-the-collection-workspace) for S2 or S3. See the [workspace export](../site/DESIGN.md#workspace-export) and [acceptance checks](testing.md#collection-workspace).
-- **Understanding a decision.** plan.md › Decisions, then the journal entry of its date.
+- To understand a decision, read [plan.md](plan.md#decisions), then the journal entry of its date.
 
 ## Terms
 
@@ -71,6 +71,7 @@ The [Collections and Search plan](collections-search-plan.md) distinguishes work
 - **Origin**: who made a statement, `institution`, `authority`, `rule` or `llm-agent`; a placement takes the weakest origin along statement, link and coordinate ([data-model.md](data-model.md#statement)).
 - **PROV-O and Web Annotation**: the W3C vocabularies chosen for the planned provenance migration and SHACL validation ([data-model.md](data-model.md#provenance-in-prov-o-and-web-annotation)).
 - **Sample stages S0 to S3**: deterministic samples; S0 is the Graz Museum records OPEN by aggregation rights, S1 ⊂ S2 ⊂ S3 reach from 30 records per provider to the whole OPEN holding ([plan.md](plan.md#sample-stages)).
-- **Space-time cube**: the exploration interface, with geography on the ground plane and time on the vertical axis ([cube-reference.md](cube-reference.md), `site/DESIGN.md`).
+- **Space Time (Kulturpool) Cube**: the name of the whole tool, a web application with a knowledge graph and several views ([project.md](project.md#purpose)).
+- **Space-time cube**: the main view of the tool, with geography on the ground plane and time on the vertical axis, ported from the regesta cube ([cube-reference.md](cube-reference.md), `site/DESIGN.md`).
 - **Statement**: one claim about a record, such as a place in a role, with its source field, verbatim value, origin, producer, run and status ([data-model.md](data-model.md#statement)).
 - **Trust**: the CRASH focus area asking whether a user can see why a result is there; the jury scores Check, Clarity and Limits ([project.md](project.md#context)). The project's four measures are the Trust check of [specification.md](specification.md#trust-check).
