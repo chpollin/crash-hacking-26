@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software or its project documents, please cite it as below."
+type: software
+title: "Space Time (Kulturpool) Cube"
+abstract: "A web application and knowledge graph for exploring the records of the Austrian search portal Kulturpool by place and time, with the producer and status of every added statement. Built with LLM agents at CRASH 2026, the Cultural Heritage Advanced Search Hackathon in Graz."
+authors:
+  - family-names: Pollin
+    given-names: Christopher
+    affiliation: "Digital Humanities Craft OG"
+repository-code: "https://github.com/chpollin/crash-hacking-26"
+url: "https://chpollin.github.io/crash-hacking-26/"
+license: MIT
+date-released: "2026-12-01"
+keywords:
+  - cultural heritage
+  - knowledge graph
+  - provenance
+  - space-time cube
+  - Kulturpool

@@ -293,7 +293,7 @@ All 1,577 `kp:depictedPlace` statements in the S3 graph come from the Kunstsamml
 | Sigmund Freud Museum | places in `coverage` | not stated |
 | Richard Simoncic-Museum, Otto Berger Heimatmuseum, Ofenkachelmanufaktur Erndt and other local museums | the museum's own village in most records | not stated, likely find or holding place |
 
-Four of the five largest providers deliver no usable place in the profiled place fields. OÖ Landes-Kultur has neither place field nor a locality in description or EDM, only a ZOBODAT link, so its specimens cannot be placed from Kulturpool data. MAK states only its building. Wien Museum places two fifths of its records by district.
+Three of the five largest providers (OÖ Landes-Kultur, Albertina, MAK) deliver no usable place in the profiled place fields, and a fourth, Wien Museum, only in part. OÖ Landes-Kultur has neither place field nor a locality in description or EDM, only a ZOBODAT link, so its specimens cannot be placed from Kulturpool data. MAK states only its building. Wien Museum places two fifths of its records by district.
 
 ### Albertina place evidence in S3
 
