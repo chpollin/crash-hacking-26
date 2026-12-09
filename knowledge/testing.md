@@ -220,6 +220,31 @@ At 1280 × 800, Collections opened in 341 ms and loaded 599,621 uncompressed byt
 
 The Wienbibliothek map plotted 92,488 of 166,012 objects under the roles and evidence enabled by the test. The median time from a drag event to the animation frame after the redraw was 7 ms, and the 95th percentile was 33 ms. The cube represented 89,597 objects in 5,877 place and date groups. A separate direct cube load fetched 90.45 MB, and the first frame appeared after 2.19 s. During rotation, simplified drawing took 23 ms at the median and 30 ms at the 95th percentile. The full marks return when the gesture ends. The harness measures local Chromium with uncompressed files and writes the map and Explore results to `data/site/qa/workspace-desktop/performance.json`. Public delivery would depend on hosting, compression, network conditions and the reader's device.
 
+## Provenance view
+
+The view and its counts were built on 9 December 2026 ([site design](../site/DESIGN.md#provenance-view), [data](data.md#provenance-shares-in-the-workspace)). Every check below ran on the fixture build of the eleven real export lines in `tests/fixtures/pipeline/samples/S1-mini.jsonl`, run offline through all pipeline stages against the frozen authority cache (`tests/site/fixtures/make_ledger_fixture.py`). The fixture build carries the test marker, and the view labels it "Fixture build, not the Kulturpool holding". No count over S2, S3 or the holding has been made.
+
+What is guaranteed:
+
+- `tests/site/test_workspace_ledger.py` checks every state of every column. Fixture records give the states they hold, with the source wording quoted in the test. Rarer states come from a real record with one value replaced. Where possible the replacement is a real date string from the case catalogue, read by the pipeline's own `record_spans` ("vor 1899 (Aufnahmedatum)" gives an open bound, "o. J." a placeholder, "[1914-1918]" a depicted-only date). States that no stage produces today are checked only by their mapping: a date or type from a rule other than a date rule or the type mapping, a person from a rule or LLM, and a date from an LLM. Two deliberate mutations, counting the current location as a place and switching off decision 1, each make the tests fail.
+- The same file builds the fixture and checks that every cell sums to its row's object count, that the rows match the catalogue, and that fourteen hand-read records have their expected state. It also checks that a build without source records and raw sample publishes no aggregate.
+- `analysis/ledger_recount.py` recounts the aggregate from the graph, the source records and the raw sample without importing the module. On the fixture it compared 355 integers over 11 objects in 10 collections with 0 disagreements. A test changes one cell and requires the recount to fail.
+- `tests/site/workspace-ledger.test.mjs` checks row grouping, pooling, the refusal of an aggregate that disagrees with the catalogue, and the URL parameters on structural test values.
+- `tests/site/test_palette.py` checks that the rule hatching stays visible on the institution fill and on white.
+
+Browser checks, Chrome through Playwright on the fixture build at 1280 × 800 and 360 × 740:
+
+- Keyboard: arrows move between cells, Enter opens the detail row, Escape closes it and returns focus to the cell. The legend toggles highlight a state and write `ledgerState`. A link to a pooled collection opens all rows with its detail, and the Explore action opens that collection's working set. The error state shows "The provenance counts could not be loaded." with Retry, the empty aggregate shows "No collections in this build.", and a catalogue without the aggregate drops Provenance from the navigation. The runs logged no console errors.
+- Density, profile `work`, with the layout plan (two rows before the figure, figure top at most 220 px, width at least 90 %): at 1280 px 1 heading, 8 text styles, 60 text elements, 142 words, 1 box, 2 rows before the figure, figure top 199 px, width 94 %; at 360 px 30 text elements, 105 words, 1 box, 2 rows, figure top 448 px, width 93 %. All within limits.
+- A fresh reader given only the screenshots described the view as intended. Terms it could not resolve are listed as open in the [journal](journal.md#open).
+
+Not verified: any count over the holding, the recount over S3, the view on a full workspace build, and the screenshot for the paper. They need the `data/` folder:
+
+```
+python -X utf8 site/build_workspace.py data/graph/S3 --out data/site/full-open/data --source-records data/spacetime/S3/records.jsonl --raw-sample S3 --coverage-index data/site/full-open/data/bins.json
+python -X utf8 analysis/ledger_recount.py data/graph/S3 data/spacetime/S3/records.jsonl S3 data/site/full-open/data/workspace.json
+```
+
 ## How to run
 
 For the local full OPEN acceptance preview, run `node tests/site/full-open-reference-cases.mjs http://127.0.0.1:8849/`. It reads the served catalogue and immutable shards through the workspace loader, checks the five reference IDs under three combinations of place role and proposal visibility, and verifies the associated map and cube group IDs. The image cases cover the devotional print's Public Domain Mark and the Mahler typescript's InC status. A sixth case checks the literal Albertina date and its missing primary interval. The older export fails on that final assertion with 2–1912.

@@ -172,7 +172,7 @@ Absent for place and person needs the source records and the raw sample, because
 ### Parts, rows and visual grammar
 
 1. Title line with one sentence: "Each bar divides a collection's objects by where the value that places them in the workspace came from. Every object counts once per column." The sentence links "How these shares differ from the data profile" to [data.md](../knowledge/data.md#provenance-shares-in-the-workspace).
-2. Control row, which is also the legend: seven toggles with pattern mark and word that highlight their state in every bar, and "Show all N collections".
+2. Control row, which is also the legend: seven toggles with pattern mark and word that highlight their state in every bar. "Show all N collections" sits in the head of the rest row, where the pooled collections are, so the legend keeps one row at 1280 px (built 9 December 2026; the plan had it in the control row).
 3. Main figure as native table with the columns Date, Place, Person and Object type. Each row starts with the collection name and object count, each cell holds a 100 % bar.
 4. Detail row under the selected table row.
 
@@ -193,7 +193,7 @@ Meaning rests on pattern and position, never on colour alone, and `--rule` never
 ### Wording, numbers and interaction
 
 - State words: "Supplied", "Supplied, normalised by a rule", "Supplied, unreadable or unresolved", "Added by a rule (proposal)", "Added by an LLM (proposal)", "Source states none", "No field". Empty state "No collections in this build." Error state "The provenance counts could not be loaded." with Retry.
-- Each number appears once. The object count in the row head is the denominator of the row. A segment of at least 8 % width carries its rounded percentage; smaller shares appear in the tooltip and the detail row only.
+- Each number appears once. The object count in the row head is the denominator of the row. A segment of at least 8 % of the bar and at least 34 px wide carries its rounded percentage; a bar of one state carries none, since its length says 100 %; smaller shares appear in the tooltip and the detail row only. Bars and legend marks are inline SVG with shared patterns, so the marks are drawings and not boxes.
 - The detail row gives, per state, the object count, the producers with their object counts (an object with two producers counts for both) and the reasons (unreadable, depicted-only, open-bound, disputed and the like, one reason per object).
 - A segment shows a tooltip with state and count on hover, focus and tap. Click or Enter on a cell opens the detail row. Its only action is "Open the N objects of <collection> in Explore", which commits the collection as working set. A cell click does not jump to Explore, because a one-pixel segment is no safe target and the producers should be read first. The Explore proposal filter is not the target, because it counts an institutional value with a rule link as rule-based and would disagree with the segment. The rest row and "All collections" carry no action.
 - URL: `view=ledger`, `ledgerRows=all`, `ledgerState=<state>`, `ledgerCell=<collectionId>.<column>`. Every figure of the paper has a stable address.

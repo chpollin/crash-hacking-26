@@ -56,6 +56,7 @@ The [Collections and Search plan](collections-search-plan.md) distinguishes work
 - To see which agents and LLMs built, reviewed and ran in the pipeline, read [operators.md](operators.md#agents-and-llms). What the interface does not yet show of the graph is listed in [plan.md](plan.md#display-and-provenance).
 - Rebuild the [published S2 demo](pipeline.md#rebuild-the-expanded-s2-site) from the frozen source and model runs. The [release record](journal.md#2026-11-30-publish-the-verified-s2-milestone) identifies the deployed revision.
 - Build the [local collection workspace](pipeline.md#build-the-collection-workspace) for S2 or S3. See the [workspace export](../site/DESIGN.md#workspace-export) and [acceptance checks](testing.md#collection-workspace).
+- To see where the values of each collection come from, open Provenance in the workspace, then read [how its shares differ from the data profile](data.md#provenance-shares-in-the-workspace) and [what is checked](testing.md#provenance-view).
 - To understand a decision, read [plan.md](plan.md#decisions), then the journal entry of its date.
 
 ## Terms

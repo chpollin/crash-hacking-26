@@ -25,9 +25,18 @@ related: [project, specification, plan, data-model, operators]
 - Human desktop review precedes the public hosting decision. The integrated workspace passed its automated desktop checks. Mobile human review is deferred. [Desktop release](plan.md#desktop-release), [recorded checks](testing.md#collection-workspace).
 - The interface does not yet show the date-gap reason or the source field of a date, no test compares the screen with the graph, unresolved-place reasons stay outside the graph, the drawing of country-level places is undecided, and no statement is confirmed. [Display and provenance](plan.md#display-and-provenance).
 - Assess the twelve type and place-role pilot cases. Future use of the separate correspondence export must retain its proposed roles. [Operator findings](../mission-control/board.md#integrated-local-workspace-1-december-2026).
+- Provenance view: count it over the real holding (full workspace build with `--source-records` and `--raw-sample`, recount over S3, figure for the paper), and let the human operator review the eight decisions of the coordinating session of 9 December, the similarity of the unreadable and missing-field marks, and the unexplained terms on screen. [Plan](plan.md#display-and-provenance), [checks](testing.md#provenance-view).
 - Source curation and the full-holding graph storage and provenance migration remain open. [Source curation](plan.md#source-curation), [research proposals](plan.md#research-proposals-for-later-milestones), [provenance contract](data-model.md#provenance-in-prov-o-and-web-annotation).
 
 ## Entries
+
+### 2026-12-09 Build the Provenance view on the fixture build
+
+- Trigger: the interface plan for a view of value provenance by collection, and eight decisions of the coordinating session of the same day. These are decisions of the coordinating session, not of the human operator ([site design](../site/DESIGN.md#provenance-view)).
+- Changed: the plan was persisted in `site/DESIGN.md` (`4a07c02`). `site/workspace_ledger.py` holds the state function and a per-collection accumulator, which `site/build_workspace.py` calls and publishes as a content-addressed aggregate when source records and raw sample are given. The archived Rome claim became a shared helper in `site/workspace_proposals.py`. The recount is `analysis/ledger_recount.py` and the fixture builder is `tests/site/fixtures/make_ledger_fixture.py` (`40a3885`). The client is `site/workspace/ledger*.{js,css}`, with routes, navigation and a scrolling navigation row at narrow widths (`7f3640e`).
+- Decided (coordinating session, departures from the plan): a person counts as normalised when its graph identity is a proposed link. A place value without a place statement counts as unreadable with the reason `no-statement`. The producers of a normalised date include its qualifiers. Producer counts are inclusive and reasons exclusive. "Show all" moved into the rest row so the legend keeps one row. Bars became SVG so the density check counts them as drawing rather than boxes.
+- Found: no fixture holds a date gap, an open bound, an LLM span, a disputed identity or a supplied person. The tests derive them from real records with one value replaced and say so. A fresh reader found "Supplied, unreadable or unresolved" and "No field" hard to tell apart at small size, and the terms fixture build, workspace, data profile and proposal unexplained on screen.
+- Evidence: pytest 571 passed, 10 skipped; node tests 97 passed; recount 355 integers, 0 disagreements; density and layout checks within limits at both widths ([testing](testing.md#provenance-view)).
 
 ### 2026-12-09 Curate the knowledge base to the decided project state
 

@@ -180,6 +180,8 @@ Derivation: FR-03, [relations.md](relations.md) (correspondence).
 
 The local full OPEN workspace opens on Home. Collections selects the working set, Explore filters records and opens their evidence, and Map and Space-time cube display eligible objects. The geographic cube groups by place and the categorical cube by object type. Explore can filter proposals by field and method. When both methods are selected, the record must contain a single matching value with both kinds of evidence. The open card marks that value. [Current workspace design](../site/DESIGN.md#collection-workspace), [filter acceptance test](../tests/site/proposal-filter-browser.cjs).
 
+Provenance shows, per collection and for date, place, person and object type, how many objects have a value supplied by the institution, normalised by a rule, unreadable, added by a rule or an LLM as a proposal, stated as none, or missing. A cell opens its producers and reasons and the collection in Explore. It is built and tested on the fixture build only ([design](../site/DESIGN.md#provenance-view), [checks](testing.md#provenance-view)).
+
 The table below records the earlier S2 pilot and its planned extensions.
 
 | View | Purpose | Data basis | State |

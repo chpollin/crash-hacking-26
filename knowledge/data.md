@@ -385,6 +385,16 @@ These values are statements of absence or artefacts and must not become places, 
 
 Cataloguer brackets ("[Wien]", "[1786]") mark values the cataloguer supplied. They are usable, and the statement records that the record did not state them directly.
 
+## Provenance shares in the workspace
+
+The Provenance view of the workspace ([site design](../site/DESIGN.md#provenance-view)) divides each collection's objects by where the value that places them in the workspace came from, for date, place, person and object type. Every object counts once per column, at its strongest value in a fixed precedence. The state definitions and the decisions of 9 December 2026 stand in the site design; `site/workspace_ledger.py` implements them and `analysis/ledger_recount.py` recounts them independently from the graph.
+
+- Supplied, normalised by a rule (decision 1, a setting). A date counts as Supplied when the institution's value is a plain year, year range or ISO date that a rule only reads (`PLAIN_DATE_RULES` in `site/workspace_ledger.py`: `rule:date-year`, `rule:date-range`, `rule:date-iso-day`, `rule:date-iso-month`, without qualifiers). Every other date a rule reads, such as "um 1750" or "Entwurf: 16. Jahrhundert", counts as Supplied, normalised by a rule. Moving the boundary changes only this set.
+- Object type has no Supplied state. Every mapped type passes through the workspace type mapping (`site/workspace_types.json`) and counts as normalised.
+- Open bounds ("vor 1899") and depicted-only dates count as Supplied, unreadable or unresolved, with the reason in the detail row.
+
+These shares differ from the data profile above for four reasons. The profile counts the search documents of the records OPEN by aggregation rights and reports 27 % with a usable place, 83 % with a date in some field and 69 % with Kulturpool's derived `dateMin` ([Holding overview](#holding-overview)). The Provenance view counts objects of the built graph instead. It reads only the primary time span (`kp:timeSpan`), not any date field. It leaves the current location out of the place column. It separates a source's placeholder ("o. J.", "unbekannt") from a missing field. And it does not count Kulturpool's `dateMin` as a producer, an open extension. No count of the view over the holding exists yet; the only build so far is the fixture build of the eleven `S1-mini` records ([testing](testing.md#provenance-view)).
+
 ## Case catalogue
 
 The inventory of every date and place value by pattern signature, with the case groups for the LLM benchmark, is [case-catalogue.md](case-catalogue.md).
