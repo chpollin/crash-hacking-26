@@ -30,6 +30,17 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-09 Redraw the Provenance view as a mosaic
+
+- Trigger: the human operator on the first build, "Das ist irgendwie interessant vom Stil her, ist mir aber auch zu textlastig, aber das hat was Interessantes. Das können wir irgendwie weiterdenken.", and on the sister project's table view, "das ist keine echte Info-Vis, viel zu viel Text. Ich will so was Cooles wie den Cube." ([operator feedback](../site/DESIGN.md#operator-feedback)).
+- Decided (human operator, through the coordinating session): the view becomes a picture first, each collection an area sized by its objects and filled with the textures of its states, four mosaics side by side for date, place, person and object type with identical positions, almost no text, the legend as filter, figures in one detail, the table as fallback. This supersedes decision 4 of the coordinating session (the rest row).
+- Decided (building session, open to his review): a squarified treemap computed once and shared by the four panels; a minimum area of 36 square pixels for the smallest collections; bands from top to bottom in every area; names only in the first panel; the explanatory sentence in an info panel; the mosaic as one listbox with a single tab stop and spatial arrow keys; a column word opens all collections; the table lists every collection and lost its share chips; `ledgerForm=table` as new parameter, `ledgerRows=all` opens the table. No field became the empty frame and Stated none a ruled grey, so the seven states stay apart at small size and in greyscale. The seven styles are tokens and shared fills used by legend, mosaic, table and detail.
+- Rejected: d3-hierarchy for the treemap layout, because the squarified layout is about forty lines in `ledger-model.js` with its own test and needs no vendored dependency. PixiJS and deck.gl, because the holding gives about 400 shapes and SVG with shared patterns redraws in about 10 ms, keeps pattern fills, text and focus native and prints sharply for the paper. Three.js for cube point styles, because the cube is a 2D canvas renderer with its own projection and has no 3D library to extend. No library was downloaded.
+- Not built: the state styles as cube points. A cube mark groups records whose place and date can come from different states, and the client index carries no per-record state; the proposal and its preconditions stand in the [site design](../site/DESIGN.md#state-styles-in-the-space-time-cube-proposal).
+- Found: two fresh readers given only screenshots read the picture as intended. Their confusions and what changed are recorded in [testing](testing.md#provenance-view).
+- Changed: `site/workspace/ledger.js` (shell), `ledger-mosaic.js`, `ledger-table.js`, `ledger-detail.js`, `ledger-model.js`, `ledger.css`, `routes.js`; `site/shared/state-marks.js`, `states.css`, `tokens.css`; `tests/site/workspace-ledger.test.mjs`, `test_palette.py`; `site/DESIGN.md#provenance-view`.
+- Evidence: node tests 99 passed; pytest 572 passed, 10 skipped, including the fixture recount; density and layout checks within limits for mosaic, detail and table at both widths; browser checks of keyboard, legend, table, reflow at 320 px and 200 % zoom, error and empty state without console errors ([testing](testing.md#provenance-view)).
+
 ### 2026-12-09 Count the Provenance view over the OPEN holding
 
 - Trigger: the Provenance view had run only on the eleven-record fixture; the paper needs real counts and a screenshot.

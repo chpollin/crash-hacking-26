@@ -147,18 +147,22 @@ The build writes the catalogue after the shards. The browser checks the build ve
 
 ## Provenance view
 
-Interface plan for the workspace view Provenance (working name in the paper: Herkunftsbuch, provenance ledger), written by a planning agent on 9 December 2026 and adopted with the decisions below. The first slice is built ([testing](../knowledge/testing.md#provenance-view)). No count in this plan has been taken over the real holding.
+Workspace view Provenance (working name in the paper: Herkunftsbuch, provenance ledger). The first form, a table of bars, was planned and built on 9 December 2026. The same evening the human operator asked for a picture with less text, and the view now opens as a mosaic with the table as its fallback ([testing](../knowledge/testing.md#provenance-view)). The counting contract below is unchanged.
 
 ### Reader, question and name
 
 - Readers: someone checking how far the workspace rests on the sources, including readers of the paper, and curators ([personas](../knowledge/specification.md#epics-and-user-stories)).
-- Tasks: compare, per collection and field, the shares supplied by the institution, read by a rule and added by a rule or an LLM; look up the producers of a cell; open a collection's objects in Explore.
+- Tasks: see at a glance which collections supplied their values and which needed a rule or an LLM (Large Language Model); compare one collection across date, place, person and object type; look up the counts, producers and reasons of one collection in one column; open a collection's objects in Explore.
 - Question: which share of date, place, person and object type did the institutions supply themselves, and what did a rule or an LLM have to add so that the objects of many institutions stand in one view?
-- Navigation label "Provenance", page title "Provenance of values by collection". "Ledger" is a metaphor and stays out of the interface (yardstick rule 34).
+- Navigation label "Provenance", page title "Provenance of values by collection". "Ledger" and "Mosaic" are working names; "Ledger" stays out of the interface (yardstick rule 34), and "Mosaic" names only the form switch.
+
+### Direction of the human operator, 9 December 2026
+
+On the first build of the view the human operator said: "Das ist irgendwie interessant vom Stil her, ist mir aber auch zu textlastig, aber das hat was Interessantes. Das können wir irgendwie weiterdenken." On the table view of the sister project the same day: "das ist keine echte Info-Vis, viel zu viel Text. Ich will so was Cooles wie den Cube." In the coordinating session's reading, what he liked is the texture language for the origin of a value. The direction agreed with him through the coordinating session is decided: the view becomes a picture first, each collection an area sized by its objects and filled with the textures of its states, four such mosaics side by side for the four columns with identical collection positions, almost no text on screen, the legend as the filter, figures only in one detail, and the table kept as fallback and lookup. The refinements under the next headings are the building session's own and stand open to his review.
 
 ### Counting unit and states
 
-The unit is the catalogue object (Kulturpool ID). Each object receives exactly one state per column. Several values of one object are resolved by a fixed precedence: Supplied, Normalised, Rule, LLM, Unreadable, Absent, None. An object therefore counts at the strongest value through which it enters the shared view, the states are disjoint, and every cell sums to the collection's object count (composition mode, rule 38). The bar draws the states in the order Supplied, Normalised, Unreadable, Rule, LLM, Absent, None.
+The unit is the catalogue object (Kulturpool ID). Each object receives exactly one state per column. Several values of one object are resolved by a fixed precedence: Supplied, Normalised, Rule, LLM, Unreadable, Absent, None. An object therefore counts at the strongest value through which it enters the shared view, the states are disjoint, and every cell sums to the collection's object count (composition mode, rule 38). Areas, bars and legend show the states in the order Supplied, Normalised, Unreadable, Rule, LLM, Absent, None.
 
 | Column | Supplied | Normalised | Unreadable or unresolved | Rule | LLM | Absent (source states none) | None (no field) |
 |---|---|---|---|---|---|---|---|
@@ -169,42 +173,64 @@ The unit is the catalogue object (Kulturpool ID). Each object receives exactly o
 
 Absent for place and person needs the source records and the raw sample, because placeholders never become statements. A workspace build without `--source-records` and `--raw-sample` therefore publishes no aggregate, and the view is omitted.
 
-### Parts, rows and visual grammar
+### The seven state styles
 
-1. Title line with one sentence: "Each bar divides a collection's objects by where the value that places them in the workspace came from. Every object counts once per column." The sentence links "How these shares differ from the data profile" to [data.md](../knowledge/data.md#provenance-shares-in-the-workspace).
-2. Control row, which is also the legend: seven toggles with pattern mark and word that highlight their state in every bar. "Show all N collections" sits in the head of the rest row, where the pooled collections are, so the legend keeps one row at 1280 px (built 9 December 2026; the plan had it in the control row).
-3. Main figure as native table with the columns Date, Place, Person and Object type. Each row starts with the collection name and object count, each cell holds a 100 % bar.
-4. Detail row under the selected table row.
+One drawing per state, defined once and used by the legend, the mosaic, the table bars and the detail. Tokens in `site/shared/tokens.css` (`--state-*`), fills in `site/shared/states.css`, patterns and the swatch in `site/shared/state-marks.js`. A legend swatch is the same drawing as the area it names, framed like a tile; the browser check compares their computed fills.
 
-Rows are sorted by object count. The default shows the five largest collections, then one rest row "N smaller collections" pooled by objects, then "All collections" in `tfoot`. `ledgerRows=all` shows every collection in the same place.
+| State | Word on screen | Full wording (tooltip, about panel, table text) | Mark |
+|---|---|---|---|
+| Supplied | Supplied | Supplied by the institution | solid `--state-supplied` (ink) |
+| Normalised | Normalised | Supplied, normalised by a rule | ink with 45° hatching in `--state-hatch` (dark hatch) |
+| Unreadable | Unreadable | Supplied, unreadable or unresolved | ink dot raster on the ground |
+| Rule | By rule | Added by a rule (proposal) | 45° hatching in `--state-hatch` on the ground (light hatch) |
+| LLM | By LLM | Added by an LLM (proposal) | solid `--state-llm` (orange) |
+| Absent | Stated none | The source states none | `--state-absent` grey with fine horizontal ground rules |
+| None | No field | No field for this value | empty ground inside the frame |
 
-| State | Mark |
-|---|---|
-| Supplied | fill `--inst` |
-| Normalised | `--inst` with 45° hatching in `--rule` |
-| Unreadable | white with `--inst` outline and dot raster |
-| Rule | 45° hatching in `--rule` on white, solid outline |
-| LLM | fill `--llm`, dashed outline |
-| Absent | fill `--noplace-fill`, outline `--noplace-line` |
-| None | white, dotted outline `--noplace-line` |
+The frame (`--state-frame`, 3.7:1 on the ground) marks one collection's objects, so an empty area inside it reads as "no field". Two findings of fresh readers shaped the styles. The first form drew Unreadable as a dot raster with an outline and No field as a dotted outline, which a reader could not tell apart at small size; No field is now the empty frame and Unreadable the only dotted fill. In greyscale the solid LLM orange and a solid grey for Stated none differed only by lightness; Stated none now carries horizontal rules. The solids form a lightness ladder (ink, LLM, Stated none, ground) with at least 1.6:1 between neighbours, which `tests/site/test_palette.py` checks; `--state-hatch` (2.8:1) never stands without its hatching. Meaning never rests on colour alone.
 
-Meaning rests on pattern and position, never on colour alone, and `--rule` never stands without hatching.
+### Mosaic
 
-### Wording, numbers and interaction
+- Four panels in the order Date, Place, Person, Object type, each headed by its column word. In each panel every collection is one area of a squarified treemap; the layout is computed once and shared, so a collection stands at the same place in all four panels. Areas follow the object count. A collection smaller than 36 square pixels is raised to that size so it stays visible and selectable; the other areas shrink by the same small amount. No collection is pooled into a rest.
+- Inside an area the states stand as horizontal bands from top to bottom in the state order, in every area alike, so bands compare across areas. A second fresh reader found mixed band directions hard to compare.
+- Collection names stand only in the first panel and only where at least ten characters fit; otherwise the name appears in the tooltip on hover and in the detail. Each area's position identifies the collection in the other panels.
+- On screen: the title, the fixture notice when the build carries the test marker ("Fixture build, not the holding"), the form switch Mosaic or Table, an info button, the legend, the four column words, and names in large areas. The explanatory sentence, the full state wordings and the link "How these shares differ from the data profile" to [data.md](../knowledge/data.md#provenance-shares-in-the-workspace) sit in the info panel.
+- Legend: seven toggles, each swatch with its word and the full wording as tooltip. Choosing one fades every other state to 7 % in all panels and outlines the chosen state's bands in ink, which keeps even No field visible.
+- Selecting an area (click, or Enter on the active area) outlines the collection in burgundy in all four panels, thicker in the chosen column, and opens one detail below the picture. A column word opens the detail of all collections in that column.
+- Detail: the collection name, the column and its object count, then per state the swatch, the word, the object count, the share, the producers with their object counts ("read by", "normalised by" or "added by" according to the state; an object with two producers counts for both) and the reasons (one per object). Actions: "Open the N objects in Explore", which commits the collection as working set, and "Counts (JSON)". All collections carry no Explore action.
+- Keyboard: the mosaic is one listbox with one tab stop. Its options are the column words and the areas. Arrow keys move to the nearest area in their direction within a panel; at a panel's edge left and right continue with the same collection in the next panel, and up reaches the column word. Home and End reach the largest and the smallest collection. Enter or Space opens the detail, Escape closes it and returns to the area. The active collection is outlined in all panels while the mosaic has focus.
+- Layout: four panels in one row from 48 rem, two by two below. The panel height follows the viewport (`clamp(13rem, 100dvh − 16.5rem, 36rem)`; two by two `clamp(9rem, 52vw, 20rem)`).
 
-- State words: "Supplied", "Supplied, normalised by a rule", "Supplied, unreadable or unresolved", "Added by a rule (proposal)", "Added by an LLM (proposal)", "Source states none", "No field". Empty state "No collections in this build." Error state "The provenance counts could not be loaded." with Retry.
-- Each number appears once. The object count in the row head is the denominator of the row. A segment of at least 8 % of the bar and at least 34 px wide carries its rounded percentage; a bar of one state carries none, since its length says 100 %; smaller shares appear in the tooltip and the detail row only. Bars and legend marks are inline SVG with shared patterns, so the marks are drawings and not boxes.
-- The detail row gives, per state, the object count, the producers with their object counts (an object with two producers counts for both) and the reasons (unreadable, depicted-only, open-bound, disputed and the like, one reason per object).
-- A segment shows a tooltip with state and count on hover, focus and tap. Click or Enter on a cell opens the detail row. Its only action is "Open the N objects of <collection> in Explore", which commits the collection as working set. A cell click does not jump to Explore, because a one-pixel segment is no safe target and the producers should be read first. The Explore proposal filter is not the target, because it counts an institutional value with a rule link as rule-based and would disagree with the segment. The rest row and "All collections" carry no action.
-- URL: `view=ledger`, `ledgerRows=all`, `ledgerState=<state>`, `ledgerCell=<collectionId>.<column>`. Every figure of the paper has a stable address.
+### Table
+
+The table is the fallback and the lookup, and the recommended path for a screen reader, reached by the form switch. It lists every collection by size with its object count and one bar per column in the same state styles, and All collections in the footer. The table has the grid role; cells take a roving tab stop, arrow keys move, Enter opens the detail row under the row and Escape closes it. Each cell carries the state counts as hidden text. The table scrolls in its own container with the collection names sticky; no text overlaps from 320 px and at 200 % zoom. The share chips inside the bars were removed; shares stand in the detail. The mosaic's options carry the same counts in their accessible names.
+
+### Address
+
+`view=ledger`, `ledgerForm=table` for the table, `ledgerState=<state>` for the highlighted state and `ledgerCell=<collectionId>.<column>` or `ledgerCell=all.<column>` for the open detail. The earlier `ledgerRows=all` opens the table, which now lists every collection. Every figure of the paper keeps a stable address.
 
 ### Data contract, budgets and accessibility
 
 - `workspace/ledger-<hash>.json`, content-addressed like every shard and named in the catalogue under `ledger`: `{buildVersion, schemaVersion, unit: "object", columns, states, precedence, rows: [{collectionId, count, cells, producers, reasons}], total}`. The state function and the accumulator live in `site/workspace_ledger.py`. The index tuple stays `tuple-v1`.
-- Budgets: title and one sentence; at most three levels before the figure; a table row has two levels; aggregate below 64 KB; density profile `work`; at 1280 px at most two layout rows before the figure, the figure begins by 220 px and uses at least 90 % of the width; at 360 px at most three rows before the figure and the table scrolls in its own container with the first column visible.
-- Native table with `caption`, column headers and `th scope=row`; each cell has a hidden list of the seven states with counts; cells take a roving tabindex with arrow keys, Escape closes the detail row and returns focus.
-- Shown: names, object counts, shares and the producer identifiers in the detail row. Evidence only: build version, file paths and statement IDs, reachable through the "Counts (JSON)" download in the detail row.
+- Budgets: title, notice, form switch and info button in one row, the legend in a second; density profile `work`; at 1280 px at most two layout rows before the figure, the figure begins by 220 px and uses at least 90 % of the width; at 360 px at most three rows before the figure and the figure begins by 360 px.
+- Shown: names, the counts and shares in the detail, and the producer identifiers there. Evidence only: build version, file paths and statement IDs, reachable through "Counts (JSON)".
 - Left out: time distribution, image rights, relations, benchmark judgements, the status `confirmed` (no stage sets it; it becomes its own state when it appears) and the material outside the OPEN holding.
+- Drawing: inline SVG with shared pattern definitions. With the 36 collections of the OPEN holding the four panels hold about 400 shapes, and a redraw takes about 10 ms in local Chromium. Rendering libraries were weighed and not needed (journal entry of 9 December).
+
+### State styles in the space-time cube (proposal)
+
+The cube draws geographic groups on a 2D canvas (`site/workspace/geography-canvas.js`) with its own projection; no 3D library is involved. A group already distinguishes recorded from proposed evidence by a dashed outline, and `site/shared/dom.js` holds the origin glyphs of the research figures. The seven states could become point styles there:
+
+| State | Point style |
+|---|---|
+| Supplied | filled ink disc |
+| Normalised | filled disc with an inner ring in `--state-hatch` |
+| Unreadable | not drawn (no coordinate or no usable date); counted in the cube's unplaced remainder |
+| Rule | hollow disc with a solid `--state-hatch` ring |
+| LLM | filled `--state-llm` disc with a dashed outline |
+| Absent, None | not drawn; counted with the records without place or date |
+
+The step is not built. A cube mark is a group of records whose place and date may come from different states, so a mark would need either one style per group (its weakest state, as `kp:placementOrigin` does for placements) or a split mark. The client index does not yet carry the state per record and column; the state function runs only in `site/workspace_ledger.py`. The step therefore needs a per-record state shard (the open extension below) and a decision by the human operator whether the cube should show the origin of the place, of the date or of both. The colours and tokens are ready to be read with `token("--state-*")`.
 
 ### Decisions of the coordinating session, 9 December 2026
 
@@ -213,7 +239,7 @@ The coordinating session took these decisions on the human operator's instructio
 1. A plain year or ISO date read by a rule without interpretation counts as Supplied; every other rule-read span as "Supplied, normalised by a rule". This is a setting, and the view's linked explanation says so.
 2. The current location is not a place of the object and stays out of the Place column.
 3. Every object counts once per column at its strongest value, in the fixed precedence above.
-4. The thirty smaller collections form one rest row by default; all rows can be shown.
+4. The thirty smaller collections form one rest row by default; all rows can be shown. Superseded by the human operator's direction of 9 December: no collection is pooled.
 5. Kulturpool's own derived date (`dateMin`) is not shown as a producer, because the pipeline does not carry it. Open extension.
 6. Provenance enters the header navigation.
 7. Object type has no Supplied state; the workspace's type mapping counts as normalised by a rule.
@@ -221,9 +247,10 @@ The coordinating session took these decisions on the human operator's instructio
 
 ### Open extensions
 
-- A state shard per collection (four characters per object in index order) for exact drill-downs from a single cell into Explore.
+- A state shard per collection (four characters per object in index order) for exact drill-downs from a single area into Explore and for the cube point styles.
 - Kulturpool's derived date as a producer of its own, once the pipeline carries it as a span (decision 5).
 - The reason for an unresolved place, once stage 4 writes it into the graph ([plan](../knowledge/plan.md#display-and-provenance)).
+- A treemap that groups collections by institution type or region, if the human operator wants neighbourhoods to mean something; today position follows size only.
 
 ## Operator feedback
 
@@ -234,6 +261,8 @@ The coordinating session took these decisions on the human operator's instructio
 
 Feedback of the human operator on this interface; the decisions it led to are in the register (see above). Rule numbers refer to "Messbare Gestaltungsregeln" of the vault yardstick "UI-Praxis für agentisch erzeugte Frontends".
 
+- 2026-12-09, Provenance view, verbatim via coordinator: "Das ist irgendwie interessant vom Stil her, ist mir aber auch zu textlastig, aber das hat was Interessantes. Das können wir irgendwie weiterdenken." Rules: 7 (one number per screen, legend in the control), 38 (composition). Status: fixed in the mosaic commit of 9 December (picture first, figures only in the detail, legend as filter); open for his screen review.
+- 2026-12-09, on the sister project's table view, verbatim via coordinator: "das ist keine echte Info-Vis, viel zu viel Text. Ich will so was Cooles wie den Cube." Rule: 42 (overviews the tasks need). Status: carried into the Provenance mosaic; the cube point styles are proposed, not built ([Provenance view](#state-styles-in-the-space-time-cube-proposal)).
 - 2026-11-30, paraphrase via coordinator: "ich will zuerst ein sehr gutes Design und UI haben. Ohne Text. Nur die Strukturen und Farben und Fonts." Rule: none. Status: fixed in 46db0a6 (three text-free variants).
 - 2026-11-30, paraphrase via coordinator: "B mit C-Elementen". Rules 39 (representations as a switch of one object) and 42 (each dimension as a linked overview). Status: fixed in 85ef88a.
 - 2026-11-30, paraphrase via coordinator: remove the subtitle "Offen lizenzierte Objekte nach Ort und Zeit." and the footer line from the main view; the credits move into an info panel opened from an info icon in the header. Rule: none. Status: fixed in 0b3e7f4 (info button and native dialog).
