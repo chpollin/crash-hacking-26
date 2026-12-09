@@ -14,6 +14,7 @@ const loadViews = {
   map: () => import("./geography.js").then(module => module.renderGeography),
   cube: () => import("./geography.js").then(module => module.renderGeography),
   explore: () => import("./explorer.js").then(module => module.renderExplorer),
+  ledger: () => Promise.all([import("./ledger.js"), import("./ledger-model.js")]),
 };
 
 const element = id => document.getElementById("workspace-" + id);
@@ -118,7 +119,9 @@ export function startWorkspace(catalog) {
   const message = element("message");
   const basket = readBasket(report);
 
-  const navigation = new Map(views.map(([view, label]) => [view,
+  // Capability check: a build without source joins publishes no provenance counts, so the
+  // view leaves the navigation instead of offering a dead page.
+  const navigation = new Map(views.filter(([view]) => view !== "ledger" || catalog.ledger).map(([view, label]) => [view,
     h("a", { text: label, onclick: event => handleLink(event, () => {
       const { work } = navigationRoute(view);
       if (work !== route.work && selectedIds(work).length) commit(work, view);
@@ -491,6 +494,24 @@ export function startWorkspace(catalog) {
         });
         return;
       }
+      if (view === "ledger") {
+        if (!catalog.ledger) {
+          main.replaceChildren(h("p", { class: "workspace-notice", text: "Provenance counts are not part of this build." }));
+          return;
+        }
+        const [[{ renderLedger }, { checkAggregate }], aggregate] = await Promise.all([loadViews.ledger(), repository.loadLedger()]);
+        if (signal.aborted) return;
+        main.replaceChildren(container);
+        cleanup = renderLedger({
+          container, catalog, aggregate: checkAggregate(aggregate, catalog), state: snapshot.ledger ?? {},
+          setState: ledger => {
+            route = { ...route, ledger };
+            rememberRoute(true);
+          },
+          openInExplore: id => commit({ ...emptyWork(), collections: { [id]: null } }, "explore"),
+        });
+        return;
+      }
       if (view === "explore" && mode === "pictures") {
         const { pictureCollection } = await import("./picture-collection.js");
         const gallery = await pictureCollection({ repository, basket, signal, updateBasket });
@@ -636,7 +657,8 @@ export function startWorkspace(catalog) {
       }
       if (view === "collections" && location.hash === COLLECTION_ANCHOR) container.focus({ preventScroll: true });
     } catch {
-      if (!signal.aborted) failure(main, label + " could not be loaded.", () => render(true));
+      const failed = view === "ledger" ? "The provenance counts could not be loaded." : label + " could not be loaded.";
+      if (!signal.aborted) failure(main, failed, () => render(true));
     }
   }
 

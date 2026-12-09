@@ -122,7 +122,7 @@ export function startYearLabel(start, records) {
 }
 
 const SVG = "http://www.w3.org/2000/svg";
-function svg(tag, attrs) {
+export function svg(tag, attrs) {
   const el = document.createElementNS(SVG, tag);
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
   return el;

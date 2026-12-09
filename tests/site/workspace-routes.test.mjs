@@ -115,7 +115,7 @@ test("search links restore a record or place role without widening the result se
 });
 
 test("the navigation exposes one Explore view and earlier links keep their distinct contexts", () => {
-  assert.deepEqual(views.map(([view]) => view), ["collections", "explore", "map", "cube"]);
+  assert.deepEqual(views.map(([view]) => view), ["collections", "explore", "map", "cube", "ledger"]);
   const global = readRoute("?view=search&q=Vienna");
   assert.equal(routeQuery(global), "?view=explore&q=Vienna&scope=search");
   const working = readRoute("?view=explorer&q=Vienna&record=ab123", { previousView: "explorer" });

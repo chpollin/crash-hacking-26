@@ -158,3 +158,12 @@ def test_licence_steps_are_distinct() -> None:
         > contrast(t["lic-by"], t["ground"])
         > contrast(t["lic-nc"], t["ground"])
     )
+
+
+def test_provenance_hatching_stays_visible_on_both_grounds() -> None:
+    # site/DESIGN.md#provenance-view: normalised is --rule hatching on --inst, a rule proposal
+    # the same hatching on white; both pairs keep the stripes visible.
+    t = tokens()
+    assert contrast(t["rule"], t["inst"]) >= 3.0
+    assert contrast(t["rule"], t["ground"]) >= 2.5
+    assert contrast(t["noplace-line"], t["noplace-fill"]) >= 1.8

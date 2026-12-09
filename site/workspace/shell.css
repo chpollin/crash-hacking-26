@@ -164,9 +164,12 @@
 
     #workspace-home img { inline-size: 1.75rem; }
 
+    /* Five views keep one row on a phone; the row scrolls instead of wrapping a view alone. */
     .workspace-nav {
       order: 1;
       inline-size: 100%;
+      flex-wrap: nowrap;
+      overflow-x: auto;
       justify-content: start;
       gap: 0;
     }
@@ -174,6 +177,7 @@
 
   @layer components {
     .workspace-nav a {
+      flex: none;
       padding-inline: .2rem;
       font-size: .8125rem;
     }

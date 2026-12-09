@@ -7,11 +7,12 @@ export const views = [
   ["explore", "Explore"],
   ["map", "Map"],
   ["cube", "Space-time cube"],
+  ["ledger", "Provenance"],
 ];
 
 const timeAliases = new Set(["time", "timeline", "time-view", "zeit", "zeitansicht", "zeitleiste"]);
 const searchKeys = ["q", "searchMode", "searchCollection", "searchType", "searchDate", "searchFrom", "searchTo", "searchSort", "scope", "record", "searchPlaceRole", "proposalField", "proposalMethod"];
-const workspaceKeys = new Set(["view", "work", "mode", "case", "station", "from", "to", "von", "bis", "unknownPlaceProposals", "geoRole", "geoProposals", "cubeFrom", "cubeTo", "hideCubeCollection", "cubeFloor", "cubeUnplaced", "cubeWriter", ...searchKeys]);
+const workspaceKeys = new Set(["view", "work", "mode", "case", "station", "from", "to", "von", "bis", "unknownPlaceProposals", "geoRole", "geoProposals", "cubeFrom", "cubeTo", "hideCubeCollection", "cubeFloor", "cubeUnplaced", "cubeWriter", "ledgerRows", "ledgerState", "ledgerCell", ...searchKeys]);
 const searchTargets = ["explore", "map", "cube"];
 const itineraryStations = new Set(itinerary.stations.map(({ id }) => id));
 
@@ -171,6 +172,12 @@ export function readRoute(query, state = {}) {
     searchPlaceRole: searchScope && validSearchPlaceRole
       ? searchPlaceRole : DEFAULT_PLACE_ROLE,
     record: view === "explore" && explicitMode !== "basket" ? params.get("record") : null,
+    // The Provenance view validates the state and cell against the aggregate it loads.
+    ledger: view === "ledger" ? {
+      rows: params.get("ledgerRows") === "all" ? "all" : null,
+      highlight: params.get("ledgerState") || null,
+      cell: params.get("ledgerCell") || null,
+    } : null,
   };
 }
 
@@ -224,6 +231,11 @@ export function routeQuery(route) {
     params.set("scope", "collections");
   }
   if (route.view === "explore" && route.mode !== "basket" && route.record) params.set("record", route.record);
+  if (route.view === "ledger" && route.ledger) {
+    for (const [key, value] of [["ledgerRows", route.ledger.rows], ["ledgerState", route.ledger.highlight], ["ledgerCell", route.ledger.cell]]) {
+      if (value) params.set(key, value);
+    }
+  }
   return "?" + params;
 }
 

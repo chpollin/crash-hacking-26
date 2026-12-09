@@ -1,0 +1,214 @@
+@layer components {
+  .ws-ledger {
+    padding: var(--space-4) var(--workspace-gutter);
+  }
+
+  .ws-ledger h1 {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+
+  .ws-ledger-lead {
+    max-inline-size: 110ch;
+    margin-block: var(--space-1) var(--space-2);
+    color: var(--muted);
+  }
+
+  /* The control row is the legend: each swatch names its state and highlights it. */
+  .ws-ledger-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem;
+    margin-block-end: var(--space-2);
+  }
+
+  .ws-ledger-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: 1.75rem;
+    padding: 0 0.35rem;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    background: var(--ground);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+
+  .ws-ledger-rows {
+    display: block;
+    margin-block-start: var(--space-1);
+  }
+
+  .ws-ledger-toggle[aria-pressed="true"] {
+    border-color: var(--ink);
+    font-weight: 650;
+  }
+
+  .ws-ledger-scroll {
+    overflow-x: auto;
+  }
+
+  .ws-ledger-table {
+    inline-size: 100%;
+    min-inline-size: 44rem;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+
+  .ws-ledger-table thead th:first-child { inline-size: 15rem; }
+  .ws-ledger-table thead th:nth-child(2) { inline-size: 4.5rem; }
+
+  .ws-ledger-table th,
+  .ws-ledger-table td {
+    padding: var(--space-1) var(--space-2);
+    border-block-end: 1px solid var(--hairline);
+    text-align: start;
+    vertical-align: middle;
+  }
+
+  .ws-ledger-table thead th {
+    font-size: 0.875rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .ws-ledger-table :is(th[scope="row"], thead th:first-child) {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background: var(--ground);
+    font-weight: 400;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+
+  .ws-ledger-table .num {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ws-ledger-pooled,
+  .ws-ledger-table tfoot th[scope="row"] {
+    color: var(--muted);
+  }
+
+  .ws-ledger-table tfoot th,
+  .ws-ledger-table tfoot td {
+    border-block-start: 1px solid var(--ink);
+    font-weight: 600;
+  }
+
+  .ws-ledger-cell {
+    display: block;
+    inline-size: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .ws-ledger-cell[aria-expanded="true"] .ws-ledger-bar {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .ws-ledger-cell:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  .ws-ledger-bar {
+    display: block;
+    overflow: hidden;
+  }
+
+  .ws-ledger-defs {
+    position: absolute;
+  }
+
+  .ws-ledger-p-inst { fill: var(--inst); }
+  .ws-ledger-p-rule { fill: var(--rule); }
+  .ws-ledger-p-ground { fill: var(--ground); }
+
+  /* State marks: each state differs by fill, pattern and outline, never by colour alone. */
+  .ws-ledger-shape { stroke-width: 1.5; }
+  .ws-ledger-bar .is-dim { opacity: 0.25; }
+  .ws-ledger-shape[data-state="supplied"] { fill: var(--inst); }
+  .ws-ledger-shape[data-state="normalised"] { fill: url(#ws-ledger-hatch-inst); }
+  .ws-ledger-shape[data-state="unreadable"] { fill: url(#ws-ledger-dots); stroke: var(--inst); }
+  .ws-ledger-shape[data-state="rule"] { fill: url(#ws-ledger-hatch-ground); stroke: var(--rule); }
+  .ws-ledger-shape[data-state="llm"] { fill: var(--llm); stroke: var(--ink); stroke-dasharray: 3 2; }
+  .ws-ledger-shape[data-state="absent"] { fill: var(--noplace-fill); stroke: var(--noplace-line); }
+  .ws-ledger-shape[data-state="none"] { fill: var(--ground); stroke: var(--noplace-line); stroke-dasharray: 1 2; }
+
+  /* The share sits on a ground chip so it stays legible on every fill and hatching. */
+  .ws-ledger-chip { fill: var(--ground); }
+  .ws-ledger-share {
+    fill: var(--ink);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ws-ledger-mark {
+    flex: none;
+  }
+
+  .ws-ledger-detail-row > td {
+    padding-block: var(--space-2) var(--space-3);
+    background: var(--surface-hover);
+  }
+
+  /* The detail stays in view while the table scrolls sideways on a narrow screen. */
+  .ws-ledger-detail {
+    position: sticky;
+    inset-inline-start: var(--space-2);
+    max-inline-size: min(60rem, calc(100vw - 3rem));
+  }
+
+  .ws-ledger-detail ul {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ws-ledger-detail li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .ws-ledger-state {
+    font-weight: 600;
+  }
+
+  .ws-ledger-entry {
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .ws-ledger-entry code {
+    font-size: 0.8125rem;
+  }
+
+  .ws-ledger-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    align-items: baseline;
+    margin: var(--space-2) 0 0;
+  }
+
+  @media (width < 40rem) {
+    .ws-ledger {
+      padding-inline: var(--space-3);
+    }
+
+    .ws-ledger-table thead th:first-child { inline-size: 8.5rem; }
+  }
+}

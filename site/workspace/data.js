@@ -178,5 +178,8 @@ export function createRepository(catalog) {
     });
     return wanted.filter(id => records.has(id)).map(id => records.get(id));
   }
-  return { loadIndex, loadDetail, lookup, loadCandidates: id => read(collection(id).candidates) };
+  return {
+    loadIndex, loadDetail, lookup, loadCandidates: id => read(collection(id).candidates),
+    loadLedger: () => read(catalog.ledger),
+  };
 }
