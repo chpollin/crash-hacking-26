@@ -56,7 +56,10 @@ def lab_from_lin(r, g, b):
     X = 0.4124 * r + 0.3576 * g + 0.1805 * b
     Y = 0.2126 * r + 0.7152 * g + 0.0722 * b
     Z = 0.0193 * r + 0.1192 * g + 0.9505 * b
-    f = lambda t: t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
+
+    def f(t):
+        return t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
+
     fx, fy, fz = f(X / 0.95047), f(Y), f(Z / 1.08883)
     return 116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)
 
@@ -167,3 +170,17 @@ def test_provenance_hatching_stays_visible_on_both_grounds() -> None:
     assert contrast(t["rule"], t["inst"]) >= 3.0
     assert contrast(t["rule"], t["ground"]) >= 2.5
     assert contrast(t["noplace-line"], t["noplace-fill"]) >= 1.8
+
+
+def test_provenance_state_solids_form_a_greyscale_ladder() -> None:
+    # site/DESIGN.md#provenance-view: the solid fills of the seven states (supplied ink, LLM,
+    # stated none, no field on the ground) stay apart by lightness alone, as in a greyscale print;
+    # the frame that marks a collection reaches 3:1 on the ground.
+    raw = tokens()
+    t = {k: raw[v[6:-1]] if v.startswith("var(--") else v for k, v in raw.items()}
+    ladder = [t["state-supplied"], t["state-llm"], t["state-absent"], t["ground"]]
+    lums = [lum(h) for h in ladder]
+    assert lums == sorted(lums), lums
+    for darker, lighter in itertools.pairwise(ladder):
+        assert contrast(darker, lighter) >= 1.6, (darker, lighter)
+    assert contrast(t["state-frame"], t["ground"]) >= 3.0

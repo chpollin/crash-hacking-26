@@ -1,65 +1,253 @@
+@import url("../shared/states.css");
+
+/* Provenance view: head, legend, mosaic, detail and the fallback table (site/DESIGN.md#provenance-view). */
 @layer components {
   .ws-ledger {
-    padding: var(--space-4) var(--workspace-gutter);
+    padding: var(--space-3) var(--workspace-gutter) var(--space-4);
+  }
+
+  .ws-ledger-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
   }
 
   .ws-ledger h1 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: var(--step-1);
   }
 
-  .ws-ledger-lead {
-    max-inline-size: 110ch;
-    margin-block: var(--space-1) var(--space-2);
+  .ws-ledger-fixture {
+    font-size: var(--step--1);
+    color: var(--accent-text);
+  }
+
+  .ws-ledger-tools {
+    display: flex;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+
+  .ws-ledger-form {
+    display: flex;
+  }
+
+  .ws-ledger-form-btn {
+    min-block-size: 2rem;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--hairline);
+    background: var(--ground);
     color: var(--muted);
+    font: inherit;
+    font-size: var(--step-0);
+    cursor: pointer;
   }
 
-  /* The control row is the legend: each swatch names its state and highlights it. */
-  .ws-ledger-controls {
+  .ws-ledger-form-btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+  .ws-ledger-form-btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; margin-inline-start: -1px; }
+
+  .ws-ledger-form-btn[aria-pressed="true"] {
+    position: relative;
+    border-color: var(--ink);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .ws-ledger-about {
+    max-inline-size: 72ch;
+    margin-block-start: var(--space-2);
+    color: var(--muted);
+    font-size: var(--step-0);
+  }
+
+  .ws-ledger-about p { margin: 0 0 var(--space-2); }
+
+  .ws-ledger-about ul,
+  .ws-ledger-detail ul {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ws-ledger-about li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .ws-ledger-about strong { color: var(--ink); }
+
+  /* The legend is the filter: each swatch is the drawing of its state and highlights it. */
+  .ws-ledger-legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.2rem;
-    margin-block-end: var(--space-2);
+    gap: var(--space-1);
+    margin-block: var(--space-2) var(--space-3);
   }
 
   .ws-ledger-toggle {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    min-block-size: 1.75rem;
-    padding: 0 0.35rem;
-    border: 1px solid var(--hairline);
+    min-block-size: 2rem;
+    padding: 0 var(--space-2) 0 var(--space-1);
+    border: 1px solid transparent;
     border-radius: var(--radius);
     background: var(--ground);
     color: var(--ink);
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--step-0);
     cursor: pointer;
   }
 
-  .ws-ledger-rows {
-    display: block;
-    margin-block-start: var(--space-1);
-  }
+  .ws-ledger-toggle:hover { border-color: var(--hairline); }
 
   .ws-ledger-toggle[aria-pressed="true"] {
     border-color: var(--ink);
-    font-weight: 650;
+    font-weight: 600;
   }
 
-  .ws-ledger-scroll {
-    overflow-x: auto;
+  /* A highlighted state keeps its fill and gains an outline, so even "No field" stands out. */
+  .state-shape.is-dim { opacity: 0.07; }
+  .state-shape.is-lit {
+    stroke: var(--ink);
+    stroke-width: 1.5;
   }
+
+  /* Mosaic: four panels with identical tile positions. */
+  .ws-mosaic {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4) var(--space-3);
+  }
+
+  .ws-mosaic:focus { outline: none; }
+
+  .ws-mosaic-column {
+    inline-size: fit-content;
+    margin-block-end: var(--space-1);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .ws-mosaic-column:hover,
+  .ws-mosaic-column[aria-selected="true"] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+
+  /* The active option of the listbox shows the keyboard focus. */
+  .ws-mosaic:focus-visible .is-active {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  .ws-mosaic-plot {
+    position: relative;
+    block-size: clamp(13rem, calc(100dvh - 16.5rem), 36rem);
+  }
+
+  .ws-mosaic-svg,
+  .ws-mosaic-hits {
+    position: absolute;
+    inset: 0;
+  }
+
+  .ws-mosaic-svg { display: block; }
+
+  .ws-mosaic-hit {
+    position: absolute;
+    cursor: pointer;
+  }
+
+  .ws-mosaic-frame.is-hover {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+
+  .ws-mosaic-frame.is-selected {
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+
+  .ws-mosaic-frame.is-open {
+    stroke: var(--accent);
+    stroke-width: 3;
+  }
+
+  .ws-mosaic-chip { fill: var(--ground); }
+
+  .ws-mosaic-name {
+    fill: var(--ink);
+    font-size: 0.75em;
+    font-weight: 600;
+  }
+
+  .ws-mosaic-names { pointer-events: none; }
+
+  /* One detail for figures, producers and reasons. */
+  .ws-ledger-detail-slot:not(:empty) {
+    margin-block-start: var(--space-4);
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--hairline);
+  }
+
+  .ws-ledger-detail-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    margin: 0 0 var(--space-2);
+  }
+
+  .ws-ledger-detail-head .icon-btn { margin-inline-start: auto; }
+
+  .ws-ledger-detail li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .ws-ledger-state {
+    min-inline-size: 7rem;
+    font-weight: 600;
+  }
+
+  .ws-ledger-share { color: var(--muted); }
+
+  .ws-ledger-entry {
+    color: var(--muted);
+    font-size: var(--step-0);
+  }
+
+  .ws-ledger-entry code { font-size: 0.8125rem; }
+
+  .ws-ledger-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    align-items: baseline;
+    margin: var(--space-2) 0 0;
+  }
+
+  .ws-ledger .num { font-variant-numeric: tabular-nums; }
+
+  /* Fallback table: scrolls in its own container with the collection names in view. */
+  .ws-ledger-scroll { overflow-x: auto; }
 
   .ws-ledger-table {
     inline-size: 100%;
-    min-inline-size: 44rem;
+    min-inline-size: 40rem;
     table-layout: fixed;
     border-collapse: collapse;
   }
 
-  .ws-ledger-table thead th:first-child { inline-size: 15rem; }
-  .ws-ledger-table thead th:nth-child(2) { inline-size: 4.5rem; }
+  .ws-ledger-table thead th:first-child { inline-size: 14rem; }
+  .ws-ledger-table thead th:nth-child(2) { inline-size: 5rem; }
 
   .ws-ledger-table th,
   .ws-ledger-table td {
@@ -70,8 +258,8 @@
   }
 
   .ws-ledger-table thead th {
-    font-size: 0.875rem;
     color: var(--muted);
+    font-size: var(--step-0);
     font-weight: 600;
   }
 
@@ -85,75 +273,28 @@
     hyphens: auto;
   }
 
-  .ws-ledger-table .num {
-    text-align: end;
-    font-variant-numeric: tabular-nums;
-  }
+  .ws-ledger-table .num { text-align: end; }
 
-  .ws-ledger-pooled,
-  .ws-ledger-table tfoot th[scope="row"] {
-    color: var(--muted);
-  }
-
-  .ws-ledger-table tfoot th,
-  .ws-ledger-table tfoot td {
+  .ws-ledger-table tfoot :is(th, td) {
     border-block-start: 1px solid var(--ink);
     font-weight: 600;
   }
 
-  .ws-ledger-cell {
-    display: block;
-    inline-size: 100%;
-    padding: 0;
-    border: 0;
-    background: none;
-    cursor: pointer;
-  }
+  .ws-ledger-cell { cursor: pointer; }
 
-  .ws-ledger-cell[aria-expanded="true"] .ws-ledger-bar {
-    outline: 2px solid var(--ink);
+  .ws-ledger-cell[aria-selected="true"] .ws-ledger-bar {
+    outline: 3px solid var(--accent);
     outline-offset: 2px;
   }
 
   .ws-ledger-cell:focus-visible {
     outline: 2px solid var(--focus);
-    outline-offset: 3px;
+    outline-offset: -2px;
   }
 
   .ws-ledger-bar {
     display: block;
-    overflow: hidden;
-  }
-
-  .ws-ledger-defs {
-    position: absolute;
-  }
-
-  .ws-ledger-p-inst { fill: var(--inst); }
-  .ws-ledger-p-rule { fill: var(--rule); }
-  .ws-ledger-p-ground { fill: var(--ground); }
-
-  /* State marks: each state differs by fill, pattern and outline, never by colour alone. */
-  .ws-ledger-shape { stroke-width: 1.5; }
-  .ws-ledger-bar .is-dim { opacity: 0.25; }
-  .ws-ledger-shape[data-state="supplied"] { fill: var(--inst); }
-  .ws-ledger-shape[data-state="normalised"] { fill: url(#ws-ledger-hatch-inst); }
-  .ws-ledger-shape[data-state="unreadable"] { fill: url(#ws-ledger-dots); stroke: var(--inst); }
-  .ws-ledger-shape[data-state="rule"] { fill: url(#ws-ledger-hatch-ground); stroke: var(--rule); }
-  .ws-ledger-shape[data-state="llm"] { fill: var(--llm); stroke: var(--ink); stroke-dasharray: 3 2; }
-  .ws-ledger-shape[data-state="absent"] { fill: var(--noplace-fill); stroke: var(--noplace-line); }
-  .ws-ledger-shape[data-state="none"] { fill: var(--ground); stroke: var(--noplace-line); stroke-dasharray: 1 2; }
-
-  /* The share sits on a ground chip so it stays legible on every fill and hatching. */
-  .ws-ledger-chip { fill: var(--ground); }
-  .ws-ledger-share {
-    fill: var(--ink);
-    font-size: 0.75rem;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .ws-ledger-mark {
-    flex: none;
+    overflow: visible;
   }
 
   .ws-ledger-detail-row > td {
@@ -162,53 +303,24 @@
   }
 
   /* The detail stays in view while the table scrolls sideways on a narrow screen. */
-  .ws-ledger-detail {
+  .ws-ledger-detail-row .ws-ledger-detail {
     position: sticky;
     inset-inline-start: var(--space-2);
     max-inline-size: min(60rem, calc(100vw - 3rem));
   }
 
-  .ws-ledger-detail ul {
-    display: grid;
-    gap: var(--space-1);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .ws-ledger-detail li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-1) var(--space-2);
-  }
-
-  .ws-ledger-state {
-    font-weight: 600;
-  }
-
-  .ws-ledger-entry {
-    color: var(--muted);
-    font-size: 0.875rem;
-  }
-
-  .ws-ledger-entry code {
-    font-size: 0.8125rem;
-  }
-
-  .ws-ledger-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    align-items: baseline;
-    margin: var(--space-2) 0 0;
+  @media (width < 48rem) {
+    .ws-mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ws-mosaic-plot { block-size: clamp(9rem, 52vw, 20rem); }
   }
 
   @media (width < 40rem) {
-    .ws-ledger {
-      padding-inline: var(--space-3);
-    }
-
+    .ws-ledger { padding-inline: var(--space-3); }
+    .ws-ledger-legend { gap: 0; }
+    .ws-ledger-toggle { padding-inline: var(--space-1); font-size: var(--step--1); }
+    .ws-ledger-tools { margin-inline-start: 0; }
+    .ws-ledger-table { min-inline-size: 34rem; }
     .ws-ledger-table thead th:first-child { inline-size: 8.5rem; }
+    .ws-ledger-table thead th:nth-child(2) { inline-size: 4rem; }
   }
 }

@@ -67,6 +67,17 @@
     /* Records without a place: light fill with an outline of 3:1. */
     --noplace-fill: #d5dbe2;
     --noplace-line: #7b8794;
+    /* The seven provenance states of a value (site/DESIGN.md#provenance-view), one language for
+       legend, mosaic, table and any later point style: solid supplied, dark hatch normalised, dot
+       raster unreadable, light hatch added by a rule, solid LLM, ruled grey stated none, empty
+       frame no field. Lightness (ink, --llm, --state-absent, ground) and structure (solid, hatch,
+       dots, rules) keep them apart in greyscale. */
+    --state-supplied: var(--inst);
+    --state-hatch: var(--rule);
+    --state-dot: var(--inst);
+    --state-llm: var(--llm);
+    --state-absent: #bcc4cc;
+    --state-frame: var(--noplace-line);
 
     /* Floor of the map: one surface, the window; the compressed rim stays ground. */
     --floor: #f3f5f7;

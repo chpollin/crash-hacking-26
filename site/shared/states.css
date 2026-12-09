@@ -1,0 +1,35 @@
+/* Fills of the seven provenance states, used by every drawing of them (shared/state-marks.js).
+   Imported by the stylesheets of the views that draw states. */
+@layer components {
+  .state-defs {
+    position: absolute;
+  }
+
+  .state-p-ink { fill: var(--state-supplied); }
+  .state-p-ground { fill: var(--ground); }
+  .state-p-hatch { fill: var(--state-hatch); }
+  .state-p-dot { fill: var(--state-dot); }
+  .state-p-absent { fill: var(--state-absent); }
+
+  .state-shape[data-state="supplied"] { fill: var(--state-supplied); }
+  .state-shape[data-state="normalised"] { fill: url(#state-hatch-dark); }
+  .state-shape[data-state="unreadable"] { fill: url(#state-dots); }
+  .state-shape[data-state="rule"] { fill: url(#state-hatch-light); }
+  .state-shape[data-state="llm"] { fill: var(--state-llm); }
+  .state-shape[data-state="absent"] { fill: url(#state-lines); }
+  .state-shape[data-state="none"] { fill: var(--ground); }
+
+  /* The frame marks one collection's objects; an area without fill inside it has no field. */
+  .state-frame {
+    stroke: var(--state-frame);
+    stroke-width: 1;
+  }
+
+  .state-frame:not(.state-shape) {
+    fill: none;
+  }
+
+  .state-swatch {
+    flex: none;
+  }
+}
