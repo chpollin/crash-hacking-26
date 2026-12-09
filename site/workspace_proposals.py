@@ -28,24 +28,33 @@ def _value_mask(entry: dict | None) -> int:
     return 7 if methods == 3 else methods
 
 
+def with_archived_place(
+    record_id: str, collection_id: str, title: str | None, places: list[dict]
+) -> list[dict]:
+    """Add the frozen S2 Rome claim to its full OPEN record, as rome-evidence.js does."""
+    archive = _ROME["claim"]
+    if (
+        record_id == _ROME["recordId"]
+        and collection_id == "albertina"
+        and title == _ROME["title"]
+        and not any(
+            place["id"] == archive["id"] and place["role"] == archive["role"]
+            for place in places
+        )
+    ):
+        return [*places, archive]
+    return places
+
+
 def proposal_row(detail: dict, page: int) -> list | None:
     """Keep the same field and same-value bits used by proposal-filter.js."""
     time = detail.get("time")
     date_mask = _value_mask(time)
     for span in detail.get("timeSpans") or ():
         date_mask |= _value_mask(span)
-    places = detail.get("places") or []
-    archive = _ROME["claim"]
-    if (
-        detail["id"] == _ROME["recordId"]
-        and detail["collectionId"] == "albertina"
-        and detail["title"] == _ROME["title"]
-        and not any(
-            place["id"] == archive["id"] and place["role"] == archive["role"]
-            for place in places
-        )
-    ):
-        places = [*places, archive]
+    places = with_archived_place(
+        detail["id"], detail["collectionId"], detail["title"], detail.get("places") or []
+    )
     mask = date_mask << 3
     for place in places:
         mask |= _value_mask(place)

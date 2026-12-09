@@ -26,13 +26,14 @@ import build_site_data as site
 
 sys.path.insert(0, str(site.REPO))
 import workspace_evidence as rules
+from workspace_ledger import Ledger, classify
 from workspace_people import project_people
-from workspace_proposals import proposal_row
+from workspace_proposals import proposal_row, with_archived_place
 from workspace_search import Search
 from workspace_search import project as project_search
 
 from pipeline._common import canonical_json, sha256_text, write_atomic
-from pipeline.normalise import read_sample, sample_files
+from pipeline.normalise import SAMPLES_DIR, read_sample, sample_files
 
 SCHEMA_VERSION = 1
 DETAIL_SIZE = 128
@@ -219,11 +220,13 @@ def _version(
     source_records: Path | None,
     raw_sample: str | None,
     coverage_index: Path | None,
+    samples_dir: Path = SAMPLES_DIR,
 ) -> str:
     sources = [
         Path(__file__),
         Path(site.__file__),
         Path(rules.__file__),
+        Path(__file__).with_name("workspace_ledger.py"),
         rules.MAPPING_PATH,
         Path(__file__).with_name("workspace_search.py"),
         Path(__file__).with_name("workspace_proposals.py"),
@@ -242,7 +245,10 @@ def _version(
         sources.append(coverage_index)
     if raw_sample is not None:
         sources.extend(
-            [Path(__file__).with_name("workspace_people.py"), *sample_files(raw_sample)]
+            [
+                Path(__file__).with_name("workspace_people.py"),
+                *sample_files(raw_sample, samples_dir),
+            ]
         )
     fingerprints = []
     for path in [*sources, *inputs]:
@@ -274,10 +280,13 @@ def _entities(files: list[Path]) -> tuple[dict, bool]:
 
 
 def _records(
-    files: list[Path], source_records: Path | None, raw_sample: str | None
+    files: list[Path],
+    source_records: Path | None,
+    raw_sample: str | None,
+    samples_dir: Path = SAMPLES_DIR,
 ) -> Iterator[tuple[dict, dict | None, dict | None]]:
     source = site.nodes([source_records]) if source_records is not None else None
-    sample = read_sample(raw_sample) if raw_sample is not None else None
+    sample = read_sample(raw_sample, samples_dir) if raw_sample is not None else None
     for node in site.nodes(files):
         if "schema:CreativeWork" not in site.types(node):
             continue
@@ -484,17 +493,23 @@ def build(
     source_records: Path | None = None,
     raw_sample: str | None = None,
     coverage_index: Path | None = None,
+    samples_dir: Path = SAMPLES_DIR,
 ) -> dict:
-    """Validate every ID and publish immutable shards before updating the catalog."""
+    """Validate every ID and publish immutable shards before updating the catalog.
+
+    `samples_dir` locates the raw sample; tests point it at a fixture sample.
+    """
     files = site.input_files(graph)
-    version = _version(files, source_records, raw_sample, coverage_index)
+    version = _version(files, source_records, raw_sample, coverage_index, samples_dir)
     entities, test_data = _entities(files)
     collections: dict[str, Collection] = defaultdict(Collection)
     ids: dict[str, dict[str, list]] = defaultdict(dict)
     dates: set[str] = set()
     errors = []
     search = Search(lambda kind, data: _publish(out, kind, version, data))
-    for node, source, raw in _records(files, source_records, raw_sample):
+    # Absent places and persons are only decidable from source records and raw sample.
+    ledger = Ledger() if source_records is not None and raw_sample is not None else None
+    for node, source, raw in _records(files, source_records, raw_sample, samples_dir):
         object_id = node.get("schema:identifier")
         try:
             site.check_source(node)
@@ -521,6 +536,12 @@ def build(
             detail = _detail(node, row, values, entities)
             search_row = project_search(row, detail, source, raw)
             proposal = proposal_row(detail, row["detail"])
+            states = None
+            if ledger is not None:
+                places = with_archived_place(
+                    object_id, collection_id, row["title"], values["places"]
+                )
+                states = classify(node, values, places, source)
         except (site.Refused, KeyError, TypeError, ValueError) as error:
             errors.append({"id": object_id or node.get("@id"), "error": str(error)})
             continue
@@ -533,6 +554,8 @@ def build(
             data.proposals[object_id] = proposal
         search.add(search_row)
         data.candidates(row, values)
+        if states is not None:
+            ledger.add(collection_id, states)
         if len(data.detail_buffer) == DETAIL_SIZE:
             data.flush_details(out, version)
         if len(data.index_buffer) == INDEX_SIZE:
@@ -565,6 +588,18 @@ def build(
             bucket: _publish(out, "ids", version, {"objects": ids[bucket]})
             for bucket in sorted(ids)
         },
+        **(
+            {
+                "ledger": _publish(
+                    out,
+                    "ledger",
+                    version,
+                    ledger.export({row["id"]: row["count"] for row in rows}),
+                )
+            }
+            if ledger is not None
+            else {}
+        ),
         "acknowledgement": site.ACKNOWLEDGEMENT,
         "attribution": site.ATTRIBUTION,
     }
