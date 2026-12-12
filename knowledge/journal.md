@@ -30,6 +30,8 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+- 2026-12-12. Checked the Basel pair in the local UI. Explore misses the exported identity warning. Kept the [source comparison](../analysis/ui-audit-2026-12-12.md) outside the reader study.
+
 ### 2026-12-12 Prepare the reader kit
 
 [Testing](testing.md#local-evidence-pilot) distinguishes the experimental layouts from Explore. Two builds of the German kit at 3024565 matched byte for byte. All 152 blank fields survived an in-memory write and read-back check. The allocation balances each case by layout and period over a full block. No reader data were collected.
