@@ -178,7 +178,7 @@ def _graph_rows(
     return rows
 
 
-def matched_sources(
+def matched_records(
     root: Path, entities: dict[str, dict], trace_id: str | None = None
 ) -> Iterator[tuple[str, dict, tuple[AuditedPlace, ...]]]:
     """Consume each exported record once, with its source metadata."""
@@ -189,8 +189,15 @@ def matched_sources(
         record_id = raw["kp_id"]
         if record_id not in rows:
             raise ValueError(f"S3 sources: duplicate or unexported record {record_id}")
-        yield record_id, raw["content"]["aggregatedCHO"], rows.pop(record_id)
+        yield record_id, raw["content"], rows.pop(record_id)
     if rows:
         raise ValueError(
             f"S3 sources: exported record {next(iter(rows))} missing from sample"
         )
+
+
+def matched_sources(
+    root: Path, entities: dict[str, dict], trace_id: str | None = None
+) -> Iterator[tuple[str, dict, tuple[AuditedPlace, ...]]]:
+    for key, content, places in matched_records(root, entities, trace_id):
+        yield key, content["aggregatedCHO"], places

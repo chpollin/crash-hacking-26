@@ -12,6 +12,7 @@ from pathlib import Path
 
 from analysis._place_audit import (
     BUILD,
+    AuditedPlace,
     authority_candidates,
     load_entities,
     matched_sources,
@@ -102,6 +103,30 @@ def source_paths(cho: dict, field: str, source: SourceValue) -> dict:
     return {"value_path": value_path, "identifier_paths": paths}
 
 
+def decide(cho: dict, place: AuditedPlace, candidates: tuple[str, ...]):
+    """Compare one statement under both orders, keeping abstention separate."""
+    ref = place.ref
+    old = reversed_old = None
+    if place.selection:
+        route, old, reversed_old = place.selection
+        require(route == "node" and place.status == "disputed", ref)
+    else:
+        require(place.status == "unknown", ref)
+    source = (
+        ("extracted", None, ())
+        if place.extracted
+        else source_value(cho, place.field, place.wording.strip())
+    )
+    reason, new = select(source, candidates)
+    require((reason, new) == select(source, candidates[::-1]), ref)
+    require(old or not new, ref)
+    if new:
+        outcome = "same" if old == new else "different"
+    else:
+        outcome = "withheld" if old else "unlinked"
+    return source, reason, old, reversed_old, new, outcome
+
+
 def audit(root: Path, trace_id: str | None = None) -> dict:
     entities = load_entities(root)
     counts = Counter()
@@ -118,24 +143,9 @@ def audit(root: Path, trace_id: str | None = None) -> dict:
         outcomes = set()
         for place in places:
             ref, pid, field = place.ref, place.node, place.field
-            old = reversed_old = None
-            if place.selection:
-                route, old, reversed_old = place.selection
-                require(route == "node" and place.status == "disputed", ref)
-            else:
-                require(place.status == "unknown", ref)
-            source = (
-                ("extracted", None, ())
-                if place.extracted
-                else source_value(cho, field, place.wording.strip())
+            source, reason, old, reversed_old, new, outcome = decide(
+                cho, place, candidates[pid]
             )
-            reason, new = select(source, candidates[pid])
-            require((reason, new) == select(source, candidates[pid][::-1]), ref)
-            require(old or not new, ref)
-            if new:
-                outcome = "same" if old == new else "different"
-            else:
-                outcome = "withheld" if old else "unlinked"
             outcomes.add(outcome)
             counts[outcome] += 1
             counts["baseline_changes"] += old != reversed_old

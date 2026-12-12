@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRASH | Place links in spatial</title>
+<style>
+@font-face{font-family:Inter;src:url(inter-latin.woff2)}
+*{box-sizing:border-box}
+body{margin:0;color:#142942;background:#fbfaf7;font:15px/1.35 Inter,Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1110px,94%);margin:26px auto;border-top:3px solid #82274a}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin:14px 0}
+h1{font:normal clamp(26px,3vw,37px)/1.1 Georgia,serif;margin:0}
+button{color:#82274a;border:1px solid #ad8092;border-radius:6px;min-height:44px;background:white;padding:6px 12px;font:inherit;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#82274a;color:white}
+#compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4%}
+h2{font-size:16px;margin:14px 0 7px}
+.row{border-top:1px solid #d5dadb;min-height:57px;padding:8px 0}
+b{font-weight:550;flex:1}
+.bar{width:26%;background:#e2e8e7;height:11px}
+i{display:block;background:#882e52;height:100%}
+strong{font-weight:600;min-width:64px;text-align:right}
+small{display:block;color:#506178;font-size:13px}
+summary{margin-bottom:6px;cursor:pointer;min-height:44px;display:flex;align-items:center;color:#82274a}
+summary:before{content:"＋";margin-right:5px}
+details[open] summary:before{content:"−"}
+details p{margin:0 0 10px 20px;font-size:14px}
+#reference{color:#135f59;font-weight:600}
+#hint{margin:6px 0}
+footer{flex-wrap:wrap;border-top:1px solid #b2bfc1;margin-top:12px;padding:12px 0;color:#506178;font-size:13px}
+a{color:#82274a;padding:8px 0}
+:focus-visible{outline:3px solid #204c8c;outline-offset:3px}
+@media(max-width:850px){#compare{display:block}main{margin:10px auto}header{margin:10px 0}button{flex-shrink:0}body{font-size:14px}.row{min-height:60px;gap:6px;padding:8px 0}.bar{width:22%}strong{min-width:55px}h2{font-size:15px}footer{gap:6px}}
+</style>
+<main>
+<header><h1 id="title"></h1><button aria-pressed="false">Order test</button></header>
+<div id="reference"></div>
+<div id="compare" aria-live="polite"></div>
+<small id="hint"></small>
+<details><summary>Which providers use these region labels?</summary><div id="mix"></div></details>
+<footer><span>Kulturpool S3, 8 Dec 2026 / spatial / CRASH <!--BUILD--></span>
+<a href="statements.csv" download>All statement counts</a><a href="records.csv" download>Record counts</a></footer>
+</main>
+<script>
+const data=/*DATA*/;
+const button=document.querySelector('button'), panel=document.querySelector('#compare');
+const fmt=n=>n.toLocaleString('en-US');
+const short=s=>s.replace('WIFAR - Wiener Filmarchiv der Arbeiterbewegung','WIFAR').replace('Kunstsammlungen der Akademie der bildenden Künste Wien','Akademie Wien').replace('Internationale Gustav Mahler Gesellschaft','Gustav Mahler Gesellschaft');
+function node(parent,tag,text){
+ const child=document.createElement(tag);child.textContent=text;parent.append(child);return child;
+}
+function draw(){
+ const test=button.getAttribute('aria-pressed')==='true';
+ const fraction=r=>test?[r.switch_common,r.kept]:[r.withheld,r.before];
+ const percent=(n,d)=>d?(100*n/d).toFixed(1)+'%':'—';
+ const count=(n,d)=>d?fmt(n)+' / '+fmt(d):'No paired statements';
+ const total=data.find(r=>r.scope==='field'&&r.label==='spatial');
+ const [n,d]=fraction(total);
+
+ document.querySelector('#title').textContent=test?'Whose IDs change on reversal?':'Which place links are withheld?';
+ document.querySelector('#reference').textContent=test?
+ 'IDs change on statements linked by both rules. Shared node '+count(n,d)+'. Single value 0 / '+fmt(d)+'.':
+ 'The single-value rule withholds '+count(n,d)+' spatial links ('+percent(n,d)+')';
+ panel.replaceChildren();
+ const mix=document.querySelector('#mix');
+ mix.replaceChildren();
+ node(mix,'p','Withheld / originally linked by provider, using the exact catalogue wording.');
+ for(const [scope,label] of [['spatial','Providers'],['region','Exact region labels']]){
+   const section=node(panel,'section','');
+   node(section,'h2',label);
+   const rows=data.filter(r=>r.scope===scope&&r.before>0).sort((a,b)=>b.before-a.before).slice(0,6);
+   for(const r of rows){
+     const [a,b]=fraction(r);
+     if(scope==='region'){
+       const parts=data.filter(x=>x.scope==='region-provider'&&x.label===r.label&&x.before)
+         .sort((x,y)=>y.before-x.before).map(x=>short(x.provider)+' '+count(x.withheld,x.before));
+       node(mix,'p',r.label+' — '+parts.join(', '));
+     }
+     const row=node(section,'div','');row.className='row';
+     const name=node(row,'b',short(r.provider||r.label));
+     node(name,'small',count(a,b));
+     const bar=node(row,'span','');bar.className='bar';bar.setAttribute('aria-hidden','true');
+     if(b)node(bar,'i','').style.width=100*a/b+'%';else bar.style.visibility='hidden';
+     node(row,'strong',percent(a,b));
+   }
+ }
+ document.querySelector('#hint').textContent=test?
+ 'Bars show changes after reversing candidate order on the shared place entry. A dash means no statements linked by both rules.':
+ 'One matching catalogue value must supply a single candidate ID. Each column shows its six largest groups by original links.';
+}
+button.onclick=()=>{button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));draw()};
+draw();
+</script></html>

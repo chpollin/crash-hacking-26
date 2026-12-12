@@ -30,6 +30,10 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-12 Compare coverage by provider and regional wording
+
+The [frozen replay](../analysis/place-coverage-2026-12-12.md) separates link losses from changes on the paired set. Two providers account for most losses. The regional labels depend heavily on one provider. The local figure and both downloads matched the fresh run. The production selector and reader study remain unchanged.
+
 ### 2026-12-12 Verify withheld links and the frozen study kit
 
 The [Graz checks](reconciliation.md#withheld-links-in-graz) distinguish local identification from the absence of an identifier, both coded `no_id` in the frozen analysis. Graz and Basel now share the single-record check for rights, build, graph, wording and exported selection. The Basel page remained byte-identical. No production selector changed.
