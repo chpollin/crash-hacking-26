@@ -39,7 +39,7 @@ Knowledge base of crash-hacking-26, following the Promptotyping document functio
 | [Interface history](../analysis/interface-history-2026-12-12.md) | Evaluation | Which questions predate the study layouts and which checks followed? |
 | [Basel UI audit](../analysis/ui-audit-2026-12-12.md) | Evaluation | Which warning did Explore omit, how was it corrected and where is the source link checked? |
 | [Reader kit](../analysis/reader_study.py) | Evaluation | Which German instructions, blank forms, scoring key and balanced assignments implement the pilot? |
-| [Evidence study](../analysis/evidence-study-2026-12-12.md) | Evaluation | Which role and link can a reader attribute to a record, and how are the two layouts tested? |
+| [Evidence study](../analysis/evidence-study-2026-12-12.md) | Evaluation | How do the [three reader cases](testing.md#local-evidence-pilot) test attribution across four records and two layouts? |
 | [December date audit](../analysis/date-evidence-2026-12-12.md) | Analysis | How do selection and field roles affect the interpretation of dates? |
 | [data.md](data.md) | Material | What does the holding contain, under which rights, and how are its fields used per provider? |
 | [api.md](api.md) | Material | How do the Kulturpool API and the nightly export behave? |

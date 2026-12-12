@@ -74,6 +74,8 @@ The [four-record study](../analysis/evidence-study-2026-12-12.md) pairs exported
 
 Run `python -m analysis.reader_study data/reader-study` from the repository root with ReportLab 4.4.9 and pypdf 6.10.0 in a fresh output directory. The [generator](../analysis/reader_study.py) produces guide.pdf, sheet.pdf and key.pdf in German. Its checks enforce balance by period, unique blank fields and the link count. Run `python -m analysis.check_reader_kit data/reader-study` on the blank kit only. The [independent check](../analysis/check_reader_kit.py) compares the printed schedule with the ordered URI targets, checks field geometry and checks the page counts. It cannot assess key content or reader answers. Keep the key away from participants and completed sheets outside the repository. The pilot server must be running for the links to open.
 
+The [browser check](../analysis/check_evidence_study.py) calls each of the four records a case. Its 128 states combine four records, eight layer settings, two layouts and two viewport sizes. The [assignment schedule](../analysis/reader_study.py) instead uses three cases. Kulm and the letter each use one record. The Basel print and concert form one case with separate discovery and attribution tasks. The [third Basel record](../analysis/basel_check.py) belongs only to the technical comparison.
+
 The same reader changes both case and layout. Compare a given task across readers by layout and period. The Basel objects form one case. Record discovery before showing both records to everyone for attribution. Report assisted, unsuccessful and technically unavailable trials separately. Interpret steps among successful trials alongside success rates and the paths of unsuccessful attempts.
 
 ## What is deliberately not checked

@@ -22,6 +22,8 @@ related: [project, specification, plan, data-model, operators]
 
 ## Open
 
+- Author review remains open for the [December comparisons](data.md#reproducing-the-figures). Decide how much weight to give provider composition and check whether comparable records within a provider show the same pattern. The [reader pilot](testing.md#local-evidence-pilot) has technical checks only. The reader comparison remains pending.
+
 - Human desktop review precedes the public hosting decision. The integrated workspace passed its automated desktop checks. Mobile human review is deferred. [Desktop release](plan.md#desktop-release), [recorded checks](testing.md#collection-workspace).
 - The interface does not yet show the date-gap reason or the source field of a date, the [case checks](testing.md#source-attribution) do not cover the whole graph, unresolved-place reasons stay outside the graph, the drawing of country-level places is undecided, and no statement is confirmed. [Display and provenance](plan.md#display-and-provenance).
 - Assess the twelve type and place-role pilot cases. Future use of the separate correspondence export must retain its proposed roles. [Operator findings](../mission-control/board.md#integrated-local-workspace-1-december-2026).
@@ -29,6 +31,10 @@ related: [project, specification, plan, data-model, operators]
 - Source curation and the full-holding graph storage and provenance migration remain open. [Source curation](plan.md#source-curation), [research proposals](plan.md#research-proposals-for-later-milestones), [provenance contract](data-model.md#provenance-in-prov-o-and-web-annotation).
 
 ## Entries
+
+### 2026-12-12 Clarify what the pilot and the December comparisons count
+
+A fresh agent review flagged two ambiguities. The project check compared the [layout test](../analysis/check_evidence_study.py) with the [assignment schedule](../analysis/reader_study.py) and the [December reproduction paths](data.md#reproducing-the-figures) with the historical figure commands. The frozen report uses “case” for a record in the browser exercise. The protocol groups the Basel pair. Keep the dated evidence and use the clarified units in [testing](testing.md#local-evidence-pilot).
 
 ### 2026-12-12 Correct the exclusion rule
 
