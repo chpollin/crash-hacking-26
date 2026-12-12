@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-09
+updated: 2026-12-12
 method:
   name: Promptotyping
   url: https://dhcraft.org/Promptotyping/
@@ -62,11 +62,19 @@ One row per Trust check of [specification.md](specification.md#trust-check), plu
 
 The benchmark is a level of its own: per task and case group it estimates whether a rule or a model finds values that LLM judges find supported by the record (two judges for a rule value, one for an LLM value, [data-model.md](data-model.md#judged-sample)). Prompts, metrics, the known limits of LLM judges, run files and results stand in [benchmark.md](benchmark.md), the case groups in [case-catalogue.md](case-catalogue.md). Its scores are Trust check 3, always labelled as LLM judgements; they confirm nothing (plan.md › LLM judges).
 
+## Local evidence pilot
+
+The [four-record study](../analysis/evidence-study-2026-12-12.md) pairs exported catalogue fields with graph roles and workspace detail packs. The local browser check covers the selected evidence in the experimental layouts. It does not inspect a physical object or certify an authority match.
+
+Run `python -m analysis.reader_study data/reader-study` from the repository root with ReportLab 4.4.9 and pypdf 6.10.0 in a fresh output directory. The [generator](../analysis/reader_study.py) produces guide.pdf, sheet.pdf and key.pdf in German. Its checks enforce balanced allocation by period, unique blank fields and the expected start links. Keep the key away from participants and completed sheets outside the repository. The pilot server must be running for the links to open.
+
+The same reader changes both case and layout. Compare a given task across readers by layout and period. The Basel objects form one case. Record discovery before showing both records to everyone for attribution. Report assisted, unsuccessful and technically unavailable trials separately. Interpret steps among successful trials alongside success rates and the paths of unsuccessful attempts.
+
 ## What is deliberately not checked
 
 - Scholarly validation of places and dates. No person with knowledge of the collections has judged a sample; agentic hand checks stay proposals.
 - Confirmation. There is no human gold standard; Trust check 3 rests on LLM judgements, which estimate and do not confirm.
-- The rendered interface against the graph. No automated test compares what a view or record card shows with the record's statements in the graph. `site/verify_workspace.py` compares the export with the graph, and the browser tests compare displayed IDs and selected values with fixtures. The task is recorded in [plan.md](plan.md#display-and-provenance).
+- The rendered interface against the graph. No automated test compares what the regular Explore card shows with the record's statements in the graph. `site/verify_workspace.py` compares the export with the graph, and the browser tests compare displayed IDs and selected values with fixtures. The task is recorded in [plan.md](plan.md#display-and-provenance).
 - Dry model runs only exercise the pipeline mechanics. The two frozen S2 runs also exercise real model output. Browser checks follow individual proposals to their catalogue evidence. A passing check establishes that the proposal is traceable.
 - The provenance checks in standard vocabulary (SHACL, SPARQL, round trip) until backend's refactoring adds them to stage 7.
 - Samples beyond the largest one built and validated, and the full material; stage 7 and `check_relations.py` are written to run at any sample size, but a run counts only where its report exists.

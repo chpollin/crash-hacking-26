@@ -30,6 +30,10 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-12 Prepare the reader kit
+
+[Testing](testing.md#local-evidence-pilot) distinguishes the experimental layouts from Explore. Two builds of the German kit at 3024565 matched byte for byte. All 152 blank fields survived an in-memory write and read-back check. The allocation balances each case by layout and period over a full block. No reader data were collected.
+
 ### 2026-12-12 Separate discovery and attribution
 
 The [Basel pair](../analysis/evidence-study-2026-12-12.md#basel-pair) now has two scores. Everyone receives the pair after the navigation task so a missed connection does not remove a reader from the source check. No reader outcomes were collected.
