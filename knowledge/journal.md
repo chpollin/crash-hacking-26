@@ -30,6 +30,10 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-12 Check place roles and links against S3
+
+The [AP 1 and AP 2 report](../analysis/place-evidence-2026-12-12.md) distinguishes institutional wording, role assignment and shared links. The offline workspace supplies disputed and unknown cases for the comparison. A positive authority match requires another build. No graph, interface or rule was changed.
+
 ### 2026-12-12 Study interface variants and their production
 
 The researcher marked repeated source links, rights and dating notes in the Kulm detail as excessive text and agreed to test switchable layers. The [interface experiment](plan.md#interface-experiment) separates the question of what readers can infer from the effort of implementing alternatives. The [current card](../site/workspace/record-detail.js) remains the baseline. No reader outcomes or implementation savings have been measured.

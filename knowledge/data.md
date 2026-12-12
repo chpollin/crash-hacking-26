@@ -205,6 +205,10 @@ In the full OPEN comparison of `3d8a330607a84fb572449d00` and `22fa4ac4305126b9c
 
 The intervals can refer to distinct events. In Wien Museum object 510351, `created` dates the print and `date` matches the depicted siege. The [December cases](#date-roles-in-the-december-graph) show why this reading cannot be applied across the collection. At Wienbibliothek, the Volkskundemuseum and WIFAR `temporal` is the time the work is about and `created` or `issued` the time it was made. Kulturpool's `dateMin` lies outside the years of all date fields in only a few hundred records, so the bounds often agree numerically. That comparison cannot establish semantic roles. Each date field becomes its own time span with its role, and the primary span is chosen as [data-model.md](data-model.md#record) fixes.
 
+### Place evidence in the December graph
+
+The [December place audit](../analysis/place-evidence-2026-12-12.md) joins primary intervals to place roles and compares workspace identifiers with the corresponding raw fields. The Marseille record illustrates a provider rule. The Basel pair shows why a disputed link at a shared node cannot be attributed to each contributing institution.
+
 ### Date selection in the December export
 
 The [December date audit](../analysis/date-evidence-2026-12-12.md) separates the effect of provider weights from differences within providers. It compares field labels, years and graph roles and traces the Kulm record into Explore.
