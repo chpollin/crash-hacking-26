@@ -30,6 +30,10 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-12 Correct the exclusion rule
+
+The [December comparison](../analysis/decades-2026-12-12.md#what-the-comparison-can-establish) replaces the assumption that both counts always change. The collecting exclusion leaves the numerator unchanged. The earlier sketch shows provider contributions, the new bars show denominators. Neither has reader results.
+
 ### 2026-12-12 Check provider composition against the decade curves
 
 The [two PNG drafts](../analysis/decades-2026-12-12.md) align record counts with place shares. Removing the collecting provider changes the denominator sharply. Independent checks confirmed the counts and prompted visible decade markers. Keep the original and restricted denominators together in future comparisons.
