@@ -32,6 +32,10 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-12 Reproduce the chapter profile and bind checks to the blank instrument
+
+The [December profile](data.md#reproducing-the-figures) reproduced both reference SVGs from the full archive. A one-record change in each feature separately failed the comparison. The [blank-kit check](../analysis/check_reader_kit.py) now rejects altered click regions, swapped score names and a substituted key. The regenerated PDFs matched the frozen files. [Scoring notes](testing.md#scoring-incomplete-trials) separate missing records, unanswered tasks and B3 components. No outcomes were collected.
+
 ### 2026-12-12 Clarify what the pilot and the December comparisons count
 
 A fresh agent review flagged two ambiguities. The project check compared the [layout test](../analysis/check_evidence_study.py) with the [assignment schedule](../analysis/reader_study.py) and the [December reproduction paths](data.md#reproducing-the-figures) with the historical figure commands. The frozen report uses “case” for a record in the browser exercise. The protocol groups the Basel pair. Keep the dated evidence and use the clarified units in [testing](testing.md#local-evidence-pilot).

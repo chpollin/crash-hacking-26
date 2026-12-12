@@ -1,10 +1,19 @@
 """Check a blank CRASH kit without opening, writing or scoring any responses."""
 
 import argparse
+import hashlib
 from itertools import combinations, permutations
 from pathlib import Path
 
 from pypdf import PdfReader
+
+# ReportLab invariant output, independently reproduced from the frozen instrument.
+# Bind clickable areas, field names, tooltips and scoring text to the same revision.
+FROZEN = {
+    "guide.pdf": "9132a44dd5efa5200866d528c6ec274681d5bc000a546ee190ed3bc9973a6976",
+    "key.pdf": "21872fc079f2059a3d65f9eb2d5737cfee60a96ae3f2403d636ca97f3af81e9d",
+    "sheet.pdf": "5e745d1d0c4cce79a5c816ed642e4b1e479361a65606cc73bb825b509a8eb5b2",
+}
 
 
 def check(directory: Path):
@@ -55,6 +64,12 @@ def check(directory: Path):
         or len(PdfReader(directory / "key.pdf").pages) != 3
     ):
         raise ValueError("Incomplete frozen reader kit")
+    for name, expected_digest in FROZEN.items():
+        if (
+            hashlib.sha256((directory / name).read_bytes()).hexdigest()
+            != expected_digest
+        ):
+            raise ValueError(f"{name} differs from the frozen blank kit")
     print(len(links), "assignment links and", len(names), "blank fields checked")
 
 

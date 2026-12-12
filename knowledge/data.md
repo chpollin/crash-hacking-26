@@ -440,6 +440,13 @@ The inventory of every date and place value by pattern signature, with the case 
 
 ## Reproducing the figures
 
+For the 8 December chapter 4 profile run the following from the CRASH root in PowerShell with a fresh output path. The [renderer](../analysis/profile_figure.py) checks the source digest, population sizes and exact agreement with both reference SVGs before writing. Differences use unrounded proportions. Keep both versions internal.
+
+```powershell
+python -m analysis.date_selection | Set-Content -Encoding utf8 "$env:TEMP/crash-profile.json"
+python -m analysis.profile_figure "$env:TEMP/crash-profile.json" ../kulturpool-cube-paper/40_output/figures "$env:TEMP/crash-profile-svg"
+```
+
 For the 8 December export use the [decade comparisons](../analysis/decades-2026-12-12.md#reproduction-and-review) for the share with a structured place among records whose primary span begins and ends in the same year between 1800 and 2019. Use [place coverage](../analysis/place-coverage-2026-12-12.md#reproduce) for statement-level identifier selection and records losing their last selection. The two analyses use different populations. Write each build to a fresh directory.
 
 The commands below describe the November workflow. Reproducing the historical SVGs requires the 26 November export and the 30 November harvest. The December S3 files cannot recreate that baseline. The figure generator writes into the project, so preserve existing outputs before running it.
