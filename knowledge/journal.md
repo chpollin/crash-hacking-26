@@ -30,6 +30,10 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-12 Study interface variants and their production
+
+The researcher marked repeated source links, rights and dating notes in the Kulm detail as excessive text and agreed to test switchable layers. The [interface experiment](plan.md#interface-experiment) separates the question of what readers can infer from the effort of implementing alternatives. The [current card](../site/workspace/record-detail.js) remains the baseline. No reader outcomes or implementation savings have been measured.
+
 ### 2026-12-12 Separate provider mix and date roles
 
 The [December date audit](../analysis/date-evidence-2026-12-12.md) compares observed rates with full provider rates at S3 weights. Repeated and nested dates pose different interpretation problems. The Kulm check distinguishes the origin of the year from the assignment of its role. The graph and UI were held fixed. The previous Wien Museum field rule is now qualified in the field table.

@@ -72,6 +72,7 @@ The register of decisions of the human operator. Each entry is dated; the journa
 | Date | Subject | Decision | Later row |
 |---|---|---|---|
 | 2026-12-12 | Study design | Study the Kulturpool holding and field meanings first, starting with dates. Compare agent-assisted workflows, graph modelling and reconciliation on fixed inputs. Check what changes for exploration and which enrichments readers can inspect. Evaluate coverage and scholarly justification separately. Use Findbuch as a bounded comparison and curate the evidence alongside the blog and paper. | |
+| 2026-12-12 | Interface study | Use the graph to compare exploratory interfaces with switchable catalogue, interpretation and enrichment layers. Keep the origin of each claim inspectable. Document how agentic coding affects the practical work of building and checking alternatives. See the [experiment](#interface-experiment). | |
 
 ### Public workspace V1
 
@@ -154,6 +155,30 @@ The register of decisions of the human operator. Each entry is dated; the journa
 | 2026-11-30 | Repository | Public at `chpollin/crash-hacking-26`; pushing stays with the human operator. | |
 | 2026-11-30 | Principles | The six principles under Principles are adopted; details that follow from them are decided by the orchestrator. | |
 | 2026-11-30 | Templates | The Second Brain and Grounded Vault templates stay in `templates/` in the public repository, untouched, with their own licence files. | |
+
+## Interface experiment
+
+Which connections can readers discover when they can switch knowledge layers, and can they still distinguish supplied values from assigned roles and proposed links? How much work does agentic coding require to produce each tested alternative?
+
+### Comparison
+
+Freeze the graph, workspace export, record IDs, query, filters and viewport. Preserve the [current card](../site/DESIGN.md) as a reference. Compare two experimental layouts with identical controls and evidence. One separates the layers into sections. The other places each interpretation or link next to the catalogue value. Compare layouts at equal layer settings, then vary the layers within each layout. Keep the result set fixed and the selected record open. Record any dependency between layers.
+
+- Catalogue shows supplied fields and wording. Interpretation adds project mappings such as a date role. Enrichment adds external matches or additional claims. Classify each claim by what it adds. Record the producer, including an AI agent where applicable, and review status separately.
+- Start with Catalogue visible. Let readers switch layers individually and restore the initial view. If the source layer is hidden, keep provenance accessible beside every derived claim. Pair colour with a labelled symbol. Support touch and keyboard access to the field, original text, rule or authority, run and status where available. Mark missing evidence explicitly.
+- Keep the original record and Kulturpool directly accessible. Attach rights to the material they cover. Offer the JSON evidence for download. Omit empty rule results from the reading view.
+
+### Tasks and evidence
+
+Use the [Kulm case](../analysis/date-evidence-2026-12-12.md). Ask which year the catalogue supplies, who assigns the creation role and whether the record establishes that the object was created in 1822. Catalogue alone should show date 1822 and temporal 1822–1828. Interpretation should identify the mapping behind Created. Neither field independently confirms the event.
+
+Select a proposed authority match and an unresolved place from the same export before testing. Ask which records share a place identifier and whether the institution supplied the link. Check that hiding enrichment removes the added link and that an unresolved label never appears confirmed. If the export lacks a case, record the gap and defer that comparison.
+
+Check displayed values and roles against the source and graph first. For reader sessions alternate layout order and use comparable cases to limit learning effects. Record correct answers, mistaken attributions, missed links and steps to reach evidence by task and condition. Keep walkthroughs and automated checks separate from observations of readers.
+
+### Agentic coding
+
+Start each layout from the same revision and shared controls. Keep the brief, agent and model version, prompts, diffs, failed attempts, human corrections and checks. Record elapsed build time, active human time and review time separately through the same acceptance checks, including abandoned variants. Report which changes reused existing components. These observations document feasibility in this project. A claim of time saved requires a comparable implementation without agent assistance.
 
 ## Collections and Search
 
