@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-01
+updated: 2026-12-12
 generated-with: Claude Code (Opus 5.5), backend operator
 method:
   name: Promptotyping
@@ -24,7 +24,7 @@ How the project measures what a Large Language Model (LLM) adds to the determini
 
 ## Prompts
 
-The harness `pipeline/llm_bench.py` and `pipeline/dhinfra.py` that this document describes are in the working tree, not committed, as of 2026-11-30, and the first S1 run was unfinished at handover ([handover](../mission-control/handover/backend.md#llm-01-on-s1)).
+The [benchmark harness](../pipeline/llm_bench.py) and [DHinfra client](../pipeline/dhinfra.py) are versioned. At the 30 November handover both files were uncommitted and the first S1 run was unfinished ([handover](../mission-control/handover/backend.md#llm-01-on-s1)).
 
 Every prompt carries few-shot examples from its case group, a JSON schema for the answer and the verbatim rule: a value is an exact span of the record text and is checked against it. Every value is a proposal with origin `llm-agent` ([data-model.md](data-model.md#statement)). Which values each prompt receives follows the class assignment of [case-catalogue.md](case-catalogue.md#classes) and its list of [case groups per prompt](case-catalogue.md#case-groups-per-prompt).
 

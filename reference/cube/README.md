@@ -1,6 +1,6 @@
 # Space-time cube benchmark
 
-A reproducible measurement of what the regesta cube renderer costs as the number of points grows from about 1,800 (regesta-assertive-edition) to the Kulturpool scale (223,000 records with place and date, 770,000 records overall). It compares the regesta code path with typed-array, grid-index, Canvas 2D and WebGL alternatives.
+A reproducible measurement of what the regesta cube renderer costs as the number of points grows from about 1,800 (regesta-assertive-edition) to synthetic workloads of 223,000 and 770,000 points. These sizes approximate the November workload. For measured catalogue coverage see the [dated analysis](../../knowledge/data.md#place-evidence-in-the-december-graph). It compares the regesta code path with typed-array, grid-index, Canvas 2D and WebGL alternatives.
 
 ## Files
 

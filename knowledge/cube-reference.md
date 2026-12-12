@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-01
+updated: 2026-12-12
 generated-with: Claude Code (Opus 5.5), regesta operator, condensed by the research coordinator
 method:
   name: Promptotyping
@@ -111,7 +111,7 @@ The decision taken from these readings is recorded in [architecture.md](architec
 
 ## Options for scale
 
-- **Build-time bins.** One mark per place and time bin, split by origin, records fetched per bin. The contract in force; its limit is the number of occupied place-time cells.
+- **Build-time bins.** One mark per place and time bin, split by origin, records fetched per bin. This design describes the original binned view. Its limit is the number of occupied place-time cells.
 - **Level of detail.** Coarser place keys and wider time bins for a large window, finer ones after zooming, following `kp:granularity` and `kp:within` ([data-model.md](data-model.md#entities)); built per level, so the client chooses a file instead of aggregating.
 - **Typed arrays.** Floor coordinates, years, origin and facet codes as `Float32Array` and `Uint8Array`, which keep the CPU paths allocation free and feed WebGL directly.
 - **WebGL instancing.** Positions uploaded once, the camera as a uniform; the only measured path that keeps every record as an individual point fluid. It needs a picking strategy and a separate text layer.

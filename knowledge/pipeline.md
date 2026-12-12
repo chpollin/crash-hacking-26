@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-09
+updated: 2026-12-12
 generated-with: Claude Code (Opus 5.5), backend operator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
@@ -134,7 +134,7 @@ Upload the contents of the generated `data/` directory under the data root, pres
 
 ### Build a local full OPEN site
 
-The local S3 site uses the OPEN records of the frozen nightly archive. Its graph and website have separate output directories from the S2 demo. Stages 4 and 5 use the local authority cache. The published S2 graph also includes a reviewed place-name expansion and DeepSeek replay specific to that sample. The local S3 website uses the stage 7 merge without network relations.
+The local S3 site uses the OPEN records of the frozen nightly archive. Its graph and website have separate output directories from the S2 demo. Offline results depend on the cache available at build time. The [December build](journal.md#2026-12-09-count-the-provenance-view-over-the-open-holding) had no authority cache hits and no model replay. A later cache can change the result even with the same archive. The published S2 graph also includes a reviewed place-name expansion and DeepSeek replay specific to that sample. The local S3 website uses the stage 7 merge without network relations.
 
 ```powershell
 python -m pipeline.run --source S3 --stage normalise,places,time,reconcile,extract --offline
@@ -156,10 +156,10 @@ Run the S2 export after the [expanded S2 site rebuild](#rebuild-the-expanded-s2-
 
 ```powershell
 python -X utf8 site/build_workspace.py data/graph/S2 --out site/data --source-records data/spacetime/S2/records.jsonl --raw-sample S2 --coverage-index site/data/bins.json
-python -m http.server 8772 --bind 127.0.0.1
+python -m http.server 8772 --bind 127.0.0.1 --directory site
 ```
 
-Open [Collections in the S2 site](http://127.0.0.1:8772/site/?view=collections). After the [local full OPEN build](#build-a-local-full-open-site), add the S3 workspace to its own data directory.
+Open [Collections in the S2 site](http://127.0.0.1:8772/?view=collections). After the [local full OPEN build](#build-a-local-full-open-site), add the S3 workspace to its own data directory.
 
 ```powershell
 python -X utf8 site/build_workspace.py data/graph/S3 --out data/site/full-open/data --source-records data/spacetime/S3/records.jsonl --raw-sample S3 --coverage-index data/site/full-open/data/bins.json

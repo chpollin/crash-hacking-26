@@ -6,7 +6,7 @@ Explore Austrian cultural heritage by place and time. Select a point to inspect 
 
 ## What you can explore
 
-The public pilot uses a sample of 7,892 records. The local full OPEN workspace covers 770,175 objects from 35 collections in the Kulturpool export of 26 November 2026. OPEN describes the aggregation rights used to select those records. Each image has its own display conditions. [Data and rights](knowledge/data.md#terms)
+The November pilot (S2) uses 7,892 catalogue records. The November OPEN workspace (S3) covered 770,175 records from 35 collections. The [8 December analysis](knowledge/data.md#date-selection-in-the-december-export) uses a separate export. Its offline S3 build has no authority coordinates for map placement. OPEN describes the aggregation rights used to select those records. Each image has its own display conditions. [Data and rights](knowledge/data.md#terms)
 
 In the full workspace, start with **Vienna through time in the Wienbibliothek**. The map on the cube floor gives the place and the vertical axis gives the catalogue date. Zoom in and open a group to see the records it contains. Collections lets you choose your own holdings. Explore lets you search them, save objects to the Basket and filter proposed places or dates. A single place can have two proposals: a model extracts its name from a title, then a rule links that name to a GND record. The metadata card shows both steps. [Worked example](knowledge/data.md#how-explore-counts-proposals)
 
@@ -21,6 +21,8 @@ python -m http.server 8772 --bind 127.0.0.1 --directory site
 Open [the local site](http://127.0.0.1:8772/). The [full OPEN build](knowledge/pipeline.md#build-a-local-full-open-site) uses a separate output directory.
 
 ## Project documentation
+
+The [reader comparison](knowledge/testing.md#local-evidence-pilot) has a tested blank kit. No participant observations have been collected.
 
 The [knowledge index](knowledge/INDEX.md) covers the data, reconciliation, LLM benchmark and tests. The [project vault](vault/HOME.md) indexes selected S2 entities and their catalogue evidence. Contributors start with the [repository instructions](CLAUDE.md).
 

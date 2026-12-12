@@ -20,7 +20,7 @@ related: [project, plan, specification, data, api, case-catalogue, pipeline, rec
 
 # INDEX
 
-Knowledge base of crash-hacking-26, following the Promptotyping document functions. It serves the human operator, the AI operators and anyone checking a result of the project; it points to the documents and holds the shared terms, and the documents hold the content.
+For the paper, start with the [December selection](data.md#date-selection-in-the-december-export) and [place evidence](data.md#place-evidence-in-the-december-graph). The [November figures](data.md#reproducing-the-figures) use an earlier export. The [reader comparison](testing.md#local-evidence-pilot) has technical checks only.
 
 ## Documents
 

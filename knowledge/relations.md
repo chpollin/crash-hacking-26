@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-12
 generated-with: Claude Code (Opus 5.5), backend operator
 method:
   name: Promptotyping
@@ -54,7 +54,7 @@ A shared key relates records only when it discriminates. A key that every record
 | Shared place subject | EDM concept URI whose label names a street, square, building or district | Graz Museum | institution URI, about half with GND | specific and dense below the district level; districts such as Graz-Innere Stadt are hubs |
 | Shared theme | EDM concept URI or `subject` string | Graz Museum (URI), Wienbibliothek, other providers with subjects (string) | URI or string | useful for the specific themes; generic ones (Architektur, Mann, belebt) are hubs |
 | Shared person as creator | `creator`, with an entity URI where the institution delivers one (GND for several providers) | all providers with creators | GND or institution URI, else string | the GND URI joins providers; strings are specific within a provider and ambiguous across providers |
-| Same collecting event | one collector on one day | OÖ Landes-Kultur specimens | collector string plus `dateMin` | specific and many small groups; joins specimens gathered together |
+| Same collecting event | matching collector and date key | OÖ Landes-Kultur specimens | collector string plus `dateMin` | candidate groups whose date precision needs checking |
 | Same taxon genus | first word of the scientific name in the title | OÖ Landes-Kultur specimens | string rule on the title | a domain classification relation; large genera are hubs |
 | Shared place of writing or publication | `spatial` string | Wienbibliothek and other providers with `spatial` | string, partly bracketed or placeholder | Wien and other cities are hubs; smaller places specific |
 | Shared period | decade of `dateMin` where the span is at most ten years | all dated providers | derived by rule | weak as a link, since a decade holds thousands of records; not built, the cube's time axis shows time |
@@ -222,12 +222,14 @@ Example (S3, same sender and addressee): `A. Pichler's Witwe & Sohn -> Frankl, L
 
 ### `kp:sameCollectingEvent`
 
+The [record graph](../network/record_graph.py) combines the creator label with the first nonempty `date` label for preserved specimens. The [survey](../network/survey.py) and [network build](../network/build.py) use `dateMin` from the harvested search documents. In the example below the label identifies a month. A shared collecting day remains unproven.
+
 | Edge | Sample | Records with value | Unconnected | Largest component | Components across providers | Values across providers |
 |---|---|---|---|---|---|---|
-| same collector and day | S2 | 180 | 7,886 (100%) | 2 | 0 | 0 |
-| same collector and day | S3 | 110,867 | 678,470 (88%) | 123 | 0 | 0 |
+| same creator and date labels | S2 | 180 | 7,886 (100%) | 2 | 0 | 0 |
+| same creator and date labels | S3 | 110,867 | 678,470 (88%) | 123 | 0 | 0 |
 
-Example (S3, same collector and day): `<collector> | 2010-07`, a private collector of recent specimens whose name is withheld here, joins 3 records from 1 provider(s), e.g. „Selaginella P.Beauv.“ (OÖ Landes-Kultur GmbH, `63b9d233-82a5-483f-992e-49b334574069`); „Selaginella P.Beauv.“ (OÖ Landes-Kultur GmbH, `e2694023-edbb-4340-a61d-80330d003f72`).
+Example (S3, same creator and date labels): `<collector> | 2010-07`, a private collector of recent specimens whose name is withheld here, joins 3 records from 1 provider(s), e.g. „Selaginella P.Beauv.“ (OÖ Landes-Kultur GmbH, `63b9d233-82a5-483f-992e-49b334574069`); „Selaginella P.Beauv.“ (OÖ Landes-Kultur GmbH, `e2694023-edbb-4340-a61d-80330d003f72`).
 
 ### `kp:sameDigitalObject`
 
