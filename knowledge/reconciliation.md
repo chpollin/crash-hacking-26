@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-01
+updated: 2026-12-12
 generated-with: Claude Code (Opus 5.5), backend operator
 method:
   name: Promptotyping
@@ -21,6 +21,10 @@ related: [pipeline, case-catalogue, benchmark, data-model, data, plan]
 # Reconciliation
 
 How stage 4 of the [pipeline](pipeline.md) decides which authority place a place label of a record means, by which rules, in which order, and what is left for a person or an LLM. The cascade is the human operator's decision ([plan.md](plan.md#places-and-time), Reconciliation of all places); RECON-01 implements it. Origins, statuses and the rule that only a person or an adopted rule confirms are the contract of [data-model.md](data-model.md#statement). Coordinates come only from authority records (GND, GeoNames, Wikidata), never from a model.
+
+## Reading a link in the December export
+
+A shared place node can collect identifiers from several records. A disputed URI selected from that node can appear beside a statement whose source value contains no identifier. Check the [replay](../analysis/place-replay-2026-12-12.md) for node order and URI spelling, then the [value selection](../analysis/value-selection-2026-12-12.md) for the field, position and identifier path. A match elsewhere in the same field is insufficient. Report withheld cases with retained cases by field. A current location and a place of manufacture answer different questions. This display experiment leaves the stage 4 cascade unchanged.
 
 ## Cascade
 

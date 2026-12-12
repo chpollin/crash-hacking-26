@@ -1,21 +1,32 @@
-"""Compare the frozen S3 projection with a conservative value-level display rule."""
+"""Compare the frozen S3 projection with a conservative value-level display rule.
+
+Run python -m analysis.value_selection from the repo root. Use --record with
+a Kulturpool ID to report how its original values affect the selection.
+"""
 
 import argparse
-import gzip
 import json
 from collections import Counter, defaultdict
+from collections.abc import Collection
 from pathlib import Path
 
+from analysis._place_audit import (
+    BUILD,
+    authority_candidates,
+    load_entities,
+    matched_sources,
+)
 from analysis.eda import uris_in
 from analysis.evidence_study import CASES, require
 from analysis.place_links import canonical
-from analysis.place_replay import BUILD, _authority_uri, _identity, field_evidence
-from analysis.place_roles import records
+from analysis.place_replay import field_evidence
 from pipeline.places import clean_label
 from pipeline.values import as_list, canonical_authority, entity_uris, text_of
 
+SourceValue = tuple[str, int | None, tuple[tuple[str, str], ...]]
 
-def source_value(cho, field, wording):
+
+def source_value(cho: dict, field: str, wording: str) -> SourceValue:
     """Keep the original array position. Reject ambiguous source groups."""
     if field not in {"coverage", "spatial", "currentLocation", "subject"}:
         return "unsupported", None, ()
@@ -51,7 +62,7 @@ def source_value(cho, field, wording):
     return ("unique" if len(ids) == 1 else "multiple_ids"), pos, evidence
 
 
-def select(source, candidates):
+def select(source: SourceValue, candidates: Collection[str]) -> tuple[str, str | None]:
     reason, _, evidence = source
     if reason != "unique":
         return reason, None
@@ -61,138 +72,108 @@ def select(source, candidates):
     return "disputed", uri
 
 
-def audit(root, trace_id=None):
-    graph = root / "graph/S3"
-    site = root / "site/full-open/data"
-    manifest = json.loads((site / "workspace.json").read_text(encoding="utf-8"))
-    require(manifest["buildVersion"] == BUILD, BUILD)
-    entities = {e["@id"]: e for e in records([graph / "entities.jsonld"])}
-    pending = {}
-    for collection in manifest["collections"]:
-        for path in collection["details"]:
-            pack = json.loads((site / path).read_text(encoding="utf-8"))
-            require(pack["buildVersion"] == BUILD, path)
-            for key, obj in pack["objects"].items():
-                require(key == obj["id"] and key not in pending, key)
-                pending[key] = [
-                    (p["ref"], p["identity"]["uri"], p["identity"]["status"])
-                    for p in obj["places"]
-                ] or None
+def source_paths(cho: dict, field: str, source: SourceValue) -> dict:
+    """Locate the original value and each occurrence of its supported identifiers."""
+    _, position, evidence = source
+    if position is None:
+        return {"value_path": None, "identifier_paths": []}
+    field_value = cho[field]
+    value_path = ["content", "aggregatedCHO", field]
+    if isinstance(field_value, list):
+        value_path.append(position)
+        field_value = field_value[position]
+    normalized = dict(evidence)
+    paths = []
+    if normalized:
+        for key in ("id", "exactMatch", "sameAs"):
+            raw = field_value.get(key)
+            for index, item in enumerate(as_list(raw)):
+                path = [*value_path, key]
+                if isinstance(raw, list):
+                    path.append(index)
+                if isinstance(item, dict):
+                    path.append("id")
+                    item = item.get("id")
+                if isinstance(item, str) and item in normalized:
+                    paths.append(
+                        {"path": path, "uri": item, "normalized": normalized[item]}
+                    )
+        require({item["uri"] for item in paths} == normalized.keys(), value_path)
+    return {"value_path": value_path, "identifier_paths": paths}
 
-    rows = {}
-    for obj in records(sorted(graph.glob("records-*.jsonld"))):
-        key = obj["schema:identifier"]
-        details = pending.pop(key) or []
-        stmts = {s["@id"]: s for s in obj["kp:statements"]}
-        require(len(details) == len(stmts) == len(obj["kp:statements"]), key)
-        links = []
-        for ref, uri, status in details:
-            s = stmts.pop(ref)
-            pid = s["kp:object"]
-            node = entities[pid]
-            old, old_status = _identity(s, node)
-            require((uri, status) == (old.get("@id"), old_status), ref)
-            require(status == ("disputed" if uri else "unknown"), ref)
-            rev, _ = _identity(
-                s, {**node, "schema:sameAs": node.get("schema:sameAs", [])[::-1]}
-            )
-            require(not s.get("kp:reconciliationLink"), ref)
-            links.append(
-                (
-                    ref,
-                    pid,
-                    s["kp:sourceField"],
-                    s["kp:verbatim"].strip(),
-                    bool(s.get("kp:span") or s.get("kp:run")),
-                    canonical(uri) if uri else None,
-                    canonical(rev["@id"]) if uri else None,
-                )
-            )
-        rows[key] = links or None
-    require(not pending, "unpaired records")
 
+def audit(root: Path, trace_id: str | None = None) -> dict:
+    entities = load_entities(root)
     counts = Counter()
     by_field = defaultdict(Counter)
     examples = []
     trace = []
     comparison = defaultdict(Counter)
     case_ids = {case[0] for case in CASES.values()}
-    candidates = {
-        pid: tuple(
-            canonical(u)
-            for link in e.get("schema:sameAs", [])
-            if (u := _authority_uri(link))
-        )
-        for pid, e in entities.items()
-    }
-    if trace_id:
-        require(trace_id in rows, trace_id)
-    for path in sorted((root / "samples/S3").glob("*.jsonl.gz")):
-        with gzip.open(path, "rt", encoding="utf-8") as stream:
-            for line in stream:
-                raw = json.loads(line)
-                key = raw["kp_id"]
-                links = rows.pop(key)
-                counts["records"] += 1
-                if not links:
-                    continue
-                cho = raw["content"]["aggregatedCHO"]
-                outcomes = set()
-                for ref, pid, field, wording, extracted, old, reversed_old in links:
-                    source = (
-                        ("extracted", None, ())
-                        if extracted
-                        else source_value(cho, field, wording)
+    candidates = {pid: authority_candidates(entity) for pid, entity in entities.items()}
+    for key, cho, places in matched_sources(root, entities, trace_id):
+        counts["records"] += 1
+        if not places:
+            continue
+        outcomes = set()
+        for place in places:
+            ref, pid, field = place.ref, place.node, place.field
+            old = reversed_old = None
+            if place.selection:
+                route, old, reversed_old = place.selection
+                require(route == "node" and place.status == "disputed", ref)
+            else:
+                require(place.status == "unknown", ref)
+            source = (
+                ("extracted", None, ())
+                if place.extracted
+                else source_value(cho, field, place.wording.strip())
+            )
+            reason, new = select(source, candidates[pid])
+            require((reason, new) == select(source, candidates[pid][::-1]), ref)
+            require(old or not new, ref)
+            if new:
+                outcome = "same" if old == new else "different"
+            else:
+                outcome = "withheld" if old else "unlinked"
+            outcomes.add(outcome)
+            counts[outcome] += 1
+            counts["baseline_changes"] += old != reversed_old
+            if old:
+                field_match = field_evidence(
+                    old, uris_in(cho.get(field)), set(candidates[pid])
+                )
+                comparison[field_match][outcome] += 1
+                counts["linked_" + reason] += 1
+                counts["unstable_" + outcome] += old != reversed_old
+            by_field[field][outcome] += 1
+            example = key in case_ids and pid == "kp:place/label-basel"
+            if key == trace_id or example:
+                details = {
+                    "ref": ref,
+                    "field": field,
+                    "position": source[1],
+                    "evidence": source[2],
+                    "baseline": old,
+                    "variant": new,
+                    "reason": reason,
+                    **source_paths(cho, field, source),
+                }
+                if example:
+                    examples.append(details)
+                if key == trace_id:
+                    trace.append(
+                        {
+                            **details,
+                            "node": pid,
+                            "candidates": sorted(candidates[pid]),
+                        }
                     )
-                    reason, new = select(source, candidates[pid])
-                    require((reason, new) == select(source, candidates[pid][::-1]), ref)
-                    require(old or not new, ref)
-                    if new:
-                        outcome = "same" if old == new else "different"
-                    else:
-                        outcome = "withheld" if old else "unlinked"
-                    outcomes.add(outcome)
-                    counts[outcome] += 1
-                    counts["baseline_changes"] += old != reversed_old
-                    if old:
-                        field_match = field_evidence(
-                            old, uris_in(cho.get(field)), set(candidates[pid])
-                        )
-                        comparison[field_match][outcome] += 1
-                        counts["linked_" + reason] += 1
-                        counts["unstable_" + outcome] += old != reversed_old
-                    by_field[field][outcome] += 1
-                    if key == trace_id:
-                        trace.append(
-                            {
-                                "ref": ref,
-                                "field": field,
-                                "position": source[1],
-                                "evidence": source[2],
-                                "node": pid,
-                                "candidates": sorted(candidates[pid]),
-                                "baseline": old,
-                                "variant": new,
-                                "reason": reason,
-                            }
-                        )
-                    if key in case_ids and pid == "kp:place/label-basel":
-                        examples.append(
-                            {
-                                "ref": ref,
-                                "field": field,
-                                "position": source[1],
-                                "evidence": source[2],
-                                "baseline": old,
-                                "variant": new,
-                                "reason": reason,
-                            }
-                        )
-                for outcome in outcomes:
-                    counts["records_" + outcome] += 1
-                counts["records_before"] += bool(outcomes - {"unlinked"})
-                counts["records_after"] += bool(outcomes & {"same", "different"})
-    require(not rows and counts["records"] == 770282, "S3")
+        for outcome in outcomes:
+            counts["records_" + outcome] += 1
+        counts["records_before"] += bool(outcomes - {"unlinked"})
+        counts["records_after"] += bool(outcomes & {"same", "different"})
+    require(counts["records"] == 770282, "S3")
     require(
         counts["unlinked"] == 58989
         and counts["same"] + counts["different"] + counts["withheld"] == 279862,
