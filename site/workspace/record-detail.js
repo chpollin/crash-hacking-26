@@ -11,11 +11,18 @@ function sourceLink(url, label) {
   return href && h("a", { href, text: label });
 }
 
+const statusLabels = {
+  proposal: "Proposed", proposed: "Proposed",
+  doubted: "Disputed", disputed: "Disputed",
+  confirmed: "Confirmed",
+};
+const statusName = status => Object.hasOwn(statusLabels, status) ? statusLabels[status] : null;
+
 export function proposalMethods(entry) {
   const identity = entry.identity ?? {};
   const notes = [];
   if (entry.status === "proposed" && entry.producer?.startsWith("llm:")) notes.push(`LLM proposal (${entry.producer.slice(4)}) from the ${entry.sourceField || "catalogue record"}: “${entry.value || entry.label}”`);
-  if (identity.producer?.startsWith("rule:") && identity.status === "proposed") {
+  if (identity.producer?.startsWith("rule:") && statusName(identity.status ?? entry.identityStatus) === "Proposed") {
     const id = identity.uri?.match(/\/gnd\/([\w-]+)\/?$/)?.[1];
     notes.push(id ? `Rule proposal: GND name match ${id} (${identity.producer})` : `Rule proposal: ${identity.producer}`);
     if (id && entry.coordinateSource === identity.uri) notes.push("Coordinates from GND");
@@ -23,17 +30,18 @@ export function proposalMethods(entry) {
   return notes;
 }
 
-function assertionNotes(entry) {
+function assertionNotes(entry, wordingShown) {
   const identity = entry.identity ?? {};
   const notes = proposalMethods(entry);
-  if (entry.value && entry.value !== entry.label) notes.push(`Catalogue wording “${entry.value}”`);
-  if (entry.status === "proposed" && entry.producer?.startsWith("rule:")) notes.push(`Rule proposal: ${entry.producer}`);
-  else if ((entry.status === "proposed" && !entry.producer?.startsWith("llm:")) || entry.status === "doubted") notes.push(`${entry.status === "doubted" ? "Disputed" : "Proposed"} assertion`);
+  if (!wordingShown && entry.origin === "institution" && entry.value && entry.value !== entry.label) notes.push(`Catalogue wording “${entry.value}”`);
+  const status = statusName(entry.status);
+  if (status === "Proposed" && entry.producer?.startsWith("rule:")) notes.push(`Rule proposal: ${entry.producer}`);
+  else if (status === "Disputed" || (status === "Proposed" && !entry.producer?.startsWith("llm:"))) notes.push(`${status} assertion`);
   else if (entry.review === true) notes.push("Assertion reviewed");
-  if (entry.producer?.startsWith?.("rule:provider-spatial-")) notes.push("Place role assigned by collection rule");
-  const match = identity.status ?? entry.identityStatus;
-  if ((match === "proposed" && !identity.producer?.startsWith("rule:")) || match === "doubted") notes.push(`${match === "doubted" ? "Disputed" : "Proposed"} identity match`);
-  else if (identity.review === true) notes.push("Identity reviewed");
+  if (entry.role && entry.role !== "unknown" && entry.producer?.startsWith("rule:provider-spatial-")) {
+    notes.push("Role assigned by collection rule");
+  }
+  if (identity.review === true) notes.push("Identity reviewed");
   return notes.join(". ");
 }
 
@@ -45,18 +53,26 @@ function matchNote(matches) {
   return matches && h("small", { class: "ws-field-note", text: "Matches proposal filter" });
 }
 
-function linkedAssertions(entries, roles, state) {
+function linkedAssertions(entries, roles, displayed, state) {
   return entries?.length && h("ul", { class: "ws-claim-list" }, entries.map(entry => {
     const label = entry.label || entry.value || entry.id || MISSING;
     const role = roleLabel(roles, entry.role);
-    const notes = assertionNotes(entry);
-    const matches = proposalValueMatches("place", entry, state);
-    return h("li", {}, matchingValue(sourceLink(entry.identity?.uri, label) || label, matches),
-      ` — ${role}`, notes && h("small", { class: "ws-field-note", text: notes }), matchNote(matches));
+    const notes = assertionNotes(entry, displayed.get(entry.sourceField)?.has(entry.value));
+    const matches = roles === placeRoles && proposalValueMatches("place", entry, state);
+    const identity = entry.identity;
+    const identityStatus = identity?.status ?? entry.identityStatus;
+    const identityName = statusName(identityStatus);
+    const uncertain = identityName === "Disputed" || identityName === "Proposed";
+    const linkLabel = identityName ? `${identityName} graph match` : "Graph identity link";
+    const identityLink = identityStatus !== "unknown" && sourceLink(identity?.uri, linkLabel);
+    return h("li", {}, matchingValue(label, matches), ` — ${role}`,
+      (identityLink || uncertain || notes) && h("small", { class: "ws-field-note" },
+        identityLink || (uncertain && linkLabel), (identityLink || uncertain) && notes && ". ", notes),
+      matchNote(matches));
   }));
 }
 
-function interpretation(detail, typeName, state) {
+function interpretation(detail, typeName, displayed, state) {
   const types = new Map();
   for (const { id, value } of detail.typeEvidence ?? []) {
     if (!types.has(id)) types.set(id, new Set());
@@ -67,8 +83,8 @@ function interpretation(detail, typeName, state) {
     : detail.rawTypes?.length ? "No matching type rule" : null;
   const rows = [
     ["object-type", "Object type", typeList],
-    ["rolle", "Place", linkedAssertions(detail.places, placeRoles, state)],
-    ["person", "Person", linkedAssertions(detail.people, personRoles)],
+    ["rolle", "Place", linkedAssertions(detail.places, placeRoles, displayed, state)],
+    ["person", "Person", linkedAssertions(detail.people, personRoles, displayed)],
   ].filter(([, , value]) => value);
   return rows.length ? h("section", { class: "ws-interpretation" },
     h("h3", { text: "Catalogue interpretation" }),
@@ -103,27 +119,42 @@ function rightsName(url, label) {
   return label;
 }
 
-function datingSummary(detail, state) {
+function datingSummary(detail, primaryWording, state) {
   const { time } = detail;
   const date = yearText(time);
   if (date === MISSING) return null;
-  const label = { creation: "Created", publication: "Published" }[time.role]
-    ?? (Object.hasOwn(dateRoles, time.role) ? dateRoles[time.role] : "Dating");
-  const origin = time.origin === "institution" ? "From the institution"
-    : time.origin && time.origin !== "unknown" ? originName(time.origin) : null;
-  const status = { proposal: "Proposed", proposed: "Proposed", doubted: "Disputed",
-    disputed: "Disputed", confirmed: "Confirmed" }[time.status];
+  const catalogue = time.origin === "institution";
+  const interpreted = catalogue && time.normalizationOrigin === "rule";
+  const knownRole = Object.hasOwn(dateRoles, time.role);
+  const label = interpreted ? "Catalogue date" : ({ creation: "Created", publication: "Published" }[time.role]
+    ?? (knownRole ? dateRoles[time.role] : "Dating"));
+  const origin = catalogue && !interpreted ? "From the institution"
+    : !catalogue && time.origin && time.origin !== "unknown" ? originName(time.origin) : null;
+  const status = statusName(time.status);
   const provenance = status === "Proposed" && ["llm", "llm-agent"].includes(time.origin)
     ? "Model proposal" : [status, origin].filter(Boolean).join(", ");
-  const wording = originalValues(detail.rawDate ?? time.raw).filter(value => value.trim() !== date);
+  const role = interpreted && knownRole && time.role !== "dating"
+    ? `${dateRoles[time.role]} role assigned by rule` : null;
+  const wording = primaryWording.filter(value => value.trim() !== date);
   const matches = proposalValueMatches("date", time, state);
   return datum(label, [
     matchingValue(date, matches),
-    provenance && h("small", { class: "ws-field-note", text: provenance }),
+    (role || provenance) && h("small", { class: "ws-field-note", text: [role, provenance].filter(Boolean).join(". ") }),
     matchNote(matches),
     wording.length > 0 && h("small", { class: "ws-field-note" },
-      h("span", { class: "ws-field-note-label", text: "Catalogue wording" }), wording.join(", ")),
+      h("span", { class: "ws-field-note-label", text: catalogue ? "Catalogue wording " : "Source wording " }),
+      wording.join(", ")),
   ]);
+}
+
+function primaryDateWording(detail, fields) {
+  const { time } = detail;
+  const own = originalValues(time?.raw ?? (time?.sourceField ? null : detail.rawDate));
+  const supplied = originalValues(fields[time?.sourceField]);
+  return own.flatMap(value => {
+    const parts = value.split(" | ");
+    return parts.every(part => supplied.includes(part)) ? parts : [value];
+  });
 }
 
 function matchingDateSpans(detail, state) {
@@ -186,12 +217,12 @@ export function detailNodes(detail, row, typeName, state) {
   const mediaTypes = fields["edm:type"] ?? rawTypes.filter(({ sourceField }) => sourceField === "edm:type").map(({ value }) => value);
   const typeSummary = sourceTypes.length ? datum("Source type", h("ul", { class: "ws-source-types", role: "list" },
     sourceTypes.map(value => h("li", {}, /^https?:\/\//i.test(value) ? sourceLink(value, value) || value : value)))) : null;
-  const dating = datingSummary(detail, state);
-  const originalDate = originalValues(detail.rawDate ?? detail.time?.raw);
+  const primaryWording = primaryDateWording(detail, fields);
+  const dating = datingSummary(detail, primaryWording, state);
+  const dateValues = field => originalValues(fields[field]).filter(value =>
+    !(dating && detail.time.sourceField === field && primaryWording.includes(value)));
   const dates = [["Created", "created"], ["Issued", "issued"], ["Date", "date"], ["Period", "temporal"]]
-    .map(([label, field]) => [label, originalValues(fields[field]).filter(value =>
-      !(field === "date" && dating && value.trim() === yearText(detail.time))
-      && (!dating || (detail.time.sourceField && detail.time.sourceField !== field) || !originalDate.includes(value)))]);
+    .map(([label, field]) => [label, dateValues(field)]);
   // The museum exports standalone AÖMV inventory numbers in currentLocation.
   const inventory = [];
   const locations = originalValues(fields.currentLocation).flatMap(value => {
@@ -202,14 +233,16 @@ export function detailNodes(detail, row, typeName, state) {
     }
     return [text];
   });
+  const displayed = new Map();
   const summary = [
-    ["Source media type", sourceTypes.length ? null : mediaTypes], ...dates, ["Creator", fields.creator],
-    ["Contributor", fields.contributor], ["Place", fields.spatial],
-    ["Current location", locations], ["Inventory number", inventory],
-    ["Coverage", fields.coverage], ["Subject", fields.subject],
-  ].flatMap(([label, values]) => {
+    ["Source media type", sourceTypes.length ? null : mediaTypes], ...dates, ["Creator", fields.creator, "creator"],
+    ["Contributor", fields.contributor, "contributor"], ["Place", fields.spatial, "spatial"],
+    ["Current location", locations, "currentLocation"], ["Inventory number", inventory],
+    ["Coverage", dateValues("coverage"), "coverage"], ["Subject", fields.subject, "subject"],
+  ].flatMap(([label, values, field]) => {
     const wording = originalValues(values).filter(value =>
       !(["Creator", "Contributor"].includes(label) && /^placeholder#p\d+$/i.test(value.trim())));
+    if (field) displayed.set(field, new Set(wording));
     return wording.length ? datum(label, wording.join(", ")) : [];
   });
   const objectRights = safeUrl(detail.rightsUrl);
@@ -230,7 +263,7 @@ export function detailNodes(detail, row, typeName, state) {
       h("div", { class: "ws-object-fields" },
         h("section", {}, h("h3", { text: "Catalogue metadata" }),
           h("dl", { class: "ws-object-summary" }, dating, matchingDateSpans(detail, state), typeSummary, summary, ...visibleRights)),
-        interpretation(detail, typeName, state)),
+        interpretation(detail, typeName, displayed, state)),
       h("div", { class: "ws-object-links" }, !preview && sourceLink(detail.sourceUrl, "Open original record"),
         sourceLink(detail.kulturpoolUrl, "View in Kulturpool"), evidenceFile)))];
 }

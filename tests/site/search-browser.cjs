@@ -6,7 +6,7 @@ const path = require("node:path");
 const { chromium } = require("playwright");
 
 const site = path.resolve(__dirname, "../../site");
-const output = path.resolve(site, "../data/site/qa/search-desktop");
+const output = process.env.CRASH_SEARCH_SHOTS || path.resolve(site, "../data/site/qa/search-desktop");
 const query = "Karl der Große";
 const workingCollection = "austrian-centre-for-digital-humanities";
 const albertinaPrints = [
@@ -40,9 +40,19 @@ async function chooseDating(page, label) {
   await dating.getByRole("button", { name: new RegExp("^" + label + "(?: \\(.*\\))?$") }).press("Enter");
 }
 
+async function workspaceManifest(page) {
+  return page.evaluate(async () => {
+    const response = await fetch("./data/workspace.json");
+    if (!response.ok) throw new Error("Workspace catalogue unavailable");
+    return response.json();
+  });
+}
+
 async function checkNavigation(page) {
+  const expected = ["Collections", "Explore", "Map", "Space-time cube"];
+  if ((await workspaceManifest(page)).ledger) expected.push("Provenance");
   const links = page.getByRole("navigation", { name: "Views" }).getByRole("link");
-  assert.deepEqual(await links.allTextContents(), ["Collections", "Explore", "Map", "Space-time cube"]);
+  assert.deepEqual(await links.allTextContents(), expected);
 }
 
 async function checkOpenAndSave(page, expectedId) {
@@ -338,8 +348,9 @@ async function checkSearch(page, origin, release, setFailure) {
     const albertinaCard = albertina.locator(".ws-object-card");
     const facts = albertinaCard.locator(".ws-object-summary");
     await facts.getByRole("link", { name: "CC0 1.0", exact: true }).waitFor();
-    assert.equal(await facts.getByText("1510", { exact: true }).count(), 1);
-    await facts.getByText("From the institution", { exact: true }).waitFor();
+    assert.equal((await facts.innerText()).split("\n").filter(value => value === "1510").length, 1);
+    await facts.getByText("Catalogue date", { exact: true }).waitFor();
+    await facts.getByText("Creation role assigned by rule", { exact: true }).waitFor();
     await albertinaCard.getByRole("link", { name: "Image rights: Public Domain Mark" }).waitFor();
     assert.equal(await albertinaCard.locator("details").count(), 0);
     await albertina.locator(".ws-search-record").press("Enter");
@@ -428,7 +439,12 @@ async function checkSearch(page, origin, release, setFailure) {
     assert.equal(location(page).get("cubeFloor"), "auto");
     await open(page, origin, { view: "home" });
     assert.equal(await page.getByRole("link", { name: /Swoboda/ }).count(), 0);
-    await page.getByRole("link", { name: "World’s fairs on paper, 1851–1900" }).click();
+    await page.getByRole("link", { name: "Open the space-time cube", exact: true }).click();
+    await page.locator("#wg-floor").waitFor();
+    assert.equal(await page.locator("#wg-floor").inputValue(), "places");
+    assert.deepEqual(JSON.parse(location(page).get("work")).collections, { "wienbibliothek-im-rathaus": null });
+    // Keep checking the earlier search example through its deep link.
+    await open(page, origin, { view: "cube", scope: "search", q: "Weltausstellung", cubeFloor: "types" });
     await page.locator("#wg-floor").waitFor();
     assert.equal(await page.locator("#wg-floor").inputValue(), "types");
     assert.equal(location(page).get("q"), "Weltausstellung");
@@ -487,7 +503,9 @@ async function examine(browser, { origin, release, data }) {
       assert.equal(new URL(page.url()).hash, "#collection-selection");
       assert.equal(await page.getByRole("link", { name: "About", exact: true }).count(), 0);
       await collections.locator("[data-collection]").first().waitFor();
-      assert.equal(await collections.locator("[data-collection]").count(), 35);
+      const displayed = await collections.locator("[data-collection]").evaluateAll(items =>
+        items.map(item => item.dataset.collection));
+      assert.deepEqual(displayed.sort(), (await workspaceManifest(page)).collections.map(c => c.id).sort());
       await page.setViewportSize({ width: 360, height: 740 });
       await collections.locator('[data-key="selection-albertina"]').check();
       const selection = collections.locator(".collection-selection-heading");
@@ -497,7 +515,10 @@ async function examine(browser, { origin, release, data }) {
       await selection.waitFor({ state: "detached" });
       await page.locator("#workspace-home").click();
       await page.locator(".ws-home-footer").waitFor();
-      assert.equal(await page.locator(".ws-home-examples a").count(), 0);
+      const example = page.locator(".ws-home-examples a");
+      assert.equal(await example.count(), 1);
+      assert.equal(await example.getAttribute("href"),
+        await page.getByRole("link", { name: "Open the space-time cube", exact: true }).getAttribute("href"));
       assert.equal(await page.locator("#workspace-main").evaluate(main => main.scrollWidth), 360);
       await page.screenshot({ path: path.join(output, "s3-home-mobile.png") });
       await page.setViewportSize({ width: 1280, height: 800 });

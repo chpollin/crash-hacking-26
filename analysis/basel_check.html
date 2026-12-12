@@ -2,47 +2,111 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Basel identifiers | CRASH</title>
+<title>Basel | Place identifiers</title>
 <style>
 @font-face{font-family:Inter;src:url(inter-latin.woff2)}
 *{box-sizing:border-box}
 body{margin:0;color:#142942;background:#fbfaf7;font:16px/1.4 Inter,Arial,sans-serif}
-main{width:min(720px,92%);margin:22px auto;border-top:3px solid #82274a}
-header,footer,.pair{display:flex;align-items:center;justify-content:space-between}
-header,footer{font-size:14px;color:#516073;padding:14px 0}
-header b{letter-spacing:.14em;color:#82274a}
-h1{font:normal 40px/1.1 Georgia,serif;margin:12px 0 24px;text-wrap:balance}
-details{border-bottom:1px solid #d5dadb}
-summary{cursor:pointer;display:grid;grid-template-columns:1fr 44% 20px;align-items:center;gap:12px;padding:14px 0}
-summary::after{content:"+";font-size:22px;color:#82274a}
-details[open] summary::after{content:"−"}
-summary:hover{background:#f4f1ed}
-small,strong{display:block;font-size:14px}
-small{color:#516073}
-strong{color:#12604d}
-.open strong{color:#8a4916}
-details div{padding:4px 0 16px;overflow-wrap:anywhere}
+main{width:min(1080px,93%);margin:26px auto;border-top:3px solid #82274a}
+header,.head,footer,.row{display:flex;align-items:center;justify-content:space-between}
+header{margin:18px 0 24px}
+h1{font:normal clamp(27px,3vw,40px)/1.1 Georgia,serif;margin:0}
+button,summary{cursor:pointer;color:inherit;font:inherit}
+button{color:#82274a;border:1px solid #ad8092;border-radius:6px;min-height:44px;background:white;padding:8px 14px}
+button:hover,button[aria-pressed=true]{background:#82274a;color:white}
+.head{font-weight:600;margin-bottom:8px}
+.head span,.column{width:39%}
+#diagram{position:relative;display:flex;justify-content:space-between}
+svg{position:absolute;width:22%;height:100%;left:39%;overflow:visible}
+path{fill:none;stroke:#20695f;stroke-width:2}path.halo{stroke:#fbfaf7;stroke-width:7}
+circle{fill:#20695f}
+.row,summary{min-height:104px;border-top:1px solid #dbdbda;padding:12px 0}
+summary{display:flex;align-items:center;gap:14px;list-style:none;padding-right:10px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font-size:20px;color:#82274a}
+details[open] summary::before{content:"−"}
+small,.caption{display:block;color:#546475;font-size:14px}
+.mark{margin-left:auto;color:#15665a;font-size:14px;font-weight:600}
+.open .mark{color:#895019}
+.row{gap:16px;justify-content:start;padding-left:16px;background:white}
+.row:first-child{background:#f4e8ee;border-left:3px solid #82274a;color:#762142}
+.row:first-child small{color:#762142;font-weight:600}
+.row i{font-style:normal;color:#586572;font-variant-numeric:tabular-nums}
+.column{border-bottom:1px solid #dbdbda}
+footer{gap:12px;flex-wrap:wrap;margin-top:18px;color:#516073;font-size:14px}
+details div{overflow-wrap:anywhere;font-size:14px;padding:0 6px 12px}
 a{display:inline-block;color:#82274a;padding:10px 0}
-aside{background:#f3e9ee;color:#642340;border-left:3px solid #82274a;padding:16px 18px;margin-top:22px}
-.pair{margin-top:12px;gap:10px;align-items:start}
-.pair span{flex:1}
-.pair small{color:#624858}
-footer{display:block;max-width:54ch}
 :focus-visible{outline:3px solid #204c8c;outline-offset:2px}
-@media(max-width:600px){
-main{margin:12px auto}
+@media(max-width:650px){
+main{margin:12px auto;width:94%}
 body{font-size:14px}
-h1{font-size:29px;margin:6px 0 16px}
-summary{gap:6px;grid-template-columns:1fr 46% 14px;min-height:80px}
-header,footer,small,strong{font-size:13px}
-aside{padding:12px;margin-top:16px}
+header{margin:12px 0 18px;gap:6px}
+h1{font-size:24px;max-width:54%}
+button{font-size:13px;padding:6px 9px}
+.head span,.column{width:42%}
+svg{width:16%;left:42%}
+.row,summary{min-height:108px;padding:8px 2px}
+summary{display:grid;padding-right:2px;grid-template-columns:1fr auto;gap:0;align-content:center}
+summary::before{grid-column:2;grid-row:1}
+summary>span:first-of-type{grid-column:1;grid-row:1}
+.mark{margin:0;grid-column:1/-1}
+small,.mark,footer{font-size:12px}
+.row{gap:5px;padding-left:5px}
+.row b{display:block;overflow-wrap:normal}
+.mark{padding-right:4px}
+@media(max-width:350px){.row{gap:3px;padding-left:3px}.row b{font-size:13px}}
+footer{gap:6px}
 }
 </style>
 <main>
-<header><b>CRASH</b>Kulturpool / CC0 metadata</header>
-<h1>Which Basel ID does each catalogue supply?</h1>
-<section aria-label="Catalogue evidence"><!--rows--></section>
-<aside><b>Shared graph proposes one ID for all three</b>
-<div class="pair"><span><small>Candidate order</small>ID from concert</span><span><small>Order reversed</small>GND 4004617-5</span></div></aside>
-<footer>The German Integrated Authority File (GND) ID comes from the shared Basel entry. The proposed graph links remain disputed.</footer>
-</main></html>
+<header><h1>Basel place IDs</h1><button aria-pressed="false">⇅ Reverse order</button></header>
+<div class="head"><span>Catalogue</span><span>Graph candidates</span></div>
+<div id="diagram">
+<section class="column" aria-label="Kulturpool records"><!--rows--></section>
+<svg aria-hidden="true"></svg>
+<section class="column" id="graph" aria-live="polite" aria-label="Graph candidates in order"><!--nodes--></section>
+</div>
+<footer><span>Graph matches disputed. GND = German Integrated Authority File.</span><span>CRASH / Kulturpool CC0 metadata</span></footer>
+</main>
+<script>
+const graph=document.querySelector('#graph'), svg=document.querySelector('svg');
+const button=document.querySelector('button');
+function draw(){
+ const bounds=svg.getBoundingClientRect(), w=bounds.width;
+ const centre=el=>{const r=el.getBoundingClientRect();return r.top-bounds.top+r.height/2};
+ svg.replaceChildren();
+ for(const source of document.querySelectorAll('details[data-link]')){
+   const target=document.getElementById(source.dataset.link);
+   const y=centre(source.querySelector('summary')), z=centre(target);
+   for(const [name,attrs] of [['path',{d:`M4 ${y} C${w*.48} ${y} ${w*.52} ${z} ${w-4} ${z}`}],
+     ['circle',{cx:4,cy:y,r:3}],['circle',{cx:w-4,cy:z,r:3}]]){
+     const mark=document.createElementNS(svg.namespaceURI,name);
+     for(const [key,value] of Object.entries(attrs)) mark.setAttribute(key,value);
+     if(name==='path'){
+       const halo=mark.cloneNode();
+       halo.setAttribute('class','halo');
+       svg.append(halo);
+     }
+     svg.append(mark);
+   }
+ }
+}
+function rank(){
+ [...graph.children].forEach((el,i)=>{
+   el.querySelector('i').textContent=i+1;
+   el.querySelector('small').textContent=i===0?'Proposed for all records':el.dataset.source;
+ });
+ draw();
+}
+button.onclick=()=>{
+ graph.replaceChildren(...[...graph.children].reverse());
+ button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));
+ rank();
+};
+const resize=new ResizeObserver(draw);
+document.querySelectorAll('#diagram,details,.row').forEach(el=>resize.observe(el));
+document.querySelectorAll('details').forEach(el=>el.addEventListener('toggle',draw));
+document.fonts.ready.then(draw);
+rank();
+</script>
+</html>

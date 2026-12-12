@@ -6,11 +6,10 @@ import shutil
 from html import escape
 from pathlib import Path
 
+from analysis._place_audit import authority_candidates, replay
 from analysis.evidence_study import CASES, GRAPH, SITE, VERSION, require, source
-from analysis.place_links import canonical
-from analysis.place_replay import _authority_uri, replay
 from analysis.place_roles import records
-from analysis.value_selection import select, source_value
+from analysis.value_selection import select, source_paths, source_value
 from pipeline.values import as_list, text_of
 
 ALBUM = (
@@ -62,17 +61,19 @@ def render_row(label, case, shard, role, expected, entity):
     wording = stmt["kp:verbatim"].strip()
     raw = source(slug, key)
     evidence = source_value(raw, field, wording)
-    candidates = [
-        canonical(u) for link in entity["schema:sameAs"] if (u := _authority_uri(link))
-    ]
+    candidates = authority_candidates(entity)
     result = select(evidence, candidates)
     require(result == select(evidence, candidates[::-1]) and result[1] == expected, key)
     (pos,) = [i for i, v in enumerate(as_list(raw[field])) if text_of(v)[0] == wording]
     if expected:
         require(pos == evidence[1], key)
-        mark = "Supplied"
-        value = "GeoNames " + result[1].split("/")[-1]
-        detail = escape(evidence[2][0][0])
+        value = result[1].split("/")[-1]
+        mark = f"GeoNames {value}"
+        (identifier,) = source_paths(raw, field, evidence)["identifier_paths"]
+        path = identifier["path"][2:]
+        require(path[:2] == [field, pos] and identifier["normalized"] == expected, key)
+        suffix = "".join(f"[{v}]" if isinstance(v, int) else f".{v}" for v in path[2:])
+        detail = f"<code>{escape(field)}[{pos}]<wbr>{escape(suffix)}</code>"
         style = "supplied"
     else:
         require(
@@ -81,11 +82,17 @@ def render_row(label, case, shard, role, expected, entity):
             and all("@value" in v for v in raw[field]),
             key,
         )
-        mark, value, style = "Open", "No ID supplied", "open"
-        detail = "Both language versions name Basel without an identifier."
-    return f"""<details class="{style}"><summary><span><b>{label}</b><small>{role}</small></span>
-    <span><strong>{mark}</strong>{value}</span></summary>
-    <div><code>{escape(field)}[{pos}]</code> &nbsp; {escape(wording)}<br>{detail}<br>
+        mark, value, style = "No ID", None, "open"
+        detail = (
+            f"<code>spatial[{pos}]</code><br>Neither language version supplies an ID."
+        )
+    link = f' data-link="id-{value}"' if value else ""
+    description = (
+        f' aria-label="{label}, {role}, supplied GeoNames {value}"' if value else ""
+    )
+    return f"""<details class="{style}"{link}><summary{description}><span><b>{label}</b><small>{role}</small></span>
+    <span class="mark">{mark}</span></summary>
+    <div>{escape(wording)}<br>{detail}<br>
     <a href="https://kulturpool.at/objekte/{key}">Kulturpool record</a></div></details>"""
 
 
@@ -95,7 +102,19 @@ def build(out):
     (entity,) = (e for e in records([GRAPH / "entities.jsonld"]) if e["@id"] == BASEL)
     rows = "".join(render_row(*row, entity) for row in ROWS)
     html = Path(__file__).with_name("basel_check.html").read_text(encoding="utf-8")
-    require(html.count("<!--rows-->") == 1, "template")
+    require(html.count("<!--rows-->") == html.count("<!--nodes-->") == 1, "template")
+    uris = authority_candidates(entity)
+    require(uris == (ROWS[1][-1], ROWS[2][-1], "d-nb.info/gnd/4004617-5"), BASEL)
+    names = ("Concert", "Photo album", "Shared Basel entry")
+    nodes = []
+    for uri, name in zip(uris, names, strict=True):
+        authority = "GeoNames" if uri.startswith("sws.") else "GND"
+        code = uri.split("/")[-1]
+        nodes.append(
+            f'<div class="row" id="id-{code}" data-source="{name}"><i></i>'
+            f"<span><b>{authority} {code}</b><small>{name}</small></span></div>"
+        )
+    html = html.replace("<!--nodes-->", "".join(nodes))
     out.mkdir(parents=True, exist_ok=False)
     for name in ("inter-latin.woff2", "OFL-Inter.txt"):
         shutil.copyfile(Path("site/fonts") / name, out / name)

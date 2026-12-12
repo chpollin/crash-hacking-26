@@ -62,6 +62,12 @@ One row per Trust check of [specification.md](specification.md#trust-check), plu
 
 The benchmark is a level of its own: per task and case group it estimates whether a rule or a model finds values that LLM judges find supported by the record (two judges for a rule value, one for an LLM value, [data-model.md](data-model.md#judged-sample)). Prompts, metrics, the known limits of LLM judges, run files and results stand in [benchmark.md](benchmark.md), the case groups in [case-catalogue.md](case-catalogue.md). Its scores are Trust check 3, always labelled as LLM judgements; they confirm nothing (plan.md › LLM judges).
 
+## Source attribution
+
+Use the current workspace scripts with the frozen December S3 packs. Run `node tests/site/workspace-record-provenance-browser.cjs http://127.0.0.1:8794/` against that local preview with Playwright. The test opens real search results, checks the Basel link and its disputed status, checks the date and rule on the Kulm record, and exercises keyboard focus at desktop and mobile widths. The expected values are fixed observations. The browser does not read the graph itself.
+
+Run the separate [Basel comparison](../analysis/value-selection-2026-12-12.md#local-visual-check) for the source-to-graph check. The analyses share a [join](../analysis/_place_audit.py) that checks build, record and statement identities, wording, field and selection. Inspect `identifier_paths` in the value selection trace for the delivered URI. A supplied URI does not establish a correct identification.
+
 ## Local evidence pilot
 
 The [four-record study](../analysis/evidence-study-2026-12-12.md) pairs exported catalogue fields with graph roles and workspace detail packs. The local browser check covers the selected evidence in the experimental layouts. It does not inspect a physical object or certify an authority match.
@@ -74,7 +80,7 @@ The same reader changes both case and layout. Compare a given task across reader
 
 - Scholarly validation of places and dates. No person with knowledge of the collections has judged a sample; agentic hand checks stay proposals.
 - Confirmation. There is no human gold standard; Trust check 3 rests on LLM judgements, which estimate and do not confirm.
-- The rendered interface against the graph. No automated test compares what the regular Explore card shows with the record's statements in the graph. `site/verify_workspace.py` compares the export with the graph, and the browser tests compare displayed IDs and selected values with fixtures. The task is recorded in [plan.md](plan.md#display-and-provenance).
+- The rendered interface against the graph. The [Explore checks](#source-attribution) cover specific examples. No browser test compares every card directly with its graph statements. `site/verify_workspace.py` compares the export with the graph, and the browser tests compare displayed IDs and selected values with fixtures. The task is recorded in [plan.md](plan.md#display-and-provenance).
 - Dry model runs only exercise the pipeline mechanics. The two frozen S2 runs also exercise real model output. Browser checks follow individual proposals to their catalogue evidence. A passing check establishes that the proposal is traceable.
 - The provenance checks in standard vocabulary (SHACL, SPARQL, round trip) until backend's refactoring adds them to stage 7.
 - Samples beyond the largest one built and validated, and the full material; stage 7 and `check_relations.py` are written to run at any sample size, but a run counts only where its report exists.

@@ -23,12 +23,16 @@ related: [project, specification, plan, data-model, operators]
 ## Open
 
 - Human desktop review precedes the public hosting decision. The integrated workspace passed its automated desktop checks. Mobile human review is deferred. [Desktop release](plan.md#desktop-release), [recorded checks](testing.md#collection-workspace).
-- The interface does not yet show the date-gap reason or the source field of a date, no test compares the screen with the graph, unresolved-place reasons stay outside the graph, the drawing of country-level places is undecided, and no statement is confirmed. [Display and provenance](plan.md#display-and-provenance).
+- The interface does not yet show the date-gap reason or the source field of a date, the [case checks](testing.md#source-attribution) do not cover the whole graph, unresolved-place reasons stay outside the graph, the drawing of country-level places is undecided, and no statement is confirmed. [Display and provenance](plan.md#display-and-provenance).
 - Assess the twelve type and place-role pilot cases. Future use of the separate correspondence export must retain its proposed roles. [Operator findings](../mission-control/board.md#integrated-local-workspace-1-december-2026).
 - Provenance view: the place column over the holding needs the stage 4 authority cache (`data/spacetime/cache/`), which is absent on the desktop machine; rebuilding it means authority lookups outside Kulturpool and needs the orchestrator's go, or a copy of the cache from the machine that built `22fa4ac4305126b9c6c6ec56`. [Count of 9 December](#2026-12-09-count-the-provenance-view-over-the-open-holding). Let the human operator review the eight decisions of the coordinating session of 9 December, the similarity of the unreadable and missing-field marks, and the unexplained terms on screen. [Plan](plan.md#display-and-provenance), [checks](testing.md#provenance-view).
 - Source curation and the full-holding graph storage and provenance migration remain open. [Source curation](plan.md#source-curation), [research proposals](plan.md#research-proposals-for-later-milestones), [provenance contract](data-model.md#provenance-in-prov-o-and-web-annotation).
 
 ## Entries
+
+### 2026-12-12 Trace source values through the graph and Explore
+
+Both S3 analyses now use the same [record and statement checks](../analysis/_place_audit.py). Replay output matched byte for byte. The value selection retained all previous results and added paths to the raw identifiers. The [Basel comparison](../analysis/value-selection-2026-12-12.md#local-visual-check) now connects records to candidates side by side. Reversing the list changes the shared proposal. The regular Explore card distinguishes a disputed graph match from the place label and the date rule from the catalogue date. [Browser checks](testing.md#source-attribution). The frozen reader layouts and selection cascade stay unchanged.
 
 ### 2026-12-12 Check Basel source values visually
 
