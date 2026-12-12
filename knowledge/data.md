@@ -188,6 +188,8 @@ Century expressions become their first year, which produces the Albertina peak i
 
 In the full OPEN comparison of `3d8a330607a84fb572449d00` and `22fa4ac4305126b9c6c6ec56`, 47 Albertina records lost a spurious primary date after the parser rejected short comma suffixes as interval endpoints. For object `d44d0c81-fb29-4d6b-81b9-dca1d916dfd1`, the exported original `created` value is “1912, 2” and the primary time is empty with date gap `unreadable`. Its unresolved-role place proposal remains eligible on the map when that layer is enabled. The time cube requires a usable interval, so this record drops out of that layer's cube count. The comparison and case readback are in `data/qa-open-date-20261201/comparison.json` and `data/qa-open-date-20261201/reference-cases.json`.
 
+The [December comparison](../analysis/decades-2026-12-12.md) selects equal primary endpoint years in S3. The two November figures below use interval starts across the earlier holding. Their counts answer a different question.
+
 ![In which decade does the derived time span of each record begin?](figures/04-decades.svg)
 
 ![Which periods does each collection cover?](figures/05-provider-decade.svg)

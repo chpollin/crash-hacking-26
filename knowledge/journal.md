@@ -30,6 +30,10 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-12 Check provider composition against the decade curves
+
+The [two PNG drafts](../analysis/decades-2026-12-12.md) align record counts with place shares. Removing the collecting provider changes the denominator sharply. Independent checks confirmed the counts and prompted visible decade markers. Keep the original and restricted denominators together in future comparisons.
+
 ### 2026-12-12 Compare coverage by provider and regional wording
 
 The [frozen replay](../analysis/place-coverage-2026-12-12.md) separates link losses from changes on the paired set. Two providers account for most losses. The regional labels depend heavily on one provider. The local figure and both downloads matched the fresh run. The production selector and reader study remain unchanged.
