@@ -30,6 +30,12 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-12 Verify withheld links and the frozen study kit
+
+The [Graz checks](reconciliation.md#withheld-links-in-graz) distinguish local identification from the absence of an identifier, both coded `no_id` in the frozen analysis. Graz and Basel now share the single-record check for rights, build, graph, wording and exported selection. The Basel page remained byte-identical. No production selector changed.
+
+The [reader kit](testing.md#local-evidence-pilot) and served study files matched fresh builds byte for byte. All 24 assignment targets opened with their prescribed first record and layout, all layers enabled and disclosures closed. Swapping two link targets in memory caused the check to fail. The browser check covered 128 technical states. No reader sessions were run.
+
 ### 2026-12-12 Trace source values through the graph and Explore
 
 Both S3 analyses now use the same [record and statement checks](../analysis/_place_audit.py). Replay output matched byte for byte. The value selection retained all previous results and added paths to the raw identifiers. The [Basel comparison](../analysis/value-selection-2026-12-12.md#local-visual-check) now connects records to candidates side by side. Reversing the list changes the shared proposal. The regular Explore card distinguishes a disputed graph match from the place label and the date rule from the catalogue date. [Browser checks](testing.md#source-attribution). The frozen reader layouts and selection cascade stay unchanged.

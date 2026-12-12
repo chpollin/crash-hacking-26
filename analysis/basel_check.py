@@ -1,13 +1,12 @@
 """Build the three-record Basel check outside all study and site directories."""
 
 import argparse
-import json
 import shutil
 from html import escape
 from pathlib import Path
 
-from analysis._place_audit import authority_candidates, replay
-from analysis.evidence_study import CASES, GRAPH, SITE, VERSION, require, source
+from analysis._place_audit import authority_candidates, disputed_case
+from analysis.evidence_study import CASES, GRAPH, require
 from analysis.place_roles import records
 from analysis.value_selection import select, source_paths, source_value
 from pipeline.values import as_list, text_of
@@ -32,34 +31,9 @@ BASEL = "kp:place/label-basel"
 
 
 def render_row(label, case, shard, role, expected, entity):
-    key, slug, pack = case
-    payload = json.loads((SITE / f"detail-{pack}.json").read_text(encoding="utf-8"))
-    obj = payload["objects"][key]
-    require(payload["buildVersion"] == VERSION and obj["id"] == key, key)
-    require(
-        obj["metadataRights"] == "http://creativecommons.org/publicdomain/zero/1.0/",
-        key,
-    )
-    (place,) = [p for p in obj["places"] if p["label"] == "Basel"]
-    (record,) = (
-        r
-        for r in records([GRAPH / f"records-{shard:04}.jsonld"])
-        if r["schema:identifier"] == key
-    )
-    (stmt,) = [s for s in record["kp:statements"] if s["@id"] == place["ref"]]
-    require(
-        stmt["kp:object"] == BASEL and place["identity"]["status"] == "disputed", key
-    )
-    route, old, reversed_id = replay(stmt, entity, place["identity"])
-    require(
-        route == "node"
-        and old == ROWS[1][-1]
-        and reversed_id == "d-nb.info/gnd/4004617-5",
-        key,
-    )
-    field = stmt["kp:sourceField"]
-    wording = stmt["kp:verbatim"].strip()
-    raw = source(slug, key)
+    key = case[0]
+    raw, field, wording, old, reversed_id = disputed_case(case, shard, "Basel", entity)
+    require(old == ROWS[1][-1] and reversed_id == "d-nb.info/gnd/4004617-5", key)
     evidence = source_value(raw, field, wording)
     candidates = authority_candidates(entity)
     result = select(evidence, candidates)

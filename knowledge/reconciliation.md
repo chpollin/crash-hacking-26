@@ -26,6 +26,18 @@ How stage 4 of the [pipeline](pipeline.md) decides which authority place a place
 
 A shared place node can collect identifiers from several records. A disputed URI selected from that node can appear beside a statement whose source value contains no identifier. Check the [replay](../analysis/place-replay-2026-12-12.md) for node order and URI spelling, then the [value selection](../analysis/value-selection-2026-12-12.md) for the field, position and identifier path. A match elsewhere in the same field is insufficient. Report withheld cases with retained cases by field. A current location and a place of manufacture answer different questions. This display experiment leaves the stage 4 cascade unchanged.
 
+### Withheld links in Graz
+
+Run [the Graz check](../analysis/check_graz.py) with `python -m analysis.check_graz`. It reads the CC0 metadata at `content.aggregatedCHO.spatial[0]`, joins each value to its graph statement and detail export, and checks both candidate orders. All three records share `kp:place/label-graz`. The detail selects GeoNames 2778067. Reversal selects Wikidata Q13298.
+
+| S3 record | Delivered evidence at this value | Why the experiment withholds a link |
+|---|---|---|
+| `4c4d28ee-f139-40d5-ab35-decb13ded68e` | `sameAs[2]` to `sameAs[4]` supply Wikidata Q13298 and GND 2028261-8 and 4021912-4 | Multiple supported IDs. The reversed choice occurs in the field, but the value gives no unique choice under this rule. |
+| `eb50e5fe-eeec-408a-96eb-d46fe20647bc` | `id` is a Graz Museum URN | Local identifier outside the supported authority patterns. |
+| `e074f87a-991c-41bd-a8a6-f2b1ca8430c2` | German literal Graz | No identifier in this value. |
+
+The last two count as `no_id` in the frozen comparison. Read the code as “no supported authority ID at this value”. Preserve the local URN when inspecting the source. These examples establish neither the frequency of local identifiers nor the correct historical referent. The [Basel print](../analysis/value-selection-2026-12-12.md#three-basel-traces) illustrates another reason for abstention, competing language values.
+
 ## Cascade
 
 Each label passes the tiers in order, and the first tier that yields exactly one place decides.

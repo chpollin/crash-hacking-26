@@ -32,6 +32,7 @@ Knowledge base of crash-hacking-26, following the Promptotyping document functio
 | [data-model.md](data-model.md) | Specification | What is the JSON-LD contract between the stages, including provenance, storage and the judged sample? |
 | [Value-level selection](../analysis/value-selection-2026-12-12.md) | Evaluation | Which disputed identifiers can be attributed to an individual source value and what coverage is lost? |
 | [Place link replay](../analysis/place-replay-2026-12-12.md) | Analysis | What changes with candidate order or authority normalisation? |
+| [Withheld links in Graz](reconciliation.md#withheld-links-in-graz) | Evaluation | Which source values have multiple authority IDs, a local ID or only a literal? |
 | [Basel comparison](../analysis/value-selection-2026-12-12.md#local-visual-check) | Evaluation | Which source links survive a reversal of the shared node? Keep this answer view outside reader sessions. |
 | [Interface history](../analysis/interface-history-2026-12-12.md) | Evaluation | Which questions predate the study layouts and which checks followed? |
 | [Basel UI audit](../analysis/ui-audit-2026-12-12.md) | Evaluation | Which warning did Explore omit, how was it corrected and where is the source link checked? |

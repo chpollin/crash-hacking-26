@@ -10,6 +10,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from analysis.evidence_study import GRAPH, SITE, require, source
 from analysis.place_links import canonical
 from analysis.place_roles import records
 from pipeline.normalise import read_sample
@@ -65,6 +66,39 @@ def replay(
     other, _ = _identity(statement, reverse)
     route = "local" if statement.get("kp:reconciliationLink") else "node"
     return route, canonical(uri), canonical(other["@id"])
+
+
+def disputed_case(
+    case: tuple[str, str, str], shard: int, label: str, entity: dict
+) -> tuple[dict, str, str, str, str]:
+    """Read one CC0 example without materialising all S3 detail packs."""
+    key, slug, pack = case
+    payload = json.loads((SITE / f"detail-{pack}.json").read_text(encoding="utf-8"))
+    obj = payload["objects"][key]
+    require(payload["buildVersion"] == BUILD and obj["id"] == key, key)
+    require(
+        obj["metadataRights"] == "http://creativecommons.org/publicdomain/zero/1.0/",
+        key,
+    )
+    (place,) = [p for p in obj["places"] if p["label"] == label]
+    (record,) = (
+        r
+        for r in records([GRAPH / f"records-{shard:04}.jsonld"])
+        if r["schema:identifier"] == key
+    )
+    (stmt,) = [s for s in record["kp:statements"] if s["@id"] == place["ref"]]
+    require(
+        stmt["kp:object"] == entity["@id"]
+        and place["identity"]["status"] == "disputed",
+        key,
+    )
+    route, old, reversed_id = replay(stmt, entity, place["identity"])
+
+    require(route == "node", key)
+    field = stmt["kp:sourceField"]
+    wording = stmt["kp:verbatim"]
+    require((field, wording) == (place["sourceField"], place["value"]), key)
+    return source(slug, key), field, wording.strip(), old, reversed_id
 
 
 def _detail_rows(root: Path) -> dict[str, list[tuple[str, str, str, dict]]]:
