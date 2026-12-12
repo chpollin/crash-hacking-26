@@ -207,7 +207,7 @@ The intervals can refer to distinct events. In Wien Museum object 510351, `creat
 
 ### Place evidence in the December graph
 
-The [December place audit](../analysis/place-evidence-2026-12-12.md) joins primary intervals to place roles and compares workspace identifiers with the corresponding raw fields. The Marseille record illustrates a provider rule. The Basel pair shows why a disputed link at a shared node cannot be attributed to each contributing institution.
+The [December place audit](../analysis/place-evidence-2026-12-12.md) joins primary intervals to place roles and compares workspace identifiers with the corresponding raw fields. The Marseille record illustrates a provider rule. The Basel pair shows why a disputed link at a shared node cannot be attributed to each contributing institution. The [selection replay](../analysis/place-replay-2026-12-12.md) separates the shared selection route, URI spelling, candidate order and record-level evidence.
 
 ### Date selection in the December export
 

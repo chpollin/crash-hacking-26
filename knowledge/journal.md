@@ -30,6 +30,10 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-12 Reproduce place selection and reconstruct interface development
+
+The [replay](../analysis/place-replay-2026-12-12.md) tests the offline selector against the export and reverses the order on a copy. The [revision history](../analysis/interface-history-2026-12-12.md) dates prior knowledge and records the shared exposure of discovery and attribution evidence. The graph, selector, study and manuscript remain unchanged.
+
 - 2026-12-12. Checked the Basel pair in the local UI. Explore misses the exported identity warning. Kept the [source comparison](../analysis/ui-audit-2026-12-12.md) outside the reader study.
 
 ### 2026-12-12 Prepare the reader kit
