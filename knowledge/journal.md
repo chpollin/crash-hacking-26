@@ -30,6 +30,10 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-12 Check Basel source values visually
+
+The [local comparison](../analysis/value-selection-2026-12-12.md#local-visual-check) places the supplied IDs and the open print above the reversal result. The separate page is excluded from reader sessions. The wide view still leaves room for a closer comparison of sources and graph proposals.
+
 ### 2026-12-12 Compare value-level selection with node selection
 
 The [offline variant](../analysis/value-selection-2026-12-12.md) checks disputed identifiers against original positions and repeats selection with reversed candidate order. The comparison distinguishes coverage, selection stability and the unresolved question of identity. The graph, production selector and reader instrument remain fixed.

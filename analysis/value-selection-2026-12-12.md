@@ -49,3 +49,9 @@ The field test and the value test answer different questions. Among 118,158 occu
 ## Interpretation for review
 
 Use value evidence for the source attribution label. Keep other graph candidates available in a separate exploration layer with their status. This is a proposal. A change to the production cascade requires review. The experiment changes only the display choice on a fixed graph. It cannot settle prior entity merges, the reliability of a catalogue identifier, reader performance or geographical accuracy. Existing candidates are still disputed. A future reference assessment should include unchanged, switched and withheld cases, stratified by field and provider, with the supplied identifier, referent and role judged separately.
+
+## Local visual check
+
+Run `python -m analysis.basel_check <new-local-directory>` with the same S3 files. Serve only that directory on loopback. Keep the page outside the reader study because it discloses answers. This review page illustrates the three Basel records above. It is not a frequency estimate or a manuscript figure.
+
+The generator requires three distinct records, checks their metadata rights and verifies each exported selection and reversal. Each record occupies one row. The open print and two supplied IDs exhaust the three records. The shared proposal is a comparison over those same records. Source wording and positions open in place. The selection status remains disputed even where the identifier is supplied.

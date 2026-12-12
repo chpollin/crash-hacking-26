@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basel identifiers | CRASH</title>
+<style>
+@font-face{font-family:Inter;src:url(inter-latin.woff2)}
+*{box-sizing:border-box}
+body{margin:0;color:#142942;background:#fbfaf7;font:16px/1.4 Inter,Arial,sans-serif}
+main{width:min(720px,92%);margin:22px auto;border-top:3px solid #82274a}
+header,footer,.pair{display:flex;align-items:center;justify-content:space-between}
+header,footer{font-size:14px;color:#516073;padding:14px 0}
+header b{letter-spacing:.14em;color:#82274a}
+h1{font:normal 40px/1.1 Georgia,serif;margin:12px 0 24px;text-wrap:balance}
+details{border-bottom:1px solid #d5dadb}
+summary{cursor:pointer;display:grid;grid-template-columns:1fr 44% 20px;align-items:center;gap:12px;padding:14px 0}
+summary::after{content:"+";font-size:22px;color:#82274a}
+details[open] summary::after{content:"−"}
+summary:hover{background:#f4f1ed}
+small,strong{display:block;font-size:14px}
+small{color:#516073}
+strong{color:#12604d}
+.open strong{color:#8a4916}
+details div{padding:4px 0 16px;overflow-wrap:anywhere}
+a{display:inline-block;color:#82274a;padding:10px 0}
+aside{background:#f3e9ee;color:#642340;border-left:3px solid #82274a;padding:16px 18px;margin-top:22px}
+.pair{margin-top:12px;gap:10px;align-items:start}
+.pair span{flex:1}
+.pair small{color:#624858}
+footer{display:block;max-width:54ch}
+:focus-visible{outline:3px solid #204c8c;outline-offset:2px}
+@media(max-width:600px){
+main{margin:12px auto}
+body{font-size:14px}
+h1{font-size:29px;margin:6px 0 16px}
+summary{gap:6px;grid-template-columns:1fr 46% 14px;min-height:80px}
+header,footer,small,strong{font-size:13px}
+aside{padding:12px;margin-top:16px}
+}
+</style>
+<main>
+<header><b>CRASH</b>Kulturpool / CC0 metadata</header>
+<h1>Which Basel ID does each catalogue supply?</h1>
+<section aria-label="Catalogue evidence"><!--rows--></section>
+<aside><b>Shared graph proposes one ID for all three</b>
+<div class="pair"><span><small>Candidate order</small>ID from concert</span><span><small>Order reversed</small>GND 4004617-5</span></div></aside>
+<footer>The German Integrated Authority File (GND) ID comes from the shared Basel entry. The proposed graph links remain disputed.</footer>
+</main></html>
