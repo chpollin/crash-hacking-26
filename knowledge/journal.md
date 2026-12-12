@@ -30,6 +30,10 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-12 Compare field and layer layouts
+
+The [local study](../analysis/evidence-study-2026-12-12.md) checks four S3 cases against source, graph and detail. The researcher found the repeated evidence notes too verbose. The field version now groups the role and link with each value. The human attribution study is pending. The public workspace was left intact.
+
 ### 2026-12-12 Check place roles and links against S3
 
 The [AP 1 and AP 2 report](../analysis/place-evidence-2026-12-12.md) distinguishes institutional wording, role assignment and shared links. The offline workspace supplies disputed and unknown cases for the comparison. A positive authority match requires another build. No graph, interface or rule was changed.

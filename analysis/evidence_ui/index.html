@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRASH | Collection records</title>
+<link rel="stylesheet" href="study.css">
+<script src="study.js" defer></script>
+<main>
+<header>
+<b><svg viewBox="0 0 30 32" aria-hidden="true"><path fill="#9b3152" d="M1 8 15 0 29 8 15 16Z"/><path fill="#68223e" d="M1 10 14 18 14 32 1 24Z"/><path fill="#ce8291" d="M29 10 16 18 16 32 29 24Z"/></svg>CRASH</b>
+<select id="record" aria-label="Choose a record">
+<option value="kulm">Kulm / Cadastre</option><option value="letter">Marseille / Letter</option>
+<option value="print">Basel / Print</option><option value="concert">Basel / Concert</option>
+</select></header>
+<h1 lang="de">Loading…</h1>
+<div id="source"></div>
+<form aria-label="Visible layers">
+<label><input type="checkbox" checked value="Catalogue">Catalogue</label>
+<label><input type="checkbox" value="Interpretation">Roles</label>
+<label><input type="checkbox" value="Enrichment">Links</label>
+<button type="reset" title="Reset layers" aria-label="Reset layers"></button>
+</form>
+<div id="claims" aria-live="polite"></div>
+<footer></footer>
+</main></html>
