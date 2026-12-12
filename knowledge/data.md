@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-09
+updated: 2026-12-12
 generated-with: Claude Code (Opus 5.5), backend operator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
@@ -25,7 +25,7 @@ related: [api, case-catalogue, pipeline, reconciliation, relations, benchmark, d
 
 What the Kulturpool holding delivers, field by field, and what its place and date fields mean. Endpoints, field names, types, syntax and the size of the export are in [api.md](api.md), and this document links there instead of repeating them. The findings feed the contract in [data-model.md](data-model.md), the stages of [pipeline.md](pipeline.md), the place cascade of [reconciliation.md](reconciliation.md), the relation set of [relations.md](relations.md), the case groups of [case-catalogue.md](case-catalogue.md) and the prompts of [benchmark.md](benchmark.md).
 
-Counts are a snapshot of the export of 26 November 2026 and the harvest of 30 November 2026. The script outputs under Reproducing the figures are their source of truth, and this document keeps the counts a decision rests on. The figures in [figures/](figures/) cover every record, as the material does ([plan.md](plan.md#material)), that is the 2,662,345 records of 177 [providers](#provider-and-collection) in `data/samples_all/` (analysis name A3). Numbers in the text count the 770,175 records [OPEN by aggregation rights](#open-by-aggregation-rights) unless a passage says otherwise, because the text predates the widening of the material. The undated figure covers these records only, because Kulturpool's `dateMin` exists for the harvested records alone, and the harvest holds the records OPEN by aggregation rights. Where the other figures need a date and `dateMin` is missing, they take the years in the date fields. The figures sort records into five licence classes that follow the image rule of [plan.md](plan.md#material), [image class OPEN](#image-class-open) (Public Domain, CC0), CC BY (with BY-SA) and CC BY-NC (with BY-NC-SA), ND / NoC-NC (CC BY-ND, CC BY-NC-ND and rightsstatements NoC-NC, shown unchanged or non-commercially), and not shown (InC, InC-EDU, NKC, other and missing rights). The SVGs are rendered by `analysis/figures.py` with the colours of [plan.md](plan.md#display-and-design) (Colours); each answers the question in its title, and its explanation and source stand in its description and in `figures/index.json`.
+Unless a later export is named, counts are a snapshot of the export of 26 November 2026 and the harvest of 30 November 2026. The script outputs under Reproducing the figures are their source of truth, and this document keeps the counts a decision rests on. The figures in [figures/](figures/) cover every record, as the material does ([plan.md](plan.md#material)), that is the 2,662,345 records of 177 [providers](#provider-and-collection) in `data/samples_all/` (analysis name A3). Numbers in the text count the 770,175 records [OPEN by aggregation rights](#open-by-aggregation-rights) unless a passage says otherwise, because the text predates the widening of the material. The undated figure covers these records only, because Kulturpool's `dateMin` exists for the harvested records alone, and the harvest holds the records OPEN by aggregation rights. Where the other figures need a date and `dateMin` is missing, they take the years in the date fields. The figures sort records into five licence classes that follow the image rule of [plan.md](plan.md#material), [image class OPEN](#image-class-open) (Public Domain, CC0), CC BY (with BY-SA) and CC BY-NC (with BY-NC-SA), ND / NoC-NC (CC BY-ND, CC BY-NC-ND and rightsstatements NoC-NC, shown unchanged or non-commercially), and not shown (InC, InC-EDU, NKC, other and missing rights). The SVGs are rendered by `analysis/figures.py` with the colours of [plan.md](plan.md#display-and-design) (Colours); each answers the question in its title, and its explanation and source stand in its description and in `figures/index.json`.
 
 ## Terms
 
@@ -165,7 +165,7 @@ Four providers write the role of a date into the date string, as a prefix or a n
 - Albertina: Skizzenbuch, Erstausgabe, Ausgabe, Auflage, Abzug ("Skizzenbuch: 1818 - 1820").
 - Internationale Gustav Mahler Gesellschaft: a few dozen event notes ("08.07.1960, 07.07.1960 (Voraufführung)").
 
-The terms name creation, design, photograph or reproduction, the original a reproduction shows (Vorlage), printing or edition, a container span (Skizzenbuch, the span of the sketchbook rather than the sheet) and events. This profile proposed a closed list of time roles from them; the list the graph uses is the `kp:timeRole` of [data-model.md](data-model.md#record), which replaces the proposal, and `pipeline/timespan.py` keeps a role prefix in `kp:original` (`rule:date-role-prefix`). Reproductions are placed by the print date ([plan.md](plan.md#places-and-time), Reproductions).
+The terms name creation, design, photograph or reproduction, the original a reproduction shows (Vorlage), printing or edition, a container span (Skizzenbuch, the span of the sketchbook rather than the sheet) and events. This profile proposed a closed list of time roles from them; the list the graph uses is the `kp:timeRole` of [data-model.md](data-model.md#record), which replaces the proposal, and `pipeline/timespan.py` keeps a role prefix in `kp:original` (`rule:date-role-prefix`). The intended placement for reproductions uses the print date ([plan.md](plan.md#places-and-time), Reproductions).
 
 ### What `dateMin` and `dateMax` mean
 
@@ -203,7 +203,31 @@ In the full OPEN comparison of `3d8a330607a84fb572449d00` and `22fa4ac4305126b9c
 | WIFAR | 54 of 3,181 | "Capistran-Kanzel am Wiener Stephansdom": `created` 1912, `temporal` "ca 1430" |
 | Volkskundemuseum Wien | 29 of 471 | `temporal` "Geschichte 1500-1600", `issued` 1893 |
 
-The conflicts are two times of one object. At the Wien Museum, whose conflicts pair `created` or `issued` with `date`, `created` is the date of the print or reproduction and `date` that of the depicted or original state. At Wienbibliothek, the Volkskundemuseum and WIFAR `temporal` is the time the work is about and `created` or `issued` the time it was made. Kulturpool's `dateMin` lies outside the years of all date fields in only a few hundred records, so the aggregator follows the fields closely and inherits their roles. Each date field becomes its own time span with its role, and the primary span is chosen as [data-model.md](data-model.md#record) fixes.
+The intervals can refer to distinct events. In Wien Museum object 510351, `created` dates the print and `date` matches the depicted siege. The [December cases](#date-roles-in-the-december-graph) show why this reading cannot be applied across the collection. At Wienbibliothek, the Volkskundemuseum and WIFAR `temporal` is the time the work is about and `created` or `issued` the time it was made. Kulturpool's `dateMin` lies outside the years of all date fields in only a few hundred records, so the bounds often agree numerically. That comparison cannot establish semantic roles. Each date field becomes its own time span with its role, and the primary span is chosen as [data-model.md](data-model.md#record) fixes.
+
+### Date selection in the December export
+
+Run `python -m analysis.date_selection` in the repository root with the 8 December 2026 archive (SHA-256 `22dd20b1ed81c4b3c6376ce710f48d7bcedd6e0efd75e64b9cdbdd55e2932f4c`) and its matching `data/samples/stats.json`. The script checks both denominators for every provider. The selection applies `scripts.sample.is_open` to aggregation rights. It is a subset of the full export. No search documents enter this comparison.
+
+| Record measure | Full export | Selected |
+|---|---:|---:|
+| Records | 2,662,452 | 770,282 |
+| At least one labelled date field | 2,021,450 | 576,412 |
+| At least two labelled date fields | 224,546 (8.43%) | 22,915 (2.97%) |
+| Four-digit year detected | 2,151,786 (80.82%) | 621,082 (80.63%) |
+| Year detected without a label in the four fields | 266,704 | 81,760 |
+
+A field counts once if `eda.values_of` returns a nonblank label in `created`, `date`, `issued` or `temporal`. Even a placeholder can occupy a field. The independent year test uses `eda.text_years`, which also reads date-like `coverage`. This explains how the year count can exceed the label count. A year match alone establishes neither the role of the date nor eligibility for the time axis.
+
+The similar year shares hide a difference in field structure. Three provider labels account for 62.2% of all records with multiple labelled fields. The selection excludes eSel.at and Vorarlberger Landesbibliothek and retains none of the Austrian National Library's records with multiple labelled fields. Multiple fields may repeat a date. Conversely, one field can express several roles, as the Academy examples below show.
+
+### Date roles in the December graph
+
+Run `python -m analysis.academy_dates` on the matching S3 sample and graph. The script joins the Kunstsammlungen der Akademie der bildenden Künste Wien by Kulturpool ID. It counts each German prefix once per record, avoiding duplicate translations. Of 7,617 records, 7,612 have a role prefix in `created`. The recorded roles are Entwurf (5,329), Aufnahme (1,984), Original (151), Drucklegung (106) and Kopie (48). Six records have two roles.
+
+All 7,259 records with an interval use the graph role `creation`. Of the others, 338 are marked undated by the institution, five lack a date and 15 are classified as unreadable. The last group includes all six records with two roles. In `bff0a72d-f79e-498e-b020-d946de030371` the source distinguishes “Aufnahme: 1881 - 1919” and “Original: um 1650”. The graph supplies no interval. This case separates loss of a distinction in a query from absence of a source date. The result describes this build and this collection.
+
+Two Wien Museum reproductions show why field order alone cannot identify the original. In object 517782 the year of the watercolour in the title matches `created` (1896), while `date` reads “um 1900”. In object 972676 the title dates the plan to 1898/99, matching `date` (1898–1899), while `created` reads “um 2000”. The graph assigns both fields to `creation` and chooses `created` in both cases. These purposively chosen examples test a generalisation. The date of the reproduced item still needs catalogue review.
 
 ### Dates in descriptions
 

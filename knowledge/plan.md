@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-09
+updated: 2026-12-12
 generated-with: Claude Code (Opus 5.5), research coordinator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
@@ -66,6 +66,12 @@ Selection is deterministic: within each provider, records are ordered by the SHA
 ## Decisions
 
 The register of decisions of the human operator. Each entry is dated; the journal records how they came about. Rows are grouped by topic. A row that a later row supersedes or refines stays in the register, and its last column names that row.
+
+### CRASH paper
+
+| Date | Subject | Decision | Later row |
+|---|---|---|---|
+| 2026-12-12 | Study design | Study the Kulturpool holding and field meanings first, starting with dates. Compare agent-assisted workflows, graph modelling and reconciliation on fixed inputs. Check what changes for exploration and which enrichments readers can inspect. Evaluate coverage and scholarly justification separately. Use Findbuch as a bounded comparison and curate the evidence alongside the blog and paper. | |
 
 ### Public workspace V1
 

@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-09
+updated: 2026-12-12
 generated-with: Claude Code (Opus 5.5), research coordinator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
@@ -29,6 +29,10 @@ related: [project, specification, plan, data-model, operators]
 - Source curation and the full-holding graph storage and provenance migration remain open. [Source curation](plan.md#source-curation), [research proposals](plan.md#research-proposals-for-later-milestones), [provenance contract](data-model.md#provenance-in-prov-o-and-web-annotation).
 
 ## Entries
+
+### 2026-12-12 Compare date selection and source roles
+
+The December export and the local S3 graph answer different questions. [Date selection](data.md#date-selection-in-the-december-export) compares the presence of years and fields. [Date roles](data.md#date-roles-in-the-december-graph) checks which distinctions survive as queryable roles. The Academy join and two Wien Museum counterexamples precede any changes to the parser. Retain the original graph for comparison. No model or catalogue lookup ran.
 
 ### 2026-12-09 Redraw the Provenance view as a mosaic
 
