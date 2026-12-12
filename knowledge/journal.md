@@ -30,6 +30,10 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-12 Compare value-level selection with node selection
+
+The [offline variant](../analysis/value-selection-2026-12-12.md) checks disputed identifiers against original positions and repeats selection with reversed candidate order. The comparison distinguishes coverage, selection stability and the unresolved question of identity. The graph, production selector and reader instrument remain fixed.
+
 ### 2026-12-12 Reproduce place selection and reconstruct interface development
 
 The [replay](../analysis/place-replay-2026-12-12.md) tests the offline selector against the export and reverses the order on a copy. The [revision history](../analysis/interface-history-2026-12-12.md) dates prior knowledge and records the shared exposure of discovery and attribution evidence. The graph, selector, study and manuscript remain unchanged.

@@ -30,6 +30,7 @@ Knowledge base of crash-hacking-26, following the Promptotyping document functio
 | [plan.md](plan.md) | Planning | Which principles hold, in which sample stages does the work proceed, what is decided, what is open? |
 | [specification.md](specification.md) | Specification | What must graph, views and knowledge layer do, for whom, and how is Trust checked? |
 | [data-model.md](data-model.md) | Specification | What is the JSON-LD contract between the stages, including provenance, storage and the judged sample? |
+| [Value-level selection](../analysis/value-selection-2026-12-12.md) | Evaluation | Which disputed identifiers can be attributed to an individual source value and what coverage is lost? |
 | [Place link replay](../analysis/place-replay-2026-12-12.md) | Analysis | What changes with candidate order or authority normalisation? |
 | [Interface history](../analysis/interface-history-2026-12-12.md) | Evaluation | Which questions predate the study layouts and which checks followed? |
 | [Basel UI audit](../analysis/ui-audit-2026-12-12.md) | Evaluation | Where does Explore hide uncertainty, and how can the ID source be shown separately? |
