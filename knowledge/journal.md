@@ -30,6 +30,10 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-12 Separate provider mix and date roles
+
+The [December date audit](../analysis/date-evidence-2026-12-12.md) compares observed rates with full provider rates at S3 weights. Repeated and nested dates pose different interpretation problems. The Kulm check distinguishes the origin of the year from the assignment of its role. The graph and UI were held fixed. The previous Wien Museum field rule is now qualified in the field table.
+
 ### 2026-12-12 Compare date selection and source roles
 
 The December export and the local S3 graph answer different questions. [Date selection](data.md#date-selection-in-the-december-export) compares the presence of years and fields. [Date roles](data.md#date-roles-in-the-december-graph) checks which distinctions survive as queryable roles. The Academy join and two Wien Museum counterexamples precede any changes to the parser. Retain the original graph for comparison. No model or catalogue lookup ran.

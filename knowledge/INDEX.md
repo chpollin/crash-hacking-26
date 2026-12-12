@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-09
+updated: 2026-12-12
 generated-with: Claude Code (Opus 5.5), research coordinator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
@@ -30,6 +30,7 @@ Knowledge base of crash-hacking-26, following the Promptotyping document functio
 | [plan.md](plan.md) | Planning | Which principles hold, in which sample stages does the work proceed, what is decided, what is open? |
 | [specification.md](specification.md) | Specification | What must graph, views and knowledge layer do, for whom, and how is Trust checked? |
 | [data-model.md](data-model.md) | Specification | What is the JSON-LD contract between the stages, including provenance, storage and the judged sample? |
+| [December date audit](../analysis/date-evidence-2026-12-12.md) | Analysis | How do selection and field roles affect the interpretation of dates? |
 | [data.md](data.md) | Material | What does the holding contain, under which rights, and how are its fields used per provider? |
 | [api.md](api.md) | Material | How do the Kulturpool API and the nightly export behave? |
 | [case-catalogue.md](case-catalogue.md) | Material | Which patterns do the date and place values of every record follow, and which go to a rule, an LLM prompt, a placeholder or discard? |

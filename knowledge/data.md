@@ -127,7 +127,7 @@ Kulturpool's guide to EDM (wissen.kulturpool.at, book "Europeana Data Model (EDM
 | `dc:coverage` | contextual, temporal or spatial description, discouraged in favour of the specific fields | period as year range for MAK, places and `TimeSpan` entities for the Freud Museum |
 | `dcterms:created` | date or period of creation | creation date for most providers, with role prefixes at the Akademie |
 | `dcterms:issued` | date of publication | publication year for Wienbibliothek and Belvedere, a further date for Wien Museum ("um 1900") and some Volkskundemuseum records |
-| `dc:date` | another date significant for the object | creation date for Wien Museum (where `created` is also filled, the depicted or original state, see Conflicts between date fields), Salzburg Museum, Keltenmuseum, Künstlerhaus-Archiv and the Freud Museum, collecting date of OÖ specimens |
+| `dc:date` | another date significant for the object | variable use in Wien Museum reproductions (see [December cases](#date-roles-in-the-december-graph)), creation date for Salzburg Museum, Keltenmuseum, Künstlerhaus-Archiv and the Freud Museum, collecting date of OÖ specimens |
 
 By this definition the Wienbibliothek, Belvedere, Künstlerhaus and Mahler Gesellschaft use of `spatial` departs from Kulturpool's guide, so a place statement keeps its field and provider. Which roles the graph assigns is decided in [plan.md](plan.md#places-and-time) (Place roles). How Kulturpool derives its search field `date` and `dateMin`/`dateMax` from these fields is in [api.md](api.md#date-convention); since the derivation falls back to `temporal`, a derived span can mix creation time and depicted time.
 
@@ -194,7 +194,7 @@ In the full OPEN comparison of `3d8a330607a84fb572449d00` and `22fa4ac4305126b9c
 
 ### Conflicts between date fields
 
-19,005 records carry years in two or more of `created`, `date`, `temporal` and `issued`, and in 759 of them the years do not overlap (`data/analysis/detail_S3.md`, item 1). Salzburg Museum, Keltenmuseum, READ-COOP and Mahler Gesellschaft never conflict, because their second field repeats the first.
+19,005 records carry years in two or more of `created`, `date`, `temporal` and `issued`, and in 759 of them the years do not overlap (`data/analysis/detail_S3.md`, item 1). The November comparison found no conflicts at Salzburg Museum, Keltenmuseum, READ-COOP or Mahler Gesellschaft. The [December date audit](../analysis/date-evidence-2026-12-12.md) distinguishes exact repetition from a year paired with a longer interval starting in that year.
 
 | Provider | Conflicting records | Example |
 |---|---|---|
@@ -206,6 +206,8 @@ In the full OPEN comparison of `3d8a330607a84fb572449d00` and `22fa4ac4305126b9c
 The intervals can refer to distinct events. In Wien Museum object 510351, `created` dates the print and `date` matches the depicted siege. The [December cases](#date-roles-in-the-december-graph) show why this reading cannot be applied across the collection. At Wienbibliothek, the Volkskundemuseum and WIFAR `temporal` is the time the work is about and `created` or `issued` the time it was made. Kulturpool's `dateMin` lies outside the years of all date fields in only a few hundred records, so the bounds often agree numerically. That comparison cannot establish semantic roles. Each date field becomes its own time span with its role, and the primary span is chosen as [data-model.md](data-model.md#record) fixes.
 
 ### Date selection in the December export
+
+The [December date audit](../analysis/date-evidence-2026-12-12.md) separates the effect of provider weights from differences within providers. It compares field labels, years and graph roles and traces the Kulm record into Explore.
 
 Run `python -m analysis.date_selection` in the repository root with the 8 December 2026 archive (SHA-256 `22dd20b1ed81c4b3c6376ce710f48d7bcedd6e0efd75e64b9cdbdd55e2932f4c`) and its matching `data/samples/stats.json`. The script checks both denominators for every provider. The selection applies `scripts.sample.is_open` to aggregation rights. It is a subset of the full export. No search documents enter this comparison.
 
