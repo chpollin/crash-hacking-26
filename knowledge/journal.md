@@ -30,6 +30,10 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-12 Separate discovery and attribution
+
+The [Basel pair](../analysis/evidence-study-2026-12-12.md#basel-pair) now has two scores. Everyone receives the pair after the navigation task so a missed connection does not remove a reader from the source check. No reader outcomes were collected.
+
 ### 2026-12-12 Compare field and layer layouts
 
 The [local study](../analysis/evidence-study-2026-12-12.md) checks four S3 cases against source, graph and detail. The researcher found the repeated evidence notes too verbose. The field version now groups the role and link with each value. The human attribution study is pending. The public workspace was left intact.

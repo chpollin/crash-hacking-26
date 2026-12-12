@@ -44,8 +44,20 @@ Ask the questions before disclosing the answer key. Rotate which layout a reader
 
 - Kulm. What does 1822 date? The source supplies a year and a period spanning 1822–1828. The project assigns creation. The production date remains open.
 - Marseille. What relationship to the letter is established? The place name occurs in spatial. Publication is assigned by a provider rule. A writing location cannot be inferred from that word alone.
-- Basel print. Which city is depicted and which supplied the manufacturing context? The wording names Basel for manufacture. The title qualifies Alexandria. A participant who treats the disputed link as supplied by this catalogue field has misattributed it.
-- Basel concert. Find another record with the same identifier and explain the difference. Only the concert field contains the URI. The authority match remains disputed and the concert field leaves the role open.
+- Basel print. Which city is depicted and where was the print made? The wording names Basel for manufacture. The title qualifies Alexandria. Ask this role question after the two tasks below.
+
+### Basel pair
+
+Start with the print and enable Links in both layouts. Treat the two records as one case for counterbalancing. A hidden link is unavailable by design. Exclude such trials from discovery scoring.
+
+1. **Discovery.** Which other record can you reach through the Basel place entry? Open it. Record the first response and navigation path before mentioning the concert. Close this score before the next question.
+2. **Attribution.** Show everyone the print and concert record, even after a missed connection. In which of their original spatial fields, if either, does GeoNames 2661604 appear? Ask the reader to indicate the evidence. Record any assistance. Give no feedback on correctness between questions.
+
+**Scoring key.** Score each task separately as correct, incorrect or unanswered. Discovery requires reaching the concert through the shared entry. Attribution requires identifying the concert field alone and showing the field evidence. The print field contains no such URI. The authority match remains disputed. The question concerns the presence of the URI, not who first supplied it to the graph. See the [source comparison](place-evidence-2026-12-12.md#a-link-inherited-from-a-shared-place).
+
+If the reader follows the link and credits both fields, score discovery correct and attribution incorrect. If the reader misses the connection but locates the URI after seeing both records, retain the first score and score attribution on its own evidence. Report the two scores jointly by layout and flag assisted trials. Do not restrict the attribution denominator to successful discoveries.
+
+### Recording and comparison
 
 For each applicable question record the anonymous session code, case, layout, layer state, order, answer, first evidence action and total steps. Score wording, role attribution and identifier origin separately as correct, incorrect or unanswered. Use eligible tasks as denominators. Count unsupported attributions and missed links separately. Treat an explicitly justified unknown as correct where the key leaves the role open. Compare evidence steps among correct answers only. Prefer a layout for a task only when it preserves attribution and discovery while reducing effort. Report conflicting results separately. No reader outcomes have been collected.
 
