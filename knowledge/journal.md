@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-12
+updated: 2026-12-21
 generated-with: Claude Code (Opus 5.5), research coordinator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
@@ -31,6 +31,12 @@ related: [project, specification, plan, data-model, operators]
 - Source curation and the full-holding graph storage and provenance migration remain open. [Source curation](plan.md#source-curation), [research proposals](plan.md#research-proposals-for-later-milestones), [provenance contract](data-model.md#provenance-in-prov-o-and-web-annotation).
 
 ## Entries
+
+### 2026-12-21 Local CRASH retrospective
+
+- The local [builder](../development/build.py) keeps the published pilot intact and uses its records with the earlier interface. The reconstructed cube cannot establish the exact data visible during the hackathon. The December workspace has no geographic coordinates in the local export.
+- Run `python development/build.py OUTPUT` with a new scratch directory outside the repository and the full OPEN export in place. Serve only OUTPUT on loopback. Run `python development/check.py http://127.0.0.1:8746` for a server on port 8746.
+- Chrome opened the same devotional print under Steiermark in both cubes. The early card shows a rule-based suggestion and the published card exposes the catalogue field on expansion. The local introduction and comparison await human review.
 
 ### 2026-12-12 Reconcile the December documentation
 

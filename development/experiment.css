@@ -1,0 +1,66 @@
+.start {
+  max-inline-size: 94rem;
+  margin-inline: auto;
+  --link: #86344a;
+}
+.start-first { padding-block-start: 1.25rem; gap: clamp(1rem, 3vh, 2rem); }
+.experiment-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem clamp(.8rem, 2.5vw, 2.25rem);
+  font-size: clamp(.85rem, 1.4vw, 1rem);
+}
+.experiment-nav a, .story a {
+  color: var(--link);
+  text-underline-offset: .25em;
+}
+.experiment-nav a {
+  padding-block: .5rem;
+  text-decoration: none;
+}
+.experiment-nav [aria-current] {
+  color: var(--ink);
+  font-weight: 650;
+}
+.experiment-nav a:hover, .experiment-nav [aria-current] { text-decoration: underline; }
+.start :focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+.start h1 { font-size: clamp(2.2rem, 5vw, 4.75rem); letter-spacing: -.045em; }
+.start-lede { max-inline-size: 68ch; line-height: 1.55; }
+.tile {
+  background: #f5f7f8;
+  border: 0;
+  padding: clamp(.65rem, 1.5vw, 1.5rem);
+  align-items: center;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.tile-name { color: var(--link); }
+.tile:hover, .tile:focus-visible { background: #ecf0f3; }
+.tile-sketch { block-size: clamp(6rem, 25vw, 10rem); }
+.tile-karte .tile-sketch { block-size: 51vw; }
+.tile-description { line-height: 1.4; }
+.site-head:has(+ .app [role="alert"]) .info-btn:empty { display: none; }
+.start-head { text-wrap: balance; }
+.start-lede { text-wrap: pretty; }
+.story { scroll-margin-block-start: 1rem; }
+@container (min-width: 45rem) {
+  .tiles { grid-template-columns: 2fr 1fr; grid-template-rows: repeat(2, clamp(14rem, 30vh, 21rem)); }
+  .tile .tile-sketch { block-size: 100%; min-block-size: 0; }
+}
+.story {
+  padding-block: clamp(1.75rem, 4vw, 4rem);
+  line-height: 1.55;
+  border-block-start: 1px solid var(--hairline);
+}
+.story h2 { font-size: clamp(1.65rem, 3vw, 2.5rem); letter-spacing: -.035em; }
+.story p { max-inline-size: 70ch; margin-block: .65rem; }
+.story ol { list-style: decimal-leading-zero; padding-inline-start: 2rem; }
+.story li { margin-block-start: 1.75rem; padding-inline-start: .5rem; }
+.story li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+.story h3 { font-size: 1.25rem; }
+.story small { color: var(--muted); font-size: .9rem; }
+@media (max-width: 32rem) {
+  .tile-name { font-size: .875rem; }
+  .tile-name svg { display: none; }
+  .tile-description { font-size: .8125rem; min-block-size: 4.2em; }
+  .tile-karte .tile-description { min-block-size: auto; }
+}
