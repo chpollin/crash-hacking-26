@@ -32,6 +32,12 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-21 Combined cube and offline December reconstruction
+
+- The researcher chose the pilot layout with the early source rings and mirrored timeline for a local review. [Design and comparison](../site/DESIGN.md#local-retrospective). The four cube interfaces open the same devotional print under Steiermark. The published archive under `/pilot/` remains separate from the copy with navigation.
+- The [offline replay](../development/offline.py) found coordinates for 519 entities. Of 770,282 records, 4,792 mention at least one of those places. Stage 7 selected a place and date for 4,703 and a place alone for 88. One dated record has no selected place. The six collections in the subset exclude the Wienbibliothek. The cache determines coverage, so these results cannot reproduce the November workspace or estimate geographic coverage of the full export.
+- Run `python -m development.offline SCRATCH` and `python development/build.py OUTPUT --offline SCRATCH/www` with two new directories outside the repository. The replay needs the local December pipeline inputs and authority cache. The builder reads the historical Git objects and local full OPEN export. Serve only OUTPUT with `python -m http.server 8756 --bind 127.0.0.1 --directory OUTPUT`. Run `python development/check.py http://127.0.0.1:8756` for the local browser checks.
+
 ### 2026-12-21 Local CRASH retrospective
 
 - The local [builder](../development/build.py) keeps the published pilot intact and uses its records with the earlier interface. The reconstructed cube cannot establish the exact data visible during the hackathon. The December workspace has no geographic coordinates in the local export.

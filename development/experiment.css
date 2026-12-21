@@ -1,3 +1,47 @@
+.center:has(.band:not([hidden])) {
+  grid-template-rows: minmax(0, 1fr) clamp(7rem, 17dvh, 10.5rem) auto;
+}
+.center .band { grid-row: 2; min-inline-size: 0; }
+.center .band[hidden] { display: none; }
+.center:has(.band:not([hidden])) .drawer { grid-row: 3; }
+.center .band-und {
+  color: var(--accent-text);
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  text-decoration: underline dotted;
+  text-underline-offset: .22em;
+}
+.band-reading {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline: 0;
+  margin: auto;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: .3rem .6rem;
+  color: var(--ground);
+  background: var(--ink);
+  font-size: .85rem;
+  pointer-events: none;
+}
+.band-plot canvas:focus-visible { outline: 2px solid var(--focus); }
+:root:not(:has(.is-start)) {
+  --auth: #236bc2;
+  --rule: #14876c;
+  --llm: #b94d0d;
+}
+.opt .glyph { flex-shrink: 0; }
+.mark-reading { line-height: 1.45; }
+.app:has(.band:not([hidden])) .time-chart { display: none; }
+@media (max-width: 45rem) {
+  .center .band { padding-inline: .25rem; }
+}
+@media (max-height: 600px), (max-width: 45rem) {
+  .center:has(.drawer:not([hidden])) .band { display: none; }
+  .center:has(.band):has(.drawer:not([hidden])) { grid-template-rows: minmax(0, 1fr) 0 auto; }
+  .app:has(.drawer:not([hidden])) .time-chart { display: grid; }
+}
 .start {
   max-inline-size: 94rem;
   margin-inline: auto;

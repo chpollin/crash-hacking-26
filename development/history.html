@@ -1,32 +1,45 @@
 <section class="story" id="development" aria-labelledby="history-heading">
   <h2 id="history-heading">Development</h2>
-  <p>At CRASH 2026 in Graz, a researcher and a team of AI agents built a space-time cube in two days. The early cube used coloured rings to show how a place was identified. The published cube puts that evidence in the object details.</p>
-  <p>Compare the first record for Steiermark, <i>Andachtsbild: Skapuliermadonna</i>, in the <a href="early/?view=cube&amp;open=gnd-4057092-7">early cube</a> and the <a href="pilot/?view=cube&amp;open=gnd-4057092-7">published cube</a>. Where can you see why the print appears in Graz?</p>
+  <p>Why does a devotional print appear in Graz? Open <i lang="de">Andachtsbild: Skapuliermadonna</i> in the <a href="early/?view=cube&amp;open=gnd-4057092-7&amp;record=6a89e433-72fe-4496-8114-bf901df57b1d">early cube</a> and the <a href="published/?view=cube&amp;open=gnd-4057092-7&amp;record=6a89e433-72fe-4496-8114-bf901df57b1d">published cube</a>.</p>
+  <p>The catalogue gives the name “Graz”. A rule proposed a link to a place with that name. Compare where you can see the difference in each version.</p>
   <ol>
     <li>
-      <h3><a href="early/?view=cube">The early cube</a></h3>
-      <p>Pick a point and look for the catalogue wording that put it there. Then open “Without place” to see what the cube leaves out.</p>
-      <small>30 November 2026. <a href="https://github.com/chpollin/crash-hacking-26/tree/3eaf1dbdde733d8c023f99985c586532f995818a/site">Early interface</a> reconstructed with the later pilot data.</small>
+      <h3><a href="first/?ansicht=wuerfel">The German prototype</a></h3>
+      <p>Which objects can you plot? Compare “Nur Datum” (date only) with “Nur Ort” (place only) above the cube.</p>
+      <small>The <a href="https://github.com/chpollin/crash-hacking-26/tree/0b3e7f4fd192584be7100164495897470469877e/site">German interface</a> and the early English cube date to 30 November 2026. Both run here with the later pilot records.</small>
     </li>
     <li>
-      <h3><a href="pilot/">The published pilot</a></h3>
-      <p>Choose a place on the map and switch to the cube. Use Explore to compare the decades represented in different collections.</p>
-      <small><a href="https://github.com/chpollin/crash-hacking-26/tree/0d313e715f521d15e621812895ed3ac878ce1fae">Original public version</a> with the same 7,892 records as in the reconstruction.</small>
+      <h3><a href="early/?view=cube">The early English cube</a></h3>
+      <p>Coloured rings distinguish how places were identified. Compare the bars above and below the timeline to see how many dated records lack a position on the map.</p>
+      <small>In the <a href="https://github.com/chpollin/crash-hacking-26/tree/3eaf1dbdde733d8c023f99985c586532f995818a/site">English prototype</a>, open “Without place” to inspect those records.</small>
     </li>
     <li>
-      <h3><a href="collections/?view=collections">The December OPEN collections</a></h3>
-      <p>Browse 770,282 records in 36 collections. Open <a href="collections/?view=ledger">Provenance</a> to compare the origins of place and date values.</p>
-      <small>December export. This local build lacks geographic coordinates, so the map cannot locate the objects.</small>
+      <h3><a href="published/?view=cube">The published pilot</a></h3>
+      <p>In the pilot, larger dots represent more records. Open a dot and select a record to check the source of the place name.</p>
+      <small>The <a href="pilot/">unmodified pilot</a> contains the same 7,892 records without the version menu.</small>
+    </li>
+    <li>
+      <h3><a href="collections/?view=collections">The December collections</a></h3>
+      <p>Compare the share of records with dates and places across 36 collections. The 8 December export includes 770,282 records with open aggregation rights.</p>
+      <small>This offline version lacks the coordinates needed to plot the records, even where a catalogue names a place.</small>
+    </li>
+    <li>
+      <h3><a href="collections/?view=ledger">Provenance by collection</a></h3>
+      <p>Compare a missing date field with a date the software could not read. Switch to the table to check the counts behind the mosaic.</p>
+      <small>The mosaic and table use the same December records.</small>
     </li>
     <li>
       <h3><a href="basel/">Which Basel?</a></h3>
-      <p>Inspect three catalogue records and reverse the order of the suggested identifiers. Which link changes, and what stays the same in each record?</p>
-      <small>December experiment with three records from the full collection.</small>
+      <p>Reverse the order of the proposed identifiers for Basel. The shared link changes even though the three catalogue entries stay the same.</p>
+      <small>Open each entry to check which identifier, if any, the institution supplied.</small>
     </li>
   </ol>
+  <p>The <a href="?view=cube">current cube</a> brings the early rings and timeline back into the pilot so you can compare the place evidence before opening a record.</p>
 </section>
 <section class="story" id="about" aria-labelledby="about-heading">
   <h2 id="about-heading">About</h2>
-  <p>Why does an object appear here? A museum may name a place without giving its coordinates. The prototype uses authority records, rules and language models to suggest matches. Open an object to check the evidence against the original catalogue.</p>
-  <p>The <a href="https://kulturpool.at/">Kulturpool</a> metadata are available under CC0. Check the rights statement for each image before reuse. The <a href="https://github.com/chpollin/crash-hacking-26">project repository</a> documents the methods and source code.</p>
+  <p>At the Cultural Heritage Advanced Search Hackathon (CRASH) in Graz in 2026, a researcher directed a team of AI agents to investigate how readers could check why a search result appeared in a particular place.</p>
+  <p>The researcher <a href="https://github.com/chpollin/crash-hacking-26/blob/7b31bd8d40ebc200672166a4d55f8f8998e76921/knowledge/operators.md#history">split the work</a> between agents preparing the data and agents building the interface. A coordinating agent checked how the pieces fit together. On the second day, one agent worked on collection search and another on the geographic views.</p>
+  <p>Other agents tested the interface. To assess a proposed match, check the place name and its role in the original catalogue.</p>
+  <p><a href="https://kulturpool.at/">Kulturpool</a> and the holding institutions provide the metadata under CC0. Check each image’s rights statement before reuse. The <a href="https://github.com/chpollin/crash-hacking-26">project repository</a> contains the code and methods.</p>
 </section>

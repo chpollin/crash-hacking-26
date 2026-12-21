@@ -8,6 +8,13 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+if __package__:
+    from .combine import combine
+    from .versions import install
+else:
+    from combine import combine
+    from versions import install
+
 ROOT = Path(__file__).resolve().parents[1]
 PILOT = "0d313e715f521d15e621812895ed3ac878ce1fae"
 EARLY = "3eaf1dbdde733d8c023f99985c586532f995818a"
@@ -25,7 +32,7 @@ def archive(revision: str, target: Path, *paths: str) -> None:
             files.extractall(target)
 
 
-def build(out: Path) -> None:
+def build(out: Path, offline: Path | None = None) -> None:
     if out.resolve().is_relative_to(ROOT):
         raise ValueError("Choose a new directory outside the repository")
     data = ROOT / "data/site/full-open/data"
@@ -80,6 +87,8 @@ def build(out: Path) -> None:
         cwd=ROOT,
         check=True,
     )
+    if offline is not None:
+        shutil.copytree(offline, out / "offline")
     refine(out)
 
 
@@ -94,6 +103,16 @@ def refine(out: Path) -> None:
         "</head>", '<link rel="stylesheet" href="experiment.css"></head>'
     )
     history = (source / "history.html").read_text(encoding="utf-8")
+    if (out / "offline/index.html").exists():
+        history = history.replace(
+            "  </ol>",
+            """    <li>
+      <h3><a href="offline/?view=map">December places in the local cache</a></h3>
+      <p>Only six collections appear in this reconstruction. Two account for most of the records. The distribution reflects which authority records were available locally.</p>
+      <small>Compare the <a href="offline/?view=cube&amp;open=geonames-2761367">Vienna records</a> with the <a href="offline/">selection counts</a>. A record can mention several places. The map uses the place selected by the pipeline.</small>
+    </li>
+  </ol>""",
+        )
     page = page.replace(
         '<footer class="start-foot">', history + '<footer class="start-foot">'
     )
@@ -117,9 +136,13 @@ def refine(out: Path) -> None:
         "Compare collections by decade", "Darker cells show more records per decade."
     )
     (out / "shared/start.js").write_text(preview, encoding="utf-8")
+    combine(out)
+    install(out, archive)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    build(parser.parse_args().output)
+    parser.add_argument("--offline", type=Path, help="Local December map export")
+    args = parser.parse_args()
+    build(args.output, args.offline)

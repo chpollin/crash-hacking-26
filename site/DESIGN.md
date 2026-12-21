@@ -2,6 +2,16 @@
 
 Space Time ([Kulturpool](https://kulturpool.at/)) Cube lets a researcher choose museum objects, examine their catalogue records and trace them across space and time. Collections, Explore, Map and Space-time cube are the four workspace entries. The local full OPEN workspace and the published historical pilot have different data and interfaces. [Project decisions](../knowledge/plan.md#decisions) and [release evidence](../knowledge/testing.md#collection-workspace).
 
+## Local retrospective
+
+The [local builder](../development/build.py) produces the retrospective outside the public site. The German and English prototypes use the published pilot records. The version menu preserves a selected record where both editions understand its placement. The combined cube and the published pilot share the full query. The December collections, the provenance mosaic, the Basel example and the offline geographic subset have separate selections.
+
+The combined view uses the pilot's count scale and filters. A blue centre and outline represent a catalogue authority link. Green rings show rule-based matches, with a dotted outline for a name found in text. A dashed orange ring marks a model proposal. A mark may combine several origins. The histogram uses one scale for dated records with and without a place. Its buttons give undated counts separately. Selecting a decade with the keyboard exposes both counts before the time filter.
+
+### Operator feedback
+
+- 2026-12-21, “auch die kombinierte hauptfassung. ich will dann alle versionen selber ausprobieren können.” The local comparison implements the requested combination. Review the same object across versions and check whether the source of the place is legible in the cube. Human review remains open.
+
 ## Collection workspace
 
 ### Decisions from interface reviews
