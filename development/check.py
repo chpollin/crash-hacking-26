@@ -24,20 +24,66 @@ def check(base: str) -> None:
             drawer = page.locator("#drawer")
             record = "6a89e433-72fe-4496-8114-bf901df57b1d"
             expect(drawer).to_contain_text("Skapuliermadonna", timeout=25000)
-            for target in ["/first/", "/early/", "/published/", "/"]:
+            for target in ["/first/", "/early/", "/published/", "/combined/", "/"]:
                 page.locator("#versions select").select_option(target)
                 page.locator("#versions button").click()
                 expect(page.locator("#versions select")).to_have_value(target)
                 expect(drawer).to_contain_text("Skapuliermadonna", timeout=25000)
                 assert record in page.url
-                if target in ("/published/", "/"):
+                if target in ("/published/", "/combined/", "/"):
                     card = drawer.locator("#rec-" + record)
                     expect(card.locator(".rec-toggle")).to_have_attribute(
                         "aria-expanded", "true"
                     )
                     expect(card).to_contain_text("Graz, Matched by name")
-            page.locator("#versions a").click()
+            if width >= 1088:
+                scene = page.locator(".stage-wrap").bounding_box()
+                side = drawer.bounding_box()
+                assert side["x"] >= scene["x"] + scene["width"] - 1
+            card.locator(".rec-toggle").click()
+            expect(card.locator(".rec-place")).to_be_visible()
+            expect(card.locator(".rec-body")).to_be_hidden()
+            page.locator('#versions a[href="/#development"]').click()
             expect(page.locator("#development")).to_be_in_viewport()
+
+        page.goto("/?view=cube")
+        expect(page.locator(".count-line")).to_contain_text("7,013")
+        expect(page.locator(".place-search-overlay input")).to_be_visible()
+        expect(page.locator(".facet-search")).to_be_visible()
+        expect(page.locator(".size-key i")).to_have_count(3)
+        search = page.locator(".place-search-overlay input")
+        search.fill("Wien")
+        expect(page.locator(".place-search-overlay")).to_contain_text(
+            "Wien-Innere Stadt"
+        )
+        search.press("Escape")
+        page.locator(".facet-search").fill("Graz")
+        expect(page.locator(".facet-search + .opt-list")).to_contain_text("Graz Museum")
+        page.locator("#versions select").select_option("/combined/")
+        page.locator("#versions button").click()
+        page.wait_for_url("**/combined/?view=cube*")
+        expect(page.locator(".count-line")).to_contain_text("7,013")
+        assert "early=1" in page.url and "window=5,45,20,55.5" in page.url
+        page.locator("#version-defaults").click()
+        expect(page.locator(".count-line")).to_contain_text("7,002")
+        page.locator("#versions select").select_option("/")
+        page.locator("#versions button").click()
+        page.wait_for_url("**/?view=cube*early=0*")
+        expect(page.locator(".count-line")).to_contain_text("7,002")
+        assert "window=-25,34,60,72" in page.url
+        page.locator("#version-defaults").click()
+        expect(page.locator(".count-line")).to_contain_text("7,013")
+        page.locator(".map-tools .europe").click()
+        page.wait_for_url("**/*window=-25,34,60,72*")
+        page.get_by_role("button", name="Central Europe", exact=True).click()
+        page.wait_for_url("**/?view=cube")
+        missing = page.locator('#views [data-view="unplaced"]')
+        expect(missing).to_contain_text("4,502")
+        missing.click()
+        page.wait_for_url("**/*part=without-place*")
+        expect(missing).to_have_attribute("aria-pressed", "true")
+        page.locator('#views [data-view="explore"]').click()
+        expect(missing).to_have_attribute("aria-pressed", "false")
 
         page.goto("/?view=cube&window=-42.5,26.176,77.5,79.824")
         expect(page.locator(".opt .glyph")).to_have_count(4)

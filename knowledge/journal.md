@@ -32,6 +32,12 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-21 Regional cube based on the early English edition
+
+- The researcher chose the early English interface as the reference for the new local main edition. [Design](../site/DESIGN.md#local-retrospective). The mobile layout keeps the results below the cube. Wider screens keep a selected object beside it.
+- The [version switcher](../development/versions.py) now distinguishes the effective selection from each edition's defaults. The old combined cube remains under `/combined/`. The regional and European defaults differ in both the map extent and the lower time bound. An edition without a compatible filter reports that limitation.
+- The [browser checks](../development/check.py) follow the devotional print across five cube editions, exercise both searches, compare default counts and open records without places. The build procedure below still applies. The local review uses port 8766.
+
 ### 2026-12-21 Combined cube and offline December reconstruction
 
 - The researcher chose the pilot layout with the early source rings and mirrored timeline for a local review. [Design and comparison](../site/DESIGN.md#local-retrospective). The four cube interfaces open the same devotional print under Steiermark. The published archive under `/pilot/` remains separate from the copy with navigation.

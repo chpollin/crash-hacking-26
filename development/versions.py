@@ -9,16 +9,19 @@ FIRST = "0b3e7f4fd192584be7100164495897470469877e"
 NAV = """
 <nav id="versions" lang="en" aria-label="Experiment versions">
   <a href="/#development">Development</a>
+  <a id="version-defaults" hidden>Defaults</a>
   <select aria-label="Version">
     <option value="/">Main edition</option>
     <option value="/first/">1 German cube</option>
     <option value="/early/">2 Early cube</option>
     <option value="/published/">3 Published pilot</option>
+    <option value="/combined/">Previous combined cube</option>
     <option value="/collections/">4 Collections</option>
     <option value="/collections/?view=ledger">5 Provenance</option>
     <option value="/basel/">Basel experiment</option>
   </select>
   <button type="button">Open</button>
+  <span id="version-note" hidden></span>
 </nav>
 <script type="module" src="/versions.js"></script>
 """
@@ -32,6 +35,7 @@ body.is-start:has(.experiment-nav) #versions { display: none; }
   inset-block-start: 0;
   z-index: 4;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: .5rem;
@@ -41,7 +45,14 @@ body.is-start:has(.experiment-nav) #versions { display: none; }
   color: #242d35;
   font: 500 .875rem/1.35 Inter, system-ui, sans-serif;
 }
-#versions a { color: #82304b; margin-inline-end: auto; text-underline-offset: .2em; }
+#versions a { color: #82304b; text-underline-offset: .2em; }
+#versions a:first-child { margin-inline-end: auto; }
+#versions select { max-inline-size: min(14rem, 38vw); }
+#version-note { flex-basis: 100%; text-align: end; }
+@media (max-width: 27rem) {
+  #versions { gap: .35rem; font-size: .8125rem; }
+  #versions select { max-inline-size: calc(100vw - 14rem); }
+}
 #versions :is(select,button) {
   font: inherit;
   color: inherit;
@@ -62,7 +73,14 @@ const nav = document.getElementById("versions");
 const select = nav.querySelector("select");
 const path = location.pathname.replace(/index[.]html$/, "");
 const ledger = "/collections/?view=ledger";
-const cubes = ["/", "/first/", "/early/", "/published/"];
+const pilots = ["/", "/published/", "/combined/"];
+const cubes = [...pilots, "/first/", "/early/"];
+const defaults = document.getElementById("version-defaults");
+if (cubes.includes(path)) {
+  defaults.hidden = false;
+  defaults.href = path + (path === "/first/" ? "?ansicht=wuerfel" : "?view=cube");
+  defaults.title = "Open this cube with its original settings";
+}
 const title = document.title;
 let pending = false;
 select.addEventListener("input", () => { pending = true; });
@@ -87,32 +105,87 @@ if (path === "/collections/") {
   });
 }
 
-// Keep only the geographic selection understood by all three pilot interfaces.
+const differences = {
+  years: "This cube always includes years before 1400.",
+  filters: "Some filters are unavailable here. The selection may include additional records.",
+  view: "This edition opens the cube instead of the selected view.",
+  decade: "This edition opens the place across decades.",
+  collection: "This edition opens its own dataset without the previous selection."
+};
+const note = document.getElementById("version-note");
+if (location.hash.startsWith("#changed=")) {
+  note.textContent = location.hash.slice(9).split(",")
+    .filter(key => Object.hasOwn(differences, key)).map(key => differences[key]).join(" ");
+  note.hidden = !note.textContent;
+}
+
+function home(edition) {
+  return ["/combined/", "/published/"].includes(edition) ? "-25,34,60,72" : "5,45,20,55.5";
+}
+
 function destination(target) {
-  if (target === "/collections/") return target + "?view=collections";
-  if (target === "/offline/") return target + "?view=map";
-  if (!cubes.includes(target)) return target;
-  const pilots = ["/", "/published/"];
-  if (pilots.includes(path) && pilots.includes(target) && location.search) {
-    return target + location.search + location.hash;
+  if (!cubes.includes(target)) {
+    const url = target === "/collections/" ? target + "?view=collections" :
+      target === "/offline/" ? target + "?view=map" : target;
+    return url + (cubes.includes(path) ? "#changed=collection" : "");
   }
-  if (target === "/" && !cubes.includes(path)) return "/";
-  const q = new URLSearchParams(cubes.includes(path) ? location.search : "");
-  const german = target === "/first/";
-  const map = q.get("view") === "map" || q.get("ansicht") === "karte";
-  const result = new URLSearchParams();
-  if (german) result.set("ansicht", map ? "karte" : "wuerfel");
-  else result.set("view", map ? "map" : "cube");
+  const cube = target + (target === "/first/" ? "?ansicht=wuerfel" : "?view=cube");
+  if (!cubes.includes(path)) return cube + "#changed=collection";
+  if (!location.search) return cube;
+  const q = new URLSearchParams(location.search);
+  const changes = [];
   const aliases = {
-    origin:"herkunft", role:"rolle", provider:"bestand", specimens:"naturkunde",
-    from:"von", to:"bis", place:"ort", open:"offen", bin:"bin", year:"jahr",
-    record:"rec", window:"fenster"
+    view:"ansicht", part:"teil", origin:"herkunft", role:"rolle", provider:"bestand",
+    specimens:"naturkunde", from:"von", to:"bis", place:"ort", open:"offen",
+    bin:"bin", year:"jahr", record:"rec", window:"fenster"
   };
   for (const [en, de] of Object.entries(aliases)) {
-    const value = q.get(en) ?? q.get(de);
-    if (value) result.set(german ? de : en, value);
+    if (en === de || !q.has(de)) continue;
+    if (!q.has(en)) q.set(en, q.get(de));
+    q.delete(de);
   }
-  return target + "?" + result;
+  const views = {karte:"map", wuerfel:"cube", liste:"list", "ohne-ort":"without-place"};
+  const parts = {karte:"map", datum:"date-only", ort:"place-only", weder:"neither"};
+  for (const [key, labels] of [["view", views], ["part", parts]]) {
+    if (Object.hasOwn(labels, q.get(key))) q.set(key, labels[q.get(key)]);
+  }
+  if (!q.has("window") && home(path) !== home(target)) q.set("window", home(path));
+  const full = path === "/" ? q.get("early") !== "0" :
+    !pilots.includes(path) || q.get("early") === "1";
+  q.delete("early");
+  if (pilots.includes(target)) {
+    if (full !== (target === "/")) q.set("early", full ? "1" : "0");
+  } else if (!full) changes.push("years");
+  if (target === path) return location.href;
+  const query = params => params.toString().replaceAll("%2C", ",");
+  if (pilots.includes(path) && pilots.includes(target)) {
+    return target + "?" + query(q) + (location.hash.startsWith("#changed=") ? "" : location.hash);
+  }
+  const german = target === "/first/";
+  const result = new URLSearchParams();
+  if (!q.has("view")) q.set("view", "map");
+  if (target === "/early/" && q.get("view") === "explore" &&
+      ["date-only", "neither", "without-place"].includes(q.get("part"))) {
+    q.set("view", "without-place");
+    if (q.get("part") === "without-place") q.delete("part");
+  }
+  for (const [key, value] of q) {
+    if (key === "early") result.set(key, value);
+    else if (!Object.hasOwn(aliases, key)) {
+      changes.push(key === "decade" ? "decade" : "filters");
+    } else if (key === "view" || key === "part") {
+      const labels = key === "view" ? views : parts;
+      const id = Object.keys(labels).find(id => labels[id] === value);
+      if (key === "view" && (!id || (pilots.includes(target) && value === "list") ||
+          (german && value === "without-place"))) {
+        changes.push("view");
+        result.set(german ? "ansicht" : "view", german ? "wuerfel" : "cube");
+      } else if (!id) changes.push("filters");
+      else result.set(german ? aliases[key] : key, german ? id : value);
+    } else result.set(german ? aliases[key] : key, value);
+  }
+  const notice = changes.length ? "#changed=" + [...new Set(changes)].join(",") : "";
+  return target + "?" + query(result) + notice;
 }
 nav.querySelector("button").addEventListener("click", () => {
   location.assign(destination(select.value));
@@ -143,7 +216,7 @@ def install(out: Path, archive: Callable[..., None]) -> None:
         shutil.copytree(out / "pilot", out / "published", dirs_exist_ok=True)
     (out / "versions.js").write_text(SCRIPT, encoding="utf-8")
     (out / "versions.css").write_text(STYLE, encoding="utf-8")
-    folders = ["", "first", "early", "published", "collections", "basel"]
+    folders = ["", "first", "early", "published", "combined", "collections", "basel"]
     nav = NAV
     if (out / "offline/index.html").exists():
         folders.append("offline")

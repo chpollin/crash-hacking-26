@@ -9,9 +9,13 @@ import zipfile
 from pathlib import Path
 
 if __package__:
+    from . import cards, navigation, regional
     from .combine import combine
     from .versions import install
 else:
+    import cards
+    import navigation
+    import regional
     from combine import combine
     from versions import install
 
@@ -137,6 +141,36 @@ def refine(out: Path) -> None:
     )
     (out / "shared/start.js").write_text(preview, encoding="utf-8")
     combine(out)
+    previous = out / "combined"
+    if not previous.exists():
+        # Capture the previous edition before applying the regional layout.
+        shutil.copytree(out / "pilot", previous)
+        for name in (
+            "experiment.css",
+            "main.js",
+            "shared/start.js",
+            "geo/cube.js",
+            "shared/app.js",
+            "shared/inspect.js",
+            "shared/timeline.js",
+            "shared/timeline.css",
+            "shared/filterbar.js",
+        ):
+            shutil.copyfile(out / name, previous / name)
+        previous_page = (out / "index.html").read_text(encoding="utf-8")
+        previous_page = previous_page.replace(
+            'href="#development"', 'href="/#development"'
+        )
+        previous_page = (
+            previous_page[: previous_page.index('<section class="story"')]
+            + previous_page[previous_page.index('<footer class="start-foot">') :]
+        )
+        previous_page = previous_page.replace('href="#about"', 'href="/#about"')
+        (previous / "index.html").write_text(previous_page, encoding="utf-8")
+    shutil.copyfile(out / "pilot/shared/panel.js", out / "shared/panel.js")
+    navigation.install(out)
+    cards.install(out)
+    regional.install(out)
     install(out, archive)
 
 

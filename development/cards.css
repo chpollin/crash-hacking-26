@@ -1,0 +1,58 @@
+@media (min-width: 68rem) and (height > 600px) {
+  .center:has(.drawer:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) clamp(22rem, 30vw, 27rem);
+  }
+  .center:has(.drawer:not([hidden])) > .drawer {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    max-block-size: none;
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--hairline);
+  }
+}
+.drawer .rec-card {
+  padding-block: .45rem;
+  border-block-start: 1px solid var(--hairline);
+  overflow-wrap: anywhere;
+}
+.drawer .rec-card.is-target {
+  background: var(--floor);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.drawer .rec-toggle {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .25rem .4rem;
+}
+.drawer .rec-toggle.has-thumb {
+  grid-template-columns: 3.75rem minmax(0, 1fr) auto;
+}
+.drawer .rec-thumb {
+  grid-area: 1 / 1 / 4 / 2;
+  max-inline-size: 100%;
+  max-block-size: 4.5rem;
+}
+.drawer .rec-title, .drawer .rec-years, .drawer .rec-explain {
+  grid-column: -3 / -2;
+}
+.drawer .rec-title {
+  grid-row: 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.drawer .rec-card.is-target .rec-title,
+.drawer .rec-toggle:focus-visible .rec-title { display: block; }
+.drawer .rec-toggle .icon-chevron { grid-row: 3; }
+.drawer .rec-explain {
+  color: var(--accent-text);
+  font-size: var(--step--1);
+}
+.drawer .rec-summary {
+  padding-inline: var(--space-2);
+  font-size: var(--step--1);
+}
+.drawer .rec-summary p { margin: .2rem 0; }
+.drawer .rec-summary .rec-place { align-items: center; gap: .25rem .4rem; }
+.drawer .rec-links { gap: .2rem .6rem; }
+.drawer .rec-body:not([hidden]) { padding-block: .4rem; }
