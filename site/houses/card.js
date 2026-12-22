@@ -24,7 +24,7 @@ function picture(t, name, { title, image }) {
   return h("figure", {}, img, h("figcaption", {}, `${t.image}${credit}, `, h("a", { href: safeUrl(image.rights), target: "_blank", rel: "noopener", text: licence(image.rights) })));
 }
 
-function line(t, key, value, asked, choose) {
+function line(t, key, value, missing, asked, choose) {
   return h(
     "li",
     {},
@@ -32,29 +32,24 @@ function line(t, key, value, asked, choose) {
       "button",
       { type: "button", "data-key": key, "aria-pressed": String(key === asked), onclick: () => choose(key) },
       h("span", { class: "label", text: t.names[key] }),
-      h("span", { class: value === null ? "value missing" : "value", text: value ?? t.missing }),
+      h("span", { class: missing ? "value missing" : "value", text: value }),
     ),
   );
 }
 
-/** The card: picture, title and one line per question. The last line asks for place and time at once. */
+/** The card: picture, title and one line per question. The last line asks for what the space-time cube needs. */
 export function card(t, house, asked, choose) {
   const object = house.typical;
   const [, , where, when] = object.values;
   // Quotation marks say that a value is the wording of the catalogue.
-  const quoted = (value) => value && t.quote[0] + cut(value) + t.quote[1];
+  const quoted = (value) => (value === null ? t.missing : t.quote[0] + cut(value) + t.quote[1]);
+  const forCube = where && when ? "both" : where ? "time" : when ? "place" : "none";
   return [
     picture(t, house.name, object),
     h("h3", {}, h("a", { href: recordUrl(object.id), target: "_blank", rel: "noopener", text: cut(object.title) })),
     h("p", { class: "hint", text: t.lines }),
-    h("ul", { class: "lines" }, [...QUESTIONS.map((key, i) => line(t, key, quoted(object.values[i]), asked, choose)), line(t, "where-when", where && when && t.bothThere, asked, choose)]),
+    h("ul", { class: "lines" }, [...QUESTIONS.map((key, i) => line(t, key, quoted(object.values[i]), object.values[i] === null, asked, choose)), line(t, "where-when", t.cubeLine[forCube], forCube !== "both", asked, choose)]),
   ];
-}
-
-/** How many objects of the house have what the chosen line asks for. */
-export function sentence(t, percent, house, asked) {
-  const part = share(house, ASKS[asked]);
-  return t.here(part ? percent(part) : null, t.phrase[asked]);
 }
 
 /**

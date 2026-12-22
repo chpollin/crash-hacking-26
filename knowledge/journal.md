@@ -38,6 +38,17 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-22 Institutions names the largest houses, Explore helps at the start
+
+- Trigger: the human operator looked at three views and answered by way of the coordinating session. Institutions is better and can still be improved, Provenance has to be improved, and for Explore they asked whether everything works. [Feedback](../site/DESIGN.md#feedback-on-this-view).
+- Changed in Institutions: the largest houses of each column are named with their number of objects, the closer look stands as four questions above the figure, the last line of the card says what the cube needs, and the chosen language survives a visit to another view.
+- Changed in Explore: the empty search offers examples, "Muerzzuschlag" finds Mürzzuschlag, internal numbers no longer appear as values, and an empty map or cube says what is missing. The cube then offers the grouping by object type, which needs no coordinates.
+- Found while checking Explore: the types of a search can add up to more than its results, because an object can have two types. The photograph of the Graz Museum with the year 2017 is recorded so. The search has no tolerance for typing errors. The filter for values added by a rule or an LLM finds a single object in this build.
+- Corrected: the example of MAK showed "Frankreich" although the record says "Entwurf: Frankreich", so the card contradicted the column of explained places. `analysis/house_typical.py` now keeps the role. All quoted values of the 178 examples were compared with their records and stand there word for word.
+- Checked: an agent without knowledge of the project read five screenshots as a museum employee and gave the expected answer for the first view. It read "place and time given" as ready for the cube, found the MAK example contradictory and took the heading on explained places to mean that all other houses explain theirs. These three points were corrected. No person has read the version.
+- Found for Provenance: "Unreadable" is misleading. Most of these values are given and legible, and the tool has not linked or assigned them. Values added by a rule or an LLM are almost absent in this build. The view waits for a decision on its direction.
+- Evidence: `tests/site/houses-browser.cjs`, `tests/site/workspace-search.test.mjs`, `tests/site/search-browser.cjs` up to its suggestion check, which expected the older data.
+
 ### 2026-12-22 Curate documents and code after the merge into one tool
 
 - Trigger: the researcher asked for a detailed curation and refactoring once everything was in one tool.

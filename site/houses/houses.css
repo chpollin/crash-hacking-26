@@ -190,11 +190,53 @@
     .columns .why {
       display: block;
     }
-    #check-label:not([hidden]) {
+    .named {
+      display: grid;
+      gap: var(--space-1);
+      margin-block-start: var(--space-2);
+      font-size: var(--step--1);
+    }
+    .named button {
+      padding: 0;
+      text-align: start;
+      cursor: pointer;
+      background: none;
+      border: 0;
+    }
+    .named button:hover {
+      text-decoration: underline;
+    }
+    .named .n {
+      display: block;
+      color: var(--muted);
+    }
+    .checks:not([hidden]) {
       display: flex;
-      align-items: center;
-      gap: var(--space-2);
-      margin-block-start: var(--space-4);
+      flex-wrap: wrap;
+      gap: var(--space-1);
+      margin-block-end: var(--space-3);
+    }
+    .checks .about {
+      align-self: center;
+      margin-inline-end: var(--space-2);
+      font-weight: 600;
+    }
+    .checks .about::first-letter {
+      text-transform: uppercase;
+    }
+    .checks button {
+      padding: var(--space-1) var(--space-3);
+      cursor: pointer;
+      background: none;
+      border: 0;
+      border-block-end: 3px solid var(--noplace-fill);
+    }
+    .checks button:hover {
+      background: var(--surface-hover);
+    }
+    .checks button[aria-pressed="true"] {
+      font-weight: 600;
+      border-block-end-color: var(--asked);
     }
 
     #details {
@@ -316,6 +358,14 @@
       }
       .columns {
         font-size: var(--step--1);
+      }
+      /* The columns are too narrow for names here. A tap on a square and the list name a house. */
+      .named,
+      .largest {
+        display: none;
+      }
+      .checks button {
+        padding-inline: var(--space-2);
       }
       .columns .count {
         font-size: 1.125rem;

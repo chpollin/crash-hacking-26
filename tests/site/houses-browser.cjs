@@ -43,10 +43,10 @@ const ok = (name, pass, got) => {
   await ready();
   ok("one square per house", (await p.locator("#figure .square:not(.away)").count()) === H.length, "");
   ok("start asks for the place", same(await counts(), steps(4)), await counts());
-  ok("heading names the largest column", (await text("#question")) === `${steps(4)[0]} von 178 Häusern nennen bei keinem Objekt einen Ort`, await text("#question"));
+  ok("heading names the largest column", (await text("#question")) === `${steps(4)[0]} von 178 Häusern nennen in Kulturpool nie einen Ort`, await text("#question"));
   const lines = await p.locator(".lines .value").allInnerTexts();
   const first = house("albertina").typical.values.map((v) => (v === null ? "nicht angegeben" : `„${v}“`));
-  ok("card shows the record", same(lines, [...first, "nicht angegeben"]), lines);
+  ok("card shows the record", same(lines, [...first, "der Ort fehlt"]), lines);
   ok("title leads to the record", (await p.locator("#card h3 a").getAttribute("href")) === `https://kulturpool.at/objekte/${house("albertina").typical.id}`, "");
   ok("image that does not come is said", (await text("#card figure")).trim() === "Das Bild lädt nicht", await text("#card figure"));
   ok("navigation is German here", (await text("#workspace-nav")).includes("Sammlungen"), await text("#workspace-nav"));
@@ -55,18 +55,23 @@ const ok = (name, pass, got) => {
     await settle();
     ok(`${key}: columns`, same(await counts(), steps(mask)), await counts());
     const most = steps(mask).indexOf(Math.max(...steps(mask)));
-    const amount = ["keinem Objekt", "weniger als der Hälfte der Objekte", "mindestens der Hälfte der Objekte", "fast allen Objekten"][most];
-    ok(`${key}: heading`, (await text("#question")) === `${steps(mask)[most]} von 178 Häusern nennen bei ${amount} ${word}`, await text("#question"));
+    const amount = ["in Kulturpool nie", "bei weniger als der Hälfte der Objekte", "bei mindestens der Hälfte der Objekte", "bei fast allen Objekten"][most];
+    ok(`${key}: heading`, (await text("#question")) === `${steps(mask)[most]} von 178 Häusern nennen ${amount} ${word}`, await text("#question"));
     ok(`${key}: hollow squares`, (await p.locator(".square.hollow").count()) === steps(mask)[0], "");
   }
   ok("focus stays on the line", await p.evaluate(() => document.activeElement.dataset.key === "where-when"), "");
-  ok("nothing closer for two questions", !(await p.locator("#check").isVisible()), "");
+  ok("nothing closer for two questions", !(await p.locator("#checks").isVisible()), "");
   await press("where");
-  await p.locator("#check").selectOption("meaning");
+  await p.locator("#checks [data-key=meaning]").click();
+  ok("focus stays on the check", await p.evaluate(() => document.activeElement.dataset.key === "meaning"), "");
   await settle();
   const silent = H.filter((h) => { const m = h.answers.where.meanings; return m[2] > 0 && m[2] === Math.max(...m); }).length;
   ok("places without a stated role", (await counts())[1] === silent, await counts());
-  ok("heading gives the houses with unexplained places", (await text("#question")) === `${silent} von 178 Häusern erklären ihre Orte meist nicht`, await text("#question"));
+  ok("heading gives the houses with unexplained places", (await text("#question")) === `${silent} von 178 Häusern nennen Orte, erklären sie aber meist nicht`, await text("#question"));
+  await p.locator("#house").selectOption(house("mak-museum").id);
+  const mak = house("mak-museum").answers.where;
+  const most = Math.max(...mak.meanings);
+  ok("the outlined house gives the share of its meaning", (await text("#outlined")).includes(`${Math.round((most / mak.states[0]) * 100)}\u202f% seiner Orte`), await text("#outlined"));
   await p.locator("#house").selectOption("museum-horn");
   ok("shared route is named", (await text("#details")).includes("Gemeinsam mit 49 anderen Häusern geliefert"), await text("#details"));
   ok("address holds the view", p.url().includes("check=meaning&house=museum-horn"), p.url());
@@ -86,19 +91,21 @@ const ok = (name, pass, got) => {
   await p.mouse.click(x, y);
   ok("click opens its object", (await text("#card h3")) === house("graz-museum").typical.title && p.url().includes("house=graz-museum"), p.url());
   const part = both(house("graz-museum"), 4) / house("graz-museum").n;
-  ok("sentence gives the house", (await text("#sentence")) === `Dieses Haus nennt bei ${Math.round(part * 100)}\u202f% der Objekte einen Ort.`, await text("#sentence"));
-  ok("hint names the outlined house", (await text("#hint")).endsWith("Umrandet: Graz Museum."), await text("#hint"));
+  ok("the outlined house is named with its share", (await text("#outlined")) === `Umrandet ist Graz Museum: Ort bei ${Math.round(part * 100)}\u202f% von ${house("graz-museum").n.toLocaleString("de-AT")} Objekten.`, await text("#outlined"));
+  const top = H.filter((h) => !both(h, 4)).sort((a, c) => c.n - a.n)[0];
+  await p.locator("#columns .named button").first().click();
+  ok("a named house opens", (await p.locator("#house").inputValue()) === top.id && (await text("#outlined")).includes("Ort bei keinem von"), await text("#outlined"));
   await p.locator("#figure").focus();
   await p.keyboard.press("ArrowUp");
   ok("arrow goes to a neighbour", (await p.locator("#house").inputValue()) !== "graz-museum", "");
   await press("what");
-  ok("no check of meaning for What", (await p.locator("#check option").count()) === 3, "");
-  await p.locator("#check").selectOption("link");
+  ok("no check of meaning for What", (await p.locator("#checks button").count()) === 3, "");
+  await p.locator("#checks [data-key=link]").click();
   await settle();
   const w = H.map((h) => h.answers.what);
   const link = [w.filter((a) => !a.states[0]), w.filter((a) => a.states[0] && !a.linked), w.filter((a) => a.linked && a.linked < a.states[0]), w.filter((a) => a.linked && a.linked === a.states[0])];
   ok("houses by linking", same(await counts(), link.map((l) => l.length)), await counts());
-  await p.locator("#check").selectOption("form");
+  await p.locator("#checks [data-key=form]").click();
   await p.locator("#house").selectOption("wien-museum");
   const href = await p.locator("#details .quote").first().getAttribute("href");
   ok("example leads to the record", /^https:\/\/kulturpool\.at\/objekte\/[0-9a-f-]{36}$/.test(href), href);
@@ -107,6 +114,15 @@ const ok = (name, pass, got) => {
   await ready();
   ok("language keeps the view", (await text("#question")).includes(" is the most frequent form at ") && (await p.locator("#house").inputValue()) === "wien-museum", await text("#question"));
   ok("navigation is English again", (await text("#workspace-nav")).includes("Collections"), await text("#workspace-nav"));
+  await p.locator("#lang").click();
+  await ready();
+  await p.locator("#workspace-nav a").nth(1).click();
+  await p.waitForURL(/view=explore/);
+  await p.locator("#workspace-nav a").last().click();
+  await ready();
+  ok("the chosen language survives another view", (await p.locator(".houses").getAttribute("lang")) === "de" && (await text("#workspace-nav")).includes("Sammlungen"), p.url());
+  await p.locator("#lang").click();
+  await ready();
   for (const [ask, key] of [["who-where-when", "where-when"], ["what-who", "what"], ["nonsense", "where"]]) {
     await p.goto(`${U}&ask=${ask}&house=all&show=museum`);
     await ready();
@@ -127,7 +143,7 @@ const ok = (name, pass, got) => {
   ok("retry loads it", (await still.locator("#columns .count").count()) === 4, "");
 
   const w3 = await open({ viewport: { width: 1280, height: 800 } });
-  await w3.goto(U + "&ask=where-when");
+  await w3.goto(U + "&lang=en&ask=where-when");
   await w3.waitForSelector("[data-ready]");
   const { collections } = await w3.evaluate(() => fetch("data/workspace.json").then((r) => r.json()));
   const wayOf = async (id) => { await w3.locator("#house").selectOption(id); return w3.locator("#way").innerText(); };
@@ -138,8 +154,8 @@ const ok = (name, pass, got) => {
   const without = H.find((h) => !has(h));
   const drawn = H.filter((h) => has(h) && cubeOf(h)?.cube).sort((a, c) => cubeOf(a).count - cubeOf(c).count)[0];
   ok("house without place and time", (await wayOf(without.id)).includes("cannot show this institution"), await wayOf(without.id));
-  if (empty) ok("missing coordinates are said", (await wayOf(empty.id)).includes("not yet added in this build"), await wayOf(empty.id));
-  ok("house without open objects", (await wayOf(closed.id)).includes("is not in it"), await wayOf(closed.id));
+  if (empty) ok("missing coordinates are said", (await wayOf(empty.id)).includes("not yet added the coordinates"), await wayOf(empty.id));
+  ok("house without open objects", (await wayOf(closed.id)).includes("is not in the space-time cube"), await wayOf(closed.id));
   if (drawn) {
     const { cube, count } = cubeOf(drawn);
     ok("cube names its objects", (await wayOf(drawn.id)).startsWith(`Show ${cube.toLocaleString("en")} object`), await wayOf(drawn.id));

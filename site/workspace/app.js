@@ -542,6 +542,7 @@ export function startWorkspace(catalog) {
           setAddress: institutions => {
             route = { ...route, institutions };
             rememberRoute(true);
+            updateNavigation();
           },
           languageLink: institutions => ({
             href: routeQuery({ ...route, institutions }),

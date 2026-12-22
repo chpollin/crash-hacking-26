@@ -23,7 +23,7 @@ export function createFigure(svg, houses) {
   function draw(shown, columns, selected, graded) {
     const width = svg.getBoundingClientRect().width;
     const narrow = width < 560;
-    const height = narrow ? 260 : Math.max(300, Math.min(innerHeight - 380, 520));
+    const height = narrow ? 260 : Math.max(240, Math.min(innerHeight - 470, 520));
     svg.setAttribute("width", width);
     visible = shown;
     plan = layout(shown, columns, width, height - 3, narrow ? 22 : 30);

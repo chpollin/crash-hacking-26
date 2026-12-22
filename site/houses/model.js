@@ -44,10 +44,8 @@ export function columnsOf({ asked, check }, formCount) {
   };
 }
 
-/** Inside a column the larger share stands first and lowest, then the larger house. */
-export function ordered(houses, { asked }) {
-  return houses.toSorted((a, b) => share(b, asked) - share(a, asked) || b.n - a.n);
-}
+/** Inside a column the larger house stands first and lowest, because the names below tell the largest. */
+export const bySize = (houses) => houses.toSorted((a, b) => b.n - a.n);
 
 /**
  * The largest square that lets every column hold its houses, and the place of each house.

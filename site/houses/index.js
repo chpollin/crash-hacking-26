@@ -1,15 +1,38 @@
 /** What a catalogue says of one object, and in how many houses it is the same. */
 import { h, replaceKeepingFocus } from "../shared/dom.js";
-import { card, cubeLink, sentence } from "./card.js";
+import { card, cubeLink } from "./card.js";
 import { details } from "./details.js";
 import { createFigure } from "./figure.js";
-import { ASKS, CHECKS, QUESTIONS, columnsOf, joint, ordered, share, sumOf } from "./model.js";
+import { ASKS, CHECKS, FILLED, QUESTIONS, bySize, columnsOf, joint, largest, share, sumOf } from "./model.js";
 import { STRINGS } from "./strings.js";
 
 /** The first picture: an object with an image, a maker and a year, and without a place. */
 const FIRST = { house: "albertina", asked: "where" };
+const LANGUAGE = "institutions-language";
+/** How many of the largest houses are named below a column. More columns leave room for fewer. */
+const named = (columns) => Math.max(1, Math.min(3, 7 - columns));
 
 let loaded = null;
+
+/** The language of the address, then the one chosen before, then that of the browser. */
+function languageOf(asked) {
+  if (asked === "de" || asked === "en") return asked;
+  let chosen = null;
+  try {
+    chosen = localStorage.getItem(LANGUAGE);
+  } catch {
+    // A browser can refuse the storage. The language of the browser decides then.
+  }
+  return chosen === "de" || chosen === "en" ? chosen : navigator.language?.startsWith("de") ? "de" : "en";
+}
+
+function rememberLanguage(language) {
+  try {
+    localStorage.setItem(LANGUAGE, language);
+  } catch {
+    // Without storage the address keeps the language.
+  }
+}
 
 /** The counts of all houses, loaded once per visit. A failed load is tried again on the next call. */
 export async function loadHouses() {
@@ -33,18 +56,19 @@ function skeleton(t) {
       h("label", { for: "house", id: "house-label", text: t.house }),
       h("select", { id: "house" }),
       h("div", { id: "card" }),
-      h("div", { class: "said", "aria-live": "polite" }, h("p", { id: "sentence" }), h("div", { id: "way" })),
+      h("div", { class: "said", "aria-live": "polite" }, h("div", { id: "way" })),
     ),
     h(
       "section",
       { class: "overview", "aria-labelledby": "question" },
+      h("div", { class: "checks", id: "checks", role: "group", "aria-label": t.compare }),
       h("h2", { id: "question", "aria-live": "polite" }),
-      h("p", { class: "hint", id: "hint" }),
+      h("p", { class: "hint" }, h("span", { id: "hint" }), " ", h("span", { id: "outlined" })),
       svg,
       h("ol", { class: "columns", id: "columns" }),
-      h("p", { class: "hint", id: "counted" }),
-      h("label", { id: "check-label" }, t.compare, h("select", { id: "check" })),
+      h("p", { class: "hint" }, h("span", { id: "counted" }), h("span", { class: "largest", text: ` ${t.largest}` })),
       h("div", { id: "details", "aria-live": "polite" }),
+      h("p", { class: "hint", id: "limit" }),
     ),
     h("footer", {}, h("p", { id: "source" }), h("a", { id: "lang", lang: t.other[1], hreflang: t.other[1], text: t.other[0] })),
     h("div", { class: "house-tip", id: "tip", role: "status", hidden: true }),
@@ -59,7 +83,8 @@ function skeleton(t) {
  */
 export async function renderHouses({ container, page, address, setAddress, languageLink, cube, openCube, signal }) {
   const { houses } = page;
-  const lang = address.lang === "de" ? "de" : "en";
+  const lang = languageOf(address.lang);
+  rememberLanguage(lang);
   const t = STRINGS[lang];
   const root = h("div", { class: "houses", lang }, skeleton(t));
   const $ = (id) => root.querySelector(`#${id}`);
@@ -70,6 +95,7 @@ export async function renderHouses({ container, page, address, setAddress, langu
   };
   const forms = Object.fromEntries(QUESTIONS.map((key) => [key, page.forms[key].map((form) => form[lang])]));
   const figure = createFigure($("figure"), houses);
+  const largestFirst = bySize(houses);
   let state = readState();
 
   const houseNow = () => houses.find((house) => house.id === state.house);
@@ -91,10 +117,10 @@ export async function renderHouses({ container, page, address, setAddress, langu
     };
   }
 
-  /** Only what differs from the first picture stands in the address. */
+  /** The language and what differs from the first picture stand in the address. */
   function writeState() {
     const values = (language) => ({
-      lang: language === "de" ? "de" : null,
+      lang: language,
       ask: state.asked === FIRST.asked ? null : state.asked,
       check: view().check === "there" ? null : view().check,
       house: state.house === FIRST.house ? null : state.house,
@@ -110,7 +136,7 @@ export async function renderHouses({ container, page, address, setAddress, langu
     const { check } = view();
     const most = members.reduce((best, list, c) => (list.length > members[best].length ? c : best), 0);
     const part = t.part(num(members[most].length), num(houses.length));
-    if (check === "there") return [t.question.there(part, most, t.phrase[state.asked]), t.hint.there(houseNow().name)];
+    if (check === "there") return [t.question.there(part, most, t.phrase[state.asked]), state.asked === "where-when" ? t.hint.cube : t.hint.there];
     const hint = check === "meaning" ? t.hint.meaning[state.asked] : t.hint[check];
     if (!most) return [t.question.none(part, t.nouns[state.asked]), hint];
     if (check === "form") return [t.question.form(part, columnName(columns.keys[most])), hint];
@@ -130,18 +156,37 @@ export async function renderHouses({ container, page, address, setAddress, langu
     return group === "meaning" && h("span", { class: "why", text: t.explain[state.asked][at] });
   }
 
+  /** The largest houses of a column by name. A click opens one, so nobody has to search among squares. */
+  function largestOf(members, count) {
+    return h("ul", { class: "named" }, members.slice(0, count).map((house) => h("li", {}, h("button", { type: "button", onclick: () => change({ house: house.id }) }, house.name, " ", h("span", { class: "n", text: t.objects(num(house.n)) })))));
+  }
+
+  function renderOutlined() {
+    const house = houseNow();
+    const there = view().check === "there";
+    const part = share(house, view().asked);
+    const answer = view().check === "meaning" && house.answers[state.asked];
+    if (answer && answer.states[FILLED]) {
+      const at = largest(answer.meanings);
+      $("outlined").textContent = t.outlinedMeaning(house.name, t.columns.meaning[at], percent(answer.meanings[at] / answer.states[FILLED]), t.nouns[state.asked]);
+      return;
+    }
+    $("outlined").textContent = t.outlined(house.name, there && t.noun[state.asked], part ? percent(part) : null, num(house.n), house.n === 1);
+  }
+
   function renderFigure() {
     const columns = columnsOf(view(), page.forms[state.asked]?.length);
-    const { members, between } = figure.draw(ordered(houses, view()), columns, state.house, view().check !== "form");
+    const { members, between } = figure.draw(largestFirst, columns, state.house, view().check !== "form");
     const [question, hint] = wording(columns, members);
     $("question").textContent = question;
     $("hint").textContent = hint;
-    $("counted").textContent = t.counted(num(houses.length), state.asked.startsWith("where"));
+    $("counted").textContent = t.counted(num(largestFirst[0].n));
+    $("limit").textContent = t.limit(state.asked.startsWith("where"));
     root.style.setProperty("--asked", state.asked === "where-when" ? "color-mix(in oklab, var(--ask-where), var(--ask-when))" : `var(--ask-${state.asked})`);
     const list = $("columns");
     list.style.gridTemplateColumns = `repeat(${columns.keys.length}, minmax(0, 1fr))`;
     list.style.columnGap = `${between}px`;
-    list.replaceChildren(...columns.keys.map((key, c) => h("li", {}, h("span", { class: "count n", text: num(members[c].length) }), h("span", { class: "unit", text: ` ${t.unit(members[c].length)}` }), h("span", { class: "label", text: columnName(key) }), explained(key))));
+    list.replaceChildren(...columns.keys.map((key, c) => h("li", {}, h("span", { class: "count n", text: num(members[c].length) }), h("span", { class: "unit", text: ` ${t.unit(members[c].length)}` }), h("span", { class: "label", text: columnName(key) }), explained(key), largestOf(members[c], named(columns.keys.length)))));
   }
 
   function renderHouse() {
@@ -149,11 +194,11 @@ export async function renderHouses({ container, page, address, setAddress, langu
     $("house").value = house.id;
     $("figure").setAttribute("aria-label", house.name);
     replaceKeepingFocus($("card"), card(t, house, state.asked, (asked) => change({ asked })));
-    $("sentence").textContent = sentence(t, percent, house, state.asked);
+    renderOutlined();
     $("way").replaceChildren(...[cubeLink(t, num, house, state.asked, cube.get(house.id), openCube)].filter(Boolean));
     const { check } = view();
-    $("check-label").hidden = checksOf(state.asked).length < 2;
-    $("check").replaceChildren(...checksOf(state.asked).map((key) => h("option", { value: key, text: t.checks[key], selected: key === check })));
+    $("checks").hidden = checksOf(state.asked).length < 2;
+    replaceKeepingFocus($("checks"), [h("span", { class: "about", text: t.noun[state.asked] }), ...checksOf(state.asked).map((key) => h("button", { type: "button", "data-key": key, "aria-pressed": String(key === check), onclick: () => change({ check: key }), text: t.checks[key] }))]);
     const parts = details(t, { num, percent }, house, view(), forms).filter(Boolean);
     $("details").replaceChildren(...(parts.length ? [h("h3", { text: house.name }), ...parts, house.companions > 0 && h("p", { class: "hint", text: t.companions(house.companions) })].filter(Boolean) : []));
   }
@@ -165,10 +210,7 @@ export async function renderHouses({ container, page, address, setAddress, langu
     writeState();
     renderHouse();
     if (other) renderFigure();
-    else {
-      figure.select(state.house);
-      if (view().check === "there") $("hint").textContent = t.hint.there(houseNow().name);
-    }
+    else figure.select(state.house);
   }
 
   function showTip(event) {
@@ -207,7 +249,7 @@ export async function renderHouses({ container, page, address, setAddress, langu
     addEventListener("keydown", (event) => event.key === "Escape" && ($("tip").hidden = true), { signal });
     // The page scrolls inside the workspace pane, whose scroll event does not bubble.
     addEventListener("scroll", () => ($("tip").hidden = true), { passive: true, capture: true, signal });
-    for (const id of ["house", "check"]) $(id).addEventListener("change", (event) => change({ [id]: event.target.value }));
+    $("house").addEventListener("change", (event) => change({ house: event.target.value }));
     let width = innerWidth;
     addEventListener("resize", () => {
       if (innerWidth === width) return;

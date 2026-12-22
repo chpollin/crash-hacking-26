@@ -112,7 +112,12 @@ def _what(house: str, cho: dict) -> str | None:
 
 
 def _where(house: str, cho: dict) -> str | None:
-    made = [role.place for role in maker_roles(house, cho) if role.place]
+    # The role stands before the place in the record. Without it the value would look unexplained.
+    made = [
+        f"{role.role}: {role.place}"
+        for role in maker_roles(house, cho)
+        if role.place and not house_where.is_unknown(role.place)
+    ]
     labels = [value.label for value in house_where._values(cho, "spatial")]
     if slugify(house) not in house_where.COVERAGE_NOT_PLACE:
         labels += [
@@ -120,10 +125,10 @@ def _where(house: str, cho: dict) -> str | None:
             for value in house_where._values(cho, "coverage")
             if not house_where.coverage_is_date(value.label)
         ]
-    known = [label for label in [*labels, *made] if not house_where.is_unknown(label)]
+    known = [label for label in labels if not house_where.is_unknown(label)]
     return next(
         (label for label in known if house_where.place_form(label) != "other"),
-        next(iter(known), None),
+        next(iter([*known, *made]), None),
     )
 
 
