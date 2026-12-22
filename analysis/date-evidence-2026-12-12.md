@@ -6,7 +6,7 @@ The comparison weights each provider’s full-export proportion by its share of 
 
 The share of records labelled IMAGE in edmType rises from 55.73% in the export to 76.62% in S3. Reweighting alone gives 73.77%. The export also contains 4,848 records labelled 3D, 4,184 VIDEO and 86 SOUND. S3 contains only IMAGE and TEXT.
 
-A non-placeholder spatial label occurs in 951,218 records (35.73%) in the export and 204,480 (26.55%) in S3. The reweighted rate is 28.78%. This measure excludes coverage and currentLocation. A label does not establish a coordinate or the role of a place.
+A non-placeholder spatial label occurs in 951,218 records (35.73%) in the export and 204,480 (26.55%) in S3. The reweighted rate is 28.78%. This measure excludes coverage and currentLocation. The later [field use analysis](../knowledge/field-use-analysis.md) also reads coverage and the labels of makers and therefore reports a higher share. A label does not establish a coordinate or the role of a place.
 
 The profile checks HTTP and HTTPS strings in spatial, creator, subject and dcType against the eight vocabulary patterns in analysis/eda.py. GeoNames occurs in 118,169 records in the export and 2,030 in S3. The respective rates are 4.44% and 0.26%, with 0.27% after reweighting. Wikidata occurs in 107,558 records in the export and 1,241 in S3. URI matches do not establish that the identifiers resolve or that the links describe places.
 

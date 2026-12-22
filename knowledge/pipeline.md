@@ -118,8 +118,8 @@ python site/build_model_records.py --graph data/graph/S2 --out site/data --pilot
 For local acceptance, package the full workspace into a new output directory, serve that directory on loopback and open [the packaged workspace](http://127.0.0.1:8852/pages/).
 
 ```sh
-node scripts/prepare-pages-release.mjs data/qa-open-date-20261201/site/data data/qa-open-date-20261201/current-local-package
-python -m http.server 8852 --bind 127.0.0.1 --directory data/qa-open-date-20261201/current-local-package
+node scripts/prepare-pages-release.mjs data/site/full-open/data PACKAGE
+python -m http.server 8852 --bind 127.0.0.1 --directory PACKAGE
 ```
 
 The workspace exporter writes a content-addressed proposal index for each collection. The packager fills in missing indexes for older exports. Explore reads the indexes to find records with proposed places or dates. The same-value test combines methods on an individual claim before grouping by record. [Exporter projection](../site/workspace_proposals.py), [older export indexing](../scripts/index-workspace-proposals.mjs), [matching rules](../site/workspace/proposal-filter.js).

@@ -1,5 +1,7 @@
 # Board
 
+This board is a record of 30 November and 1 December 2026. Open work stands in the [journal](../knowledge/journal.md#open).
+
 ## Workspace usability review, 1 December 2026
 
 ### Current local acceptance
@@ -53,7 +55,7 @@ The About image cube draws on the 51 results for “Karl der Große”. Its loca
 
 The optional correspondence export in `86460ba` also admits undated objects. It produced 140,029 writer and 121,801 addressee proposals across 140,899 Wienbibliothek catalogue records. All 261,830 source references passed automated readback. The 139,382 creator-based writer proposals retain that derivation. The [decision register](../knowledge/plan.md#decisions) records the scope of scholarly confirmation. The local workspace still uses the separate full OPEN build named above. [Rule and evidence format](../knowledge/relations.md#dated-wienbibliothek-correspondence-in-the-full-open-export).
 
-Of those 140,899 records, 119,372 have proposals for both roles and 107,690 of those have an eligible catalogue date. The date describes creation in 107,688 cases and publication in two. A dispatch date requires separate evidence. Across the export, 1,368 records have multiple proposed recipients. A catalogue UUID can represent a bundle. [Local readback](../data/analysis/correspondence-export-readback.json).
+Of those 140,899 records, 119,372 have proposals for both roles and 107,690 of those have an eligible catalogue date. The date describes creation in 107,688 cases and publication in two. A dispatch date requires separate evidence. Across the export, 1,368 records have multiple proposed recipients. A catalogue UUID can represent a bundle. The local readback `data/analysis/correspondence-export-readback.json` is not versioned.
 
 The full search for “Karl der Große” spans seven institutions and includes 42 dated catalogue objects. For instance, 1884 dates the MAK photograph of a representation of the coronation. A historical itinerary would need a separate source for each event, its date and its location. The object can then be linked as a later representation. The human operator chose the existing Map and Space-time cube views for the historical itinerary. The case and selected station travel together in the workspace URL. This integration follows the frozen revision below.
 

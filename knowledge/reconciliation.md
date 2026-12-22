@@ -24,7 +24,7 @@ How stage 4 of the [pipeline](pipeline.md) decides which authority place a place
 
 ## Reading a link in the December export
 
-A shared place node can collect identifiers from several records. A disputed URI selected from that node can appear beside a statement whose source value contains no identifier. Check the [replay](../analysis/place-replay-2026-12-12.md) for node order and URI spelling, then the [value selection](../analysis/value-selection-2026-12-12.md) for the field, position and identifier path. A match elsewhere in the same field is insufficient. Report withheld cases with retained cases by field. A current location and a place of manufacture answer different questions. This display experiment leaves the stage 4 cascade unchanged.
+A shared place node can collect identifiers from several records. A disputed URI selected from that node can appear beside a statement whose source value contains no identifier. Check the [replay](../analysis/place-replay-2026-12-12.md) for node order and URI spelling, then the [value selection](../analysis/value-selection-2026-12-12.md) for the field, position and identifier path. A match elsewhere in the same field is insufficient. In the December build a disputed link mostly means that its authority record was missing from the cache of an offline run. All links it doubts carry the reason `unreadable`, and none was found to name another place. Report withheld cases with retained cases by field. A current location and a place of manufacture answer different questions. This display experiment leaves the stage 4 cascade unchanged.
 
 ### Withheld links in Graz
 
@@ -129,7 +129,7 @@ For a full graph, rebuild the relations against this result before running stage
 
 ## Open cases by reason
 
-The cascade leaves the following known cases open or decides them wrongly. The list is the reconciliation part of the P4 case list, which [benchmark.md](benchmark.md#prompts) links instead of repeating, and the hierarchy groups that the wording alone marks as P4 stand in [case-catalogue.md](case-catalogue.md#case-groups-per-prompt).
+The cascade leaves the following cases open or decides them wrongly, as far as agents have found them. No person has judged them. The list is the reconciliation part of the P4 case list, which [benchmark.md](benchmark.md#prompts) links instead of repeating, and the hierarchy groups that the wording alone marks as P4 stand in [case-catalogue.md](case-catalogue.md#case-groups-per-prompt).
 
 - Ambiguous: München and Weimar, unresolved in GND and Wikidata, and the 82 labels on which GND and Wikidata pick different places in the reconciliation test (`data/spacetime/recontest/labels.jsonl`).
 - Compound label: comma-joined values of READ-COOP ("Gemeinde Magdalensberg, Kaernten, Österreich") and Künstlerhaus-Archiv ("Reichenberg, Gewerbemuseum"), which neither service resolves.

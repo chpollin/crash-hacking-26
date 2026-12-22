@@ -43,7 +43,7 @@ At Wienbibliothek, 93,133 of 118,097 records whose graph title starts with “Br
 
 ### A link inherited from a shared place
 
-The 338,851 detail entries contain 279,862 disputed identities and 58,989 unknown identities. There are no accepted matches in this build. Of the 279,862 links, 113,762 occur in the corresponding raw field. For 166,100 (59.35%) the URI is absent there, comprising 161,248 in spatial, 4,306 in coverage and 546 in subject. The latter group of 166,100 affects 162,507 distinct records (21.10% of S3).
+The 338,851 detail entries contain 279,862 disputed identities and 58,989 unknown identities. There are no accepted matches in this build. It ran offline with an incomplete authority cache, and every doubted link in its report carries the reason `unreadable`. Disputed here therefore means unchecked and not contradicted. Of the 279,862 links, 113,762 occur in the corresponding raw field. For 166,100 (59.35%) the URI is absent there, comprising 161,248 in spatial, 4,306 in coverage and 546 in subject. The latter group of 166,100 affects 162,507 distinct records (21.10% of S3).
 
 The comparison checks all nested HTTP(S) strings in the named field, ignoring scheme and trailing slashes. A match can concern another value of that field. Absence does not rule out an equivalent identifier or a statement elsewhere. Neither result decides whether the identification is correct. The detail export can select a disputed link from the shared node when a local link is missing (site/workspace_evidence.py, _identity). The count measures field evidence, not the frequency of that code path.
 

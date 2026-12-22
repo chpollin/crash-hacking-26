@@ -26,7 +26,7 @@ What the Space Time (Kulturpool) Cube, the web application with its knowledge gr
 
 ### Functional requirements
 
-The [collection workspace decision](plan.md#display-and-design) governs the current local interface. FR-06, FR-07 and FR-10 document the Explore controls in the public S2 demo.
+The [collection workspace decision](plan.md#display-and-design) governs the current local interface. FR-04 (shared compressed scale), FR-06, FR-07, FR-08 and FR-10 describe the public S2 demo. The workspace has a linear time axis fitted to the selection, groups by place ID without district levels, and shows specimens by default.
 
 - **FR-01 Graph.** One JSON-LD graph holds every Kulturpool record of the material ([plan.md](plan.md#material)), also those without place or date, with its normalised time spans and its place statements, each carrying its provenance, as [data-model.md](data-model.md) defines.
 - **FR-02 Places.** Every distinct place label is reconciled once through the cascade of [reconciliation.md](reconciliation.md); places carry granularity, authority identifiers, their enclosing places and coordinates from an authority record only ([data-model.md](data-model.md#entities)).
@@ -202,11 +202,11 @@ The local full OPEN workspace opens on Home. Collections selects the working set
 
 Provenance shows, per collection and for date, place, person and object type, how many objects have a value supplied by the institution, normalised by a rule, unreadable, added by a rule or an LLM as a proposal, stated as none, or missing. A cell opens its producers and reasons and the collection in Explore. The fixture checks individual states. The [December S3 recount](journal.md#2026-12-09-count-the-provenance-view-over-the-open-holding) checks the aggregate under offline conditions ([design](../site/DESIGN.md#provenance-view), [checks](testing.md#provenance-view)).
 
-The table below records the earlier S2 pilot and its planned extensions.
+The table below records the earlier S2 pilot, its planned extensions and the view Institutions of the workspace.
 
 | View | Purpose | Data basis | State |
 |---|---|---|---|
-| Start page (`site/index.html`, `site/shared/start.js`) | entry into the views of the whole holding, without a demo cube (plan.md › No demo) | site export | built |
+| Start page (`site/index.html`, `site/shared/start.js`) | entry into the views of the whole holding, without a demo cube (plan.md › No demo) | site export | superseded by Home of the workspace, no address opens it |
 | Map with time band (`site/geo/`) | places over time, semantic zooming, list of a selection | `data/graph/<sample>/` via the site export | built; Europe map and shared time scale in UI-02 |
 | Cube view | the same selection with time as vertical axis | site export | the Space-time cube view (`site/geo/cube.js`); the start-page cube was removed with the demo |
 | Explore (`site/explore/`) | collection chronology matrix, collection coverage, aligned decade distributions for two collections, and groups of undated and unplaced objects with source details | aggregate export, bin files and per-collection companions | S2 demo and local full OPEN export |

@@ -50,6 +50,12 @@ A collection checkbox selects all its objects. Individual type controls select t
 
 Opening the selection applies it. Direct navigation from Collections to Explore, Map or Space-time cube also carries the current draft. An optional comparison selects keys shared by all participating subsets. Geographic keys require an identified place and an explicit shared role. Person keys use authority identifiers. Period comparisons use an inclusive window and dating role. Both a claim and its identity link must qualify. [Selection rules](workspace/selection.js).
 
+### Shared catalogue records
+
+The selected-place detail lists other plotted places with at least one of the selected catalogue records. Each count is the intersection of distinct object IDs in the active filters, using the selected group or collection segment. Opening the list draws dashed lines from that place to its visible neighbours, on the floor in the Cube. Each row opens just those shared records in Explore.
+
+The Revolution search in the local full OPEN build `22fa4ac4305126b9c6c6ec56` returns 2,656 Wienbibliothek objects, of which 2,530 plot at 39 places under the publication-place filter. There are 289 distinct records at two or more of these places, yielding 69 unordered place pairs. Wien and Österreich share 167 records, Wien and Ungarn share 22, and Wien and Prag share eight. The Prague broadside `3f95aaa5-791f-4a39-948d-b862babd5712` includes `[Wien]`, `Prag` and `Wien` in the original spatial field. The title names the shelling of Prague. The lines show catalogue co-occurrence. The publication-place filter uses the pipeline's role assignment, which derives the role for this record from the provider's spatial field.
+
 ### Object search
 
 The bookmark saves an object by Kulturpool ID. On a group it saves the remaining members. A filled bookmark identifies a fully saved object or group and offers removal. The bookmark in the navigation opens the Basket and shows its unique object count. Saved objects persist in the same browser. Researchers can inspect and filter the list or download the whole Basket as CSV with titles, collections, types, dates, identifiers and object links.
@@ -104,9 +110,9 @@ Use spacing for groups and a subtle divider where readers need to track a table 
 
 [Albertina source sample](../analysis/albertina-place-sample.md) and [workspace checks](../knowledge/testing.md#collection-workspace).
 
-### Explore design target
+### Explore
 
-Researchers use Explore to find objects, see which collections hold them, inspect source metadata and save objects to the Basket. The following grouping and layout describe the design target. Collections supplies an applied working set, and Map and Space-time cube can supply a focused object set. The search field identifies the active scope. For a working set it reads `Search these objects`. An explicit `Search all collections` action switches to the release-wide scope.
+Researchers use Explore to find objects, see which collections hold them, inspect source metadata and save objects to the Basket. The following grouping and layout are the design the view was built to. Collections supplies an applied working set, and Map and Space-time cube can supply a focused object set. The search field identifies the active scope. For a working set it reads `Search these objects`. An explicit `Search all collections` action switches to the release-wide scope.
 
 ```text
 Desktop, 1280 px
@@ -367,7 +373,7 @@ Source: [knowledge/plan.md, Decisions](../knowledge/plan.md#decisions), and the 
 
 - `site/shared/` contains the filter and count model, URL state, sidebar, time histogram, record drawer and view registry. Its model serves the same filtered counts to all three views.
 - `site/geo/` contains the geographic projections, canvas renderer, semantic zoom, selection controls and local basemap layers for Map and Space-time cube.
-- `site/assets/basemap.json`: Europe base map (window lon −25 to 60, lat 34 to 72), cut by `site/make_basemap.py` from Natural Earth 1:50m coastline (4.1.0), rivers and lake centerlines (5.0.0) and admin 0 land boundaries (5.1.0), public domain, credited in the info dialog. `site/vendor/openseadragon/`: OpenSeadragon 6.1.1 (BSD-3, `LICENSE.txt`, `SOURCE.txt`) for IIIF deep zoom.
+- `site/assets/basemap.json`: Europe base map (window lon −25 to 60, lat 34 to 72), cut by `site/make_basemap.py` from Natural Earth 1:50m coastline (4.1.0), rivers and lake centerlines (5.0.0) and admin 0 land boundaries (5.1.0), public domain, credited in the info dialog. `site/vendor/openseadragon/`: OpenSeadragon 6.1.1 (BSD-3, `LICENSE.txt`, `SOURCE.txt`), planned for IIIF deep zoom and loaded by no module so far.
 - `site/explore/` groups records by collection, decade and place. It opens details from geographic bins or a collection-specific file for undated and unplaced objects. Model evidence uses the same catalogue IDs.
 - `site/main.js` imports the views and starts the shell; further views (`site/categorial/`, `site/relational/`, the LLM Lab) register the same way without touching `site/geo/`.
 
@@ -405,7 +411,7 @@ The source glyphs identify provenance in research figures and evidence displays.
 - A geographic group keeps a single disc even when it includes several placement sources. A separate finer-place suggestion uses a small diamond. The selected mark carries a place label.
 - Licence classes are steps of one green: `--lic-open` #1e6b3c (OPEN), `--lic-by` #3e9a5f (CC BY with BY-SA), `--lic-nc` #8fca9f (CC BY-NC with BY-NC-SA, below 3:1, so always outlined).
 - Quantities and ordered classes use the ink ramp `--heat-min` to `--heat-max`. Darker marks indicate a larger count, finer granularity or higher date precision, depending on the chart. In the two-collection timeline, a blue square and a berry-coloured circle identify the named series on a common scale. The colours follow the two comparison slots. Selecting a different collection changes the name attached to that slot.
-- The teal accent identifies interactive controls and keyboard focus. A dark nameplate identifies the selected geographic mark.
+- The accent identifies interactive controls and keyboard focus. It was teal in this interface and is burgundy in the workspace. A dark nameplate identifies the selected geographic mark.
 - The site stays light; the `--dark-*` tokens serve slides and figures on the dark ground `--dark-ground` #15191e.
 - Meaning never rests on colour alone: the point marks differ in shape, `--rule` (2.8:1 on white) never stands without its dotted or hatched form or a label, and `--noplace-fill` always carries its outline.
 - Check: `tests/site/test_palette.py` reads `tokens.css` and computes WCAG contrast and the smallest pairwise CIEDE2000 after Machado 2009 simulation at severity 1 over institution, authority, rule, LLM and no-place line; it fails below ΔE 13. Values at b322859:
@@ -415,12 +421,6 @@ The source glyphs identify provenance in research figures and evidence displays.
   | light, white | ink 15.8, auth 4.4, rule 2.8, llm 3.2, no-place line 3.7 | 15.9 | 14.7 | 16.7 | 13.8 |
   | dark, #15191e | inst 14.5, auth 5.3, rule 9.3, llm 6.7, no-place line 5.9 | 14.9 | 16.3 | 15.6 | 15.0 |
   | licence greens, white | 6.5, 3.5, 1.9 | 16.5 | 15.5 | 16.6 | 16.5 |
-
-#### Shared catalogue records
-
-The selected-place detail lists other plotted places with at least one of the selected catalogue records. Each count is the intersection of distinct object IDs in the active filters, using the selected group or collection segment. Opening the list draws dashed lines from that place to its visible neighbours, on the floor in the Cube. Each row opens just those shared records in Explore.
-
-The Revolution search in the local full OPEN build `22fa4ac4305126b9c6c6ec56` returns 2,656 Wienbibliothek objects, of which 2,530 plot at 39 places under the publication-place filter. There are 289 distinct records at two or more of these places, yielding 69 unordered place pairs. Wien and Österreich share 167 records, Wien and Ungarn share 22, and Wien and Prag share eight. The Prague broadside `3f95aaa5-791f-4a39-948d-b862babd5712` includes `[Wien]`, `Prag` and `Wien` in the original spatial field. The title names the shelling of Prague. The lines show catalogue co-occurrence. The publication-place filter uses the pipeline's role assignment, which derives the role for this record from the provider's spatial field.
 
 ### Semantic zoom (ZOOM-01, approved by the human operator 2026-11-30)
 

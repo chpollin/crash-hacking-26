@@ -55,7 +55,7 @@ For the paper, start with the [field use analysis](field-use-analysis.md) of all
 | [operators.md](operators.md) | Governance | Which operator owns which package and which paths, and which agents and LLMs built, reviewed and ran in the pipeline? |
 | [journal.md](journal.md) | Provenance | What is open, and how did we get here? Read its section Open first. |
 
-The [Collections and Search plan](collections-search-plan.md) distinguishes working sets from release-wide retrieval. The [site design](../site/DESIGN.md#collection-workspace) describes the interface and export. The [coordination board](../mission-control/board.md) tracks current assignments and preserves earlier lane closures. The [vault home](../vault/HOME.md) introduces the generated knowledge layer, and [the data profile](data.md) explains the figures in `knowledge/figures/`.
+The [Collections and Search plan](collections-search-plan.md) distinguishes working sets from release-wide retrieval. The [site design](../site/DESIGN.md#collection-workspace) describes the interface and export. The [coordination board](../mission-control/board.md) records the assignments and lane closures of 30 November and 1 December 2026. The [vault home](../vault/HOME.md) introduces the generated knowledge layer, and [the data profile](data.md) explains the figures in `knowledge/figures/`.
 
 ## Reading paths
 

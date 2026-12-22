@@ -27,13 +27,13 @@ What the Kulturpool holding delivers, field by field, and what its place and dat
 
 For the 8 December archive, see [selection and provider labels](#date-selection-in-the-december-export) and [graph coverage](#place-evidence-in-the-december-graph). Local paths such as `data/samples/stats.json` reflect the last build. Check the archive digest before comparing runs.
 
-Unless a later export is named, counts are a snapshot of the export of 26 November 2026 and the harvest of 30 November 2026. The script outputs under Reproducing the figures are their source of truth, and this document keeps the counts a decision rests on. The figures in [figures/](figures/) cover every record, as the material does ([plan.md](plan.md#material)), that is the 2,662,345 records of 177 [providers](#provider-and-collection) in `data/samples_all/` (analysis name A3). Numbers in the text count the 770,175 records [OPEN by aggregation rights](#open-by-aggregation-rights) unless a passage says otherwise, because the text predates the widening of the material. The undated figure covers these records only, because Kulturpool's `dateMin` exists for the harvested records alone, and the harvest holds the records OPEN by aggregation rights. Where the other figures need a date and `dateMin` is missing, they take the years in the date fields. The figures sort records into five licence classes that follow the image rule of [plan.md](plan.md#material), [image class OPEN](#image-class-open) (Public Domain, CC0), CC BY (with BY-SA) and CC BY-NC (with BY-NC-SA), ND / NoC-NC (CC BY-ND, CC BY-NC-ND and rightsstatements NoC-NC, shown unchanged or non-commercially), and not shown (InC, InC-EDU, NKC, other and missing rights). The SVGs are rendered by `analysis/figures.py` with the colours of [plan.md](plan.md#display-and-design) (Colours); each answers the question in its title, and its explanation and source stand in its description and in `figures/index.json`.
+Unless a later export is named, counts are a snapshot of the export of 26 November 2026 and the harvest of 30 November 2026. The scripts named under Reproducing the figures produce them. Their local outputs have since been overwritten by the December export, and this document keeps the counts a decision rests on. The figures in [figures/](figures/) cover every record, as the material does ([plan.md](plan.md#material)), that is the 2,662,345 records of 177 [providers](#provider-and-collection) in `data/samples_all/` (analysis name A3). Numbers in the text count the 770,175 records [OPEN by aggregation rights](#open-by-aggregation-rights) unless a passage says otherwise, because the text predates the widening of the material. The undated figure covers these records only, because Kulturpool's `dateMin` exists for the harvested records alone, and the harvest holds the records OPEN by aggregation rights. Where the other figures need a date and `dateMin` is missing, they take the years in the date fields. The figures sort records into five licence classes that follow the image rule of [plan.md](plan.md#material), [image class OPEN](#image-class-open) (Public Domain, CC0), CC BY (with BY-SA) and CC BY-NC (with BY-NC-SA), ND / NoC-NC (CC BY-ND, CC BY-NC-ND and rightsstatements NoC-NC, shown unchanged or non-commercially), and not shown (InC, InC-EDU, NKC, other and missing rights). The SVGs are rendered by `analysis/figures.py` with the colours of [plan.md](plan.md#display-and-design) (Colours); each answers the question in its title, and its explanation and source stand in its description and in `figures/index.json`.
 
 ## Terms
 
 ### OPEN by aggregation rights
 
-A record is OPEN by aggregation rights when the `edmRights` of its aggregation is the Public Domain Mark or CC0, as `scripts/sample.py` counts it. The sample stages and the harvest select by this criterion, so the 770,175 records of S3 are the records OPEN by aggregation rights. The OPEN filter of the Kulturpool search is a different reading, which the section Rights compares.
+A record is OPEN by aggregation rights when the `edmRights` of its aggregation is the Public Domain Mark or CC0, as `scripts/sample.py` counts it. The sample stages and the harvest select by this criterion, so the 770,175 records of S3 are the records OPEN by aggregation rights in the November export. The December export has 770,282 of them in 36 collections, with Stift Klosterneuburg as the new one. The OPEN filter of the Kulturpool search is a different reading, which the section Rights compares.
 
 ### Image class OPEN
 
@@ -99,11 +99,17 @@ Completeness differs more between providers than between fields (`analysis/eda.p
 
 ![How full are the records of each collection?](figures/02-completeness.svg)
 
+All records, export of 26 November 2026.
+
 ![How many records of each collection carry a place, a date, both or neither?](figures/01-place-and-date.svg)
 
-Authority vocabularies differ by provider. GND covers nearly all records of Wienbibliothek, the Nationalbibliothek, the Volkskundemuseum, Belvedere and the Graz Museum (through the `exactMatch` of its subject concepts) and most of Albertina and the Akademie. Iconclass covers nearly all of Wien Museum and the Jüdisches Museum. Getty AAT covers Salzburg Museum and Keltenmuseum fully, MAK mostly and Albertina partly, ULAN the Museum der Moderne Salzburg. GeoNames appears for MAK (its building), Mahler Gesellschaft, the Freud Museum and part of Belvedere, Wikidata and VIAF only in the ARCHE-hosted providers and the Jüdisches Museum. OÖ Landes-Kultur, READ-COOP, WIFAR and most local museums carry no URI at all.
+All records, export of 26 November 2026.
+
+Among the records OPEN by aggregation rights, authority vocabularies differ by provider. GND covers nearly all records of Wienbibliothek, the Nationalbibliothek, the Volkskundemuseum, Belvedere and the Graz Museum (through the `exactMatch` of its subject concepts) and most of Albertina and the Akademie. Iconclass covers nearly all of Wien Museum and the Jüdisches Museum. Getty AAT covers Salzburg Museum and Keltenmuseum fully, MAK mostly and Albertina partly, ULAN the Museum der Moderne Salzburg. GeoNames appears for MAK (its building), Mahler Gesellschaft, the Freud Museum and part of Belvedere, Wikidata and VIAF only in the ARCHE-hosted providers and the Jüdisches Museum. OÖ Landes-Kultur, READ-COOP, WIFAR and most local museums carry no URI at all.
 
 ![Which authority vocabularies does each collection link to?](figures/03-vocabularies.svg)
+
+All records, export of 26 November 2026.
 
 ### Object types in the OPEN workspace
 
@@ -158,6 +164,8 @@ Descriptions are longest at the Mahler Gesellschaft (formulaic concert programme
 
 ![In which formats do the institutions write their dates?](figures/09-date-formats.svg)
 
+All records, export of 26 November 2026.
+
 ### Roles inside date strings
 
 Four providers write the role of a date into the date string, as a prefix or a note in parentheses (`analysis/time_place_detail.py`, `data/analysis/detail_S3.md`, item 2, with counts per term).
@@ -177,6 +185,8 @@ Interval widths differ by provider (`data/analysis/eda_S3.md`). Single years dom
 
 ![How precise are the dates?](figures/06-interval-width.svg)
 
+All records, export of 26 November 2026.
+
 ### How far the derived span can be trusted
 
 In 523,233 of the 526,572 dated records that also have a year in `created`, `date`, `temporal` or `issued`, the year of `dateMin` equals the earliest year in that text (`analysis/profile_fields.py`, `field_profile.json`). The derivation is mostly faithful, and it loses information in four observed ways.
@@ -194,13 +204,17 @@ The [December comparison](../analysis/decades-2026-12-12.md) selects equal prima
 
 ![In which decade does the derived time span of each record begin?](figures/04-decades.svg)
 
+All records, export of 26 November 2026.
+
 ![Which periods does each collection cover?](figures/05-provider-decade.svg)
+
+All records, export of 26 November 2026.
 
 ### Conflicts between date fields
 
-19,005 records carry years in two or more of `created`, `date`, `temporal` and `issued`, and in 759 of them the years do not overlap (`data/analysis/detail_S3.md`, item 1). The November comparison found no conflicts at Salzburg Museum, Keltenmuseum, READ-COOP or Mahler Gesellschaft. The [December date audit](../analysis/date-evidence-2026-12-12.md) distinguishes exact repetition from a year paired with a longer interval starting in that year.
+19,005 records carry years in two or more of `created`, `date`, `temporal` and `issued`, and in 759 of them the years do not overlap (`data/analysis/detail_S3.md`, item 1). Different years are not by themselves a contradiction, because the fields can refer to different events. The November comparison found none at Salzburg Museum, Keltenmuseum, READ-COOP or Mahler Gesellschaft. The [December date audit](../analysis/date-evidence-2026-12-12.md) distinguishes exact repetition from a year paired with a longer interval starting in that year.
 
-| Provider | Conflicting records | Example |
+| Provider | Records with different years | Example |
 |---|---|---|
 | Wien Museum | 567 of 646 | "Contrafactur, wie der Türck Wien belagert, Anno 1529": `created` 1869, `date` 1529 |
 | Wienbibliothek im Rathaus | 109 of 2,817 | `temporal` "Geschichte 1817", `issued` 1819 |
@@ -227,7 +241,7 @@ Run `python -m analysis.date_selection` in the repository root with the 8 Decemb
 | Four-digit year detected | 2,151,786 (80.82%) | 621,082 (80.63%) |
 | Year detected without a label in the four fields | 266,704 | 81,760 |
 
-A field counts once if `eda.values_of` returns a nonblank label in `created`, `date`, `issued` or `temporal`. Even a placeholder can occupy a field. The independent year test uses `eda.text_years`, which also reads date-like `coverage`. This explains how the year count can exceed the label count. A year match alone establishes neither the role of the date nor eligibility for the time axis.
+A field counts once if `eda.values_of` returns a nonblank label in `created`, `date`, `issued` or `temporal`. Even a placeholder can occupy a field. The independent year test uses `eda.text_years`, which also reads date-like `coverage`. This explains how the year count can exceed the label count. A year match alone establishes neither the role of the date nor eligibility for the time axis. The [field use analysis](field-use-analysis.md) reports higher shares for place and date, because it also accepts dates without a four-digit year and reads the places and dates in the labels of makers.
 
 The similar year shares hide a difference in field structure. Three provider labels account for 62.2% of all records with multiple labelled fields. The selection excludes eSel.at and Vorarlberger Landesbibliothek and retains none of the Austrian National Library's records with multiple labelled fields. Multiple fields may repeat a date. Conversely, one field can express several roles, as the Academy examples below show.
 
@@ -304,7 +318,7 @@ The 131,827 records all carry a title and an identifier, nearly all an object ty
 
 Without inventory numbers, 42,962 of the 131,827 records (33 %) have at least one route, most of them through the creator. In an agentic review (an agent, not a person) of a sample of 40 records with a route, every creator route gave only a coarse span, every inventory year named something other than the creation, and the few title and description years dated the record. These observations hold for the 40 records and give no share per route over the holding. Some Wienbibliothek creator ids lie under the GND namespace but are local ids ("M09H-10083") that a lookup cannot resolve. OÖ Landes-Kultur's undated specimens have no route: their titles name only the taxon, and the year in "Phalium glaucum (Linnaeus, 1758)" dates the first description of the species.
 
-How these findings enter the graph is set in the journal, [Details derived from the principles](journal.md#2026-11-30-details-derived-from-the-principles): the pipeline parses the date fields itself with origin `rule`, which places the first group and needs a rule for spreadsheet serial days; "undated by the institution" stays apart from "no date given"; creator life spans appear as wide rule spans, off by default; inventory years stay out. The gaps are the `kp:dateGap` values of [data-model.md](data-model.md#record).
+How these findings enter the graph is set in the journal, [Details derived from the principles](journal.md#2026-11-30-details-derived-from-the-principles): the pipeline parses the date fields itself with origin `rule`, which places the first group and reads spreadsheet serial days by a rule of its own; "undated by the institution" stays apart from "no date given"; creator life spans appear as wide rule spans, off by default; inventory years stay out. The gaps are the `kp:dateGap` values of [data-model.md](data-model.md#record).
 
 ![What do undated records carry, and which routes to a date exist?](figures/12-undated.svg)
 
@@ -316,7 +330,7 @@ The expanded S2 graph has 3,090 placed records out of 7,892. A comparison by Kul
 
 ### Place coverage in the full OPEN workspace
 
-The local presentation uses full OPEN build `22fa4ac4305126b9c6c6ec56` from the 26 November 2026 export. The table counts distinct catalogue IDs with all place roles and proposals enabled and no year filter. The map requires eligible coordinates. The geographic cube additionally requires an eligible catalogue date. Each distinct place ID produces one group on the map. A record can belong to several groups. [Selection rules](../site/workspace/selection.js) and [geographic grouping](../site/workspace/geography-model.js).
+The figures of this section come from the full OPEN build `22fa4ac4305126b9c6c6ec56` of the 26 November 2026 export, which is no longer kept locally. The local build of the December export has no coordinates for these places. The table counts distinct catalogue IDs with all place roles and proposals enabled and no year filter. The map requires eligible coordinates. The geographic cube additionally requires an eligible catalogue date. Each distinct place ID produces one group on the map. A record can belong to several groups. [Selection rules](../site/workspace/selection.js) and [geographic grouping](../site/workspace/geography-model.js).
 
 | Collection | Catalogue objects | Objects on the map | Distinct mapped places | Objects in the geographic cube |
 |---|---:|---:|---:|---:|
@@ -331,7 +345,7 @@ The [Vienna presentation link](../site/workspace/presentation-examples.js) selec
 
 ### How Explore counts proposals
 
-Each matching catalogue ID counts once. In the same local build, 179,793 objects have a rule-based place proposal. One of these also has an LLM proposal on the same value. No workspace record has a proposed dating from either method. That count includes additional exported time spans as well as the primary dating. Rule normalization of an asserted institutional date leaves its review status intact. These counts describe the evidence available in Explore, including its archived Rome claim. [Export and indexing](pipeline.md#package-the-public-workspace-for-two-hosts), [matching rules](../site/workspace/proposal-filter.js).
+Each matching catalogue ID counts once. In the same build of November, 179,793 objects have a rule-based place proposal. One of these also has an LLM proposal on the same value. No workspace record has a proposed dating from either method. That count includes additional exported time spans as well as the primary dating. Rule normalization of an asserted institutional date leaves its review status intact. These counts describe the evidence available in Explore, including its archived Rome claim. [Export and indexing](pipeline.md#package-the-public-workspace-for-two-hosts), [matching rules](../site/workspace/proposal-filter.js).
 
 For Albertina record `4231bb7f-6bcc-4e66-8985-bb038b396067`, DeepSeek extracted “Rom” from the first three characters of the Marcellus-Theater title and proposed the depicted-place role. The rule `gnd-unqualified-name` linked that value to GND 4050471-2, which supplies the coordinates. Both proposals retain their own producer and remain unreviewed. Explore adds this frozen S2 claim to the matching full OPEN record. [Archived claim and source span](../site/workspace/rome-evidence.json), [frozen model run](../pipeline/frozen/deepseek-s2-extension/README.md) and [browser checks](testing.md#proposal-filter-checks).
 
@@ -341,7 +355,11 @@ For Albertina record `4231bb7f-6bcc-4e66-8985-bb038b396067`, DeepSeek extracted 
 
 ![At which granularity do the collections name places?](figures/07-place-granularity.svg)
 
+All records, export of 26 November 2026.
+
 ![Which place labels do the collections use most often?](figures/10-top-places.svg)
+
+All records, export of 26 November 2026.
 
 ### Cleaning place labels
 
@@ -355,7 +373,7 @@ Historical names occur for 44 of the 49 listed former German or Italian names of
 
 What a label means differs per provider, and only the Akademie states it ("Dargestellter Ort" and "Herstellungsort", each also in English as "depicted site" and "place of manufacture"). The column Observed role is this profile's reading. Which role the graph assigns is decided in [plan.md](plan.md#places-and-time) (Place roles) and implemented in `pipeline/roles.py`.
 
-All 1,577 `kp:depictedPlace` statements in the S3 graph come from the Kunstsammlungen der Akademie der bildenden Künste Wien. Of these, 907 carry a proposed reconciliation link and 670 carry no link. The graph therefore gives no example of matching explicit depicted-place roles across two providers. The acceptance cases use [documented overlaps](testing.md#collection-workspace) in this dataset.
+All 1,577 `kp:depictedPlace` statements in the S3 graph of November come from the Kunstsammlungen der Akademie der bildenden Künste Wien. Of these, 907 carry a proposed reconciliation link and 670 carry no link. The graph therefore gives no example of matching explicit depicted-place roles across two providers. The acceptance cases use [documented overlaps](testing.md#collection-workspace) in this dataset.
 
 | Provider | `spatial` content | Observed role |
 |---|---|---|
@@ -371,7 +389,7 @@ All 1,577 `kp:depictedPlace` statements in the S3 graph come from the Kunstsamml
 | Sigmund Freud Museum | places in `coverage` | not stated |
 | Richard Simoncic-Museum, Otto Berger Heimatmuseum, Ofenkachelmanufaktur Erndt and other local museums | the museum's own village in most records | not stated, likely find or holding place |
 
-Three of the five largest providers (OÖ Landes-Kultur, Albertina, MAK) deliver no usable place in the profiled place fields, and a fourth, Wien Museum, only in part. OÖ Landes-Kultur has neither place field nor a locality in description or EDM, only a ZOBODAT link, so its specimens cannot be placed from Kulturpool data. MAK states only its building. Wien Museum places two fifths of its records by district.
+Three of the five largest providers (OÖ Landes-Kultur, Albertina, MAK) deliver no usable place in the profiled place fields, and a fourth, Wien Museum, only in part. OÖ Landes-Kultur has neither place field nor a locality in description or EDM, only a ZOBODAT link, so its specimens cannot be placed from Kulturpool data. In these fields MAK states only its building. It writes places into the labels of its makers, as in “Entwurf: Wien, 1931”, which the pipeline does not read and the [field use analysis](field-use-analysis.md#findings) counts. Wien Museum places two fifths of its records by district.
 
 ### Albertina place evidence in S3
 
@@ -388,6 +406,8 @@ Most title hits fall to Albertina ("Beschrifteter Grundriss vom Marsfeld in Pari
 The matches include homonyms. "Paris", "Hall" and "Frauenfeld" are author names in the OÖ taxa, "Leiden" stands in "Leiden Christi", "Horn", "Hagen" and "Fulda" are surnames, "Quelle", "Sommer" and "Essen" common nouns. An agentic review (an agent, not a person) of 100 matched records, stratified by provider, found a place of the record in 66, a real place in another sense in 15 (a title such as "Erzherzog von Österreich", a saint's epithet, the flight to Egypt) and a homonym in 19. Weighted by provider, this sample estimates that 69 % of the analysis matches name a place of the record, highest for the Salzburg Museum (8 of 8) and MAK (18 of 23), zero for OÖ Landes-Kultur (0 of 8). Names outside the holding's vocabulary are not found at all. These findings shaped the pipeline rule (homonym and context filters, OÖ specimens left out) and the order in which the LLM step sees only records the rule leaves without a place. The [S2 pilot decision](journal.md#2026-11-30-details-derived-from-the-principles) initially hid places inferred from text. In the full OPEN workspace, new geographic selections show them in the applicable place layer. See [place coverage](#place-coverage-in-the-full-open-workspace).
 
 ![Where could each record's place come from?](figures/08-place-sources.svg)
+
+All records, export of 26 November 2026.
 
 ### Places in the EDM records
 
@@ -424,9 +444,11 @@ Linking potential, counted over entity ids after GND normalisation (`data/analys
 
 Creators shared across providers are mostly artists held by Albertina, Akademie, Nationalbibliothek and Belvedere. The largest subject hubs are Iconclass concepts shared by Wien Museum and the Jüdisches Museum and GND subjects shared by the Volkskundemuseum, Wienbibliothek and the Nationalbibliothek. Subject strings shared across providers are few and generic. Explicit record-to-record properties are nearly absent, so relations between records come from shared identifiers, places and dates.
 
-The S3 workspace export profiles person evidence for 236,323 objects, including 141,708 with an authority identifier. It contains 349 person identifiers occurring in at least two providers. Person connections use creator, contributor and subject entries in the nightly export. The projection requires evidence that an agent is a person and uses GND or Wikidata identifiers supplied by the source. It keeps the original field as the role. Wienbibliothek therefore contributes no person: it delivers every creator and contributor as an untyped `Agent` with a GND identifier and a name only, persons ("Suttner, Bertha von") and corporate bodies ("Artaria und Compagnie", "Wien Magistrat") in the same form, and no life dates. The Provenance view counts these objects as unreadable with the reason `untyped-name`. The authority cache does not change this, because stage 4 looks up places only. Admitting them would need the GND entity type of each identifier, a person lookup the pipeline does not make, and is a contract decision. The network counts above concern a wider set of identifier-bearing entities and link fields. [Person projection rules](../site/workspace_people.py) and [authority-backed acceptance example](testing.md#collection-workspace).
+The S3 workspace export of November profiles person evidence for 236,323 objects, including 141,708 with an authority identifier. It contains 349 person identifiers occurring in at least two providers. Person connections use creator, contributor and subject entries in the nightly export. The projection requires evidence that an agent is a person and uses GND or Wikidata identifiers supplied by the source. It keeps the original field as the role. Wienbibliothek therefore contributes no person: it delivers every creator and contributor as an untyped `Agent` with a GND identifier and a name only, persons ("Suttner, Bertha von") and corporate bodies ("Artaria und Compagnie", "Wien Magistrat") in the same form, and no life dates. The Provenance view counts these objects as unreadable with the reason `untyped-name`. The authority cache does not change this, because stage 4 looks up places only. Admitting them would need the GND entity type of each identifier, a person lookup the pipeline does not make, and is a contract decision. The network counts above concern a wider set of identifier-bearing entities and link fields. [Person projection rules](../site/workspace_people.py) and [authority-backed acceptance example](testing.md#collection-workspace).
 
 ![How many entity identifiers recur, and how many link collections?](figures/11-linking-identifiers.svg)
+
+All records, export of 26 November 2026.
 
 Of the 118,097 Wienbibliothek letters, 101,475 have a GND subject and 112,608 a GND creator (`wienbibliothek_letters` in `eda_S3.json`). In 94,952 the recipient's surname from the title equals the surname of a GND subject, and in 90,815 of these the writer is a GND creator as well. These 90,815 records meet the matching criteria for a candidate correspondence network (76.9 % of the letters). A surname match can identify several people. The profile does not count how many candidates also have an eligible letter date. An agentic review (an agent, not a person) repeated the recipient matching with more spelling normalisation and found 84.6 % matches. No script reproduces that figure, so it is an estimate suggesting that the share lies above the 77 % the script measures. The relation built on it is `kp:correspondence` in [relations.md](relations.md#relation-set).
 
@@ -460,7 +482,7 @@ The Provenance view of the workspace ([site design](../site/DESIGN.md#provenance
 - Object type has no Supplied state. Every mapped type passes through the workspace type mapping (`site/workspace_types.json`) and counts as normalised.
 - Open bounds ("vor 1899") and depicted-only dates count as Supplied, unreadable or unresolved, with the reason in the detail row.
 
-These shares differ from the data profile above for four reasons. The profile counts the search documents of the records OPEN by aggregation rights and reports 27 % with a usable place, 83 % with a date in some field and 69 % with Kulturpool's derived `dateMin` ([Holding overview](#holding-overview)). The Provenance view counts objects of the built graph instead. It reads only the primary time span (`kp:timeSpan`), not any date field. It leaves the current location out of the place column. It separates a source's placeholder ("o. J.", "unbekannt") from a missing field. And it does not count Kulturpool's `dateMin` as a producer, an open extension.
+These shares differ from the data profile above for several reasons. The profile counts the search documents of the records OPEN by aggregation rights and reports 27 % with a usable place, 83 % with a date in some field and 69 % with Kulturpool's derived `dateMin` ([Holding overview](#holding-overview)). The Provenance view counts objects of the built graph instead. It reads only the primary time span (`kp:timeSpan`), not any date field. It leaves the current location out of the place column. It separates a source's placeholder ("o. J.", "unbekannt") from a missing field. And it does not count Kulturpool's `dateMin` as a producer, an open extension.
 
 The first count over the holding comes from the export of 8 December 2026, built offline on 9 December 2026 without an authority cache and without any LLM stage. Its figures stand in the published aggregate `workspace/ledger-<hash>.json` of that build and in the [journal entry](journal.md#2026-12-09-count-the-provenance-view-over-the-open-holding). Date, person and object type are counted as the definitions intend. The offline graph has no authority coordinates. The place column has no supplied, normalised or rule placements. The workspace includes one archived model proposal for Rome. The remaining records fall under unreadable or unresolved, explicit absence or missing field. Interpreting geographic coverage requires a separate build with the matching authority cache.
 

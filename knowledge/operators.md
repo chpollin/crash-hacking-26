@@ -73,6 +73,7 @@ This section is the one place that records which agents and LLMs built and revie
 - 30 November 2026, from the first commit `ddcfaa5` to `80c54a7`. The research coordinator and the AI operators worked in Claude Code on Opus 5.5, as the `generated-with` field of the knowledge documents states. Every commit of this stretch carries the trailer `Co-Authored-By: Claude Opus 5.5`.
 - 30 November 2026 from `f089f8b`, and 1 December 2026. These commits cover the stabilised S2 demo, the collection workspace and the full OPEN workspace, and none carries a co-author trailer. The documents name no tool or LLM for most of this work. The journal entry [Reconcile the knowledge base after the workspace refactor](journal.md#2026-12-01-reconcile-the-knowledge-base-after-the-workspace-refactor) names Codex for one check and its documentation, without an LLM name. [Current sessions](#current-sessions) lists the sessions of 1 December by role only.
 - 9 December 2026. The citation file commit `0a19135` and the curation of this knowledge base carry the trailer `Co-Authored-By: Claude Fable 5.2`.
+- 12 to 22 December 2026. The co-author trailers of the commits name the LLM of each. The analysis of all institutions and the view Institutions of 22 December were made by agents in Claude Code.
 
 ### Reviewing
 
