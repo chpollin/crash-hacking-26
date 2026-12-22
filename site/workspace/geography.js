@@ -1,5 +1,5 @@
 import { dateRoles, originName, placeRoles, roleLabel, yearText } from "./labels.js";
-import { fitCanvas, h, num, token, years } from "../shared/dom.js";
+import { fitCanvas, fold, h, num, token, years } from "../shared/dom.js";
 import { bookmarkButton } from "./bookmark.js";
 import { imagePlaceholder, proposalMethods, recordPreview } from "./record-detail.js";
 import { HOME_WINDOW } from "../shared/state.js";
@@ -12,8 +12,6 @@ import { addSourceLines } from "./geography-evidence.js";
 import { cubeDecadeOverview, geographyGroups, placeRoleSegments, proposedPlaceEvidence, sharedPlaceRecords } from "./geography-model.js";
 import { cubeFloorControl, renderCategoryCube } from "./category-cube.js";
 import { createCubePreviews } from "./cube-previews.js";
-
-export { geographyGroups } from "./geography-model.js";
 
 const PAGE_SIZE = 24;
 const roleName = role => roleLabel(placeRoles, role);
@@ -575,10 +573,10 @@ export function renderGeography(ctx) {
 
   function renderGroupList(moveFocus) {
     const start = listPage * PAGE_SIZE;
-    const query = groupSearch.value.trim().toLocaleLowerCase();
+    const query = fold(groupSearch.value.trim());
     directionFilter.hidden = !listDirection;
     const matches = visibleGroups().filter(group => (!listDirection || directionOf(group, listRegion) === listDirection)
-      && (!query || groupName(group).toLocaleLowerCase().includes(query)));
+      && (!query || fold(groupName(group)).includes(query)));
     const rows = matches.slice(start, start + PAGE_SIZE).map((group) => {
       const row = button(`${groupName(group)}, ${objectCount(group.ids.size)}`, (event) => openGroup(group, null, event.currentTarget));
       row.dataset.tip = markLabel(group);

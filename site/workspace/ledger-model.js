@@ -33,10 +33,6 @@ export const TOTAL_ID = "all";
 
 const stateIds = STATES.map(([id]) => id);
 
-export function stateWord(id) {
-  return STATES.find(([key]) => key === id)?.[1] ?? id;
-}
-
 /** Validate the aggregate at the trust boundary; the build already checked its sums. */
 export function checkAggregate(aggregate, catalog) {
   if (aggregate?.schemaVersion !== 1 || aggregate.unit !== "object"

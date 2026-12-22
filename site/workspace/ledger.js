@@ -5,7 +5,7 @@ import { statePatterns, stateSwatch } from "../shared/state-marks.js";
 import { workspaceDataUrl } from "./data-url.js";
 import { ledgerDetail } from "./ledger-detail.js";
 import { createMosaic } from "./ledger-mosaic.js";
-import { COLUMNS, STATES, TOTAL_ID, ledgerRows, parseCell } from "./ledger-model.js";
+import { STATES, TOTAL_ID, ledgerRows, parseCell } from "./ledger-model.js";
 import { createTable } from "./ledger-table.js";
 
 const EXPLANATION = "https://github.com/chpollin/crash-hacking-26/blob/main/knowledge/data.md#provenance-shares-in-the-workspace";

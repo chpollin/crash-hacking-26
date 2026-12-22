@@ -649,7 +649,7 @@
 
   .wg-record-list { display: grid; gap: .85rem; list-style: none; padding: 0; margin: .75rem 0; }
   .wg-record-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(5rem, 35%); gap: .65rem; }
-  .wg-record-list li button { text-align: start; color: var(--link); background: transparent; padding: 0; border: 0; text-decoration: underline; }
+  .wg-record-list li button { text-align: start; color: var(--accent-text); background: transparent; padding: 0; border: 0; text-decoration: underline; }
   .wg-record-list small { display: block; color: var(--muted); }
   .wg-record-preview { background: var(--surface-hover); padding: .3rem; align-self: start; font-size: var(--step--1); overflow-wrap: anywhere; color: var(--muted); }
   .wg-record-preview figure { margin: 0; }

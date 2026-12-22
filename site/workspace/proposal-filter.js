@@ -35,10 +35,6 @@ export function matchesProposalMask(mask, state) {
     || (field !== "place" && Boolean(mask & (method << 3)));
 }
 
-export function matchesProposal(record, state) {
-  return !state?.proposalField || matchesProposalMask(proposalMask(record), state);
-}
-
 export function proposalValueMatches(field, entry, state) {
   return Boolean(state?.proposalField) && matchesProposalMask(valueMask(field, entry), state);
 }

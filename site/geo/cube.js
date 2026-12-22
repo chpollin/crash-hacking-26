@@ -177,7 +177,7 @@ export function createCube(options) {
     host.setAttribute(
       "aria-label",
       snap === "wuerfel" || snap === null
-        ? "Space-time cube. Use Page Down and Page Up to move between markers and Enter to open records. Use the arrow keys to rotate, plus and minus to zoom, and Home to reset the view. Use List to browse records as text."
+        ? "Space-time cube. Use Page Down and Page Up to move between markers and Enter to open records. Use the arrow keys to rotate, plus and minus to zoom, and Home to reset the view."
         : "Map. Use Page Down and Page Up to move between places and Enter to open their records. Use the arrow keys to pan, plus and minus to zoom, and Home to return to Europe.",
     );
   }
