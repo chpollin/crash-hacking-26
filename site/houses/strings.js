@@ -21,7 +21,15 @@ export const STRINGS = {
       "where-when": "name both a place and a time",
     },
     compare: "Compare",
-    checks: { there: "Given?", form: "Form?", meaning: "Explained?", link: "Authority file?", becomes: "What becomes of it?" },
+    checks: { there: "Given", form: "Form", meaning: "Meaning", link: "Link", becomes: "Processing" },
+    asks: {
+      what: { there: "Is a kind of object given?", form: "How is the kind given?", link: "Is the kind linked to an authority file?", becomes: "What becomes of the kind?" },
+      who: { there: "Is a name given?", form: "How is the name given?", meaning: "Is it said what the person did?", link: "Is the name linked to an authority file?", becomes: "What becomes of the name?" },
+      where: { there: "Is a place given?", form: "How exact is the place?", meaning: "Is it said what the place stands for?", link: "Is the place linked to an authority file?", becomes: "Does the place get onto the map?" },
+      when: { there: "Is a time given?", form: "How exact is the time?", meaning: "Is it said what the time stands for?", link: "Is the time linked to an authority file?", becomes: "Does the time get onto the time axis?" },
+      "where-when": { there: "Are both place and time given?" },
+    },
+    counted: (n) => `${n} institutions with objects marked CC0 or public domain`,
     part: (n, all) => `${n} of ${all} institutions`,
     question: {
       there: (part, column, phrase) => (column ? `${part} ${phrase} for ${["less than half", "half or more", "nearly all"][column - 1]} of their objects` : `${part} never ${phrase} in Kulturpool`),
@@ -107,7 +115,15 @@ export const STRINGS = {
       "where-when": "Ort und Zeit zugleich",
     },
     compare: "Vergleichen",
-    checks: { there: "Angegeben?", form: "Form?", meaning: "Erklärt?", link: "Normdatei?", becomes: "Was wird daraus?" },
+    checks: { there: "Angegeben", form: "Form", meaning: "Bedeutung", link: "Verknüpfung", becomes: "Verarbeitung" },
+    asks: {
+      what: { there: "Ist eine Objektart angegeben?", form: "Wie ist die Objektart angegeben?", link: "Ist die Objektart mit einer Normdatei verknüpft?", becomes: "Was wird aus der Objektart?" },
+      who: { there: "Ist ein Name angegeben?", form: "Wie ist der Name angegeben?", meaning: "Ist gesagt, was die Person getan hat?", link: "Ist der Name mit einer Normdatei verknüpft?", becomes: "Was wird aus dem Namen?" },
+      where: { there: "Ist ein Ort angegeben?", form: "Wie genau ist der Ort?", meaning: "Ist gesagt, wofür der Ort steht?", link: "Ist der Ort mit einer Normdatei verknüpft?", becomes: "Kommt der Ort auf die Karte?" },
+      when: { there: "Ist eine Zeit angegeben?", form: "Wie genau ist die Zeit?", meaning: "Ist gesagt, wofür die Zeit steht?", link: "Ist die Zeit mit einer Normdatei verknüpft?", becomes: "Kommt die Zeit auf die Zeitachse?" },
+      "where-when": { there: "Sind Ort und Zeit angegeben?" },
+    },
+    counted: (n) => `${n} Häuser mit Objekten unter CC0 oder Public Domain`,
     part: (n, all) => `${n} von ${all} Häusern`,
     question: {
       there: (part, column, phrase) => (column ? `${part} nennen bei ${["weniger als der Hälfte der Objekte", "mindestens der Hälfte der Objekte", "fast allen Objekten"][column - 1]} ${phrase}` : `${part} nennen in Kulturpool nie ${phrase}`),

@@ -204,7 +204,7 @@ Run `node tests/site/proposal-filter-browser.cjs http://127.0.0.1:8849/` against
 
 ### Presentation link regression
 
-The [same browser suite](../tests/site/proposal-filter-browser.cjs) asserts that Home lists one example and that its deep link opens the Wienbibliothek geographic cube with 90,211 of 166,012 objects in data build `22fa4ac4305126b9c6c6ec56`. It also opens the separate Vienna 1848 link, checks 3,027 plotted objects, switches to Map, reloads, visits Explore and returns through browser history. The geographic filters remain in the URL while Explore shows the collection's full record set. [Link definitions](../site/workspace/presentation-examples.js), [interpretation and counts](data.md#vienna-publication-places-18401855).
+The [same browser suite](../tests/site/proposal-filter-browser.cjs) asserts that Home links to the cube and that the link opens the Wienbibliothek geographic cube. In data build `22fa4ac4305126b9c6c6ec56` it held 90,211 of 166,012 objects. It also opens the separate Vienna 1848 link, checks 3,027 plotted objects, switches to Map, reloads, visits Explore and returns through browser history. The geographic filters remain in the URL while Explore shows the collection's full record set. [Link definitions](../site/workspace/presentation-examples.js), [interpretation and counts](data.md#vienna-publication-places-18401855).
 
 The regular exporter produced the same proposal rows as the earlier index generator for Albertina (8,816 rows), Internationale Gustav Mahler Gesellschaft (113) and Wienbibliothek im Rathaus (88,891). The comparison covered all detail pages for those three collections in the presentation build.
 

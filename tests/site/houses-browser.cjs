@@ -44,6 +44,7 @@ const ok = (name, pass, got) => {
   ok("one square per house", (await p.locator("#figure .square:not(.away)").count()) === H.length, "");
   ok("start asks for the place", same(await counts(), steps(4)), await counts());
   ok("heading names the largest column", (await text("#question")) === `${steps(4)[0]} von 178 Häusern nennen in Kulturpool nie einen Ort`, await text("#question"));
+  ok("the visible heading asks the question", (await text("#about")) === "Ist ein Ort angegeben?", await text("#about"));
   const lines = await p.locator(".lines .value").allInnerTexts();
   const first = house("albertina").typical.values.map((v) => (v === null ? "nicht in Kulturpool" : `„${v}“`));
   ok("card shows the record", same(lines, [...first, "der Ort fehlt"]), lines);
@@ -63,6 +64,7 @@ const ok = (name, pass, got) => {
   ok("nothing closer for two questions", !(await p.locator("#checks").isVisible()), "");
   await press("where");
   await p.locator("#checks [data-key=meaning]").click();
+  ok("the question follows the tab", (await text("#about")) === "Ist gesagt, wofür der Ort steht?", await text("#about"));
   ok("focus stays on the check", await p.evaluate(() => document.activeElement.dataset.key === "meaning"), "");
   await settle();
   const silent = H.filter((h) => { const m = h.answers.where.meanings; return m[2] > 0 && m[2] === Math.max(...m); }).length;
@@ -177,6 +179,11 @@ const ok = (name, pass, got) => {
   await w3.getByRole("link", { name: "Compare institutions" }).click();
   await w3.waitForSelector("[data-ready]");
   ok("home leads to the view", w3.url().includes("view=institutions"), w3.url());
+  await w3.getByRole("link", { name: "Home" }).click();
+  await w3.getByRole("searchbox", { name: "Search objects" }).fill("Graz");
+  await w3.getByRole("button", { name: "Search" }).click();
+  await w3.waitForURL(/view=explore&scope=search&q=Graz/);
+  ok("home searches", (await w3.getByRole("combobox", { name: "Search objects" }).inputValue()) === "Graz", w3.url());
 
   const phone = await open({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
   for (const q of ["", "&ask=when&check=form&house=wien-museum", "&ask=who&check=meaning", "&ask=where-when&house=graz-museum"]) {
@@ -185,6 +192,8 @@ const ok = (name, pass, got) => {
     const width = await phone.evaluate(() => { const pane = document.querySelector(".workspace-main"); return [Math.max(pane.scrollWidth, document.querySelector(".houses").getBoundingClientRect().right), innerWidth]; });
     ok(`phone fits ${q || "start"}`, width[0] <= width[1], width);
     const drawn = await phone.locator("#figure").evaluate((e) => { const { width: w, height: t } = e.getBoundingClientRect(); return [w, t]; });
+    const cut = await phone.locator("#workspace-nav a").evaluateAll((links) => links.filter((link) => { const box = link.getBoundingClientRect(); return box.left < 0 || box.right > innerWidth; }).length);
+    ok(`phone shows every view of the menu ${q || "start"}`, cut === 0, cut);
     ok(`phone draws the figure ${q || "start"}`, drawn[0] > 300 && drawn[1] > 100, drawn);
   }
   await phone.goto(`${U}&lang=de&check=becomes&house=graz-museum&ask=when`);
@@ -194,6 +203,7 @@ const ok = (name, pass, got) => {
     ok("the typical object shows what became of it", JSON.stringify(results) === JSON.stringify(["Fotografie", "noch nicht verknüpft", "noch nicht auf der Karte", "1882–1888, Entstehung", "noch nicht im Cube"]), results);
     const counted = (await phone.locator("#columns .count").allInnerTexts()).reduce((sum, n) => sum + Number(n), 0);
     ok("only processed houses are drawn", counted === (await phone.locator(".square:not(.away)").count()) && counted < H.length, counted);
+    ok("the page says which houses are counted", (await phone.locator("#counted").innerText()).startsWith(`${counted} Häuser`), await phone.locator("#counted").innerText());
     const fits = await phone.evaluate(() => document.querySelector(".workspace-main").scrollWidth <= innerWidth);
     ok("phone fits the results", fits, "");
     await phone.locator("#house").selectOption("naturhistorisches-museum-wien");

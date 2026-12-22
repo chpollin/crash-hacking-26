@@ -44,8 +44,9 @@ export function usesLegacyRoute(search) {
   if (timeAliases.has(view)) return !params.has("work");
   if (oldView || ["karte", "wuerfel", "list", "liste", "without-place", "ohne-ort"].includes(view)) return true;
   if (view === "explore") {
-    return !["collections", "search", "work-search"].includes(params.get("scope"))
-      || [...params.keys()].some(key => !workspaceKeys.has(key));
+    // A short address opens the current view. Only parameters of the old one lead back to it.
+    const old = params.has("scope") ? [] : ["from", "to", "von", "bis", "record"];
+    return [...params.keys()].some(key => !workspaceKeys.has(key) || old.includes(key));
   }
   if (!["map", "cube"].includes(view)) return false;
   const keys = [...params.keys()];
@@ -137,7 +138,8 @@ export function readRoute(query, state = {}) {
     to: searchTo,
   };
   const searchWithinWork = params.get("scope") === "work-search" && searchTargets.includes(view);
-  const searchScope = usesSearchScope(view, id === "search" || params.get("scope") === "search" || searchWithinWork);
+  const shortExplore = id === "explore" && !params.has("scope") && !params.has("work") && !explicitMode;
+  const searchScope = usesSearchScope(view, id === "search" || shortExplore || params.get("scope") === "search" || searchWithinWork);
   const searchPlaceRole = params.get("searchPlaceRole");
   const validSearchPlaceRole = searchPlaceRole === "all" || Object.hasOwn(placeRoles, searchPlaceRole);
   const { work, explicitPlaceRole } = readWork(params.get("work"));

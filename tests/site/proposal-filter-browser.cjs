@@ -26,11 +26,9 @@ async function status(page, text) {
 
 async function checkPresentationLinks(page) {
   await open(page, { view: "home" });
-  const examples = page.locator(".ws-home-examples a");
-  await examples.first().waitFor();
-  assert.equal(await examples.count(), 1);
-  assert.equal(await examples.first().getAttribute("aria-labelledby"), "vienna-example");
-  const homeLink = new URL(await examples.first().getAttribute("href"), origin);
+  const cube = page.getByRole("link", { name: "Open the space-time cube", exact: true });
+  await cube.waitFor();
+  const homeLink = new URL(await cube.getAttribute("href"), origin);
   await page.goto(homeLink.href);
   await page.locator(".wg-coverage").filter({ hasText: "90,211 of 166,012" }).waitFor();
 

@@ -670,7 +670,7 @@ async function checkS3(page, local) {
   const example = "a154f11c-d10e-46e2-b0cf-adfa95a7ec12";
   await key(page, "record-" + example).click();
   const detail = page.locator(".ws-explorer-detail");
-  await detail.getByRole("heading", { name: "Catalogue interpretation" }).waitFor();
+  await detail.getByRole("heading", { name: "How this tool reads the record" }).waitFor();
   const data = await detail.getByRole("link", { name: "Evidence (JSON)" }).getAttribute("href");
   const evidence = JSON.parse(decodeURIComponent(data.slice(data.indexOf(",") + 1)));
   assert.ok(evidence.places.some(place => place.ref === real.S3.statementRefs[example]));

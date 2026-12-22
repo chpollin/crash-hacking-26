@@ -158,7 +158,7 @@ async function checkExplore(page, expected, objectTypes) {
   };
   page.on("request", track);
   try {
-    await page.goto(origin + "/?view=explore");
+    await page.goto(origin + "/?ansicht=explore");
     const groups = page.locator(".explore-groups button[data-key]");
     const records = page.locator(".explore-records button");
     const next = page.locator(".explore-pages:visible").getByRole("button", { name: "Next" });
@@ -373,6 +373,8 @@ async function checkSearch(page) {
   const boxes = source.getByRole("checkbox");
   const checks = () => boxes.evaluateAll(items => items.map(el => el.checked));
   const initialChecks = await checks();
+  // The view rewrites an old address with a delay.
+  await page.waitForURL(url => url.searchParams.has("view"));
   const initialUrl = page.url();
   const rows = ["Authority link", "Matched by name", "Found in text", "Model suggestion"];
   assert.equal(await boxes.count(), rows.length);

@@ -270,7 +270,6 @@
       place-content: center;
       inline-size: 1.75rem;
       block-size: 1.75rem;
-      margin-inline-end: var(--space-3);
       padding: 0;
       color: var(--muted);
       cursor: help;
@@ -281,6 +280,12 @@
       display: block;
       color: var(--muted);
     }
+    #counted {
+      margin-block-start: var(--space-2);
+    }
+    #counted:empty {
+      display: none;
+    }
     .checks:not([hidden]) {
       display: flex;
       flex-wrap: wrap;
@@ -289,9 +294,6 @@
     .about {
       font-size: 1.25rem;
       font-weight: 650;
-    }
-    .about::first-letter {
-      text-transform: uppercase;
     }
     .checks button {
       padding: var(--space-1) var(--space-3);

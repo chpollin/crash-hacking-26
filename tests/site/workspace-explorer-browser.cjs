@@ -107,7 +107,7 @@ async function main() {
     assert.equal(await page.locator(".ws-object-metadata details[open]").count(), 0);
     assert.deepEqual(await page.locator('tr[data-record-id="33"] + tr .ws-source-types li').allTextContents(),
       ["Fotografie", "Unmapped"]);
-    await page.getByRole("heading", { name: "Catalogue interpretation" }).waitFor();
+    await page.getByRole("heading", { name: "How this tool reads the record" }).waitFor();
     assert.equal(await page.locator(".ws-object-card details").count(), 0);
     assert.equal(await page.getByText("Unclassified", { exact: true }).count(), 0);
     await page.locator(".ws-interpretation").getByText(/Gratz.*Proposed identity match/).waitFor();

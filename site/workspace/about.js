@@ -1,4 +1,4 @@
-import { homeExample } from "./presentation-examples.js";
+import { homeCubeHref } from "./presentation-examples.js";
 import { h, num } from "../shared/dom.js";
 import { charlemagneCube } from "./charlemagne-cube.js";
 
@@ -27,14 +27,17 @@ function hackathonCredit() {
 
 function renderHomeIntro(container, browse, cubeHref, compare) {
   const { figure } = charlemagneCube();
-  const primary = cubeHref ? link(cubeHref, "Open the space-time cube") : browse;
-  primary.classList.add("ws-home-browse");
-  compare.classList.add("ws-home-compare");
   container.append(h("header", { class: "ws-home-intro" },
     h("div", { class: "ws-about-opening" },
       h("h2", { id: "workspace-about-title" }, "Space Time ", h("a", { class: "brand-kulturpool", href: "https://kulturpool.at/" }, "(Kulturpool)"), " Cube"),
-      h("p", { class: "ws-about-lede", text: "Search Kulturpool’s museum and archive catalogues for objects, then follow their recorded places and dates. Or compare how the institutions describe their objects." }),
-      h("p", { class: "ws-about-docs" }, primary, compare, cubeHref && browse)),
+      h("p", { class: "ws-about-lede", text: "Search Kulturpool’s museum and archive catalogues, then follow the recorded places and dates." }),
+      // A plain form, so the first action works before any search data is loaded.
+      h("form", { class: "ws-home-search", role: "search" },
+        h("input", { type: "hidden", name: "view", value: "explore" }),
+        h("input", { type: "hidden", name: "scope", value: "search" }),
+        h("input", { type: "search", name: "q", required: true, "aria-label": "Search objects", placeholder: "Graz, letter, Klimt" }),
+        h("button", { type: "submit", text: "Search" })),
+      h("p", { class: "ws-about-docs" }, cubeHref && link(cubeHref, "Open the space-time cube"), compare, browse)),
     figure));
 }
 
@@ -71,16 +74,7 @@ function aboutCredits() {
 }
 
 export function renderHome(container, catalog, browse, compare) {
-  const entry = homeExample(catalog);
-  renderHomeIntro(container, browse, entry?.href, compare);
-  if (entry) {
-    const example = h("a", { href: entry.href, "aria-labelledby": "vienna-example", "aria-describedby": "vienna-description" },
-      h("strong", { id: "vienna-example", text: entry.title }),
-      h("span", { "aria-hidden": "true", text: "→" }),
-      h("p", { id: "vienna-description", text: entry.description }));
-    container.append(h("section", { class: "ws-home-examples", "aria-labelledby": "home-examples" },
-      h("h2", { id: "home-examples", text: "Example" }), h("ul", {}, h("li", {}, example))));
-  }
+  renderHomeIntro(container, browse, homeCubeHref(catalog), compare);
   const institutions = new Set(catalog.collections.map(({ institution, name }) => institution || name).filter(Boolean));
   container.append(h("footer", { class: "ws-home-footer" }, aboutOverview(catalog, institutions.size), aboutCredits()));
 }

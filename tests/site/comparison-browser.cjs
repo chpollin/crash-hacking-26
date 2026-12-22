@@ -7,7 +7,7 @@ const { chromium } = require("playwright");
 const site = path.resolve(__dirname, "../../site");
 const screenshots = path.resolve(site, "../data/site/qa");
 const origin = "http://compare.test";
-const base = origin + "/?view=explore";
+const base = origin + "/?ansicht=explore";
 const direct = base + "&explore=compare&compare=albertina,graz-museum";
 
 async function localAsset(route) {

@@ -75,10 +75,11 @@ test("old time links preserve the available bounds when migrating to the Cube", 
 });
 
 test("legacy view links with their old parameters retain their original entry point", () => {
-  for (const search of ["?view=map&open=wien", "?view=cube&role=d", "?view=explore", "?view=explore&collection=a", "?ansicht=liste", "?view=cube&from=1920"]) {
+  for (const search of ["?view=map&open=wien", "?view=cube&role=d", "?view=explore&from=1920", "?view=explore&collection=a", "?ansicht=liste", "?view=cube&from=1920"]) {
     assert.equal(usesLegacyRoute(search), true, search);
   }
-  for (const search of ["", "?view=map", "?view=cube&from=1920&work=%7B%7D", "?view=explorer&mode=basket",
+  assert.equal(readRoute("?view=explore").searchScope, true);
+  for (const search of ["", "?view=explore", "?view=explore&q=Graz", "?view=map", "?view=cube&from=1920&work=%7B%7D", "?view=explorer&mode=basket",
     "?view=explore&scope=collections", "?view=explore&scope=search", "?view=explore&scope=work-search"]) {
     assert.equal(usesLegacyRoute(search), false, search);
   }

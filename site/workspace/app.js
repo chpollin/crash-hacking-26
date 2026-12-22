@@ -493,25 +493,6 @@ export function startWorkspace(catalog) {
         const compare = h("a", { href: navigation.get("institutions").href,
           text: "Compare institutions", onclick: event => handleLink(event, () => go("institutions")) });
         renderHome(container, catalog, browse, compare);
-        const examples = container.querySelector(".ws-home-examples");
-        if (!examples) return;
-        const lastExample = history.state?.homeExample;
-        if (lastExample) {
-          const previous = [...examples.querySelectorAll("a[href]")].find(link => link.href === lastExample.href);
-          if (previous) {
-            previous.focus({ preventScroll: true });
-            main.scrollTop = lastExample.scrollTop;
-          }
-        }
-        examples.addEventListener("click", event => {
-          const link = event.target.closest("a[href]");
-          if (!link) return;
-          handleLink(event, () => {
-            history.replaceState({ ...history.state, homeExample: { href: link.href, scrollTop: main.scrollTop } }, "");
-            const target = readRoute(new URL(link.href).search);
-            go(target.view, target.mode, target);
-          });
-        });
         return;
       }
       if (view === "ledger") {
@@ -552,7 +533,7 @@ export function startWorkspace(catalog) {
               render(true);
             }),
           }),
-          cube: new Map(catalog.collections.map(({ id, cube }) => [id, { drawn: cube }])),
+          cube: new Map(catalog.collections.map(({ id, cube, count }) => [id, { drawn: cube, count }])),
           processing: catalog.ledger && {
             rows: async () => {
               const [[, { checkAggregate }], aggregate] = await Promise.all([loadViews.ledger(), repository.loadLedger()]);

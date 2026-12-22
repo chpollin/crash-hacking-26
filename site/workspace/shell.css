@@ -166,22 +166,22 @@
 
     #workspace-home img { inline-size: 1.75rem; }
 
-    /* The views keep one row on a phone; the row scrolls instead of wrapping a view alone. */
+    /* Two rows of three on a phone, so no view is cut off at the edge. */
     .workspace-nav {
       order: 1;
       inline-size: 100%;
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      justify-content: start;
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      justify-content: space-between;
       gap: 0;
     }
   }
 
   @layer components {
     .workspace-nav a {
-      flex: none;
-      padding-inline: .2rem;
-      font-size: .8125rem;
+      min-block-size: 2.25rem;
+      padding-inline: var(--space-2);
+      font-size: .875rem;
     }
   }
 }

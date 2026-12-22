@@ -516,10 +516,7 @@ async function examine(browser, { origin, release, data }) {
       await selection.waitFor({ state: "detached" });
       await page.locator("#workspace-home").click();
       await page.locator(".ws-home-footer").waitFor();
-      const example = page.locator(".ws-home-examples a");
-      assert.equal(await example.count(), 1);
-      assert.equal(await example.getAttribute("href"),
-        await page.getByRole("link", { name: "Open the space-time cube", exact: true }).getAttribute("href"));
+      assert.equal(await page.getByRole("link", { name: "Open the space-time cube", exact: true }).count(), 1);
       assert.equal(await page.locator("#workspace-main").evaluate(main => main.scrollWidth), 360);
       await page.screenshot({ path: path.join(output, "s3-home-mobile.png") });
       await page.setViewportSize({ width: 1280, height: 800 });

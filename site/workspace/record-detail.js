@@ -88,7 +88,7 @@ function interpretation(detail, typeName, displayed, state) {
     ["person", "Person", linkedAssertions(detail.people, personRoles, displayed)],
   ].filter(([, , value]) => value);
   return rows.length ? h("section", { class: "ws-interpretation" },
-    h("h3", { text: "Catalogue interpretation" }),
+    h("h3", { text: "How this tool reads the record" }),
     h("dl", {}, rows.flatMap(([symbol, label, value]) => datum(h("span", {}, icon(symbol), label), value)))) : null;
 }
 function previewRights(url, credit) {

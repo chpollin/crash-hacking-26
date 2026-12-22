@@ -15,6 +15,7 @@ function fail(message) {
     h("div", { class: "note-line" },
       h("p", { text: message, role: "alert" }),
       h("button", { type: "button", class: "text-btn", text: "Retry", onclick: () => location.reload() }),
+      h("a", { href: "./", text: "Open Home" }),
     ),
   );
   document.getElementById("view").replaceChildren(notice);

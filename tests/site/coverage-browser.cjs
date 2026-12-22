@@ -7,7 +7,7 @@ const { chromium } = require("playwright");
 const site = path.resolve(__dirname, "../../site");
 const screenshots = path.resolve(site, "../data/site/qa");
 const origin = "http://coverage.test";
-const overview = origin + "/?view=explore";
+const overview = origin + "/?ansicht=explore";
 
 async function localAsset(route) {
   const url = new URL(route.request().url());

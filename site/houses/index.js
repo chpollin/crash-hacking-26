@@ -69,8 +69,9 @@ function skeleton(t) {
         h("span", { class: "about", id: "about" }),
         h("button", { type: "button", class: "info", id: "info", "aria-label": t.about, "aria-describedby": "info-text" }, icon("info", 18)),
         h("span", { class: "visually-hidden", id: "info-text" }),
-        h("div", { class: "checks", id: "checks", role: "group", "aria-label": t.compare }),
       ),
+      h("div", { class: "checks", id: "checks", role: "group", "aria-label": t.compare }),
+      h("p", { class: "hint", id: "counted" }),
       svg,
       h("ol", { class: "columns", id: "columns" }),
       h("div", { id: "details", "aria-live": "polite" }),
@@ -112,7 +113,9 @@ export async function renderHouses({ container, page, address, setAddress, langu
 
   const houseNow = () => houses.find((house) => house.id === state.house);
   /** The checks of a question. No rule decides what a type word means, so What has no check of meaning. */
-  const checksOf = (asked) => (ASKS[asked].length > 1 ? ["there"] : CHECKS.filter((check) => (check !== "meaning" || page.houses[0].answers[asked].meanings) && (check !== "becomes" || processing)));
+  const checksOf = (asked) => (ASKS[asked].length > 1 ? ["there"] : CHECKS.filter((check) => (check !== "meaning" || page.houses[0].answers[asked].meanings) && (check !== "becomes" || canShow(asked))));
+  /** In a build with hardly any coordinates every house would stay empty, which says something about the build and nothing about the houses. */
+  const canShow = (asked) => processing && (asked !== "where" || [...cube.values()].some(({ drawn, count }) => drawn >= count / 2));
   const view = (of = state) => ({ asked: ASKS[of.asked], check: checksOf(of.asked).includes(of.check) ? of.check : "there" });
 
   /** An older address can ask for any mix of questions. Place with time stays, others give their first. */
@@ -228,7 +231,9 @@ export async function renderHouses({ container, page, address, setAddress, langu
     const { check } = view();
     $("checks").hidden = checksOf(state.asked).length < 2;
     replaceKeepingFocus($("checks"), checksOf(state.asked).map((key) => h("button", { type: "button", "data-key": key, "aria-pressed": String(key === check), onclick: () => change({ check: key }), text: t.checks[key] })));
-    $("about").textContent = t.noun[state.asked];
+    $("about").textContent = t.asks[state.asked][check];
+    // This check leaves most houses out, so the page says so where the squares are.
+    $("counted").textContent = check === "becomes" ? t.counted(num(rows.size)) : "";
     $("info-text").textContent = infoText();
     const parts = details(t, { num, percent }, house, view(), forms, rows?.get(house.id)).filter(Boolean);
     if (notice) parts.push(h("p", { class: "hint", text: notice }));
