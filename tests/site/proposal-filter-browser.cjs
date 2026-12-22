@@ -30,12 +30,19 @@ async function checkPresentationLinks(page) {
   await cube.waitFor();
   const homeLink = new URL(await cube.getAttribute("href"), origin);
   await page.goto(homeLink.href);
-  await page.locator(".wg-coverage").filter({ hasText: "90,211 of 166,012" }).waitFor();
+  // The counts depend on the coordinates of the served build, so they are read from its catalogue.
+  const catalogue = await (await page.request.get(new URL("data/workspace.json", origin).href)).json();
+  const { cube: drawn } = catalogue.collections.find(({ id }) => id === "wienbibliothek-im-rathaus");
+  assert.ok(drawn > 80_000, `${drawn} objects in the cube`);
+  await page.locator(".wg-coverage").filter({ hasText: `${drawn.toLocaleString("en")} of 166,012` }).waitFor();
 
   const { vienna1848Href } = await import("../../site/workspace/presentation-examples.js");
   await page.goto(new URL(vienna1848Href, origin).href);
-  const coverage = page.locator(".wg-coverage").filter({ hasText: "3,027 of 166,012" });
-  await coverage.waitFor();
+  const start = page.locator(".wg-coverage").filter({ hasText: /^[\d,]+ of 166,012/ });
+  await start.waitFor();
+  const vienna = await start.innerText();
+  assert.ok(Number(vienna.split(" ")[0].replaceAll(",", "")) > 2_000, vienna);
+  const coverage = page.locator(".wg-coverage").filter({ hasText: vienna });
   const navigation = page.getByRole("navigation", { name: "Views" });
   await navigation.getByRole("link", { name: "Map", exact: true }).click();
   await coverage.waitFor();

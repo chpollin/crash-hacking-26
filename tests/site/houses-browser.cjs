@@ -200,7 +200,7 @@ const ok = (name, pass, got) => {
   await phone.waitForSelector("[data-ready]");
   if (await phone.locator('#checks [data-key="becomes"]').count()) {
     const results = await phone.locator(".lines .result > :last-child").allInnerTexts();
-    ok("the typical object shows what became of it", JSON.stringify(results) === JSON.stringify(["Fotografie", "noch nicht verknüpft", "noch nicht auf der Karte", "1882–1888, Entstehung", "noch nicht im Cube"]), results);
+    ok("the typical object shows what became of it", JSON.stringify(results) === JSON.stringify(["Fotografie", "noch nicht verknüpft", "auf der Karte", "1882–1888, Entstehung", "im Cube"]), results);
     const counted = (await phone.locator("#columns .count").allInnerTexts()).reduce((sum, n) => sum + Number(n), 0);
     ok("only processed houses are drawn", counted === (await phone.locator(".square:not(.away)").count()) && counted < H.length, counted);
     ok("the page says which houses are counted", (await phone.locator("#counted").innerText()).startsWith(`${counted} Häuser`), await phone.locator("#counted").innerText());

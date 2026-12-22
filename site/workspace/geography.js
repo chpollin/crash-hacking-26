@@ -773,13 +773,20 @@ export function renderGeography(ctx) {
     ids: [...result.ids].filter((id) => !plottable.has(id)),
     label: isCube ? "Objects outside the cube" : "Objects outside the map",
   });
+  const excluded = result.ids.size - plottable.size;
+  const noPlace = [...result.ids].filter(id => !known.has(id) && !(options.unknownPlaceProposals && proposals.has(id))).length;
+  const noTime = result.ids.size - noPlace - dated.size;
+  const outsideYears = dated.size - plottable.size;
+  const needsYear = isCube || options.from != null || options.to != null;
+  // Stated only where it is the whole reason, so neither with hidden collections nor with a year filter.
+  const lacking = !eventLayer && shown.size > 0 && shown.size === plottable.size && outsideYears === 0
+    ? [noPlace > 0 && "coordinates", needsYear && noTime > 0 && "a year"].filter(Boolean) : [];
   const coverage = h("p", { class: "wg-coverage", text: `${num(shown.size)} of ${objectCount(result.ids.size)} shown` });
   const scopeName = ctx.selectionLabel || ctx.searchLabel || "No collections selected";
   const scope = h("div", { class: "wg-scope metadata-row" },
     h("strong", { text: eventLayer?.scope ?? scopeName }),
     eventLayer ? h("p", { class: "wg-coverage", text: `${eventLayer.year}, Regesta Imperii` }) : coverage,
-    !eventLayer && !isCube && result.ids.size > 0 && h("span", { text:
-      new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 1 }).format(shown.size / result.ids.size) }));
+    lacking.length > 0 && h("p", { class: "wg-lacking", text: `The others lack ${lacking.join(" or ")}.` }));
   const { roleLegend, unknownRoleNote, toggleProposals } = placeLegend({
     options, pinnedRole, fixedRole, availableRoles, proposals, isCube,
     hasSelection: result.ids.size > 0, change: ctx.changeGeographyOptions, swatch,
@@ -800,15 +807,11 @@ export function renderGeography(ctx) {
     h("label", {}, "Last year", toYear),
     h("button", { type: "submit", text: "Apply years" }),
     manualYears && button("Reset years", resetYears));
-  const excluded = result.ids.size - plottable.size;
-  const noPlace = [...result.ids].filter(id => !known.has(id) && !(options.unknownPlaceProposals && proposals.has(id))).length;
-  const noTime = result.ids.size - noPlace - dated.size;
-  const outsideYears = dated.size - plottable.size;
   const reasons = [
     recordedUnknown?.size > 0 && `${objectCount(recordedUnknown.size)} mapped with a recorded place of unknown role`,
     proposedUnknown?.size > 0 && `${objectCount(proposedUnknown.size)} mapped with a proposed place of unknown role`,
-    noPlace > 0 && `${objectCount(noPlace)} without an eligible place`,
-    (isCube || options.from != null || options.to != null) && noTime > 0 && `${objectCount(noTime)} without an eligible date`,
+    noPlace > 0 && `${objectCount(noPlace)} without coordinates`,
+    needsYear && noTime > 0 && `${objectCount(noTime)} without a year`,
     outsideYears > 0 && `${objectCount(outsideYears)} outside the selected years`,
   ].filter(Boolean);
   const toolsBody = legend.querySelector(".wg-legend-content");

@@ -29,7 +29,8 @@
     overflow-wrap: anywhere;
   }
 
-  .wg-coverage {
+  .wg-coverage,
+  .wg-lacking {
     color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
