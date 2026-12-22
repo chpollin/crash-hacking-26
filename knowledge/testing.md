@@ -190,7 +190,7 @@ python -m pytest -q tests/site/test_build_workspace.py tests/site/test_workspace
 python -X utf8 site/verify_workspace.py S2
 python -X utf8 site/verify_workspace.py S3
 node --test tests/site/*.test.mjs
-node tests/site/workspace-browser.cjs site/data data/site/full-open/data
+node tests/site/workspace-browser.cjs site/data data/site/full-open-places/data
 node tests/site/workspace-explorer-browser.cjs
 ```
 
@@ -301,7 +301,7 @@ The same browser check removes a Burghausen detail file for one request. It veri
 
 Run `node --test tests/site/*.test.mjs` for the complete JavaScript unit suite. Some of these cases also run through pytest wrappers.
 
-Serve the workspace with a generated catalogue, for instance with `python scripts/preview_local.py site data/site/full-open/data 5198`, and run `node tests/site/houses-browser.cjs http://127.0.0.1:5198/` for the [Institutions view](../site/DESIGN.md#institutions). It recounts the expected figures from `data.json` without the code of the page, then drives questions, checks, pointer, keyboard, reload, language, reduced motion, a failed load, the phone width, and the way from a house into the cube and back. `tests/test_house_view.py` compares the same file with the figures in the [field use analysis](field-use-analysis.md).
+Serve the workspace with a generated catalogue, for instance with `python scripts/preview_local.py site data/site/full-open-places/data 5198`, and run `node tests/site/houses-browser.cjs http://127.0.0.1:5198/` for the [Institutions view](../site/DESIGN.md#institutions). It recounts the expected figures from `data.json` without the code of the page, then drives questions, checks, pointer, keyboard, reload, language, reduced motion, a failed load, the phone width, and the way from a house into the cube and back. `tests/test_house_view.py` compares the same file with the figures in the [field use analysis](field-use-analysis.md).
 
 Run `node tests/site/routes-browser.cjs` on the S2 export built with `--detail-packs` for cold entry into each route, navigation during a delayed load and recovery from a failed view module. It opens Austria in two fresh browser sessions, once with packs and once through the standalone files, compares every displayed ID in order and reports requests and bytes. The fixture tests in `tests/site/detail-packs.test.mjs` and `tests/site/test_detail_packs.py` cover absent or malformed packs, simultaneous requests, byte limits and standalone fallback.
 

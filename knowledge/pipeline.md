@@ -156,16 +156,15 @@ The scope check compares the OPEN record identifiers and their providers with th
 
 ### Continue on another computer
 
-Git holds code and knowledge. The folder `data/` is ignored, so a fresh clone shows no objects. The quickest way is to copy the finished site data once, for instance with an external drive. On the desktop they lie packed in `Backups/laptop-sync/2026-12-22/crash-hacking-26-full-open-places.tar.gz` in the user folder. Unpack the archive in the root of the clone and start the preview there.
+Git holds code and knowledge, and the folder `data/` is ignored. The local views of the whole open holding therefore run only on the desktop computer. In a fresh clone the site reports that the catalogue could not be loaded, and this includes Institutions. On another computer, use the [public demo](https://chpollin.github.io/crash-hacking-26/), the documents and the [talk figures](field-use-analysis.md#figures-for-the-talk).
+
+On the desktop computer, start the preview and open http://127.0.0.1:5198/.
 
 ```powershell
-tar -xzf PATH\crash-hacking-26-full-open-places.tar.gz
 python scripts/preview_local.py site data/site/full-open-places/data 5198
 ```
 
-Then open http://127.0.0.1:5198/. Institutions, the talk figures and the unit tests need no copy of the data.
-
-Building the data anew additionally needs `data/raw/records_export_full.tar.gz`, the export of 8 December 2026, and `data/spacetime/cache/`. Kulturpool replaces its export every night, so the frozen file has to be copied and cannot be downloaded again. `development/full.py` also reads the branch `gh-pages`, which a normal clone brings along. The analyses of all institutions start from the same export with `analysis/house_records.py`.
+Building the same data elsewhere needs `data/raw/records_export_full.tar.gz`, the export of 8 December 2026, and `data/spacetime/cache/`. Kulturpool replaces its export every night, so this state cannot be downloaded again.
 
 ### Build the collection workspace
 

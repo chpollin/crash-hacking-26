@@ -18,7 +18,7 @@ The catalogue in `site/data/` is generated locally. On a fresh checkout, follow 
 python -m http.server 8772 --bind 127.0.0.1 --directory site
 ```
 
-Open [the local site](http://127.0.0.1:8772/). The [full OPEN build](knowledge/pipeline.md#build-a-local-full-open-site) uses a separate output directory. [Another computer](knowledge/pipeline.md#continue-on-another-computer) needs its data copied once.
+Open [the local site](http://127.0.0.1:8772/). The [full OPEN build](knowledge/pipeline.md#build-a-local-full-open-site) uses a separate output directory. It runs only on the desktop computer that holds its data. [What works elsewhere](knowledge/pipeline.md#continue-on-another-computer)
 
 ## Project documentation
 

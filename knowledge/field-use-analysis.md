@@ -117,7 +117,7 @@ Shares refer to all 2,662,452 records unless a line says otherwise.
 2. [Institutions with fewer than 1,000 objects in Kulturpool](figures/talk-2027-01-28/2-kleine-haeuser.png) beside the others.
 3. [Place and time on the same object](figures/talk-2027-01-28/3-ort-und-zeit.png), the condition for the cube.
 4. [What a place refers to](figures/talk-2027-01-28/4-wofuer-steht-der-ort.png). This figure counts objects.
-5. [Shared deliveries](figures/talk-2027-01-28/5-gemeinsame-lieferung.png). It leaves open where the place is lost. The 44 institutions of one delivery may recognise themselves by their number.
+5. [Shared deliveries](figures/talk-2027-01-28/5-gemeinsame-lieferung.png). It leaves open where the place is lost.
 
 Two agents read the figures as the head of a small regional museum, each without knowledge of the project. The first heard blame in the headlines, which now say what arrives in Kulturpool. The second misread the headline and the colours of the fifth figure, and both were corrected. No person has read them yet.
 
