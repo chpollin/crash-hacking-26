@@ -273,14 +273,20 @@ The coordinating session took these decisions on the human operator's instructio
 [`site/date-shapes/`](date-shapes/index.html) shows how each collection writes its dates. It stands on its own, reads its own export and is not linked from the workspace navigation. English is the default, `?lang=de` shows German, because the human operator presents it to Austrian museums. The human operator commissioned the view on 22 December 2026 and has not yet accepted it. "Datumsformen" and "Date shapes" are proposed titles.
 
 - Question: in which forms do the collections record dates, and which pattern does each collection have? The view describes recorded values and makes no claim that a date is correct.
-- Form: the triangular model places a range above its middle, as high as it is long ([Qiang et al. 2012](https://doi.org/10.1179/1743277412Y.0000000008)). Both years count, so 1701–1800 is 100 years long. A single year is a bar below the time axis. Day and year, "um", and "vor" or "nach" have one row each on one scale. "um 1870-1880" is a range and "um 1900" a year.
-- Counting: every object counts once, in one of six disjoint forms. The share bar shows all of them, undated objects included. The page checks that the forms add up to the objects of each collection and stops otherwise. Ranges over 110 years and dates before 1400 are not drawn, and the view states their number.
-- Scales: the large plot sizes circles by number of objects. Its largest circle stands for at least 0.8 percent of the collection, so a collection with few ranges shows small circles. The small plots size circles by share of the collection and are comparable with each other. They sum years to decades.
-- Opening example: 1701–1800, because several collections write it and their wordings differ ("1701-1800", "18. Jh."). The most frequent range, 1770–1801, comes almost entirely from one holding.
-- Interaction: collection, form and range stand in the URL. A circle, a row of the list and the arrow keys select the same range. The list is the keyboard route to the circles.
+- One picture per form: the key of the share bar is the navigation. Each choice shows one form with one sentence computed from the counts and the collections ordered by their share of that form. "Alle Formen zusammen" keeps the joined picture of the first version.
+- Ranges: the triangular model places a range above its middle, as high as it is long ([Qiang et al. 2012](https://doi.org/10.1179/1743277412Y.0000000008)). Both years count, so 1701–1800 is 100 years long. The large circles are labelled directly. The labels are buttons and the keyboard route to the circles.
+- Years: a bar per year. For "um", years ending in 0 are dark, because the sentence compares their share with that of years without "um".
+- Counting: every object counts once, in one of six disjoint forms. The page checks that the forms add up to the objects of each collection and stops otherwise. A note under each picture states what is not drawn. Over all collections the picture of the ranges starts at 100 objects per range, because thousands of rarer ones read as dust. A single collection shows all of its ranges.
+- Scales: the large picture counts objects. The small ones measure by the holding of their collection and are comparable with each other. Their bars are decades.
+- Opening: ranges with 1701–1800 as the example, because several collections write it and their wordings differ ("1701-1800", "18. Jh."). The most frequent range, 1770–1801, comes almost entirely from one holding.
 - Data: `data.json` is a versioned snapshot of the S3 export of 8 December 2026, so that the page opens without a build. It contains counts of dates by collection and up to three wordings per date.
 
-Reading test of 22 December 2026 with LLM agents that saw only a screenshot. Six questions had answers counted beforehand. On a first sketch without the share bar one agent answered four correctly, on the view another agent answered all six. A third agent read the revised opening screen and explained the circle, the red lines and the row of centuries. It could not interpret the many small dots and missed a scale for the bars. The test does not replace people, who have not yet seen the view.
+Reading tests of 22 December 2026 with LLM agents that saw only screenshots. Their questions had answers counted beforehand. The first version answered all six, but the human operator felt overwhelmed by it. The density check had missed this, because it counts text and boxes and not the marks of a drawing. On the second version one agent answered all seven questions, another called the page calm and the pale dots dust. The dots were removed from the overview and the reference of the percentages was named afterwards. The last wording has not been read by a fresh agent, and no people have been asked.
+
+### Feedback on date shapes
+
+- 2026-12-22, on the first version: "Das ist schon mal cool. Ich glaube, das geht auf jeden Fall in die richtige Richtung. Im ersten Moment fühle ich mich ein bisschen erschlagen." Addressed by one picture per form, awaiting review.
+- 2026-12-22, commission of the second version: "was könen wir grudnsätzlich vereifnachen udn es besser machen! wie das design und UI optimeiren? mach das sauber!" Addressed as above, awaiting review.
 
 ## Operator feedback
 

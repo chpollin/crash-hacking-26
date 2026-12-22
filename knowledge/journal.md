@@ -34,7 +34,7 @@ related: [project, specification, plan, data-model, operators]
 
 ### 2026-12-22 Date shapes as a view
 
-The researcher asked for a view of the recorded dates as a further development of the cube, and for a way to judge whether it is excellent. [Date shapes](../site/DESIGN.md#date-shapes) draws each range by its length and each collection by the forms it writes. [`analysis/date_shapes.py`](../analysis/date_shapes.py) exports its data. The count showed that "um" also stands before ranges, which a first sketch had drawn as single years. Open are the acceptance by the researcher, a test with people from museums, the step from this view into the cube, and the full holding for a talk about all museums.
+The researcher asked for a view of the recorded dates as a further development of the cube, and for a way to judge whether it is excellent. [Date shapes](../site/DESIGN.md#date-shapes) draws each range by its length and each collection by the forms it writes. [`analysis/date_shapes.py`](../analysis/date_shapes.py) exports its data. The count showed that "um" also stands before ranges, which a first sketch had drawn as single years. The first version joined all forms in one picture and overwhelmed the researcher at first sight. The second shows one form at a time and names its pattern in a sentence. About half of the years with "um" end in 0, against a tenth of the years without it. Open are the acceptance by the researcher, a test with people from museums, the step from this view into the cube, and the full holding for a talk about all museums.
 
 ### 2026-12-22 Patterns in the recorded dates
 

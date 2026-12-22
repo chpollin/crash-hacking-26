@@ -16,28 +16,23 @@
         <h1 id="title"></h1>
         <label class="house"><span id="house-label"></span><select id="house"></select></label>
         <a id="lang"></a>
-        <p id="intro"></p>
       </header>
-      <section class="work" aria-labelledby="title">
-        <div class="forms">
-          <div class="share" id="share" aria-hidden="true"></div>
-          <ul class="key" id="key"></ul>
-        </div>
-        <figure class="shape" id="shape">
+      <nav id="views">
+        <div class="share" id="share" aria-hidden="true"></div>
+        <ul class="key" id="key"></ul>
+      </nav>
+      <section class="picture" aria-labelledby="finding">
+        <h2 id="finding" aria-live="polite"></h2>
+        <p class="hint" id="hint"></p>
+        <figure class="plot">
           <canvas id="field" role="img" tabindex="0"></canvas>
-          <p class="size" id="size"></p>
+          <div id="labels"></div>
         </figure>
-        <div class="frequent">
-          <h2 id="frequent-title"></h2>
-          <ol id="frequent"></ol>
-          <p class="note" id="outside"></p>
-        </div>
+        <div class="detail" id="detail"></div>
       </section>
       <section class="houses" aria-labelledby="houses-title">
-        <div class="houses-head">
-          <h2 id="houses-title"></h2>
-          <p class="size" id="panel-size"></p>
-        </div>
+        <h2 id="houses-title"></h2>
+        <p class="hint" id="houses-hint"></p>
         <ul class="panels" id="panels"></ul>
         <button type="button" class="more" id="more"></button>
       </section>

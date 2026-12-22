@@ -69,8 +69,7 @@
   .n {
     font-variant-numeric: tabular-nums;
   }
-  .note,
-  .size,
+  .hint,
   footer {
     color: var(--muted);
   }
@@ -78,66 +77,61 @@
 
 @layer layout {
   main {
-    max-inline-size: 84rem;
+    max-inline-size: 76rem;
     margin-inline: auto;
     padding: var(--space-4) var(--workspace-gutter) var(--space-5);
   }
   .head {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    gap: var(--space-2) var(--space-5);
-    align-items: center;
-  }
-  .head p {
-    grid-column: 1 / -1;
-    max-inline-size: 78rem;
-    text-wrap: pretty;
-  }
-  .work {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 16rem;
-    gap: var(--space-4) var(--space-5);
-    margin-block-start: var(--space-4);
-  }
-  .forms {
-    grid-column: 1 / -1;
-  }
-  .houses {
-    margin-block-start: calc(2 * var(--space-5));
-  }
-  .houses-head {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
     gap: var(--space-2) var(--space-5);
+    align-items: center;
+  }
+  .head a {
+    margin-inline-start: auto;
+  }
+  #views {
+    margin-block-start: var(--space-4);
+  }
+  .picture {
+    margin-block-start: var(--space-5);
+  }
+  .plot {
+    position: relative;
+    margin-block-start: var(--space-3);
+  }
+  .houses {
+    margin-block-start: calc(3 * var(--space-5));
   }
   .panels {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-    gap: var(--space-5);
-    margin-block: var(--space-4);
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: calc(2 * var(--space-4)) calc(2 * var(--space-5));
+    margin-block: var(--space-5);
   }
   footer {
     margin-block-start: var(--space-5);
     max-inline-size: 60rem;
   }
-  @media (width < 48rem) {
-    .head {
-      grid-template-columns: 1fr auto;
-    }
-    .house {
-      grid-column: 1 / -1;
-      grid-row: 2;
-    }
-    .work {
-      grid-template-columns: minmax(0, 1fr);
-      margin-block-start: var(--space-3);
-    }
-  }
 }
 
 @layer components {
+  .head h1 {
+    font-size: var(--step-0);
+    font-weight: 600;
+  }
+  .picture h2,
+  .houses h2 {
+    font-size: 1.5rem;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .houses h2 {
+    font-size: var(--step-1);
+  }
+  .hint {
+    margin-block-start: var(--space-1);
+  }
   .house {
     display: flex;
     align-items: center;
@@ -154,115 +148,111 @@
   .share {
     display: flex;
     gap: 2px;
-    block-size: 1rem;
+    block-size: 1.25rem;
   }
-  .share .part {
+  .part {
     flex: 0 1 0;
     min-inline-size: 1px;
     border-radius: 1px;
   }
+  .part.pale {
+    opacity: 0.25;
+  }
   .key {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1) var(--space-4);
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
     margin-block-start: var(--space-2);
-    margin-inline-start: calc(-1 * var(--space-1));
   }
-  .key button {
+  .key .last {
+    margin-inline-start: auto;
+  }
+  .key button,
+  .key .plain {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-1);
+    padding: var(--space-1) var(--space-2);
     border-radius: var(--radius);
   }
-  .key button:disabled {
-    cursor: default;
+  .key button {
+    border: 1px solid var(--hairline);
   }
-  .key .n {
-    font-weight: 650;
+  .key button[aria-pressed="true"] {
+    border-color: var(--accent);
+  }
+  .key .plain {
+    color: var(--muted);
+  }
+  .swatches {
+    display: flex;
+    gap: 1px;
   }
   .swatch {
     inline-size: 0.75rem;
     block-size: 0.75rem;
     border-radius: 2px;
   }
-  button:not(:disabled):hover {
+  button:hover {
     background: var(--surface-hover);
   }
   button[aria-pressed="true"] {
     background: var(--surface-selected);
     color: var(--accent-text);
   }
-  .shape {
-    position: relative;
-  }
-  .shape canvas {
+  .plot canvas {
     touch-action: manipulation;
   }
-  .size {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    font-size: var(--step--1);
-  }
-  .shape .size {
+  #labels {
     position: absolute;
-    inset-block-start: -0.75rem;
-    inset-inline-end: 0;
-    block-size: 3.25rem;
+    inset: 0;
+    pointer-events: none;
   }
-  .unit {
-    font-size: var(--step--1);
-    font-weight: 450;
-    color: var(--muted);
-  }
-  .size-item {
-    white-space: nowrap;
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-  }
-  .dot {
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--dot, var(--date-range)) 55%, var(--ground));
-  }
-  .frequent button {
-    display: flex;
-    justify-content: space-between;
-    inline-size: 100%;
-    padding: var(--space-1) var(--space-2);
+  #labels button {
+    position: absolute;
+    translate: -50% -100%;
+    display: grid;
+    justify-items: center;
+    padding: 0 var(--space-1);
     border-radius: var(--radius);
-    text-align: start;
+    font-size: var(--step--1);
+    line-height: 1.25;
+    white-space: nowrap;
+    pointer-events: auto;
+    background: none;
+    text-shadow: 0 0 3px var(--ground), 0 0 3px var(--ground), 0 0 3px var(--ground);
   }
-  .frequent h2 {
-    display: flex;
-    justify-content: space-between;
-    padding-inline: var(--space-2);
-    margin-block-end: var(--space-1);
+  #labels .word {
+    font-weight: 650;
   }
-  @media (width < 48rem) {
-    h1 {
-      font-size: 1.125rem;
-    }
-    .key {
-      row-gap: 0;
-      font-size: var(--step--1);
-    }
-    .shape .size {
-      position: static;
-      block-size: auto;
-      margin-block-start: var(--space-2);
-    }
+  #labels button:hover .word {
+    text-decoration: underline;
   }
   .detail {
-    padding: var(--space-1) var(--space-2) var(--space-2);
-    font-size: var(--step--1);
-    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) calc(2 * var(--space-5));
+    margin-block-start: var(--space-3);
+  }
+  .detail p {
+    display: grid;
+    align-content: start;
+    max-inline-size: 32rem;
     overflow-wrap: anywhere;
   }
-  .note {
-    padding: var(--space-2);
+  .detail p > :first-child:not(strong) {
+    color: var(--muted);
+  }
+  .detail strong {
+    color: var(--accent-text);
+    font-weight: inherit;
+  }
+  .detail .note {
+    flex-basis: 100%;
+    max-inline-size: none;
     font-size: var(--step--1);
+    color: var(--muted);
   }
   .panels button {
     display: block;
@@ -274,11 +264,13 @@
   .panels button[aria-pressed="true"] {
     box-shadow: 0 0 0 6px var(--surface-selected);
   }
+  .panels .share {
+    margin-block-start: var(--space-1);
+  }
   .panel-head {
     display: flex;
     justify-content: space-between;
     gap: var(--space-2);
-    margin-block-end: var(--space-1);
   }
   .panel-head .name {
     font-weight: 600;
@@ -286,8 +278,8 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .panels .share {
-    block-size: 0.5rem;
+  .panel-head .n {
+    white-space: nowrap;
   }
   .more {
     padding: var(--space-2) var(--space-3);
@@ -307,5 +299,31 @@
     font-size: var(--step--1);
     pointer-events: none;
     max-inline-size: 20rem;
+  }
+  @media (width < 48rem) {
+    .house {
+      order: 3;
+      inline-size: 100%;
+    }
+    .house select {
+      flex: 1;
+    }
+    #views,
+    .picture {
+      margin-block-start: var(--space-3);
+    }
+    .share {
+      block-size: 0.875rem;
+    }
+    .key {
+      gap: var(--space-1);
+      font-size: var(--step--1);
+    }
+    .key .last {
+      margin-inline-start: 0;
+    }
+    .picture h2 {
+      font-size: 1.125rem;
+    }
   }
 }
