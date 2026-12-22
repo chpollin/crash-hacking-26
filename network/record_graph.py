@@ -75,10 +75,10 @@ DERIVED_TYPES = (
     "correspondence",
 )
 # Providers whose spatial field names the place of publication or writing; their places get the role
-# kp:publicationPlace (knowledge/plan.md, decision of 2026-11-30). Same set as build.PUBLICATION_PLACE_PROVIDERS.
+# kp:publicationPlace (knowledge/plan.md, decision of 2026-11-30). The names of the houses, where pipeline/roles.py holds slugs.
 PUBLICATION_PLACE_PROVIDERS = frozenset({"Wienbibliothek im Rathaus"})
 LETTER_PROVIDERS = frozenset({"Wienbibliothek im Rathaus"})
-DATE_FIELDS = ("created", "date", "issued", "temporal")
+DATE_FIELDS = ("created", "date", "issued", "temporal")  # order of knowledge/pipeline.md "Time spans"
 YEAR = re.compile(r"(?<!\d)(\d{4})(?!\d)")
 AUTHORITY_HOSTS = (
     "d-nb.info/gnd/",

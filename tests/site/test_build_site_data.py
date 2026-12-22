@@ -9,7 +9,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "site"))
-import build_site_data as bsd
+import build_site_data as bsd  # noqa: E402
 
 STUB = REPO / "tests" / "site" / "fixtures" / "graph-stub.jsonl"
 
@@ -457,27 +457,9 @@ if __name__ == "__main__":
 PIPELINE_SAMPLE = REPO / "tests" / "fixtures" / "pipeline" / "graph-sample.jsonl"
 
 
-def _sample_states_origin() -> bool:
-    """The sample meets the record contract the exporter checks (placement origin, rights URI,
-    metadata licence)."""
-    if not PIPELINE_SAMPLE.exists():
-        return False
-    text = PIPELINE_SAMPLE.read_text(encoding="utf-8")
-    keys = ("kp:placementOrigin", "kp:objectRightsUri", "kp:metadataRights")
-    return all(k in text for k in keys)
-
-
 def test_exporter_reads_the_pipeline_sample() -> None:
     """The exporter on the pipeline's own fixture, so a contract gap between stage 7 and the
-    cube fails here and not on the jury's screen. Skipped until spacetime rebuilds the sample
-    with kp:placementOrigin (CURATE-02); then it runs without change."""
-    import pytest
-
-    if not _sample_states_origin():
-        pytest.skip(
-            "graph-sample.jsonl predates the record contract (placement origin, rights "
-            "URI, metadata licence); spacetime's rebuild pending"
-        )
+    cube fails here and not on screen."""
     res, out = _build(PIPELINE_SAMPLE)
     m = res["meta"]
     assert sum(m["composition"].values()) == m["records"]

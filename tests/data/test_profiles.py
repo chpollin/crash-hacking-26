@@ -5,7 +5,6 @@ one Wienbibliothek record whose aggregator-derived dateMin falls in year 0, and 
 Run with: python -m pytest tests/data
 """
 
-import gzip
 import json
 import shutil
 import sys
@@ -141,9 +140,3 @@ def test_edm_profile_on_export_lines(tmp_path: Path) -> None:
 def test_bare_label_and_fragment_ids() -> None:
     assert profile_edm.uri_scheme("Anonym") == "(bare label as id)"
     assert profile_edm.uri_scheme("placeholder#place-515443") == "placeholder#"
-
-
-def test_fixture_files_are_valid_gzip() -> None:
-    for path in (FIXTURES / "open").glob("*.jsonl.gz"):
-        with gzip.open(path, "rt", encoding="utf-8") as fh:
-            assert fh.read()

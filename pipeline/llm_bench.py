@@ -842,7 +842,10 @@ def add_precision_recall(runs: dict[str, dict], judged: list[dict], rows: list[d
     """Precision: supported share of a run's judged items (other model's verdict).
     Recall: share of the supported pool (values another producer found, all its verdicts supported) the run also found."""
     groups = {r["record"]: r["caseGroup"].split("+") for r in rows}
-    loose = lambda i: (i["record"], i["kind"], i["sourceField"], i["verbatim"])
+
+    def loose(i: dict) -> tuple:
+        return i["record"], i["kind"], i["sourceField"], i["verbatim"]
+
     for model, run in runs.items():
         found = {loose(i) for i in run["items"]}
         for group in CASE_GROUPS:

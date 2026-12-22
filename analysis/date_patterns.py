@@ -50,7 +50,6 @@ OPEN_RULES = {"rule:date-before", "rule:date-after"}
 ISO_MONTH = re.compile(r"(\d{4})-(\d\d)(?:-\d\d)?$")
 GERMAN_MONTH = re.compile(r"(?:\d{1,2}\.\s?)?(\d{1,2})\.\s?(\d{4})$")
 TYPE_HOUSES = {"albertina", "wien-museum"}
-DECADES = range(1450, 2030, 10)
 
 
 def date_form(span: dict | None) -> str:

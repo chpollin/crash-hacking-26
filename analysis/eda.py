@@ -7,7 +7,7 @@
 Reads the export form (data/samples/<stage> as written by scripts/sample.py, one EDM aggregation per line) and
 joins Kulturpool's derived dateMin/dateMax from the harvested search documents (data/open/*.jsonl.gz) by
 Kulturpool id, because the export carries no derived time span. Writes data/analysis/eda_<stage>.json (all
-tables), data/analysis/eda_<stage>.md (the tables knowledge/data.md cites) and plots under
+tables), data/analysis/eda_<stage>.md (the tables knowledge/data.md cites) and
 no plots; analysis/figures.py renders the figures from the JSON.
 
 What it measures, per provider:
@@ -1092,14 +1092,12 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     spans = _load_spans(args.open_dir)
     tally, errors = Tally(), []
-    missing_span_source = 0
     for line in _iter_stage(args.samples, args.stage, errors):
         try:
             kp_id = line["kp_id"]
             tally.add(line, spans.get(kp_id))
         except (KeyError, TypeError, AttributeError) as exc:
             errors.append({"kp_id": line.get("kp_id"), "error": repr(exc)})
-            missing_span_source += 1
     generated = datetime.now(UTC).isoformat(timespec="seconds")
     summary = {
         "generated": generated,

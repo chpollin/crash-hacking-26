@@ -25,7 +25,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).parent))
-from make_stub import (  # stub stand-ins for the pipeline
+from make_stub import (  # noqa: E402  stub stand-ins for the pipeline
     METADATA_RIGHTS,
     preview_allowed,
     rights_uri,

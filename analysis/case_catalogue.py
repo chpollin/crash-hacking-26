@@ -78,11 +78,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "analysis"))
 sys.path.insert(0, str(ROOT))
 
-import eda  # noqa: E402
-
 from pipeline import places, roles, timespan  # noqa: E402
 from pipeline._common import slugify  # noqa: E402
 from pipeline.values import as_list, provider_name  # noqa: E402
+
+import eda  # noqa: E402
 
 DATE_FIELDS = ("created", "date", "issued", "temporal", "coverage")
 PLACE_FIELDS = ("spatial", "currentLocation", "coverage")

@@ -55,6 +55,8 @@ from collections import Counter, defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
 
+from pipeline._common import write_atomic
+
 REPO = Path(__file__).resolve().parent.parent
 S3_DIR = REPO / "data" / "samples" / "S3"
 OUT = REPO / "data" / "spacetime" / "recontest"
@@ -311,7 +313,7 @@ class Fetcher:
             "body": body,
         }
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(wrapper, ensure_ascii=False), encoding="utf-8")
+        write_atomic(path, json.dumps(wrapper, ensure_ascii=False))
         return body
 
     def _fetch(self, kind: str, url: str, as_json: bool, data: dict | None) -> tuple[int | None, object | None]:
@@ -938,7 +940,7 @@ def build(offline: bool, out: Path = OUT, s3_dir: Path = S3_DIR, cache: Path | N
     chosen = {f: select_labels(field_totals[f]) for f in field_totals}
     # Spatial labels in rank order, then coverage labels not yet tested.
     # currentLocation holds holding institutions and shelfmarks, not tested.
-    labels = list(chosen["spatial"][0]) + [l for l in chosen["coverage"][0] if l not in set(chosen["spatial"][0])]
+    labels = list(chosen["spatial"][0]) + [label for label in chosen["coverage"][0] if label not in set(chosen["spatial"][0])]
     per_label: dict[str, Counter] = defaultdict(Counter)
     spatial_per_label: dict[str, Counter] = defaultdict(Counter)
     for field in ("spatial", "coverage"):
@@ -953,7 +955,7 @@ def build(offline: bool, out: Path = OUT, s3_dir: Path = S3_DIR, cache: Path | N
         entry["testedFor"] = [f for f, s in (("spatial", spatial_set), ("coverage", coverage_set)) if label in s]
         entry["valuesSpatial"] = dict(sorted(spatial_per_label[label].items())) if label in spatial_set else {}
         entry["valuesCoverage"] = data["counts"]["coverage"] and {
-            p: n for (l, p), n in sorted(data["counts"]["coverage"].items()) if l == label
+            p: n for (name, p), n in sorted(data["counts"]["coverage"].items()) if name == label
         }
         entry["bracketedValues"] = data["bracketed"].get(("spatial", label), 0)
         entry["authorityUriValues"] = data["uri_values"].get(("spatial", label), 0)

@@ -65,7 +65,7 @@ GND does not know becomes a place without coordinates when its qualifier
 resolves to a place. kp:within never moves a record: it only adds coarser
 levels for zooming.
 
-Granularity: `rule:gnd-type-granularity` (GRANULARITY), `rule:geonames-feature-
+Granularity: `rule:gnd-type-granularity` (GRANULARITY_ORDER), `rule:geonames-feature-
 granularity` (feature code), `rule:wikidata-class-granularity` (P31 table),
 else the label guess of stage 2 (`rule:label-granularity`). Coordinates
 outside the map extent (lat 34-72, lon -25-45) are flagged in the report,
@@ -97,10 +97,12 @@ from pipeline._common import (
     sample_out,
     sha256_text,
     slugify,
+    write_atomic,
     write_json,
     write_jsonl,
 )
 from pipeline.recontest import (
+    EXTENT,
     GND_AREA,
     PROVIDER_STATE,
     STATES,
@@ -118,7 +120,6 @@ GND_PREFIX = "https://d-nb.info/gnd/"
 GEONAMES_PREFIX = "https://sws.geonames.org/"
 WIKIDATA_PREFIX = "http://www.wikidata.org/entity/"
 CACHE = OUT / "cache"
-EXTENT = {"lat": (34.0, 72.0), "lon": (-25.0, 45.0)}
 ATTEMPTS = 6
 
 # GND type -> granularity, most specific first (building > street > district
@@ -289,7 +290,7 @@ def granularity(
     superior_is_settlement: Callable[[str], bool] = lambda _gid: False,
     settlement_names: frozenset = frozenset(),
 ) -> str | None:
-    """Granularity of a GND record by rule:gnd-type-granularity (see GRANULARITY)."""
+    """Granularity of a GND record by rule:gnd-type-granularity (see GRANULARITY_ORDER)."""
     types, name = record.get("type", []), record.get("preferredName", "")
     found = set()
     if "BuildingOrMemorial" in types:
@@ -369,7 +370,7 @@ class Fetcher:
             "body": body,
         }
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(wrapper, ensure_ascii=False), encoding="utf-8")
+        write_atomic(path, json.dumps(wrapper, ensure_ascii=False))
         self.stats["fetched"] += 1
         self.stats[f"fetched:{kind}"] += 1
         return body
@@ -502,7 +503,7 @@ def _outside_extent(member: dict) -> bool:
     for geometry in member.get("hasGeometry", []):
         for wkt in geometry.get("asWKT", []):
             if point := parse_wkt_point(wkt):
-                return not (EXTENT["lat"][0] <= point[0] <= EXTENT["lat"][1] and EXTENT["lon"][0] <= point[1] <= EXTENT["lon"][1])
+                return not in_extent(point)
     areas = _area_codes(member)
     return bool(areas) and all(a.startswith(("XD-", "XE-")) for a in areas)
 
@@ -786,8 +787,7 @@ def _geo_node(point: tuple[float, float], derived_from: str) -> dict:
 
 
 def _in_extent(geo: dict) -> bool:
-    lat, lon = geo["schema:latitude"], geo["schema:longitude"]
-    return EXTENT["lat"][0] <= lat <= EXTENT["lat"][1] and EXTENT["lon"][0] <= lon <= EXTENT["lon"][1]
+    return in_extent([geo["schema:latitude"], geo["schema:longitude"]])
 
 
 def _new_entity(place_id: str, name: str) -> dict:
@@ -1391,7 +1391,7 @@ class Reconciler:
         natural = "NaturalGeographicUnit" in (gnd_record or {}).get("type", [])
         gnd_wikidata = _wikidata_of(gnd_record) if gnd_record else None
         if gnd_wikidata:
-            # rule:gnd-sameas-wikidata adopts the GND record's own Wikidata link and confirms it.
+            # rule:gnd-sameas-wikidata adopts the GND record's own Wikidata link as a proposal.
             _append_same(
                 entity,
                 gnd_wikidata,
@@ -1485,7 +1485,7 @@ class Reconciler:
         return index
 
     def _authority_parent(self, entity: dict) -> tuple[str, str] | None:
-        """(parent URI, URI of the record that states it) by WITHIN_PREFERENCE, or None."""
+        """(parent URI, URI of the record that states it), or None."""
         uris = [_id_uri(entity["@id"]), *(s["@id"] for s in _trusted(entity))]
         wikidata = sorted({u for u in uris if u and u.startswith(WIKIDATA_PREFIX)})
         geonames = sorted({_norm_uri(u) for u in uris if u and u.startswith(GEONAMES_PREFIX)})
@@ -1575,7 +1575,7 @@ class Reconciler:
         """Add `kp:within` links from the authorities, following each chain up to the country.
 
         Every entity, including each enclosing place materialised on the way,
-        asks its authority for its direct parent (WITHIN_PREFERENCE). A link
+        asks its authority for its direct parent. A link
         that would close a cycle or exceed WITHIN_MAX_DEPTH is not added, nor
         one to a place of the same name and granularity (Villach within a
         second "Villach" item).

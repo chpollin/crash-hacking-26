@@ -24,7 +24,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-KEYS = ("DHINFRA_API_KEY", "DHINFRA_BASE_URL", "DHINFRA_MODEL")
 PAUSE = 0.5
 TIMEOUT = 120
 MAX_RETRIES = 4

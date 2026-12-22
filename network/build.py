@@ -58,6 +58,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # the repository root, for schema/
 from record_graph import (
+    DATE_FIELDS,
+    YEAR,
+    _as_list,
     AUTHORITY_HOSTS,
     PLACEHOLDER,
     UNKNOWN_QUALIFIED,
@@ -95,13 +98,6 @@ PUBLICATION_PLACE_PROVIDERS = frozenset({"wienbibliothek-im-rathaus"})
 # lobid GND records cached by the spacetime stage (data/spacetime/cache/lobid/<gnd id>.json, {"body": {"type"}}).
 # The network reads them and never calls lobid itself (CLAUDE.md, API load rule).
 LOBID_CACHE = Path("data/spacetime/cache/lobid")
-DATE_FIELDS = (
-    "created",
-    "date",
-    "issued",
-    "temporal",
-)  # order of knowledge/pipeline.md "Time spans"
-YEAR = re.compile(r"(?<!\d)(\d{4})(?!\d)")
 REFERENCE_FIELDS = ("isRelatedTo", "relation", "isReferencedBy")
 
 # Relation rules: the ids and the relation type each produces come from the producer register
@@ -664,10 +660,6 @@ def harvest_to_records(
             "already_read": skipped,
             "complete": complete,
         }
-
-
-def _as_list(raw: object) -> list:
-    return [] if raw is None else raw if isinstance(raw, list) else [raw]
 
 
 def gnd_kind(entity: dict | None, cache: Path | None = None) -> str | None:

@@ -51,7 +51,6 @@ URL_FIELDS = frozenset(
 ID_FIELDS = frozenset({"id", "kp_id", "identifier", "_retrieved"})
 DATE_TEXT_FIELDS = ("created", "date", "temporal", "issued")
 PLACE_FIELDS = ("spatial", "coverage")
-EPOCH_FIELDS = ("dateMin", "dateMax")
 DISTINCT_CAP = 200_000
 TOP = 15
 # a dateMin before this year or a span above this many years is listed for inspection, not dropped

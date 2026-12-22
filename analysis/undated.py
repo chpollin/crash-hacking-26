@@ -364,8 +364,12 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     errors: list[dict] = []
     u = Undated(eda._load_spans(args.open_dir))
-    for line in eda._iter_stage(args.samples, args.stage, errors):
-        u.collect(line)
+    # The second pass reports what cannot be read, so the first one only skips it.
+    for line in eda._iter_stage(args.samples, args.stage, []):
+        try:
+            u.collect(line)
+        except (KeyError, TypeError, AttributeError, ValueError):
+            continue
     for line in eda._iter_stage(args.samples, args.stage, errors):
         try:
             u.profile(line)

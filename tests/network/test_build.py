@@ -458,7 +458,10 @@ def test_graz_concepts_take_their_kind_from_the_gnd_entity_type(tmp_path: Path) 
         (cache / f"{gnd}.json").write_text(
             json.dumps({"body": {"type": types}}), encoding="utf-8"
         )
-    kind = lambda uri: gnd_kind({"id": "urn:x", "exactMatch": uri}, cache)
+
+    def kind(uri: str) -> str | None:
+        return gnd_kind({"id": "urn:x", "exactMatch": uri}, cache)
+
     assert (
         kind("https://d-nb.info/gnd/11869510X") == "person"
     )  # Girardi, Alexander; the label rule said theme
