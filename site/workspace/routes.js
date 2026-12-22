@@ -2,20 +2,21 @@ import { DEFAULT_PLACE_ROLE } from "./selection.js";
 import { placeRoles } from "./labels.js";
 import { itinerary } from "../itinerary/charlemagne.js";
 
+/** Key, label and the German label, which stands only while the Institutions view is read in German. */
 export const views = [
-  ["collections", "Collections"],
-  ["explore", "Explore"],
-  ["map", "Map"],
-  ["cube", "Space-time cube"],
-  ["ledger", "Provenance"],
-  ["institutions", "Institutions"],
+  ["collections", "Collections", "Sammlungen"],
+  ["explore", "Explore", "Erkunden"],
+  ["map", "Map", "Karte"],
+  ["cube", "Space-time cube", "Space Time Cube"],
+  ["ledger", "Provenance", "Herkunft"],
+  ["institutions", "Institutions", "Häuser"],
 ];
 
 const timeAliases = new Set(["time", "timeline", "time-view", "zeit", "zeitansicht", "zeitleiste"]);
 const searchKeys = ["q", "searchMode", "searchCollection", "searchType", "searchDate", "searchFrom", "searchTo", "searchSort", "scope", "record", "searchPlaceRole", "proposalField", "proposalMethod"];
 const workspaceKeys = new Set(["view", "work", "mode", "case", "station", "from", "to", "von", "bis", "unknownPlaceProposals", "geoRole", "geoProposals", "cubeFrom", "cubeTo", "hideCubeCollection", "cubeFloor", "cubeUnplaced", "cubeWriter", "ledgerForm", "ledgerRows", "ledgerState", "ledgerCell", ...searchKeys]);
 // The Institutions view checks these values against its own data (site/houses/index.js).
-const institutionKeys = ["lang", "ask", "check", "show", "house"];
+const institutionKeys = ["lang", "ask", "check", "house"];
 const searchTargets = ["explore", "map", "cube"];
 const itineraryStations = new Set(itinerary.stations.map(({ id }) => id));
 

@@ -1,6 +1,7 @@
 """Check the published house data for its sums and against the figures the documents quote."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -61,6 +62,25 @@ def test_document_quotes_the_open_meanings() -> None:
         rows = [house["answers"][question] for house in HOUSES]
         assert f"{sum(row['meanings'][2] for row in rows):,}" in FINDINGS
         assert f"{sum(row['states'][0] for row in rows):,}" in FINDINGS
+
+
+def test_typical_object_has_the_usual_answers_of_its_house() -> None:
+    for house in HOUSES:
+        typical = house["typical"]
+        mask = sum(
+            1 << bit for bit, value in enumerate(typical["values"]) if value is not None
+        )
+        assert house["combos"][mask] == max(house["combos"]), house["full"]
+        assert typical["records"] == house["combos"][mask], house["full"]
+        assert typical["title"] and all(value != "" for value in typical["values"])
+
+
+def test_typical_image_may_be_shown() -> None:
+    images = [house["typical"]["image"] for house in HOUSES]
+    for image in filter(None, images):
+        assert image["url"].startswith("https://")
+        assert re.search(r"/(zero|mark|licenses/by[a-z-]*)/", image["rights"])
+        assert "/licenses/" not in image["rights"] or image["credit"]
 
 
 def test_every_house_has_a_kind() -> None:

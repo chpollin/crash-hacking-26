@@ -1,11 +1,13 @@
 import { h, icon, installTips, updateTip } from "../shared/dom.js";
 import { createRepository } from "./data.js";
+import { unclassifiedType } from "./labels.js";
 import { createSelectionIndex, defaultsToAllGeographicPlaces, evaluateSelection, intersectsTime } from "./selection.js";
 import { emptyWork, geographyRouteOptions, readRoute, routeQuery, usesItinerary, usesSearchScope, views } from "./routes.js";
 
 const BASKET_KEY = "crash-hacking-26:basket";
 const FOCUS_PREFIX = "crash-hacking-26:focus:";
 const viewLabels = new Map(views);
+const germanLabels = new Map(views.map(([view, , german]) => [view, german]));
 const COLLECTION_ANCHOR = "#collection-selection";
 
 const loadViews = {
@@ -64,7 +66,7 @@ function selectedIds(work) {
 function selectionLabel(route, catalog, searchScope) {
   const { query, collection, type, date, proposalField, proposalMethod } = route.search;
   const collectionName = id => catalog.collections.find(row => row.id === id)?.name || id;
-  const typeName = id => catalog.types.find(row => row.id === id)?.label || (id === "unclassified" ? "Unclassified" : id);
+  const typeName = id => [...catalog.types, unclassifiedType].find(row => row.id === id)?.label || id;
   const fields = [];
   if (searchScope && query) fields.push(`“${query}”`);
   if (!searchScope || route.searchWithinWork) {
@@ -209,7 +211,10 @@ export function startWorkspace(catalog) {
 
   function updateNavigation() {
     const viewingBasket = route.view === "explore" && route.mode === "basket";
+    const german = route.view === "institutions" && route.institutions?.lang === "de";
+    nav.lang = german ? "de" : "en";
     for (const [view, link] of navigation) {
+      link.textContent = (german ? germanLabels : viewLabels).get(view);
       link.href = routeQuery(navigationRoute(view));
       if (view === route.view && !viewingBasket) {
         link.setAttribute("aria-current", "page");

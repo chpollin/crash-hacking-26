@@ -12,7 +12,10 @@ The regional edition restores the early camera proportions, collection list, vis
 
 The histogram uses one scale for dated records with and without a place. Its buttons give undated counts separately. Selecting a decade with the keyboard exposes both counts before the time filter. The lower half opens dated records without places. The Without place navigation entry includes undated records where the selection permits them.
 
-### Operator feedback
+#
+- 2026-12-22, on the first version of this view, via coordinator, verbatim: "das ist zu viel text oder? udn ich kenen mich ehrlich egsagt ncith wirjklich aus". The researcher had marked the heading "92 von 178 Häusern beantworten meist zwei der vier Fragen", the sentence on the squares, the number of objects and the row of percentages. Rules: 7 (one number per screen), 42 (overviews the tasks need). Status: rebuilt around one object, awaiting review.
+
+## Operator feedback
 
 - 2026-12-21, “nimm die zweite fassung als grundlage und integriere die verbesserungen. ich will dann wieder alle versionen vergleichen können.” Preserve access to earlier comparisons and keep the evidence visible while browsing. Implemented for local review.
 
@@ -272,30 +275,28 @@ The coordinating session took these decisions on the human operator's instructio
 
 The view Institutions (`?view=institutions`, code in [`site/houses/`](houses/index.js)) shows how all institutions of the export say what, who, where and when. It is the last entry of the workspace navigation and the second button on Home, because it was added after the hackathon and counts all institutions and not a chosen set. English is the default, `lang=de` shows German for this view alone. The human operator commissioned it on 22 December 2026, after asking to think the concept through again, and has not yet accepted it. Code and knowledge documents call an institution a house. The rules behind the counts are in the [field use analysis](../knowledge/field-use-analysis.md).
 
-- Question: which questions do the houses answer for their objects, and what can be asked across all of them?
-- One figure on every level: a square is a house and all its objects. A filled height is a share of these objects. The large square in the panel is the same figure with words and serves as the legend.
-- Overview: the four columns What, Who, Where and When stand side by side in each square. The houses are stacked by the number of questions that at least half of their objects answer.
-- One question: its column widens to the whole square. Four checks change what the square is divided by and in which column a house stands. The checks are whether there is an answer, how it is written, whether it is stated what is meant and whether it is linked. What has no check of meaning, because no rule decides it.
-- Several questions: a column is solid up to the share of objects that answer all of them and pale up to its own share. The heading gives the share over all objects. Where and When together is the limit of any view in space and time.
-- Position before colour: the column says the result, the fill shows the evidence. Steps within a question are one hue from dark to light. A stated absence is hatched and a value that answers something else is dotted. Empty stays empty.
-- Headings: the heading says the result of the current view, the line below how to read the squares.
-- Both readings: under each column stand the number of houses and the share of all objects to which the name of the column applies, from every house. The two can differ, because three houses hold 43% of the records. Most houses answer two questions for most of their objects, while almost half of all objects have exactly three answers. The steps of a joint share and the columns of linking name groups of houses only and give no share.
-- Columns widen with the root of their houses, so a full column grows in both directions. The filled area stays the number of houses.
+- Question: what does a catalogue say of one object, and in how many houses is it the same?
+- Entry: one real object with its picture, its title and five lines, namely What, Who, Where, When, and Where and When together. A line shows the wording of the catalogue in quotation marks, or "not given". A click on a line puts that question to all houses. The first object is a print of the Albertina with a kind, a maker and a year and without a place, so the reader sees a missing answer before any figure.
+- Example of a house: `analysis/house_typical.py` picks for each house an object with its most frequent combination of answers. Among these it prefers one with a picture that may be shown, a short title and short values. The object stands for the usual record and is no judgement of the collection.
+- Pictures: only a digital object of type image with one free rights statement, or with CC BY and a named credit. The museum serves the picture itself, and the name of the house and the licence stand below it. CC BY shows the credit in its own wording. Hosts that refuse the embedding of their pictures are respected, so Wien Museum and Belvedere show none.
+- Figure: a square is a house. The column tells for how many of its objects the house answers. The four steps are none, less than half, half or more, and nearly all, which begins at 95%. Hollow squares have no answer, and the shade darkens with the step. The same holds for meaning and linking. The forms are kinds and have one shade. One hue belongs to one question.
+- Heading: it names the largest column and changes with every question. No percentage over all objects stands beside it, because readers could not connect the two counts.
+- Closer look: one list below the figure changes what is compared, namely whether something is given, how it is written, whether its meaning is stated and whether it is linked. What has no check of meaning, because no rule decides it. Where and When together have no closer look. The details of the chosen house follow only for these checks.
+- Shared routes: houses can reach Kulturpool through one delivery route and share a system or a mapping. The details say how many others are delivered together with the chosen house, so that a shared habit is not blamed on one house. The figure itself does not show it.
+- Meaning: the columns show the same value in each form, only “Wien”, “Entwurf: Wien” and “Herstellungsort: Wien”. Words such as “stated by the field” were not understood.
+- Limit: a sentence below the figure says that all houses in the portal Kulturpool are counted and that they can know more than it shows.
 - Movement: each house keeps its element and moves to its new column, so a chosen house can be followed. Reduced motion switches this off.
-- Shared routes: houses can reach Kulturpool through one delivery route and share a system or a mapping. The panel says how many others are delivered together with the chosen house, so that a shared habit is not blamed on one house. The figure itself does not show it.
-- Panel: one house with shares, an example per form that links to its record, the fields used and the most frequent values. For When the most frequent ranges are strokes on one axis.
-- Not drawn: the number of objects of a house as size. A square per size would show three houses and dust.
-- Way into the cube: the panel ends with a link that opens the objects of the house in the space-time cube. It names the number the cube really draws, which `scripts/count-cube.mjs` writes into the catalogue with the rules of the workspace. A house without a drawable object gets a sentence with the reason and no link.
-- First column: the overview leaves out the column for no answered question while it is empty. "0 houses" above a share of all objects read as a contradiction.
-- Address: `ask`, `check`, `show`, `house` and `lang`, so that Back and a copied link restore the picture.
+- Way into the cube: it stands only under Where and When. It names the number the cube really draws, which `scripts/count-cube.mjs` writes into the catalogue with the rules of the workspace. A house without a drawable object gets a sentence with the reason and no link.
+- Language: the workspace navigation is German while this view is read in German.
+- Address: `ask`, `check`, `house` and `lang`, so that Back and a copied link restore the picture. Addresses of the first version with several questions lead to the nearest question.
 - Data: `data.json` and `houses.csv` are versioned snapshots of the export of 8 December 2026. The view stops when the counts of a house do not add up.
-- Phone: the filter by kind of house is hidden to save a row. The parameter `show` still works there. The squares are too small to aim at, so the list of houses opens a house.
+- Phone: the heading comes first, then the object, then the figure. A tapped line changes the heading on the same screen. The squares are small, so the list of houses opens a house as well.
 
-Reading tests: on 22 December 2026 two agents without knowledge of the project read screenshots in the role of a museum employee. They stand in for no person. The first gave the expected answers for the overview and for place with date. It misread the percentage under the columns, which was then the share of objects held by the houses of that column, and it found no explanation of what a place can mean. The percentage, the headings and the explanations were changed after this. The second reader gave the expected answers to all five questions, but had to work out from the sums that the percentages refer to all objects. The labels now say "institutions" and "of all objects", and linking has three plain columns instead of steps. These last changes have not been read by a third reader. Remaining objections: the overview is dense at first sight, the squares on a phone are small, the names of the data fields are technical, and "who" does not say by itself that it means makers.
-
-A third agent read screenshots of the merged tool on the same day. It named both parts of the tool, the share with place and date, and what MAK states about its places. It did not recognise the name Metadata, stumbled over the column with 0 houses and did not see why the cube stays empty for a house with places and dates. The view is now called Institutions, the column is gone, Home offers both parts as buttons, and the sentence names the missing coordinates. These changes have not been read again. Its remaining objections are the many small bars in the overview, the technical field names, the change of language between the navigation and this view, and that nothing says a square can be opened.
+Removed from the first version: the overview with four bars in each square, the free combination of questions, the share of all objects, the filter by kind of house and the panel of one house with all counts. The kinds of houses were an assignment by the agent that the researcher had not reviewed.
 
 Alternatives considered: a matrix of houses and questions (precise, but 178 rows and no picture), a treemap by objects (three houses fill the area), one chart per question (no view of an object as a whole).
+
+The reading tests are in the [journal](../knowledge/journal.md#2026-12-22-the-institutions-view-begins-with-one-object).
 
 ### Feedback on this view
 

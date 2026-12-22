@@ -120,5 +120,6 @@ Rebuild, in this order:
 ```
 python -X utf8 -m analysis.house_records     # data/house-records/ with routes.json, unpacks the export
 python -X utf8 -m analysis.house_what        # likewise house_who, house_where, house_when: data/house-fields/
+python -X utf8 -m analysis.house_typical     # data/house-fields/typical.json, one usual object per house
 python -X utf8 -m analysis.house_view        # site/houses/data.json and houses.csv
 ```

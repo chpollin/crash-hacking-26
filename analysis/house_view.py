@@ -5,6 +5,8 @@ Reads data/house-fields/{what,who,where,when}.json with the ids of the answered 
 combination of the four questions. Bit 0 stands for what, bit 1 for who, bit 2 for where
 and bit 3 for when, so combination 12 is a record with a place and a date alone.
 
+Adds the typical object of each house from typical.json (analysis.house_typical).
+
 Writes site/houses/data.json for the page and site/houses/houses.csv, the same counts as
 a table.
 
@@ -17,7 +19,7 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from analysis.house_kinds import KINDS, SHORT, kind_of
+from analysis.house_kinds import SHORT, kind_of
 from analysis.house_records import (
     QUESTIONS,
     RESULTS,
@@ -93,10 +95,6 @@ def compact(question: str, forms: list[str], house: dict, decided: bool) -> dict
         if decided
         else None,
         "linked": house["linked"].get("any", 0),
-        "vocabularies": sorted(
-            ([name, n] for name, n in house["linked"].items() if name != "any" and n),
-            key=lambda item: -item[1],
-        )[:3],
         "fields": [[name, n] for name, n in fields if n >= SHARE_OF_FIELD * house["n"]],
         "top": house["top"][:TOP],
         "examples": [
@@ -118,6 +116,7 @@ def main() -> None:
             (RESULTS / f"{question}.json").read_text(encoding="utf-8")
         )
         check(results[question])
+    typical = json.loads((RESULTS / "typical.json").read_text(encoding="utf-8"))
     combos = combinations()
     routes = main_routes()
     sizes = Counter(routes.values())
@@ -154,29 +153,19 @@ def main() -> None:
                 # Houses on one route can share a system or a mapping.
                 "companions": sizes[routes[name]] - 1,
                 "combos": combos[name],
+                "typical": typical[name],
                 "answers": answers,
             }
         )
     assert len({house["id"] for house in houses}) == len(houses)
-    ranges = frequent_ranges(
-        {
-            "dates": [
-                row
-                for house in results["when"]["houses"].values()
-                for row in house["detail"]["dates"]
-            ]
-        }
-    )
     page = {
         "export": "2026-12-08",
-        "kinds": [{"key": key, "en": en, "de": de} for key, en, de in KINDS],
         "forms": {
             question: [
                 {key: form[key] for key in ("en", "de")} for form in result["forms"]
             ]
             for question, result in results.items()
         },
-        "ranges": ranges,
         "houses": houses,
     }
     TARGET.mkdir(parents=True, exist_ok=True)

@@ -40,7 +40,7 @@ The [collection workspace decision](plan.md#display-and-design) governs the curr
 - **FR-10 Compare collections.** In Explore, two named collections share a decade axis and count or percentage scale. Activating a populated decade opens the matching collection and period. The two series are distinguishable by name and shape as well as by accent. Missing dates and places remain in the breakdown.
 - **FR-11 Collection workspace.** Collections opens one applied set of Kulturpool IDs across Map, Space-time cube and Explore. A shared key must occur in every selected collection subset under the active evidence rules. Geographic marks open their exact record IDs in Explore, and basket membership survives a change of working set. [Workspace design](../site/DESIGN.md#collection-workspace), [acceptance cases](testing.md#collection-workspace).
 
-- **FR-12 Compare institutions.** A view shows every institution of the export at once and answers for each whether its records say what, who, where and when, how they write it, whether they state what is meant and whether it is linked. Several questions can be combined to see the records that answer all of them. Each figure gives institutions and records. (Proposal, agent, 2026-12-22.) [Rules](field-use-analysis.md), [design](../site/DESIGN.md#institutions).
+- **FR-12 Compare institutions.** A view starts from one real record and shows for each of its answers in how many institutions of the export it is the same. It tells for every institution whether its records say what, who, where and when, how they write it, whether they state what is meant and whether it is linked. Where and When can be asked together. (Proposal, agent, 2026-12-22.) [Rules](field-use-analysis.md), [design](../site/DESIGN.md#institutions).
 
 ### Non-functional requirements
 
@@ -184,13 +184,13 @@ Derivation: FR-03, [relations.md](relations.md) (correspondence).
 
 *As a researcher of metadata, I want to see for all institutions at once which questions their records answer and who says what an answer means, so that I can tell what a joint view in space and time can show.*
 
-For acceptance, choose Where and When. The view states the share of records with both and the number of institutions without any, and both agree with [the table](field-use-analysis.md#findings). Then choose Where alone and ask who says what the place means. The institutions without a stated role stand together.
+For acceptance, choose Where and When. The view states the number of institutions without any record that has both, and it agrees with [the table](field-use-analysis.md#findings). Then choose Where alone and compare whether its meaning is stated. The institutions without a stated role stand together.
 
 #### US-11 Find the own institution
 
 *As a museum curator, I want to open my institution and read how it writes its answers, with real examples and beside the others, so that I can see where the metadata say less than we know.*
 
-For acceptance, choose an institution from the list. Its square is marked in the overview, and every example opens the record in Kulturpool.
+For acceptance, choose an institution from the list. One of its objects appears with its answers, its square is marked in the figure, and every example opens the record in Kulturpool.
 
 Status (agent, 2026-12-22). Both stories are proposals. The view is built and awaits the review of the human operator.
 

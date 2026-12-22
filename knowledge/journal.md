@@ -34,13 +34,25 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-22 The Institutions view begins with one object
+
+- Trigger: the researcher found the view too full of text and could not find a way around in it. [Feedback](../site/DESIGN.md#feedback-on-this-view).
+- Decided by the agent, not yet accepted: the view starts from one real object with its picture, and every line of its record puts one question to all houses. The overview with four bars per house, the free combination of questions, the filter by kind and the shares over all objects are gone. The analysis keeps these figures.
+- Changed: `analysis/house_typical.py` picks one usual object per house. `site/houses/` was rewritten. The navigation is German while the view is.
+- Checked: three agents without knowledge of the project read screenshots in the role of a museum employee. They stand in for no person. The first understood the start and half of the rest. It asked for a visible sign that the lines can be clicked and read the place in the picture credit as the place of the object. The second and the third gave the expected answers on the first view, on place with date and on the Graz Museum. The second mixed up "not given" and "not stated", and the third found "stated by the field" to be database language. These words were replaced, and the columns of meaning now show the same place in each form. The last changes have not been read again.
+- Open from these readings: the menu word "Häuser" suggests buildings at first, "Space Time Cube" says nothing to a newcomer, the list for the closer look is easily missed, the squares are too small for a finger, and the hue changes with the question without a word about it.
+- Found on the way: the first version of the phone layout hid the figure, and no test noticed. `tests/site/houses-browser.cjs` now measures it.
+- Evidence: `tests/site/houses-browser.cjs`, `tests/test_house_view.py`. The density check passes at 1280 and 360 pixels.
+
+Earlier reading tests on the first version, same day: two agents read screenshots of it. The first misread the percentage under the columns, which was then the share of objects held by the houses of that column. The second gave the expected answers but had to work out that the percentages refer to all objects. A third read the merged tool, did not recognise the name Metadata, stumbled over a column with 0 houses and did not see why the cube stays empty for a house with places and dates. The view was renamed Institutions, the column removed and the missing coordinates named.
+
 ### 2026-12-22 One tool with the cube and the comparison of institutions
 
 - Trigger: the researcher wants one tool, with the cube of the hackathon and the later work on the data as a further view.
 - Changed: the page Houses became the view Institutions of the workspace, with its own address, language and a link into the cube. Home offers both parts. The page Date shapes was retired with its export, test and data (last state `99655c4`), because its picture of the ranges was not understood and Institutions answers its question.
 - Found: the cube of the local December build can draw one object. The [offline build of 9 December](#2026-12-09-count-the-provenance-view-over-the-open-holding) had no authority cache, so its places have no coordinates. A first link promised every openly licensed object of a house and opened an empty cube. The number now comes from the rules of the cube itself.
 - Corrected: `scripts/prepare-pages-release.mjs` listed two folders that no longer exist and stopped. `scripts/preview_local.py` refused connections when a page asked for many modules at once. The sixth navigation entry made every view wider than a phone.
-- Corrected: this session had started to fetch authority records from lobid, GeoNames and Wikidata without the go that the open point requires. It was stopped after a few hundred records, which stay in the ignored cache. No build uses them.
+- Corrected: this session had started to fetch authority records from lobid, GeoNames and Wikidata without the go that the open point requires. It was stopped after a few hundred records. They lie in the ignored folder `data/spacetime/cache-partial-2026-12-22` beside the cache, and no build uses them.
 - Evidence: `tests/site/houses-browser.cjs`, `tests/site/workspace-routes.test.mjs`.
 
 ### 2026-12-22 Describe how all institutions use the fields
