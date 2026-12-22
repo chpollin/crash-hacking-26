@@ -54,7 +54,7 @@ The rules for each question, with their exceptions for single houses, stand in t
 
 Three houses hold 43% of the records, and half of the houses have fewer than 320. A share of all records therefore describes the Nationalbibliothek first. A number of houses gives a village museum the same weight. The two disagree most for Who: 71% of the records name a person or a body, and 98 of 178 houses name none. Every figure states which of the two it counts.
 
-**Houses are not independent of each other.** They reach Kulturpool through 88 delivery routes, the `pipeline_id` of the export. One route delivers 50 houses in Lower Austria, another 44 in Salzburg, and 72 houses have a route of their own. Houses on one route can share a collection system or a mapping. A habit found in many of them may be one decision, and the export does not show whose. Where this matters, the findings give the number of routes beside the number of houses.
+**Houses are not independent of each other.** They reach Kulturpool through 88 delivery routes, the `pipeline_id` of the export. One route delivers 50 houses in Lower Austria, another 44 in Salzburg, and 72 houses have a route of their own. Houses on one route can share a collection system or a mapping. A habit found in many of them may be one decision, and the export does not show whose. Where this matters, the findings give the number of routes beside the number of houses. Nine houses deliver on more than one route. A number of routes beside a number of houses counts each house with its largest route, so the 178 houses have 78 of them. [`house_routes.py`](../analysis/house_routes.py) prints the pairs.
 
 ## Findings
 
@@ -122,4 +122,5 @@ python -X utf8 -m analysis.house_records     # data/house-records/ with routes.j
 python -X utf8 -m analysis.house_what        # likewise house_who, house_where, house_when: data/house-fields/
 python -X utf8 -m analysis.house_typical     # data/house-fields/typical.json, one usual object per house
 python -X utf8 -m analysis.house_view        # site/houses/data.json and houses.csv
+python -X utf8 -m analysis.house_routes      # prints houses beside routes, writes nothing
 ```
