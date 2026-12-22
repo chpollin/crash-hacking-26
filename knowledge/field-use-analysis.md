@@ -93,6 +93,18 @@ Shares refer to all 2,662,452 records unless a line says otherwise.
 
 ## Relation to earlier counts
 
+- The graph of the Cube holds only the open records. The same rules applied to both populations give these shares. "Reweighted" takes the share of each house in the whole export and weights it by its number of open records.
+
+  | | Whole export | Open records | Reweighted |
+  |---|---:|---:|---:|
+  | What | 92.6% | 93.5% | 92.0% |
+  | Who | 71.0% | 82.8% | 81.8% |
+  | Where | 43.8% | 36.6% | 38.4% |
+  | When | 84.0% | 82.7% | 83.1% |
+  | Where and When together | 38.6% | 35.8% | 37.3% |
+  | all four together | 27.5% | 29.3% | 28.5% |
+
+  The two larger differences, for Who and for Where, therefore come mostly from which 36 houses have open records. The open count includes 21 records of the Akademie that name CC BY beside CC0 ([rights](data.md#rights)), which changes no share shown here.
 - The count of [who fixes the meaning of a date](data.md#who-fixes-the-meaning-of-a-date-or-a-place) covers the open records in the graph and asks what the pipeline had to assign. This analysis covers all records and asks what the record leaves open. Their populations differ, and so do some classes. Among the open records 9,825 dates move from the field to the wording, 9,527 of them at the Volkskundemuseum Wien, because the wording names the event as well ("Aufnahmedatum"). The dates left open agree in the 314,350 records that both classify, before the roles at the maker are read. That count notes these roles but does not include them ([role at the maker](data.md#what-the-dates-refer-to)).
 - That `created` names an event does not settle what a house records there. At the Albertina more than half of the ranges with a known maker end in the maker's death year ([tests](data.md#what-the-dates-refer-to)). "The field says it" is a statement about the property.
 - The pattern in approximate years holds for all records together as it did for the open ones, but not for every house.
@@ -123,4 +135,5 @@ python -X utf8 -m analysis.house_what        # likewise house_who, house_where, 
 python -X utf8 -m analysis.house_typical     # data/house-fields/typical.json, one usual object per house
 python -X utf8 -m analysis.house_view        # site/houses/data.json and houses.csv
 python -X utf8 -m analysis.house_routes      # prints houses beside routes, writes nothing
+python -X utf8 -m analysis.house_open        # prints the open records beside all, writes nothing
 ```

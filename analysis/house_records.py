@@ -7,7 +7,8 @@ the export, one contract for their results and one check of the sums.
 
 `build` unpacks data/raw/records_export_full.tar.gz into data/house-records/*.jsonl,
 one line per record with the keys id, house, open, link and cho. `open` marks the records
-under the Public Domain Mark or CC0 on the aggregation, the subset S3 of the project.
+under the Public Domain Mark or CC0 on the aggregation. These are the subset S3 of the project and
+21 records of the Akademie that name CC BY beside CC0 (knowledge/data.md, Rights).
 It also writes data/house-records/routes.json, the pipeline through which Kulturpool takes
 in each house, as {house: {pipeline: records}}. Houses on one route can share a system or a mapping, so their habits are no
 independent observations.
