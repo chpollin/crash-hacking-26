@@ -73,6 +73,13 @@
     --date-approximate: #d9780f;
     --date-open: #0b8a6c;
     --date-none: #dfe4e9;
+    /* The four questions to every house (houses/), each with one hue. Lighter steps of the hue
+       run from the most to the least specific form. Checked for colour vision deficiency over
+       all pairs (10 or more), place and word tell them apart as well. */
+    --ask-what: #5b4a9e;
+    --ask-who: #b8641c;
+    --ask-where: #1a8f7a;
+    --ask-when: #3f86d6;
     /* Records without a place: light fill with an outline of 3:1. */
     --noplace-fill: #d5dbe2;
     --noplace-line: #7b8794;
