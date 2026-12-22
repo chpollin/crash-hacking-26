@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-21
+updated: 2026-12-22
 generated-with: Claude Code (Opus 5.5), research coordinator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
@@ -28,9 +28,22 @@ related: [project, specification, plan, data-model, operators]
 - The interface does not yet show the date-gap reason or the source field of a date, the [case checks](testing.md#source-attribution) do not cover the whole graph, unresolved-place reasons stay outside the graph, the drawing of country-level places is undecided, and no statement is confirmed. [Display and provenance](plan.md#display-and-provenance).
 - Assess the twelve type and place-role pilot cases. Future use of the separate correspondence export must retain its proposed roles. [Operator findings](../mission-control/board.md#integrated-local-workspace-1-december-2026).
 - Provenance view: the place column over the holding needs the stage 4 authority cache (`data/spacetime/cache/`), whose current contents have not been matched to the historical build; rebuilding it means authority lookups outside Kulturpool and needs the orchestrator's go, or a copy of the cache from the machine that built `22fa4ac4305126b9c6c6ec56`. [Count of 9 December](#2026-12-09-count-the-provenance-view-over-the-open-holding). Let the human operator review the eight decisions of the coordinating session of 9 December, the similarity of the unreadable and missing-field marks, and the unexplained terms on screen. [Plan](plan.md#display-and-provenance), [checks](testing.md#provenance-view).
+- Houses view: the human operator reviews the [view](../site/DESIGN.md#houses), its title and the proposed stories [US-10 and US-11](specification.md#epic-6-how-institutions-describe). The researcher reviews which of the 178 houses count as museums ([unresolved points](field-use-analysis.md#unresolved)). No person has read the view yet.
+- Date readings in the pipeline: `pipeline/timespan.py` misreads five wordings that [`analysis/house_when.py`](../analysis/house_when.py) reads correctly ("1809-11" as a month, "-1978" as before Christ, "1922, 227" as a range, "11/1918" as the years 11 to 1918, "Geschichte 18657" as a day in 1951). The graph still has the old readings. Decide whether to correct the pipeline, because this changes published counts.
 - Source curation and the full-holding graph storage and provenance migration remain open. [Source curation](plan.md#source-curation), [research proposals](plan.md#research-proposals-for-later-milestones), [provenance contract](data-model.md#provenance-in-prov-o-and-web-annotation).
 
 ## Entries
+
+### 2026-12-22 Describe how all institutions use the fields
+
+- Trigger: the researcher did not understand the ranges in Date shapes and asked to think the concept through again, then to analyse the fields of all records in depth and to show the result in a view built on principles of information visualisation.
+- Found: kind and date are the common ground of the houses, a view in space and time reaches a third of the records, and 99.5% of the places come without a role. [Findings](field-use-analysis.md#findings).
+- Decided: four questions with four checks each, houses and records always counted side by side, one square per house on every level. The analysis has its own document, because [data.md](data.md) describes the open records. The template is the one for domain knowledge.
+- Corrected: a first unpacking of the export had emptied 15,045 records of the BOKU archive, which two of the analysing agents noticed independently. The records were repaired and all four counts repeated. A first text named 79 houses with only What and When. It had added the houses with What and Where. The number is 67.
+- Curated: against the project, by the agent of this session. Purpose, specification, plan, index and the open point on missing recounts now name the new question. All relative links of the knowledge base, the design and the analysis reports resolve. Not grounded against outside sources, except for the state of research in the paper repository.
+- Checked: two agents read the view as strangers to it. The first misread the percentage under the columns, so its meaning, the headings and the explanations were changed. [Reading tests](../site/DESIGN.md#houses).
+- Changed: `analysis/house_*.py`, `site/houses/`, [field-use-analysis.md](field-use-analysis.md), [specification](specification.md#epic-6-how-institutions-describe).
+- Evidence: `tests/test_house_*.py`, among them a test that fails when the document quotes other figures than the page, and `tests/site/houses-browser.cjs`.
 
 ### 2026-12-22 Date shapes as a view
 

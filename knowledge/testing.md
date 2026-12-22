@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-12
+updated: 2026-12-22
 method:
   name: Promptotyping
   url: https://dhcraft.org/Promptotyping/
@@ -300,6 +300,8 @@ Run `node tests/site/selection-browser.cjs` with a generated S2 export in `site/
 The same browser check removes a Burghausen detail file for one request. It verifies that the surviving record stays visible and Retry restores the other four records, keyboard focus and the original URL. Run `node tests/site/model-pilot-browser.cjs` after exporting the [S2 pilot](../pipeline/frozen/deepseek-s2-pilot/README.md) to check all five model records, their evidence and the authority links shared by the geographic views and Explore. Both browser checks run at desktop and phone widths.
 
 Run `node --test tests/site/*.test.mjs` for the complete JavaScript unit suite. Some of these cases also run through pytest wrappers.
+
+Serve `site/` and run `node tests/site/houses-browser.cjs http://127.0.0.1:18777/houses/` for the [Houses view](../site/DESIGN.md#houses). It recounts the expected figures from `data.json` without the code of the page, then drives questions, checks, pointer, keyboard, reload, language, reduced motion, a failed load and the phone width. `tests/test_house_view.py` compares the same file with the figures in the [field use analysis](field-use-analysis.md).
 
 Serve `site/` and run `node tests/site/date-shapes-browser.cjs http://127.0.0.1:18777/date-shapes/` for the [date shapes](../site/DESIGN.md#date-shapes). It hovers, clicks and steps through dates by keyboard, switches the form, checks the computed sentences, opens a collection, reloads, switches the language and simulates a failed load. The expected counts come from the S3 graph.
 

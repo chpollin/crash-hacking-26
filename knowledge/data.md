@@ -23,7 +23,7 @@ related: [api, case-catalogue, pipeline, reconciliation, relations, benchmark, d
 
 # Data
 
-What the Kulturpool holding delivers, field by field, and what its place and date fields mean. Endpoints, field names, types, syntax and the size of the export are in [api.md](api.md), and this document links there instead of repeating them. The findings feed the contract in [data-model.md](data-model.md), the stages of [pipeline.md](pipeline.md), the place cascade of [reconciliation.md](reconciliation.md), the relation set of [relations.md](relations.md), the case groups of [case-catalogue.md](case-catalogue.md) and the prompts of [benchmark.md](benchmark.md).
+What the Kulturpool holding delivers, field by field, and what its place and date fields mean. Endpoints, field names, types, syntax and the size of the export are in [api.md](api.md), and this document links there instead of repeating them. How all institutions use the fields, over every record, is in the [field use analysis](field-use-analysis.md). The findings feed the contract in [data-model.md](data-model.md), the stages of [pipeline.md](pipeline.md), the place cascade of [reconciliation.md](reconciliation.md), the relation set of [relations.md](relations.md), the case groups of [case-catalogue.md](case-catalogue.md) and the prompts of [benchmark.md](benchmark.md).
 
 For the 8 December archive, see [selection and provider labels](#date-selection-in-the-december-export) and [graph coverage](#place-evidence-in-the-december-graph). Local paths such as `data/samples/stats.json` reflect the last build. Check the archive digest before comparing runs.
 
@@ -470,7 +470,7 @@ The inventory of every date and place value by pattern signature, with the case 
 
 ## Open points
 
-- The counts in the text refer to the records OPEN by aggregation rights and have not been recounted on all records, while the figures cover every record. The undated profile needs `dateMin` and therefore covers the records OPEN by aggregation rights only.
+- The counts in the text refer to the records OPEN by aggregation rights and have not been recounted on all records, while the figures cover every record. The [field use analysis](field-use-analysis.md) counts what, who, where and when over all records of the 8 December export. The undated profile needs `dateMin` and therefore covers the records OPEN by aggregation rights only.
 - Where the InC statements matched by the v2 search's OPEN filter sit is an open question of [api.md](api.md#open-questions).
 
 ## Reproducing the figures

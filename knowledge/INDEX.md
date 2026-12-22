@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-12
+updated: 2026-12-22
 generated-with: Claude Code (Opus 5.5), research coordinator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
@@ -15,12 +15,12 @@ template:
   name: Index template
   version: 0.5
   url: https://dhcraft.org/Promptotyping/templates/index.md
-related: [project, plan, specification, data, api, case-catalogue, pipeline, reconciliation, architecture, data-model, relations, cube-reference, testing, benchmark, operators, journal]
+related: [project, plan, specification, data, field-use-analysis, api, case-catalogue, pipeline, reconciliation, architecture, data-model, relations, cube-reference, testing, benchmark, operators, journal]
 ---
 
 # INDEX
 
-For the paper, start with the [December selection](data.md#date-selection-in-the-december-export) and [place evidence](data.md#place-evidence-in-the-december-graph). The [November figures](data.md#reproducing-the-figures) use an earlier export. The [reader comparison](testing.md#local-evidence-pilot) has technical checks only.
+For the paper, start with the [field use analysis](field-use-analysis.md) of all institutions and the count of [who fixes the meaning](data.md#who-fixes-the-meaning-of-a-date-or-a-place) in the open records. For the earlier material, see the [December selection](data.md#date-selection-in-the-december-export) and [place evidence](data.md#place-evidence-in-the-december-graph). The [November figures](data.md#reproducing-the-figures) use an earlier export. The [reader comparison](testing.md#local-evidence-pilot) has technical checks only.
 
 ## Documents
 
@@ -42,6 +42,7 @@ For the paper, start with the [December selection](data.md#date-selection-in-the
 | [Evidence study](../analysis/evidence-study-2026-12-12.md) | Evaluation | How do the [three reader cases](testing.md#local-evidence-pilot) test attribution across four records and two layouts? |
 | [December date audit](../analysis/date-evidence-2026-12-12.md) | Analysis | How do selection and field roles affect the interpretation of dates? |
 | [data.md](data.md) | Material | What does the holding contain, under which rights, and how are its fields used per provider? |
+| [field-use-analysis.md](field-use-analysis.md) | Domain knowledge | How do all institutions say what, who, where and when, by which rules is this compared, and what can be asked across all of them? |
 | [api.md](api.md) | Material | How do the Kulturpool API and the nightly export behave? |
 | [case-catalogue.md](case-catalogue.md) | Material | Which patterns do the date and place values of every record follow, and which go to a rule, an LLM prompt, a placeholder or discard? |
 | [relations.md](relations.md) | Domain knowledge | Which relations between records do the data support, measured how? |
@@ -65,6 +66,7 @@ The [Collections and Search plan](collections-search-plan.md) distinguishes work
 - To see why Vienna stands out in 1848, open the [publication-place case](data.md#vienna-publication-places-18401855) with the year bounds, evidence rules and count behind the cluster.
 - To judge an LLM value, read its case group in [case-catalogue.md](case-catalogue.md), the prompt, judges and scores in [benchmark.md](benchmark.md) and the [judged sample](data-model.md#judged-sample).
 - To see which agents and LLMs built, reviewed and ran in the pipeline, read [operators.md](operators.md#agents-and-llms). What the interface does not yet show of the graph is listed in [plan.md](plan.md#display-and-provenance).
+- To see how the recorded dates are written, read the [tests of what they refer to](data.md#what-the-dates-refer-to), then the views [Houses](../site/DESIGN.md#houses) and [Date shapes](../site/DESIGN.md#date-shapes).
 - Rebuild the [published S2 demo](pipeline.md#rebuild-the-expanded-s2-site) from the frozen source and model runs. The [release record](journal.md#2026-11-30-publish-the-verified-s2-milestone) identifies the deployed revision.
 - Build the [local collection workspace](pipeline.md#build-the-collection-workspace) for S2 or S3. See the [workspace export](../site/DESIGN.md#workspace-export) and [acceptance checks](testing.md#collection-workspace).
 - To see where the values of each collection come from, open Provenance in the workspace. Its mosaic and the seven state styles shared by legend, mosaic and table are described in the [site design](../site/DESIGN.md#provenance-view). Then read [how its shares differ from the data profile](data.md#provenance-shares-in-the-workspace) and [what is checked](testing.md#provenance-view).
@@ -72,6 +74,7 @@ The [Collections and Search plan](collections-search-plan.md) distinguishes work
 
 ## Terms
 
+- **House**: in the field use analysis and its view, one provider label with all its records ([field-use-analysis.md](field-use-analysis.md)).
 - **Case group**: in the case catalogue, a class of place or time wording defined by its signature, field and provider (for places also whether an authority URI is present); the catalogue holds tens of thousands of them. A benchmark case group aggregates catalogue groups for one prompt; it is the unit by which the judged sample is drawn and scored ([case-catalogue.md](case-catalogue.md), [benchmark.md](benchmark.md#prompts)).
 - **Judged sample**: per benchmark case group a sample whose rule and LLM values LLM judges rate as supported, unsupported or contradicted, never by the producing model (two judges for a rule value, one for an LLM value); an estimate, never a confirmation ([data-model.md](data-model.md#judged-sample), [benchmark.md](benchmark.md)).
 - **Cascade**: the fixed order of tiers by which every distinct place label is reconciled once, from the institution's authority link to a rest that stays open with its reason ([reconciliation.md](reconciliation.md#cascade)).

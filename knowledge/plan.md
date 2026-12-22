@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-12
+updated: 2026-12-22
 generated-with: Claude Code (Opus 5.5), research coordinator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
@@ -73,6 +73,8 @@ The register of decisions of the human operator. Each entry is dated; the journa
 |---|---|---|---|
 | 2026-12-12 | Study design | Study the Kulturpool holding and field meanings first, starting with dates. Compare agent-assisted workflows, graph modelling and reconciliation on fixed inputs. Check what changes for exploration and which enrichments readers can inspect. Evaluate coverage and scholarly justification separately. Use Findbuch as a bounded comparison and curate the evidence alongside the blog and paper. | |
 | 2026-12-12 | Interface study | Use the graph to compare exploratory interfaces with switchable catalogue, interpretation and enrichment layers. Keep the origin of each claim inspectable. Document how agentic coding affects the practical work of building and checking alternatives. See the [experiment](#interface-experiment). | |
+| 2026-12-22 | Subject of the paper | The metadata themselves: how they are modelled, normalised and enriched, and with which uncertainty. The analysis describes patterns in the recorded values and leaves open whether a statement is correct. | |
+| 2026-12-22 | Whole export | Analyse the fields of all records and all institutions, and show the result in a view for exploration built on principles of information visualisation. [Analysis](field-use-analysis.md). | |
 
 ### Public workspace V1
 

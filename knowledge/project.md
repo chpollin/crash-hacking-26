@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-09
+updated: 2026-12-22
 generated-with: Claude Code (Opus 5.5), research coordinator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
@@ -23,6 +23,8 @@ related: [plan, specification, data, operators, pipeline, data-model, cube-refer
 ## Purpose
 
 Space Time ([Kulturpool](https://kulturpool.at/)) Cube is the name of the whole tool, a static web application that consists of a knowledge graph built from the Kulturpool records and several views on that graph. The tool serves the exploration of the Kulturpool records by place and time. It shows what the records hold when they are arranged in this way, what has to be added to bring records of different institutions into one view, and which values the institutions supplied and which a rule or an LLM (Large Language Model) added. The graph is one JSON-LD graph in which each statement records its source field, wording, producer and status ([data-model.md](data-model.md)). The views are Map, Space-time cube and Explore, opened from Home and Collections; the space-time cube is the main view, with geography on its floor and time on its vertical axis. What the tool must do is the [specification](specification.md).
+
+Since 22 December 2026 the project also studies the metadata themselves. It asks how the institutions describe their objects and what can be asked across all of them ([field use analysis](field-use-analysis.md)). The result is a view of its own, [Houses](../site/DESIGN.md#houses), which shows what a cube of place and time leaves out.
 
 ## Context
 
@@ -44,4 +46,4 @@ The Kulturpool API was explored agentically in March 2026 for an exploratory int
 
 ## Downstream use
 
-The findings of this repository are the material of a paper on CRASH 2026 and of a blog article, which the human operator develops in a separate repository. This knowledge base is their source. Their text and their argument are kept there and are not repeated here.
+The findings of this repository are the material of a paper on CRASH 2026, of a talk for the Museumsbund Österreich in January 2027 and of a blog article, which the human operator develops in a separate repository. This knowledge base is their source. Their text and their argument are kept there and are not repeated here.

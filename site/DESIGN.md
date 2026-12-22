@@ -268,6 +268,30 @@ The coordinating session took these decisions on the human operator's instructio
 - The reason for an unresolved place, once stage 4 writes it into the graph ([plan](../knowledge/plan.md#display-and-provenance)).
 - A treemap that groups collections by institution type or region, if the human operator wants neighbourhoods to mean something; today position follows size only.
 
+## Houses
+
+[`site/houses/`](houses/index.html) shows how all institutions of the export say what, who, where and when. It stands on its own and is not linked from the workspace navigation. English is the default, `?lang=de` shows German. The human operator commissioned it on 22 December 2026, after asking to think the concept through again, and has not yet accepted it. The rules behind the counts are in the [field use analysis](../knowledge/field-use-analysis.md).
+
+- Question: which questions do the houses answer for their objects, and what can be asked across all of them?
+- One figure on every level: a square is a house and all its objects. A filled height is a share of these objects. The large square in the panel is the same figure with words and serves as the legend.
+- Overview: the four columns What, Who, Where and When stand side by side in each square. The houses are stacked by the number of questions that at least half of their objects answer.
+- One question: its column widens to the whole square. Four checks change what the square is divided by and in which column a house stands. The checks are whether there is an answer, how it is written, whether it is stated what is meant and whether it is linked. What has no check of meaning, because no rule decides it.
+- Several questions: a column is solid up to the share of objects that answer all of them and pale up to its own share. The heading gives the share over all objects. Where and When together is the limit of any view in space and time.
+- Position before colour: the column says the result, the fill shows the evidence. Steps within a question are one hue from dark to light. A stated absence is hatched and a value that answers something else is dotted. Empty stays empty.
+- Headings: the heading says the result of the current view, the line below how to read the squares.
+- Both readings: under each column stand the number of houses and the share of all objects to which the name of the column applies, from every house. The two can differ, because three houses hold 43% of the records. Most houses answer two questions for most of their objects, while half of all objects have three answers. The steps of a joint share and the columns of linking name groups of houses only and give no share.
+- Columns widen with the root of their houses, so a full column grows in both directions. The filled area stays the number of houses.
+- Movement: each house keeps its element and moves to its new column, so a chosen house can be followed. Reduced motion switches this off.
+- Panel: one house with shares, an example per form that links to its record, the fields used and the most frequent values. For When the most frequent ranges are strokes on one axis.
+- Not drawn: the number of objects of a house as size. A square per size would show three houses and dust.
+- Data: `data.json` and `houses.csv` are versioned snapshots of the export of 8 December 2026. The page stops when the counts of a house do not add up.
+
+- Phone: the filter by kind of house is hidden to save a row. The parameter `show` still works there. The squares are too small to aim at, so the list of houses opens a house.
+
+Reading tests: on 22 December 2026 two agents without knowledge of the project read screenshots in the role of a museum employee. They stand in for no person. The first gave the expected answers for the overview and for place with date. It misread the percentage under the columns, which was then the share of objects held by the houses of that column, and it found no explanation of what a place can mean. The percentage, the headings and the explanations were changed after this. The second reader gave the expected answers to all five questions, but had to work out from the sums that the percentages refer to all objects. The labels now say "institutions" and "of all objects", and linking has three plain columns instead of steps. These last changes have not been read by a third reader. Remaining objections: the overview is dense at first sight, the squares on a phone are small, the names of the data fields are technical, and "who" does not say by itself that it means makers.
+
+Alternatives considered: a matrix of houses and questions (precise, but 178 rows and no picture), a treemap by objects (three houses fill the area), one chart per question (no view of an object as a whole).
+
 ## Date shapes
 
 [`site/date-shapes/`](date-shapes/index.html) shows how each collection writes its dates. It stands on its own, reads its own export and is not linked from the workspace navigation. English is the default, `?lang=de` shows German, because the human operator presents it to Austrian museums. The human operator commissioned the view on 22 December 2026 and has not yet accepted it. "Datumsformen" and "Date shapes" are proposed titles.
@@ -284,6 +308,8 @@ The coordinating session took these decisions on the human operator's instructio
 Reading tests of 22 December 2026 with LLM agents that saw only screenshots. Their questions had answers counted beforehand. The first version answered all six, but the human operator felt overwhelmed by it. The density check had missed this, because it counts text and boxes and not the marks of a drawing. On the second version one agent answered all seven questions, another called the page calm and the pale dots dust. The dots were removed from the overview and the reference of the percentages was named afterwards. The last wording has not been read by a fresh agent, and no people have been asked.
 
 ### Feedback on date shapes
+
+- 2026-12-22, on the second version: "Das mit den Dreiecken verstehe ich noch nicht ganz, mit den großen Kugeln." Rule: none (a figure that needs a model to be read). Status: superseded by [Houses](#houses), which draws ranges as strokes on a time axis. The page itself is unchanged.
 
 - 2026-12-22, on the first version: "Das ist schon mal cool. Ich glaube, das geht auf jeden Fall in die richtige Richtung. Im ersten Moment fühle ich mich ein bisschen erschlagen." Addressed by one picture per form, awaiting review.
 - 2026-12-22, commission of the second version: "was könen wir grudnsätzlich vereifnachen udn es besser machen! wie das design und UI optimeiren? mach das sauber!" Addressed as above, awaiting review.
