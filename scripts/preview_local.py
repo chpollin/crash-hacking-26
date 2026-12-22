@@ -36,6 +36,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # The workspace asks for dozens of modules at once. Windows refuses a connection
+    # beyond the default queue of five, and the page then stays without a view.
+    request_queue_size = 128
+
+
 def main() -> None:
     if len(sys.argv) != 4:
         sys.exit(__doc__)
@@ -49,7 +55,7 @@ def main() -> None:
             sys.exit(f"not a directory: {folder}")
     Handler.data_root = data
     handler = functools.partial(Handler, directory=str(site))
-    http.server.ThreadingHTTPServer(("127.0.0.1", port), handler).serve_forever()
+    Server(("127.0.0.1", port), handler).serve_forever()
 
 
 if __name__ == "__main__":
