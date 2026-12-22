@@ -103,3 +103,16 @@ def test_house_without_answer_is_not_undecided() -> None:
     house = next(house for house in HOUSES if not joint(house, "where"))
     assert house["answers"]["where"]["meanings"] == [0, 0, 0]
     assert all(house["answers"]["what"]["meanings"] is None for house in HOUSES)
+
+
+def test_houses_on_one_route_name_each_other() -> None:
+    for house in HOUSES:
+        same = sum(other["route"] == house["route"] for other in HOUSES)
+        assert house["companions"] == same - 1, house["full"]
+    generic = [
+        house["route"]
+        for house in HOUSES
+        if house["answers"]["what"]["top"][:1]
+        and house["answers"]["what"]["top"][0][0] == "Museumsobjekt"
+    ]
+    assert (len(generic), len(set(generic))) == (52, 2)

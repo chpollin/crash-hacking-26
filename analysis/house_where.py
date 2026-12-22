@@ -1,6 +1,7 @@
 """Ask every house: which place does the record connect with the object?
 
-The place comes from `spatial`, and from `coverage` where its value is no date.
+The place comes from `spatial`, from `coverage` where its value is no date, and from the
+labels of makers at the MAK, "Josef Hoffmann (Entwurf: Wien, 1931)" (house_records.maker_roles).
 `currentLocation` states where the object is kept today, so a record that has nothing
 else counts as `aside`. Places in titles, subjects and descriptions do not count.
 
@@ -21,7 +22,7 @@ Who says what the place means: neither `spatial` nor `coverage` fixes the role. 
 defines `spatial` as the place an object depicts or treats, and the houses use it for
 places of printing, making, finding, writing and exhibiting as well (knowledge/data.md,
 Fields read against their EDM meaning). So `field` stays at zero by decision, `wording`
-needs a role in the value (ROLE_WORDING), and everything else is `open`.
+needs a role in the value (ROLE_WORDING) or at the maker, and everything else is `open`.
 
 Usage: python -X utf8 -m analysis.house_where
 """
@@ -41,6 +42,7 @@ from analysis import eda
 from analysis.case_catalogue import COVERAGE_NOT_PLACE, coverage_is_date
 from analysis.house_records import (
     items,
+    maker_roles,
     map_parts,
     read_part,
     texts,
@@ -94,7 +96,7 @@ MEANINGS = [
         "key": "wording",
         "en": "Named in the wording",
         "de": "Im Wortlaut benannt",
-        "rule": "the value names the role, as in 'Herstellungsort: Wien' or 'cultivated in Hortus Schoenbrunnensis'",
+        "rule": "the value names the role, as in 'Herstellungsort: Wien' or 'cultivated in Hortus Schoenbrunnensis', or the label of a maker does, as in '(Entwurf: Wien, 1931)'",
     },
     {
         "key": "open",
@@ -407,6 +409,7 @@ class Value:
     links: frozenset[str] = frozenset()
     ids: frozenset[str] = frozenset()
     located: bool = False
+    role: str = ""
 
 
 @dataclass
@@ -519,12 +522,20 @@ def _collect(path: Path) -> dict[str, Tally]:
         tally.dated += any(coverage_is_date(v.label) for v in coverage)
         kept = _kept(cho.get("currentLocation"))
         tally.kept[kept] += 1
-        values = _values(cho, "spatial") + placed
+        made = [
+            Value(role.field, role.place, role=role.role)
+            for role in maker_roles(house, cho)
+            if role.place
+        ]
+        values = _values(cho, "spatial") + placed + made
         if not values and not kept:
             continue
         key = (
             tuple(
-                sorted(set(values), key=lambda v: (v.source, v.label, sorted(v.ids)))
+                sorted(
+                    set(values),
+                    key=lambda v: (v.source, v.label, v.role, sorted(v.ids)),
+                )
             ),
             kept,
         )
@@ -923,7 +934,7 @@ def _summary(
         forms[form] += size
         meanings[
             "wording"
-            if any(ROLE_WORDING.search(value.label) for value in usable)
+            if any(value.role or ROLE_WORDING.search(value.label) for value in usable)
             else "open"
         ] += size
         fields.update(dict.fromkeys({value.source for value in usable}, size))
@@ -936,6 +947,12 @@ def _summary(
         form_top.update(dict.fromkeys({bare_name(label) for label in labels}, size))
         names |= {bare_name(label) for label in labels}
         ids |= set().union(*(value.ids for value in usable))
+        detail["at_maker_only"] += size * all(value.role for value in usable)
+        # The maker of a work that the object only depicts, as on a photograph of a chair.
+        detail["role_of_depicted_only"] += size * all(
+            re.search(r"\b(?:abgebildet|dargestellt)en\b", value.role)
+            for value in usable
+        )
         detail["with_coordinates"] += size * any(value.located for value in usable)
         detail["coordinates_in_wording"] += size * any(
             COORDINATES.search(value.label) for value in usable
@@ -976,6 +993,8 @@ def _summary(
         "examples": _examples(candidates),
         "detail": {
             "distinct_places": len(names),
+            "at_maker_only": detail["at_maker_only"],
+            "role_of_depicted_only": detail["role_of_depicted_only"],
             "with_coordinates": detail["with_coordinates"],
             "coordinates_in_wording": detail["coordinates_in_wording"],
             "several_places": detail["several_places"],
@@ -1010,7 +1029,9 @@ def _examples(candidates: dict[str, list]) -> list[dict]:
                     {
                         "form": form,
                         "field": value.source,
-                        "value": value.label,
+                        "value": f"{value.role}: {value.label}"
+                        if value.role
+                        else value.label,
                         "title": title,
                         "id": record,
                     }

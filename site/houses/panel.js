@@ -113,7 +113,7 @@ function frequent(t, num, house, top) {
 export function renderPanel(container, { t, num, percent, house, view, forms }) {
   const { asked, check } = view;
   const width = Math.min(container.clientWidth, 320);
-  const count = h("p", { class: "hint", text: t.objects(num(house.n)) });
+  const count = h("p", { class: "hint", text: t.objects(num(house.n)) + (house.companions ? t.companions(house.companions) : "") });
   if (asked.length !== 1) {
     const shown = asked.length ? asked : [0, 1, 2, 3];
     const both = asked.length > 1 ? h("p", { class: "both" }, h("span", { class: "n", text: percent(share(house, asked)) }), ` ${t.jointly[asked.length === 2 ? 0 : 1]}`) : null;

@@ -2,7 +2,14 @@
 
 import pytest
 
-from analysis.house_when import FIELDS, disambiguate, form_of, read_record, restate
+from analysis.house_when import (
+    FIELDS,
+    disambiguate,
+    form_of,
+    read_record,
+    restate,
+    role_repeats,
+)
 
 OENB = "oesterreichische-nationalbibliothek"
 
@@ -105,7 +112,7 @@ def test_short_second_year_only_where_the_house_writes_it_so():
     [
         ("created", "1848", "field"),
         ("issued", "1673-12-15", "field"),
-        ("temporal", "1986", "field"),
+        ("temporal", "1986", "open"),
         ("date", "1912", "open"),
         ("coverage", "1920-1940", "open"),
         ("created", "Entwurf: 1817", "wording"),
@@ -188,3 +195,11 @@ def test_restate_and_form_keep_doubt_out_of_the_hedge():
     assert read("created", "vermutlich 1921").form == "year"
     span = {"kp:edtf": "1700", "kp:original": "1700 (ca.)"}
     assert form_of(span) == "approximate"
+
+
+def test_label_of_a_maker_explains_only_the_same_years() -> None:
+    reading = read("coverage", "1814-1829")
+    assert reading.meaning == "open"
+    assert role_repeats(reading, ["", "1814-1829"])
+    assert not role_repeats(reading, ["1814"])
+    assert not role_repeats(reading, [])

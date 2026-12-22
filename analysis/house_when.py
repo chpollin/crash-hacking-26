@@ -6,7 +6,7 @@ date, coverage, issued. Two things are added.
 
 - `temporal` comes last. The pipeline never places an object by the time it depicts,
   but for the question which date a record gives, a record dated only in `temporal`
-  is answered, and the property names the event.
+  is answered. What the date means stays open.
 - Houses outside S3 write dates the pipeline does not read ("20. Jahrhundert Mitte",
   "1959.xx.xx", "18##-11", "c. 1930"). `restate` rewrites such a wording into one the
   pipeline reads. It runs only on values the pipeline rejects. One unreadable value no
@@ -31,12 +31,14 @@ Writes data/house-fields/when.json and when.ids. In `detail` each house has
     "partial": records             dated, although another value of that field was not read
     "several": records             the field holds different dates, joined to one range from
                                    the first to the last year as the pipeline does
+    "role_at_maker": records       an open date that the label of a maker repeats with a role
 
 Usage: python -X utf8 -m analysis.house_when
 """
 
 import re
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from functools import cache, lru_cache
 from pathlib import Path
@@ -45,6 +47,7 @@ from analysis.date_patterns import date_form
 from analysis.house_records import (
     VOCABULARIES,
     check,
+    maker_roles,
     map_parts,
     read_part,
     texts,
@@ -66,7 +69,10 @@ EXPORT_YEAR = 2026
 FIELDS = ("created", "date", "coverage", "issued", "temporal")
 # Entities in `coverage` are places and persons, so their links answer another question.
 LINK_FIELDS = ("created", "date", "issued", "temporal")
-NAMES_EVENT = frozenset({"created", "issued", "temporal"})
+# As in analysis.who_says_what. `temporal` is defined as the time depicted, but houses put the
+# time of making there as well, just as they put places of making into `spatial`. Neither
+# field is taken as a statement of what is meant.
+NAMES_EVENT = frozenset({"created", "issued"})
 WORDS_PAIRS = 10
 WORDS_KEPT = 5
 
@@ -107,19 +113,19 @@ MEANINGS = [
         "key": "field",
         "en": "Named by the field",
         "de": "Das Feld sagt es",
-        "rule": "created (made), issued (published), temporal (period depicted)",
+        "rule": "created (made), issued (published)",
     },
     {
         "key": "wording",
         "en": "Named in the wording",
         "de": "Der Wortlaut sagt es",
-        "rule": 'The value names the event: "Drucklegung: 1599", "vor 1940 (Aufnahmedatum)"',
+        "rule": 'The value names the event: "Drucklegung: 1599", "vor 1940 (Aufnahmedatum)", or the label of a maker repeats the date with a role: "(Entwurf: Wien, 1931)"',
     },
     {
         "key": "open",
         "en": "Left open",
         "de": "Bleibt offen",
-        "rule": "date or coverage without a word for the event",
+        "rule": "date, coverage or temporal without a word for the event",
     },
 ]
 
@@ -598,6 +604,14 @@ def read_record(
     return None, (), f"aside:{_aside_kind(values)}"
 
 
+def role_repeats(reading: Reading, times: Iterable[str]) -> bool:
+    """Whether the label of a maker gives the same years as the date, together with a role."""
+    return any(
+        _usable(date) and (date.begin, date.end) == (reading.begin, reading.end)
+        for date in (read_value(time).parsed for time in times if time)
+    )
+
+
 def _aside_kind(values: list[tuple[str, str]]) -> str:
     if all(field == "coverage" for field, _ in values):
         return "other"
@@ -645,6 +659,10 @@ def count_part(path: Path) -> tuple[dict[str, Counter], dict, list[str]]:
             count["aside", kind] += 1
         if not reading:
             continue
+        times = [role.time for role in maker_roles(house, cho)]
+        if reading.meaning == "open" and role_repeats(reading, times):
+            reading = replace(reading, meaning="wording")
+            count["role_at_maker"] += 1
         ids.append(record["id"])
         pair = reading.form, reading.begin, reading.end
         count["meaning", reading.meaning] += 1
@@ -721,6 +739,7 @@ def house_result(count: Counter, examples: dict[str, list[dict]]) -> dict:
             "aside": _named(count, "aside"),
             "partial": count["partial"],
             "several": count["several"],
+            "role_at_maker": count["role_at_maker"],
         },
     }
 

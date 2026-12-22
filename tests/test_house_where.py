@@ -344,3 +344,26 @@ def test_empty_german_name_beside_another_language() -> None:
 def test_web_address_as_place_is_other_wording() -> None:
     (value,) = _values({"spatial": ["https://twitter.com/@AskACurator"]}, "spatial")
     assert _reader("eSel.at", set(), set(), set())(value.label) == "other"
+
+
+def test_place_at_the_maker_counts_with_its_role(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def made(label: str) -> dict:
+        return {"contributor": [{"prefLabel": label}], "currentLocation": ["MAK"]}
+
+    records = [
+        made("Josef Hoffmann (Entwurf: Wien, 1931)"),
+        made("Anonym (Ausführung des abgebildeten Objekts: Böhmen, 18. Jahrhundert)"),
+        made("Anonym (Ausführung: 1814-1829)"),
+        made("Josef Hoffmann (1870-1956)"),
+    ]
+    result = _summarise(monkeypatch, "MAK - Museum für angewandte Kunst, Wien", records)
+    assert (result["filled"], result["aside"]) == (2, 2)
+    assert result["forms"] == {"town": 1, "region": 1}
+    assert result["meanings"] == {"field": 0, "wording": 2, "open": 0}
+    assert result["detail"]["role_of_depicted_only"] == 1
+    assert result["examples"][0]["value"] == "Entwurf: Wien"
+    # The brackets of other houses hold names.
+    other = _summarise(monkeypatch, "Wien Museum", [made("Loos (auch: Adolf)")])
+    assert other["filled"] == 0

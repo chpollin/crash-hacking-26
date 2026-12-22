@@ -53,7 +53,13 @@ const ok = (name, pass, got) => {
   ok("places without a stated role", (await counts())[1] === silent, await counts());
   const open = H.reduce((s, h) => s + h.answers.where.meanings[2], 0);
   ok("objects whose place is unexplained", (await p.locator("#columns .of").nth(1).innerText()).startsWith(`${Math.round((open / N) * 100)}\u202f%`), await p.locator("#columns").innerText());
-  ok("heading says nearly all", (await text("#question")) === "Wo: Bei fast allen Angaben ist nicht gesagt, was gemeint ist", await text("#question"));
+  const placed = H.reduce((n, h) => n + h.answers.where.states[0], 0);
+  ok("heading gives the unexplained places", (await text("#question")) === `Wo: Bei ${Math.round((open / placed) * 100)}\u202f% der Angaben ist nicht gesagt, was gemeint ist`, await text("#question"));
+  await p.goto(`${U}?lang=de&house=museum-horn`);
+  await settle();
+  ok("shared route is named", (await text("#panel")).includes("gemeinsam mit 49 anderen Häusern geliefert"), await text("#panel"));
+  await p.goBack();
+  await settle();
   ok("address holds the view", p.url().includes("ask=where&check=meaning"), p.url());
   await p.reload();
   await ready();

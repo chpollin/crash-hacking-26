@@ -8,6 +8,9 @@ the export, one contract for their results and one check of the sums.
 `build` unpacks data/raw/records_export_full.tar.gz into data/house-records/*.jsonl,
 one line per record with the keys id, house, open, link and cho. `open` marks the records
 under the Public Domain Mark or CC0 on the aggregation, the subset S3 of the project.
+It also writes data/house-records/routes.json, the pipeline through which Kulturpool takes
+in each house, as {house: {pipeline: records}}. Houses on one route can share a system or a mapping, so their habits are no
+independent observations.
 
 A result file data/house-fields/<question>.json has this form:
 
@@ -35,14 +38,17 @@ import json
 import re
 import sys
 import tarfile
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
 from itertools import islice
 from pathlib import Path
 
 EXPORT = Path("data/raw/records_export_full.tar.gz")
 RECORDS = Path("data/house-records")
 RESULTS = Path("data/house-fields")
+ROUTES = RECORDS / "routes.json"
 QUESTIONS = ("what", "who", "where", "when")
 STATES = ("filled", "unknown", "aside", "empty")
 WORKERS = 6
@@ -112,8 +118,51 @@ def vocabularies(value: object) -> set[str]:
     }
 
 
-def _unpack(job: tuple[int, list[bytes]]) -> int:
+# "Joseph Ulrich Danhauser (Entwurf: Wien, 1814-1829)". Only this house writes places and
+# years into the label of a maker. Elsewhere the same brackets hold other names ("auch: …").
+ROLES_AT_MAKER = frozenset({"MAK - Museum für angewandte Kunst, Wien"})
+ROLE_AT_MAKER = re.compile(r"\(([^():]{2,80}):\s*([^()]*(?:\([^()]*\)[^()]*)*)\)\s*$")
+
+
+@dataclass(frozen=True)
+class MakerRole:
+    """What the label of a maker says about the part they had: role, place and time."""
+
+    field: str
+    role: str
+    place: str
+    time: str
+
+
+def maker_roles(house: str, cho: dict) -> list[MakerRole]:
+    """Read role, place and time from the labels of makers, in the house that writes them there."""
+    if house not in ROLES_AT_MAKER:
+        return []
+    found = []
+    for field in ("creator", "contributor", "publisher"):
+        for label in texts(cho.get(field)):
+            if not (match := ROLE_AT_MAKER.search(label)):
+                continue
+            parts = [part.strip() for part in match[2].split(",") if part.strip()]
+            # The place comes first. Everything from the first part with a figure on is time.
+            first = next(
+                (i for i, part in enumerate(parts) if re.search(r"\d", part)),
+                len(parts),
+            )
+            found.append(
+                MakerRole(
+                    field,
+                    match[1].strip(),
+                    ", ".join(parts[:first]),
+                    ", ".join(parts[first:]),
+                )
+            )
+    return found
+
+
+def _unpack(job: tuple[int, list[bytes]]) -> Counter:
     number, lines = job
+    routes = Counter()
     with (RECORDS / f"part-{number:04}.jsonl").open("w", encoding="utf-8") as out:
         for line in lines:
             record = json.loads(line)
@@ -127,7 +176,8 @@ def _unpack(job: tuple[int, list[bytes]]) -> int:
                 "cho": content["aggregatedCHO"],
             }
             out.write(json.dumps(row, ensure_ascii=False) + "\n")
-    return len(lines)
+            routes[row["house"], record["pipeline_id"]] += 1
+    return routes
 
 
 def _chunks() -> Iterator[list[bytes]]:
@@ -145,7 +195,14 @@ def build() -> int:
         )
     RECORDS.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(WORKERS) as pool:
-        return sum(pool.map(_unpack, enumerate(_chunks())))
+        counts = sum(pool.map(_unpack, enumerate(_chunks())), Counter())
+    routes: dict[str, dict[str, int]] = defaultdict(dict)
+    for (house, route), n in sorted(counts.items()):
+        routes[house][route] = n
+    ROUTES.write_text(
+        json.dumps(routes, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
+    return counts.total()
 
 
 def read_part(path: Path) -> Iterator[dict]:

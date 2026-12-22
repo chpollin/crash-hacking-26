@@ -21,6 +21,7 @@ from analysis.house_kinds import KINDS, SHORT, kind_of
 from analysis.house_records import (
     QUESTIONS,
     RESULTS,
+    ROUTES,
     STATES,
     check,
     map_parts,
@@ -56,6 +57,12 @@ def combinations() -> dict[str, list[int]]:
         for name, house in part.items():
             result[house][masks[name]] += 1
     return result
+
+
+def main_routes() -> dict[str, str]:
+    """Return per house the pipeline that delivers most of its records to Kulturpool."""
+    routes = json.loads(ROUTES.read_text(encoding="utf-8"))
+    return {house: max(found, key=found.get) for house, found in routes.items()}
 
 
 def frequent_ranges(detail: dict) -> list[list]:
@@ -112,6 +119,8 @@ def main() -> None:
         )
         check(results[question])
     combos = combinations()
+    routes = main_routes()
+    sizes = Counter(routes.values())
     names = sorted(combos, key=lambda name: (-sum(combos[name]), name))
     houses = []
     for name in names:
@@ -141,6 +150,9 @@ def main() -> None:
                 "full": name,
                 "kind": kind_of(name),
                 "n": n,
+                "route": routes[name],
+                # Houses on one route can share a system or a mapping.
+                "companions": sizes[routes[name]] - 1,
                 "combos": combos[name],
                 "answers": answers,
             }
@@ -186,6 +198,7 @@ def write_table(houses: list[dict], results: dict) -> None:
                 "house",
                 "kind",
                 "records",
+                "route",
                 "question",
                 *states,
                 "form",
@@ -207,6 +220,7 @@ def write_table(houses: list[dict], results: dict) -> None:
                             house["full"],
                             house["kind"],
                             house["n"],
+                            house["route"],
                             question,
                             *counts,
                             form["en"],
