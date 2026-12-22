@@ -250,13 +250,27 @@ A date on the time axis combines a year with an event. The year comes from the c
 | Event assigned by the pipeline | 314,350 | 49.7% |
 | All dated records | 631,992 | 100% |
 
-The split runs between providers. For every provider except the Albertina, the Wienbibliothek and the Wien Museum, all primary dates fall into a single class. The pipeline assigns the event for all dated records of OÖ Landes-Kultur (collecting) and MAK (creation, from `coverage`) and for 101,716 of 105,825 at the Wien Museum (creation, from `date`). An assignment by the pipeline can be correct. The count says where the evidence for it has to be sought.
+The split runs between providers. For every provider except the Albertina, the Wienbibliothek and the Wien Museum, all primary dates fall into a single class. The pipeline assigns the event for all dated records of OÖ Landes-Kultur (collecting) and MAK (creation, from `coverage`) and for 101,716 of 105,825 at the Wien Museum (creation, from `date`). An assignment by the pipeline can be correct. The count says where the evidence for it has to be sought. It reads the date property and the date string only. At MAK the label of a maker can name the event as well, which the [next section](#what-the-dates-refer-to) counts.
 
 A rule interpreted the year itself in 143,281 of the dated records, for example a hedge, a century or a bracketed date. The other 488,711 write out a year, a range of years or a calendar date.
 
 Of 338,851 place statements, 91,777 name the current location. Among the remaining 247,074 the wording fixes the role in 2,772, a provider rule assigns publication in 130,616, and the role stays open in 113,686. The [value-level comparison](../analysis/value-selection-2026-12-12.md) adds that 37,556 of these 247,074 statements carry one usable identifier at their own value.
 
 Run `python -X utf8 -m analysis.who_says_what --check` on the S3 graph. The check looks up each counted date string in the raw field it names. All 631,992 were found. The classification of properties follows [their EDM meaning](#fields-read-against-their-edm-meaning) and is a decision of this analysis.
+
+### What the dates refer to
+
+The full list of forms, with field, provider, rule and example, is in [date-forms.csv](figures/date-forms.csv). It holds 704,135 values in 1,819 forms. A form replaces digits by 9 and names by A. Three tests use evidence inside the same record.
+
+- **Working life of the maker.** Of 35,918 year ranges in `created` at the Albertina, 32,866 belong to records that give life dates of a maker. In 19,335 of these the range ends in the maker's death year. With makers of other records assigned at random the number is 186. The start most often lies exactly 20 years after birth (6,958). The range therefore appears to state when the maker could have worked, although the property reads as a creation date. Most of these records are album pages (Klebebandseite).
+- **Role at the maker.** At MAK the year range in `coverage` recurs in the label of a maker together with a role in 38,193 records, for example "Joseph Ulrich Danhauser (Entwurf: Wien, 1814-1829)". The pipeline does not read this role. In 854 of these records every such role concerns the work a photograph or copy shows, and the range dates that work. Counting these records as named in the catalogue lowers the share assigned by the pipeline from 49.7% to 43.7% of the dated records.
+- **Approximate years.** Of 51,704 years after "um" or "ca.", 70% end in 0 or 5, against 22% of plain years. Where the title names a single year, a plain year equals it in 87% of 16,918 cases and an approximate year lies within five years of it in 47% of 1,084. The title year can name an event, a person or an original, so the distance is no error rate.
+
+At READ-COOP `date` repeats the first year of the range in `temporal` in all 6,157 records (1855 for 1855-1861, 1822 for 1822-1828). At WIFAR ranges such as 1756/1791 under "Mozartdenkmal" match the life of the person shown. This was read from titles and general knowledge, without an authority record.
+
+A range can state a duration (an inventory book kept from 1902 to 1907) or an uncertainty (a sheet made at some point between two years). The form is the same in both cases, and no field tells them apart.
+
+Run `python -X utf8 -m analysis.date_readings --csv knowledge/figures/date-forms.csv` on the S3 sample.
 
 ### Dates in descriptions
 

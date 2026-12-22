@@ -32,6 +32,10 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-22 Date ranges that describe a person
+
+The researcher asked for every form of the date fields and what each can mean. The [tests](data.md#what-the-dates-refer-to) show that a property such as `created` does not settle the meaning of its value. More than half of the Albertina ranges with a known maker end in the maker's death year. At MAK the label of the maker names a role that the pipeline leaves unread. Two extensions follow for the model, both open. A span needs a basis (dated object, life of the maker, estimate), and a range needs a kind (duration or uncertainty).
+
 ### 2026-12-22 Count who fixes the meaning of dates and places
 
 The researcher set the paper on how metadata are modelled, normalised and enriched and on the uncertainty this involves. The new [count](data.md#who-fixes-the-meaning-of-a-date-or-a-place) separates the source of a year from the source of the event it dates. The graph field `kp:origin` cannot show this, because it holds one origin for the whole span. A display that separates both needs the event source as its own field. The planned analyses and views are in `knowledge/outline-2026-12-22.md` of the paper repository.
