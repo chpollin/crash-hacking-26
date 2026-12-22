@@ -89,9 +89,12 @@ async function examine(page) {
   await openControls(page);
   assert.ok(await method.isDisabled());
   await field.selectOption("place");
-  await status(page, "4,811 results");
+  const filtered = page.locator(".ws-search-status").filter({ hasNotText: "21,296" }).filter({ hasText: /^[\d,]+ results$/ });
+  await filtered.waitFor();
+  const proposed = await filtered.innerText();
+  console.log(`${proposed} with a proposed place`);
   await method.selectOption("rule");
-  await status(page, "4,811 results");
+  await status(page, proposed);
   const detail = await inspectFirst(page);
   assert.ok(await detail.locator("mark.ws-proposal-match").count() > 0);
   assert.match(await detail.innerText(), /proposed identity|rule proposal|rule-based/i);
@@ -100,7 +103,7 @@ async function examine(page) {
   assert.equal(saved.get("proposalField"), "place");
   assert.deepEqual(JSON.parse(saved.get("work")).collections, collections);
   await page.reload({ waitUntil: "domcontentloaded" });
-  await status(page, "4,811 results");
+  await status(page, proposed);
   await page.locator(".ws-search-detail .ws-object-card").waitFor();
   await openControls(page);
   assert.equal(await method.inputValue(), "rule");

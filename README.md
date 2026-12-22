@@ -6,7 +6,7 @@ Explore Austrian cultural heritage by place and time. Select a point to inspect 
 
 ## What you can explore
 
-The November pilot (S2) uses 7,892 catalogue records. The November OPEN workspace (S3) covered 770,175 records from 35 collections. The [8 December analysis](knowledge/data.md#date-selection-in-the-december-export) uses a separate export. Its offline S3 build has no authority coordinates, so Map and Space-time cube stay empty apart from single objects. OPEN describes the aggregation rights used to select those records. Each image has its own display conditions. [Data and rights](knowledge/data.md#terms)
+The November pilot (S2) uses 7,892 catalogue records. The November OPEN workspace (S3) covered 770,175 records from 35 collections. The [8 December analysis](knowledge/data.md#date-selection-in-the-december-export) uses a separate export. Its local S3 build takes coordinates from the published demo and draws 143,398 of 770,282 objects in the Space-time cube. Many places are still missing. OPEN describes the aggregation rights used to select those records. Each image has its own display conditions. [Data and rights](knowledge/data.md#terms)
 
 In the full workspace of the November build, start with **Vienna through time in the Wienbibliothek**. The map on the cube floor gives the place and the vertical axis gives the catalogue date. Zoom in and open a group to see the records it contains. Collections lets you choose your own holdings. Explore lets you search them, save objects to the Basket and filter proposed places or dates. A single place can have two proposals: a model extracts its name from a title, then a rule links that name to a GND record. The metadata card shows both steps. Institutions begins with one real record and shows in how many of the institutions in Kulturpool its answers are the same. [Worked example](knowledge/data.md#how-explore-counts-proposals)
 
@@ -18,7 +18,7 @@ The catalogue in `site/data/` is generated locally. On a fresh checkout, follow 
 python -m http.server 8772 --bind 127.0.0.1 --directory site
 ```
 
-Open [the local site](http://127.0.0.1:8772/). The [full OPEN build](knowledge/pipeline.md#build-a-local-full-open-site) uses a separate output directory.
+Open [the local site](http://127.0.0.1:8772/). The [full OPEN build](knowledge/pipeline.md#build-a-local-full-open-site) uses a separate output directory. [Another computer](knowledge/pipeline.md#continue-on-another-computer) needs its data copied once.
 
 ## Project documentation
 

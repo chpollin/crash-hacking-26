@@ -154,6 +154,19 @@ python -X utf8 -m development.full OUTPUT
 
 The scope check compares the OPEN record identifiers and their providers with the graph, the detail files used by all three views and the object-type index. After it passes, Explore identifies this export as the full OPEN holding. The S2 coverage view instead shows its sample and the corresponding OPEN denominators.
 
+### Continue on another computer
+
+Git holds code and knowledge. The folder `data/` is ignored, so a fresh clone shows no objects. The quickest way is to copy the finished site data once, for instance with an external drive. On the desktop they lie packed in `Backups/laptop-sync/2026-12-22/crash-hacking-26-full-open-places.tar.gz` in the user folder. Unpack the archive in the root of the clone and start the preview there.
+
+```powershell
+tar -xzf PATH\crash-hacking-26-full-open-places.tar.gz
+python scripts/preview_local.py site data/site/full-open-places/data 5198
+```
+
+Then open http://127.0.0.1:5198/. Institutions, the talk figures and the unit tests need no copy of the data.
+
+Building the data anew additionally needs `data/raw/records_export_full.tar.gz`, the export of 8 December 2026, and `data/spacetime/cache/`. Kulturpool replaces its export every night, so the frozen file has to be copied and cannot be downloaded again. `development/full.py` also reads the branch `gh-pages`, which a normal clone brings along. The analyses of all institutions start from the same export with `analysis/house_records.py`.
+
 ### Build the collection workspace
 
 The collection workspace uses the stage 7 graph. Build it alongside the earlier site data to keep historical URLs available. The stage 1 records supply original fields, including date strings the graph cannot normalize. The optional raw sample supplies creator, contributor and subject values from the same frozen sources as stage 1. The workspace exporter checks the order and record IDs of its joins before writing the catalogue. The coverage index supplies the sample and holding labels from the earlier checked export.
