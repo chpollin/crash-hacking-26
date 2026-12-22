@@ -64,6 +64,15 @@
     --auth: #2a78d6;
     --rule: #1baf7a;
     --llm: #eb6834;
+    /* Forms of a recorded date (date-shapes/): blue darkens from a day to a range, orange is
+       hedged ("um"), green is open to one side. Fixed order, checked for colour vision
+       deficiency. --date-day stays below 3:1 and always stands with its word. */
+    --date-day: #74aef0;
+    --date-year: #2f7fd6;
+    --date-range: #24499f;
+    --date-approximate: #d9780f;
+    --date-open: #0b8a6c;
+    --date-none: #dfe4e9;
     /* Records without a place: light fill with an outline of 3:1. */
     --noplace-fill: #d5dbe2;
     --noplace-line: #7b8794;

@@ -32,9 +32,13 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-22 Date shapes as a view
+
+The researcher asked for a view of the recorded dates as a further development of the cube, and for a way to judge whether it is excellent. [Date shapes](../site/DESIGN.md#date-shapes) draws each range by its length and each collection by the forms it writes. [`analysis/date_shapes.py`](../analysis/date_shapes.py) exports its data. The count showed that "um" also stands before ranges, which a first sketch had drawn as single years. Open are the acceptance by the researcher, a test with people from museums, the step from this view into the cube, and the full holding for a talk about all museums.
+
 ### 2026-12-22 Patterns in the recorded dates
 
-The researcher wants the analysis to describe the recorded values and to leave open whether a date is correct. [`analysis/date_patterns.py`](../analysis/date_patterns.py) counts the patterns for a German picture report, which stays in the researcher's vault. The graph reads "um 1900" with the same begin and end as "1900" and keeps the difference only as a qualifier, so a view that draws spans alone shows both alike. The researcher wants a further development of the cube that shows the form of each date. A proposal is in preparation.
+The researcher wants the analysis to describe the recorded values and to leave open whether a date is correct. [`analysis/date_patterns.py`](../analysis/date_patterns.py) counts the patterns for a German picture report, which stays in the researcher's vault. The graph reads "um 1900" with the same begin and end as "1900" and keeps the difference only as a qualifier, so a view that draws spans alone shows both alike. The researcher wants a further development of the cube that shows the form of each date.
 
 ### 2026-12-22 Date ranges that describe a person
 

@@ -301,6 +301,8 @@ The same browser check removes a Burghausen detail file for one request. It veri
 
 Run `node --test tests/site/*.test.mjs` for the complete JavaScript unit suite. Some of these cases also run through pytest wrappers.
 
+Serve `site/` and run `node tests/site/date-shapes-browser.cjs http://127.0.0.1:18777/date-shapes/` for the [date shapes](../site/DESIGN.md#date-shapes). It hovers, clicks and steps through ranges by keyboard, filters by form, opens a collection, reloads, switches the language and simulates a failed load. The expected counts come from the S3 graph.
+
 Run `node tests/site/routes-browser.cjs` on the S2 export built with `--detail-packs` for cold entry into each route, navigation during a delayed load and recovery from a failed view module. It opens Austria in two fresh browser sessions, once with packs and once through the standalone files, compares every displayed ID in order and reports requests and bytes. The fixture tests in `tests/site/detail-packs.test.mjs` and `tests/site/test_detail_packs.py` cover absent or malformed packs, simultaneous requests, byte limits and standalone fallback.
 
 The selection browser test checks that visiting Map leaves the optional object type index unloaded. It opens the facet, switches from an EDM class to a source term containing punctuation, reloads the URL and removes the filter. A simulated failed type request verifies that a bookmarked filter offers Retry and cannot display an unfiltered count while waiting.

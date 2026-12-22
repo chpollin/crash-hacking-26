@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Date shapes</title>
+    <meta name="description" content="How Austrian collections write the dates of their objects in Kulturpool." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../shared/tokens.css" />
+    <link rel="stylesheet" href="date-shapes.css" />
+    <script type="module" src="index.js"></script>
+  </head>
+  <body>
+    <main>
+      <header class="head">
+        <h1 id="title"></h1>
+        <label class="house"><span id="house-label"></span><select id="house"></select></label>
+        <a id="lang"></a>
+        <p id="intro"></p>
+      </header>
+      <section class="work" aria-labelledby="title">
+        <div class="forms">
+          <div class="share" id="share" aria-hidden="true"></div>
+          <ul class="key" id="key"></ul>
+        </div>
+        <figure class="shape" id="shape">
+          <canvas id="field" role="img" tabindex="0"></canvas>
+          <p class="size" id="size"></p>
+        </figure>
+        <div class="frequent">
+          <h2 id="frequent-title"></h2>
+          <ol id="frequent"></ol>
+          <p class="note" id="outside"></p>
+        </div>
+      </section>
+      <section class="houses" aria-labelledby="houses-title">
+        <div class="houses-head">
+          <h2 id="houses-title"></h2>
+          <p class="size" id="panel-size"></p>
+        </div>
+        <ul class="panels" id="panels"></ul>
+        <button type="button" class="more" id="more"></button>
+      </section>
+      <footer id="source"></footer>
+    </main>
+    <div class="tip" id="tip" role="status" hidden></div>
+    <noscript>This view needs JavaScript.</noscript>
+  </body>
+</html>

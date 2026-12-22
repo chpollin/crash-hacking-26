@@ -268,6 +268,20 @@ The coordinating session took these decisions on the human operator's instructio
 - The reason for an unresolved place, once stage 4 writes it into the graph ([plan](../knowledge/plan.md#display-and-provenance)).
 - A treemap that groups collections by institution type or region, if the human operator wants neighbourhoods to mean something; today position follows size only.
 
+## Date shapes
+
+[`site/date-shapes/`](date-shapes/index.html) shows how each collection writes its dates. It stands on its own, reads its own export and is not linked from the workspace navigation. English is the default, `?lang=de` shows German, because the human operator presents it to Austrian museums. The human operator commissioned the view on 22 December 2026 and has not yet accepted it. "Datumsformen" and "Date shapes" are proposed titles.
+
+- Question: in which forms do the collections record dates, and which pattern does each collection have? The view describes recorded values and makes no claim that a date is correct.
+- Form: the triangular model places a range above its middle, as high as it is long ([Qiang et al. 2012](https://doi.org/10.1179/1743277412Y.0000000008)). Both years count, so 1701–1800 is 100 years long. A single year is a bar below the time axis. Day and year, "um", and "vor" or "nach" have one row each on one scale. "um 1870-1880" is a range and "um 1900" a year.
+- Counting: every object counts once, in one of six disjoint forms. The share bar shows all of them, undated objects included. The page checks that the forms add up to the objects of each collection and stops otherwise. Ranges over 110 years and dates before 1400 are not drawn, and the view states their number.
+- Scales: the large plot sizes circles by number of objects. Its largest circle stands for at least 0.8 percent of the collection, so a collection with few ranges shows small circles. The small plots size circles by share of the collection and are comparable with each other. They sum years to decades.
+- Opening example: 1701–1800, because several collections write it and their wordings differ ("1701-1800", "18. Jh."). The most frequent range, 1770–1801, comes almost entirely from one holding.
+- Interaction: collection, form and range stand in the URL. A circle, a row of the list and the arrow keys select the same range. The list is the keyboard route to the circles.
+- Data: `data.json` is a versioned snapshot of the S3 export of 8 December 2026, so that the page opens without a build. It contains counts of dates by collection and up to three wordings per date.
+
+Reading test of 22 December 2026 with LLM agents that saw only a screenshot. Six questions had answers counted beforehand. On a first sketch without the share bar one agent answered four correctly, on the view another agent answered all six. A third agent read the revised opening screen and explained the circle, the red lines and the row of centuries. It could not interpret the many small dots and missed a scale for the bars. The test does not replace people, who have not yet seen the view.
+
 ## Operator feedback
 
 - 2026-11-30, “auch heir stären die gränen kreise”. Map and cube now draw groups on one count scale and expose provenance through Filters and record details. Checked on desktop and phone in `2856b49`.
