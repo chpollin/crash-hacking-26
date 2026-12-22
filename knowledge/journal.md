@@ -38,6 +38,16 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-22 Institutions without explaining text, and a variant for what the processing makes of a value
+
+- Trigger: the human operator marked every explaining sentence of the view for removal or for an icon, and commissioned a variant that shows what becomes of the values. [Feedback](../site/DESIGN.md#feedback-on-this-view).
+- Changed: heading, hints and closing sentences are gone from the surface. Name and share of a house stand in the tooltip of its square, the limits of the counts behind one info icon. The chosen line and the figure share one ground.
+- Changed as a variant: the fifth question, What becomes of it?, reads the processed record of the example and the published counts of Provenance. Provenance itself is unchanged except for one word.
+- Corrected in Provenance: the state Unreadable is called "Not assigned", because most of these values are legible. The identifier in data and addresses stays.
+- Checked: agents without knowledge of the project read screenshots as a museum employee. The first took the missing place of the Albertina for an error, because the print is in Vienna. The empty field in place of the words "not given" removed this error for the second, who still read it as a fault of the institution. The words are now "not in Kulturpool". A third found that the variant said "not on the map" above "place and time are given" for the cube and could not tell whether the institution or the tool had left something undone. The cube now has a result of its own, and the words say "not yet" and "used". A fourth read the variant as intended before the last change of words.
+- Open: the readers missed a heading that says what is shown, did not understand Form, Explained and Authority file from the words alone, and found the phone weaker, because the figure lies below the object. No person has read the version.
+- Evidence: `tests/site/houses-browser.cjs`, `tests/site/workspace-ledger.test.mjs`. The density check passes at 1280 and 360 pixels.
+
 ### 2026-12-22 Institutions names the largest houses, Explore helps at the start
 
 - Trigger: the human operator looked at three views and answered by way of the coordinating session. Institutions is better and can still be improved, Provenance has to be improved, and for Explore they asked whether everything works. [Feedback](../site/DESIGN.md#feedback-on-this-view).

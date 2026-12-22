@@ -1,6 +1,7 @@
 /** The second level: how one house writes its answers, what they mean and whether they are linked. */
 import { h } from "../shared/dom.js";
 import { cut, recordUrl } from "./card.js";
+import { statesOf } from "./becomes.js";
 import { FILLED, QUESTIONS } from "./model.js";
 
 /** A value as it stands in the catalogue, linked to its record in Kulturpool. */
@@ -20,10 +21,10 @@ function shares(t, percent, house, rows) {
   return h(
     "ul",
     { class: "rows" },
-    rows.map(([label, n, example]) =>
+    rows.map(([label, n, example, hollow]) =>
       h(
         "li",
-        {},
+        { class: hollow ? "hollow" : "" },
         h("span", { class: "label", text: label }),
         h("span", { class: "n", text: percent(n / house.n) }),
         n > 0 && bar("0%", `${(n / house.n) * 100}%`),
@@ -47,9 +48,10 @@ function strokes(t, num, ranges) {
   );
 }
 
-export function details(t, { num, percent }, house, { asked, check }, forms) {
+export function details(t, { num, percent }, house, { asked, check }, forms, row) {
   if (check === "there") return [];
   const key = QUESTIONS[asked[0]];
+  if (check === "becomes") return [row && shares(t, percent, { n: row.count }, statesOf(t, row, key).map(({ label, n, made }) => [label, n, null, !made]))];
   const answer = house.answers[key];
   const without = [t.columns.none, house.n - answer.states[FILLED]];
   if (check === "link") return [shares(t, percent, house, [[t.link[0], answer.linked], [t.link[1], answer.states[FILLED] - answer.linked], without])];

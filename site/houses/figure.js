@@ -23,7 +23,7 @@ export function createFigure(svg, houses) {
   function draw(shown, columns, selected, graded) {
     const width = svg.getBoundingClientRect().width;
     const narrow = width < 560;
-    const height = narrow ? 260 : Math.max(240, Math.min(innerHeight - 470, 520));
+    const height = narrow ? 260 : Math.max(240, Math.min(innerHeight - 400, 520));
     svg.setAttribute("width", width);
     visible = shown;
     plan = layout(shown, columns, width, height - 3, narrow ? 22 : 30);
@@ -51,6 +51,11 @@ export function createFigure(svg, houses) {
     if (!place) return;
     ring.style.transform = `translate(${place.x - 2}px, ${place.y - 2}px)`;
     ring.style.width = ring.style.height = `${plan.size + 4}px`;
+  }
+
+  /** Mark the square under the pointer, so it answers before it is clicked. */
+  function point(id) {
+    for (const [name, square] of squares) square.classList.toggle("pointed", name === id);
   }
 
   /** The house under a point, or the nearest within a few pixels, for a finger. */
@@ -82,5 +87,5 @@ export function createFigure(svg, houses) {
     return best;
   }
 
-  return { draw, select, at, next, place: (id) => ({ ...plan.places.get(id), size: plan.size }) };
+  return { draw, select, point, at, next, place: (id) => ({ ...plan.places.get(id), size: plan.size }) };
 }

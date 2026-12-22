@@ -553,6 +553,16 @@ export function startWorkspace(catalog) {
             }),
           }),
           cube: new Map(catalog.collections.map(({ id, cube }) => [id, { drawn: cube }])),
+          processing: catalog.ledger && {
+            rows: async () => {
+              const [[, { checkAggregate }], aggregate] = await Promise.all([loadViews.ledger(), repository.loadLedger()]);
+              return new Map(checkAggregate(aggregate, catalog).rows.map(row => [row.collectionId, row]));
+            },
+            record: async id => {
+              const [object] = await repository.lookup([id]);
+              return object ? repository.loadDetail(object) : null;
+            },
+          },
           openCube: id => {
             const target = houseCube(id);
             return { href: routeQuery(target), open: event => handleLink(event, () => go("cube", "all", target)) };

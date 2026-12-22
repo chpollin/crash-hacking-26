@@ -24,7 +24,7 @@ function picture(t, name, { title, image }) {
   return h("figure", {}, img, h("figcaption", {}, `${t.image}${credit}, `, h("a", { href: safeUrl(image.rights), target: "_blank", rel: "noopener", text: licence(image.rights) })));
 }
 
-function line(t, key, value, missing, asked, choose) {
+function line(t, key, value, state, asked, choose, result) {
   return h(
     "li",
     {},
@@ -32,13 +32,14 @@ function line(t, key, value, missing, asked, choose) {
       "button",
       { type: "button", "data-key": key, "aria-pressed": String(key === asked), onclick: () => choose(key) },
       h("span", { class: "label", text: t.names[key] }),
-      h("span", { class: missing ? "value missing" : "value", text: value }),
+      h("span", { class: `value ${state}`, text: value }),
+      result && h("span", { class: result.made ? "result made" : "result" }, h("span", { class: "visually-hidden", text: `${t.becomes} ` }), h("span", { text: result.text })),
     ),
   );
 }
 
 /** The card: picture, title and one line per question. The last line asks for what the space-time cube needs. */
-export function card(t, house, asked, choose) {
+export function card(t, house, asked, choose, results = []) {
   const object = house.typical;
   const [, , where, when] = object.values;
   // Quotation marks say that a value is the wording of the catalogue.
@@ -47,20 +48,20 @@ export function card(t, house, asked, choose) {
   return [
     picture(t, house.name, object),
     h("h3", {}, h("a", { href: recordUrl(object.id), target: "_blank", rel: "noopener", text: cut(object.title) })),
-    h("p", { class: "hint", text: t.lines }),
-    h("ul", { class: "lines" }, [...QUESTIONS.map((key, i) => line(t, key, quoted(object.values[i]), object.values[i] === null, asked, choose)), line(t, "where-when", t.cubeLine[forCube], forCube !== "both", asked, choose)]),
+    h("ul", { class: "lines" }, [...QUESTIONS.map((key, i) => line(t, key, quoted(object.values[i]), object.values[i] === null ? "empty" : "", asked, choose, results[i])), line(t, "where-when", t.cubeLine[forCube], forCube === "both" ? "" : "missing", asked, choose, results[4])]),
   ];
 }
 
-/**
- * The way into the space-time cube, offered where the reader asks for place and time together.
- * The cube holds only openly licensed objects and draws those with coordinates and a year, so an
- * empty cube is explained here and not found by a click.
- */
+/** Why the space-time cube shows nothing of a house, or null. It draws openly licensed objects with coordinates and a year. */
+export function whyNoCube(t, house, asked, inCube) {
+  if (!share(house, ASKS[asked])) return t.needsBoth;
+  if (!inCube) return t.noCube;
+  return inCube.drawn ? null : t.emptyCube;
+}
+
+/** The way into the cube, offered where the reader asks for place and time and the cube has something to show. */
 export function cubeLink(t, num, house, asked, inCube, openCube) {
-  if (asked !== "where-when") return null;
-  const why = !share(house, ASKS[asked]) ? t.needsBoth : !inCube ? t.noCube : !inCube.drawn ? t.emptyCube : null;
-  if (why) return h("p", { class: "hint", text: why });
+  if (asked !== "where-when" || whyNoCube(t, house, asked, inCube)) return null;
   const { href, open } = openCube(house.id);
   return h("a", { class: "to-cube", href, onclick: open, text: t.cube(num(inCube.drawn), inCube.drawn === 1) });
 }

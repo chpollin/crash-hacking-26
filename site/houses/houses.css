@@ -10,12 +10,6 @@
       padding: 0;
       list-style: none;
     }
-    h2 {
-      font-size: 1.5rem;
-      font-weight: 650;
-      line-height: 1.25;
-      text-wrap: balance;
-    }
     h3,
     h4 {
       font-size: inherit;
@@ -42,7 +36,9 @@
   .houses {
     display: grid;
     grid-template-columns: 21rem minmax(0, 1fr);
-    gap: var(--space-5) calc(3 * var(--space-5));
+    --between: calc(2 * var(--space-5));
+    --tint: color-mix(in oklab, var(--asked) 9%, var(--ground));
+    gap: var(--space-5) var(--between);
     max-inline-size: 80rem;
     margin-inline: auto;
     padding: var(--space-5) var(--workspace-gutter);
@@ -57,11 +53,12 @@
       gap: var(--space-3);
       margin-block: var(--space-2);
     }
+    /* The figure and the chosen line stand on one ground, so the figure reads as the answer to the line. */
     .overview {
       min-inline-size: 0;
-    }
-    h2 {
-      margin-block-end: var(--space-1);
+      padding: var(--space-4) var(--space-5) var(--space-5);
+      background: var(--tint);
+      border-radius: var(--radius);
     }
     footer {
       grid-column: 1 / -1;
@@ -107,27 +104,38 @@
     }
     .lines button {
       display: grid;
-      grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+      grid-template-columns: 6.5rem minmax(0, 1fr);
       gap: var(--space-2);
+      position: relative;
       inline-size: 100%;
-      padding: var(--space-2);
+      padding: var(--space-2) var(--space-3);
       text-align: start;
       cursor: pointer;
-      background: none;
+      background: var(--floor);
       border: 0;
-      border-block-start: 1px solid var(--noplace-fill);
-      border-inline-start: 4px solid transparent;
+      border-radius: var(--radius);
+      box-shadow: 0 1px 0 var(--noplace-fill);
     }
-    .lines button::after {
-      content: "›";
-      color: var(--muted);
+    .lines {
+      display: grid;
+      gap: var(--space-1);
     }
     .lines button:hover {
       background: var(--surface-hover);
     }
     .lines button[aria-pressed="true"] {
-      background: color-mix(in oklab, var(--asked) 12%, var(--ground));
-      border-inline-start-color: var(--asked);
+      background: var(--tint);
+      border-start-end-radius: 0;
+      border-end-end-radius: 0;
+    }
+    /* The ground of the chosen line runs across the gap into the figure. */
+    .lines button[aria-pressed="true"]::after {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 100%;
+      inline-size: var(--between);
+      background: var(--tint);
     }
     .lines .label {
       font-weight: 600;
@@ -138,6 +146,38 @@
     .missing {
       color: var(--muted);
       font-style: italic;
+    }
+    /* A field without an entry looks like the square of a house without one, white with an outline. */
+    .value.empty {
+      justify-self: start;
+      padding-inline: var(--space-2);
+      color: var(--muted);
+      background: var(--ground);
+      border: 1px solid var(--muted);
+      border-radius: 2px;
+    }
+
+    /* What the tool made of a value: filled where it can use it, hollow like the empty square where not. */
+    .result {
+      grid-column: 2;
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-2);
+      color: var(--muted);
+    }
+    .result::before {
+      content: "→" / "";
+    }
+    .result > :last-child {
+      padding-inline: var(--space-2);
+      border: 1px solid var(--muted);
+      border-radius: 2px;
+      background: var(--ground);
+    }
+    .result.made > :last-child {
+      color: var(--ink);
+      background: color-mix(in oklab, var(--asked) 22%, var(--ground));
+      border-color: transparent;
     }
 
     #figure {
@@ -162,6 +202,10 @@
       stroke: var(--noplace-line);
       stroke-width: 1.5px;
     }
+    .square.pointed {
+      stroke: var(--ink);
+      stroke-width: 2px;
+    }
     .ring {
       fill: none;
       stroke: var(--ink);
@@ -184,9 +228,6 @@
     .columns .label {
       display: block;
     }
-    .columns + .hint {
-      margin-block-start: var(--space-4);
-    }
     .columns .why {
       display: block;
     }
@@ -206,6 +247,36 @@
     .named button:hover {
       text-decoration: underline;
     }
+    .named button[aria-pressed="true"] {
+      font-weight: 650;
+    }
+    .named button[aria-pressed="true"]::before {
+      content: "";
+      display: inline-block;
+      inline-size: 0.625rem;
+      block-size: 0.625rem;
+      margin-inline-end: var(--space-1);
+      border: 2px solid var(--ink);
+      border-radius: 2px;
+    }
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-1);
+    }
+    .info {
+      display: grid;
+      place-content: center;
+      inline-size: 1.75rem;
+      block-size: 1.75rem;
+      margin-inline-end: var(--space-3);
+      padding: 0;
+      color: var(--muted);
+      cursor: help;
+      background: none;
+      border: 0;
+    }
     .named .n {
       display: block;
       color: var(--muted);
@@ -214,14 +285,12 @@
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-1);
-      margin-block-end: var(--space-3);
     }
-    .checks .about {
-      align-self: center;
-      margin-inline-end: var(--space-2);
-      font-weight: 600;
+    .about {
+      font-size: 1.25rem;
+      font-weight: 650;
     }
-    .checks .about::first-letter {
+    .about::first-letter {
       text-transform: uppercase;
     }
     .checks button {
@@ -244,6 +313,12 @@
       gap: var(--space-3);
       max-inline-size: 34rem;
       margin-block-start: var(--space-4);
+    }
+    /* What the tool cannot use stays hollow, as in the squares. */
+    .rows .hollow .line {
+      background: var(--ground);
+      outline: 1px solid var(--muted);
+      outline-offset: -1px;
     }
     #details:empty {
       display: none;
@@ -309,45 +384,21 @@
       }
     }
 
-    /* In one column the result comes first, then the object, then the figure. */
     @media (width < 60rem) {
       grid-template-columns: minmax(0, 1fr);
       row-gap: var(--space-3);
-      .overview {
-        display: contents;
-      }
-      .overview > * {
-        order: 2;
-        margin-block: 0;
-      }
-      .overview > h2 {
-        order: 0;
-      }
-      .object {
-        order: 1;
-      }
-      footer {
-        order: 3;
+      .lines button[aria-pressed="true"]::after {
+        display: none;
       }
     }
     @media (width < 40rem) {
       padding-block-start: var(--space-3);
-      h2 {
-        font-size: 1.25rem;
-      }
-      .object {
-        grid-template-columns: auto minmax(0, 1fr);
-        align-items: center;
-      }
-      .object > :is(#card, .said) {
-        grid-column: 1 / -1;
+      .overview {
+        padding: var(--space-3);
       }
       /* A small picture beside the title keeps the result of a tapped line on the screen. */
       #card {
         grid-template-columns: 8.5rem minmax(0, 1fr);
-      }
-      #card figure {
-        grid-row: span 2;
       }
       #card .lines {
         grid-column: 1 / -1;
@@ -359,13 +410,13 @@
       .columns {
         font-size: var(--step--1);
       }
-      /* The columns are too narrow for names here. A tap on a square and the list name a house. */
-      .named,
-      .largest {
+      /* The columns are too narrow for all names here. The chosen house keeps its own. */
+      .named li:not(:has([aria-pressed="true"])) {
         display: none;
       }
       .checks button {
-        padding-inline: var(--space-2);
+        padding-inline: var(--space-1);
+        font-size: var(--step--1);
       }
       .columns .count {
         font-size: 1.125rem;

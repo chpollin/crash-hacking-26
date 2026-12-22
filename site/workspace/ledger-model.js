@@ -6,7 +6,7 @@
 export const STATES = [
   ["supplied", "Supplied", "Supplied by the institution"],
   ["normalised", "Normalised", "Supplied, normalised by a rule"],
-  ["unreadable", "Unreadable", "Supplied, unreadable or unresolved"],
+  ["unreadable", "Not assigned", "Supplied, not linked or assigned by this tool"],
   ["rule", "By rule", "Added by a rule (proposal)"],
   ["llm", "By LLM", "Added by an LLM (proposal)"],
   ["absent", "Stated none", "The source states none"],
@@ -20,7 +20,7 @@ export const REASONS = {
   "depicted-only": "Only a depicted date",
   "open-bound": "Open bound, such as “vor 1883”",
   "invalid-span": "Begin after end",
-  disputed: "Disputed identity",
+  disputed: "Unconfirmed link",
   "not-linked": "No authority link",
   "no-coordinate": "Authority without coordinate",
   "no-statement": "Place value without a place statement",

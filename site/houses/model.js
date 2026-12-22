@@ -6,7 +6,7 @@
 export const QUESTIONS = ["what", "who", "where", "when"];
 /** What can be asked, with the questions an object has to answer for it at once. */
 export const ASKS = { what: [0], who: [1], where: [2], when: [3], "where-when": [2, 3] };
-export const CHECKS = ["there", "form", "meaning", "link"];
+export const CHECKS = ["there", "form", "meaning", "link", "becomes"];
 export const FILLED = 0;
 const HALF = 0.5;
 const NEARLY_ALL = 0.95;
@@ -30,8 +30,9 @@ export function step(part) {
 
 export const largest = (counts) => counts.indexOf(Math.max(...counts));
 
-/** Name the columns of a view and the column of one house. */
-export function columnsOf({ asked, check }, formCount) {
+/** Name the columns of a view and the column of one house. `part` gives the usable share of a house. */
+export function columnsOf({ asked, check }, formCount, part) {
+  if (check === "becomes") return { keys: [0, 1, 2, 3].map((n) => `usable.${n}`), at: (house) => step(part(house)) };
   if (check === "there") return { keys: [0, 1, 2, 3].map((n) => `steps.${n}`), at: (house) => step(share(house, asked)) };
   const answer = (house) => house.answers[QUESTIONS[asked[0]]];
   const without = (at) => (house) => (answer(house).states[FILLED] ? at(answer(house)) + 1 : 0);
