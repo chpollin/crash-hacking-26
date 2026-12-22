@@ -136,6 +136,7 @@ export async function renderHouses({ container, page, address, setAddress, langu
     const [question, hint] = wording(columns, members);
     $("question").textContent = question;
     $("hint").textContent = hint;
+    $("counted").textContent = t.counted(num(houses.length), state.asked.startsWith("where"));
     root.style.setProperty("--asked", state.asked === "where-when" ? "color-mix(in oklab, var(--ask-where), var(--ask-when))" : `var(--ask-${state.asked})`);
     const list = $("columns");
     list.style.gridTemplateColumns = `repeat(${columns.keys.length}, minmax(0, 1fr))`;
@@ -217,7 +218,6 @@ export async function renderHouses({ container, page, address, setAddress, langu
 
   container.replaceChildren(root);
   $("title").textContent = t.title(num(houses.length));
-  $("counted").textContent = t.counted(num(houses.length));
   const byName = houses.toSorted((a, b) => a.name.localeCompare(b.name, "de"));
   $("house").replaceChildren(...byName.map((house) => h("option", { value: house.id, text: house.name })));
   $("source").replaceChildren(t.source, " ", h("a", { href: new URL("houses.csv", import.meta.url).href, download: "", text: t.table }));

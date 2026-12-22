@@ -290,7 +290,7 @@ The view Institutions (`?view=institutions`, code in [`site/houses/`](houses/ind
 - Closer look: one list below the figure changes what is compared, namely whether something is given, how it is written, whether its meaning is stated and whether it is linked. What has no check of meaning, because no rule decides it. Where and When together have no closer look. The details of the chosen house follow only for these checks.
 - Shared routes: houses can reach Kulturpool through one delivery route and share a system or a mapping. The details say how many others are delivered together with the chosen house, so that a shared habit is not blamed on one house. The figure itself does not show it.
 - Meaning: the columns show the same value in each form, only “Wien”, “Entwurf: Wien” and “Herstellungsort: Wien”. Words such as “stated by the field” were not understood.
-- Limit: a sentence below the figure says that all houses in the portal Kulturpool are counted and that they can know more than it shows.
+- Limit: a sentence below the figure says that all houses in the portal Kulturpool are counted and that they can know more than it shows. For the place it adds that today's location does not count, because a reader took the Albertina for a house in Vienna without a place.
 - Movement: each house keeps its element and moves to its new column, so a chosen house can be followed. Reduced motion switches this off.
 - Way into the cube: it stands only under Where and When. It names the number the cube really draws, which `scripts/count-cube.mjs` writes into the catalogue with the rules of the workspace. A house without a drawable object gets a sentence with the reason and no link.
 - Language: the workspace navigation is German while this view is read in German.
