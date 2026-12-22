@@ -56,7 +56,7 @@ For the paper, start with the [field use analysis](field-use-analysis.md) of all
 | [journal.md](journal.md) | Provenance | What is open, and how did we get here? Read its section Open first. |
 | [journal-archive.md](journal-archive.md) | Provenance | What was the full wording of a condensed journal entry? |
 
-The [Collections and Search plan](collections-search-plan.md) distinguishes working sets from release-wide retrieval. The [site design](../site/DESIGN.md#collection-workspace) describes the interface and export. The [coordination board](../mission-control/board.md) records the assignments and lane closures of 30 November and 1 December 2026. The [vault home](../vault/HOME.md) introduces the generated knowledge layer, and [the data profile](data.md) explains the figures in `knowledge/figures/`.
+The [Collections and Search plan](collections-search-plan.md) distinguishes working sets from release-wide retrieval. The [site design](../site/DESIGN.md#collection-workspace) describes the interface and export. The [coordination board](../mission-control/board.md) records the assignments and lane closures of 30 November and 1 December 2026. The [vault home](../vault/HOME.md) introduces the generated knowledge layer, and [the data profile](data.md) explains the figures in `knowledge/figures/`. The five German figures for the talk of 28 January 2027 are described in the [field use analysis](field-use-analysis.md#figures-for-the-talk).
 
 ## Reading paths
 

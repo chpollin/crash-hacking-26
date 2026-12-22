@@ -109,6 +109,18 @@ Shares refer to all 2,662,452 records unless a line says otherwise.
 - That `created` names an event does not settle what a house records there. At the Albertina more than half of the ranges with a known maker end in the maker's death year ([tests](data.md#what-the-dates-refer-to)). "The field says it" is a statement about the property.
 - The pattern in approximate years holds for all records together as it did for the open ones, but not for every house.
 
+## Figures for the talk
+
+`analysis/talk_figures.py` draws five German figures for a talk to Austrian museums on 28 January 2027 from `site/houses/data.json`, and `scripts/svg-to-png.cjs` renders them in slide size. They lie in [figures/talk-2027-01-28/](figures/talk-2027-01-28/). Every figure names source and export date and says that an institution can know more than Kulturpool shows. No figure names an institution. The script stops when a headline no longer agrees with the counts.
+
+1. [What, when, where and who](figures/talk-2027-01-28/1-was-wann-wo-wer.png), one square per institution.
+2. [Institutions with fewer than 1,000 objects in Kulturpool](figures/talk-2027-01-28/2-kleine-haeuser.png) beside the others.
+3. [Place and time on the same object](figures/talk-2027-01-28/3-ort-und-zeit.png), the condition for the cube.
+4. [What a place refers to](figures/talk-2027-01-28/4-wofuer-steht-der-ort.png). This figure counts objects.
+5. [Shared deliveries](figures/talk-2027-01-28/5-gemeinsame-lieferung.png). It leaves open where the place is lost. The 44 institutions of one delivery may recognise themselves by their number.
+
+Two agents read the figures as the head of a small regional museum, each without knowledge of the project. The first heard blame in the headlines, which now say what arrives in Kulturpool. The second misread the headline and the colours of the fifth figure, and both were corrected. No person has read them yet.
+
 ## Unresolved
 
 - **Houses and museums.** [`house_kinds.py`](../analysis/house_kinds.py) sorts the 178 labels into museums, libraries and archives, and others by their names. The researcher has to review the doubtful ones, such as Stifte, Josephinum, Landessammlungen Niederösterreich and Architekturzentrum Wien. No finding above depends on the sorting.

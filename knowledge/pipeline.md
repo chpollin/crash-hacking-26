@@ -146,6 +146,12 @@ python site/verify_full_open.py --archive data/raw/records_export_full.tar.gz --
 python -m http.server 8775 --bind 127.0.0.1 --directory data/site/full-open
 ```
 
+The current local build places records without asking an authority service. `development/full.py` builds the graph with the coordinates of the cache and of the published S2 site, which it reads from the Git history. A name takes a place only where that site gave it exactly one, and the link keeps its producer and stays a proposal. Give it a new directory outside the repository, then run the site commands above with its `graph/S3`. The results of 22 December 2026 lie in `data/graph/S3-places` and `data/site/full-open-places/data`. `data/graph/S3` and `data/site/full-open` stay as they are, because the analyses refer to them.
+
+```powershell
+python -X utf8 -m development.full OUTPUT
+```
+
 The scope check compares the OPEN record identifiers and their providers with the graph, the detail files used by all three views and the object-type index. After it passes, Explore identifies this export as the full OPEN holding. The S2 coverage view instead shows its sample and the corresponding OPEN denominators.
 
 ### Build the collection workspace
@@ -166,4 +172,4 @@ python -X utf8 site/build_workspace.py data/graph/S3 --out data/site/full-open/d
 python -m http.server 8775 --bind 127.0.0.1 --directory data/site/full-open
 ```
 
-Open [Collections in the full OPEN site](http://127.0.0.1:8775/?view=collections). Then run `node scripts/count-cube.mjs data/site/full-open/data`, which writes into the catalogue how many objects of each collection the cube can draw. The [Institutions view](../site/DESIGN.md#institutions) names this number, and the packager for a release runs the same step. `python scripts/preview_local.py site data/site/full-open/data 5198` serves the current code with this data without a copy. Re-copy the site code with the `robocopy` command above when it changes. The workspace schema, shard layout and role rules are documented in the [site design](../site/DESIGN.md#workspace-export). The [workspace tests](testing.md#collection-workspace) take the two generated data directories as input.
+Open [Collections in the full OPEN site](http://127.0.0.1:8775/?view=collections). Then run `node scripts/count-cube.mjs data/site/full-open/data`, which writes into the catalogue how many objects of each collection the cube can draw. The [Institutions view](../site/DESIGN.md#institutions) names this number, and the packager for a release runs the same step. `python scripts/preview_local.py site data/site/full-open-places/data 5198` serves the current code with this data without a copy. Re-copy the site code with the `robocopy` command above when it changes. The workspace schema, shard layout and role rules are documented in the [site design](../site/DESIGN.md#workspace-export). The [workspace tests](testing.md#collection-workspace) take the two generated data directories as input.

@@ -32,7 +32,7 @@ A static Python pipeline turns the Kulturpool nightly export into one JSON-LD gr
 | `schema/` | `context.jsonld`, the JSON-LD context shared by all stages; `producers.py`, the closed producer register | orchestrator (context), backend (register) |
 | `network/` | relations between records, their check against the graph, and the generated knowledge layer in `vault/` | backend |
 | `site/` | the static web application and the graph exports, with companions for Explore record details and frozen model evidence, and the view of all institutions in `site/houses/` | frontend |
-| `development/` | the local retrospective of the cube editions, among them the regional one ([journal](journal.md#2026-12-21-local-crash-retrospective)). It is not part of the site | orchestrator |
+| `development/` | the local retrospective of the cube editions, among them the regional one ([journal](journal.md#2026-12-21-local-crash-retrospective)), and `full.py`, which builds the December graph with the coordinates already at hand ([pipeline](pipeline.md#build-a-local-full-open-site)). It is not part of the site | orchestrator |
 | `reference/cube/` | the benchmark of the regesta cube ([cube-reference.md](cube-reference.md)) | orchestrator |
 | `tests/` | checks per stage with small real fixtures ([testing.md](testing.md)) | owner of the tested component |
 
