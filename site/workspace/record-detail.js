@@ -13,7 +13,8 @@ function sourceLink(url, label) {
 
 const statusLabels = {
   proposal: "Proposed", proposed: "Proposed",
-  doubted: "Disputed", disputed: "Disputed",
+  // A link is doubted when its authority record names another place or could not be read.
+  doubted: "Unconfirmed", disputed: "Unconfirmed",
   confirmed: "Confirmed",
 };
 const statusName = status => Object.hasOwn(statusLabels, status) ? statusLabels[status] : null;
@@ -36,7 +37,7 @@ function assertionNotes(entry, wordingShown) {
   if (!wordingShown && entry.origin === "institution" && entry.value && entry.value !== entry.label) notes.push(`Catalogue wording “${entry.value}”`);
   const status = statusName(entry.status);
   if (status === "Proposed" && entry.producer?.startsWith("rule:")) notes.push(`Rule proposal: ${entry.producer}`);
-  else if (status === "Disputed" || (status === "Proposed" && !entry.producer?.startsWith("llm:"))) notes.push(`${status} assertion`);
+  else if (status === "Unconfirmed" || (status === "Proposed" && !entry.producer?.startsWith("llm:"))) notes.push(`${status} assertion`);
   else if (entry.review === true) notes.push("Assertion reviewed");
   if (entry.role && entry.role !== "unknown" && entry.producer?.startsWith("rule:provider-spatial-")) {
     notes.push("Role assigned by collection rule");
@@ -62,8 +63,8 @@ function linkedAssertions(entries, roles, displayed, state) {
     const identity = entry.identity;
     const identityStatus = identity?.status ?? entry.identityStatus;
     const identityName = statusName(identityStatus);
-    const uncertain = identityName === "Disputed" || identityName === "Proposed";
-    const linkLabel = identityName ? `${identityName} graph match` : "Graph identity link";
+    const uncertain = identityName === "Unconfirmed" || identityName === "Proposed";
+    const linkLabel = identityName ? `${identityName} link` : "Authority link";
     const identityLink = identityStatus !== "unknown" && sourceLink(identity?.uri, linkLabel);
     return h("li", {}, matchingValue(label, matches), ` — ${role}`,
       (identityLink || uncertain || notes) && h("small", { class: "ws-field-note" },
@@ -105,7 +106,7 @@ function nonemptyValues(values) {
 }
 
 function originalValues(values) {
-  return nonemptyValues(values).filter(value => !/^https?:\/\//i.test(value));
+  return nonemptyValues(values).filter(value => !/^(?:https?:\/\/|urn:)/i.test(value));
 }
 
 function rightsName(url, label) {

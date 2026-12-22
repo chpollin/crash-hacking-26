@@ -4,11 +4,13 @@ import { glyphFor } from "./collection-type-figure.js";
 import { unclassifiedType, yearText } from "./labels.js";
 import {
   filterProposalSearchRecords, loadSuggestionLabels, normalizeSearch, searchAvailable, searchExcerpt, SearchQueryError,
-  searchRecords, searchSuggestions, searchUsesVariants,
+  searchRecords, searchSuggestions, searchUsesVariants, umlautSpelling,
 } from "./search-data.js";
 
 const pageSize = 30;
 const defaults = { query: "", collection: "", type: "", date: "", from: null, to: null };
+// Each query shows another kind of entry: a place, a person, a theme and the start of a word.
+const exampleQueries = ["Schönbrunn", "Egon Schiele", "Karl der Große", "radier*"];
 const collectionOrder = new Intl.Collator("en", { sensitivity: "base" });
 
 function selectField(name, title, entries, value, change) {
@@ -107,8 +109,8 @@ export function renderSearch({
     method.querySelector("select").value = state.proposalMethod || "";
     method.querySelector("select").disabled = !active;
     proposalSummary.textContent = active
-      ? `Proposals (${new Map(fieldChoices).get(state.proposalField)}, ${new Map(methodChoices).get(state.proposalMethod || "")})`
-      : "Proposals";
+      ? `Values added by a rule or an LLM (${new Map(fieldChoices).get(state.proposalField)}, ${new Map(methodChoices).get(state.proposalMethod || "")})`
+      : "Values added by a rule or an LLM";
   }
   const status = h("p", { class: "ws-search-status", role: "status" });
   let matches = [];
@@ -336,6 +338,14 @@ export function renderSearch({
     run();
   }
 
+  function examples() {
+    return h("p", { class: "ws-search-examples" }, "For example ", exampleQueries.flatMap((query, i) => [i ? ", " : "",
+      h("button", { class: "text-btn", type: "button", text: query, onclick: () => {
+        input.value = query;
+        submit();
+      } })]));
+  }
+
   function hasFilters() {
     return state.proposalField || state.collection || state.type || state.date || state.from != null || state.to != null;
   }
@@ -555,11 +565,12 @@ export function renderSearch({
       h("span", { text: variants ? "Name variants" : "Full text" }));
     const globalProposalSearch = Boolean(state.proposalField && !workingObjects);
     refinement.hidden = !hasQuery && !workingObjects?.length && !globalProposalSearch;
-    proposals.hidden = workingObjects ? !workingObjects.length : !searchAvailable(catalog);
+    proposals.hidden = workingObjects ? !workingObjects.length : !searchAvailable(catalog) || (!hasQuery && !globalProposalSearch);
     showProposals();
     try {
       if (!hasQuery && !workingObjects?.length && !globalProposalSearch) {
         status.textContent = "";
+        if (!workingObjects && searchAvailable(catalog)) actions.append(examples());
         return;
       }
       if (hasQuery && !searchAvailable(catalog)) {
@@ -573,6 +584,18 @@ export function renderSearch({
           collectionOrder.compare(a.sortTitle || a.title || "", b.sortTitle || b.title || "") || a.id.localeCompare(b.id)), state, { signal: own });
       if (own.aborted || signal?.aborted) return;
       showFacets(facets);
+      const respelled = !records.length && hasQuery && !hasFilters() && umlautSpelling(state.query);
+      if (respelled) {
+        const { records: found } = await searchRecords(catalog, { ...state, query: respelled }, { signal: own, allowedIds });
+        if (own.aborted || signal?.aborted) return;
+        if (found.length) {
+          state = { ...state, query: respelled };
+          input.value = respelled;
+          setSearch({ ...state }, { replace: true });
+          run(position, recordId);
+          return;
+        }
+      }
       if (!records.length) {
         status.dataset.message = "";
         const collection = institutions.get(state.collection);

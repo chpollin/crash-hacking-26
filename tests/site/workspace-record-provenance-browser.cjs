@@ -38,7 +38,7 @@ async function examine(page, width) {
   const { card: image, opener } = await openRecord(page, print);
   const claims = image.locator(".ws-interpretation");
   const claim = claims.getByText("Basel", { exact: false }).filter({ hasText: "Place of creation" });
-  const disputed = claim.getByRole("link", { name: "Disputed graph match", exact: true });
+  const disputed = claim.getByRole("link", { name: "Unconfirmed link", exact: true });
   assert.equal(await disputed.getAttribute("href"), "https://sws.geonames.org/2661604/");
   assert.equal(await claim.getByRole("link", { name: "Basel", exact: true }).count(), 0);
   assert.equal(await image.getByText("Herstellungsort: Basel", { exact: false }).count(), 1);

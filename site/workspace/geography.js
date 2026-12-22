@@ -890,11 +890,12 @@ export function renderGeography(ctx) {
       : !result.ids.size ? ctx.searchScope ? "No objects match this search."
       : "Choose collections to see their objects here." : unassigned && !options.unknownPlaceProposals
       ? `Place references for ${objectCount(unassigned)} have no assigned role.` : isCube
-      ? "No objects have eligible coordinates and a finite dating range for this view."
-      : "No objects have eligible coordinates for the selected place role.";
+      ? "None of these objects has a year and a place with coordinates."
+      : "None of these objects has a place with coordinates in the selected role.";
     stage.append(h("div", { class: "wg-empty" },
       h("p", { text: emptyText }),
       result.ids.size > 0 && !isCube && button("Open cube", ctx.showCube),
+      result.ids.size > 0 && isCube && !plottable.size && button("Group by object type", () => ctx.changeGeographyOptions({ cubeFloor: "types" })),
       unassigned > 0 && !options.unknownPlaceProposals && button("Show places of unknown role", toggleProposals),
       result.ids.size ? button("View objects", missing)
         : ctx.searchScope ? null : button("Choose collections", () => ctx.showCollections()),

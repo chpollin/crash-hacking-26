@@ -24,6 +24,17 @@ export function normalizeSearch(value) {
   return (fold(value).match(words) ?? []).join(" ");
 }
 
+/**
+ * The index folds umlauts to their base vowel, so "Mürz" and "Murz" match and "Muerz" does not.
+ * Returns the query with umlauts, or null when it holds no such spelling. Only for a query without
+ * results, because "ue" also occurs in words without an umlaut.
+ */
+export function umlautSpelling(query) {
+  const umlauts = { a: "ä", o: "ö", u: "ü", A: "Ä", O: "Ö", U: "Ü" };
+  const spelled = query.replace(/([aouAOU])e/g, (_, vowel) => umlauts[vowel]);
+  return spelled === query ? null : spelled;
+}
+
 export function searchBucket(term) {
   let hash = 0x811c9dc5;
   for (const byte of encoder.encode(term)) hash = Math.imul(hash ^ byte, 0x01000193);

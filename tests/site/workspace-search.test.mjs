@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  filterProposalSearchRecords, loadSuggestionLabels, normalizeSearch, searchBucket, searchExcerpt, searchRecords, searchSuggestions,
+  filterProposalSearchRecords, loadSuggestionLabels, normalizeSearch, searchBucket, searchExcerpt, searchRecords, searchSuggestions, umlautSpelling,
 } from "../../site/workspace/search-data.js";
 
 const uuid = "ab100000-1234-4321-8314-123400000001";
@@ -242,4 +242,10 @@ test("corpus suggestions preserve source spelling and avoid duplicate normalizat
   assert.deepEqual(searchSuggestions(catalog, "Gl", labels), ["Glass negative"]);
   assert.equal(normalizeSearch("𝑲arl der GROSSE"), "karl der grosse");
   assert.equal(fetch.mock.callCount(), 1);
+});
+
+test("A query without results can be spelled with umlauts", () => {
+  assert.equal(umlautSpelling("Muerzzuschlag"), "Mürzzuschlag");
+  assert.equal(umlautSpelling("Oesterreich"), "Österreich");
+  assert.equal(umlautSpelling("Graz"), null);
 });
