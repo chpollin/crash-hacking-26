@@ -270,7 +270,7 @@ At READ-COOP `date` repeats the first year of the range in `temporal` in all 6,1
 
 A range can state a duration (an inventory book kept from 1902 to 1907) or an uncertainty (a sheet made at some point between two years). The form is the same in both cases, and no field tells them apart.
 
-Run `python -X utf8 -m analysis.date_readings --csv knowledge/figures/date-forms.csv` on the S3 sample.
+Run `python -X utf8 -m analysis.date_readings --csv knowledge/figures/date-forms.csv` on the S3 sample. `python -X utf8 -m analysis.date_patterns` counts the same dates by form, provider, century, length and object type as JSON for figures. Each record counts once, and the run stops when the parts do not add up to the sample.
 
 ### Dates in descriptions
 

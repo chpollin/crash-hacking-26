@@ -32,6 +32,10 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-22 Patterns in the recorded dates
+
+The researcher wants the analysis to describe the recorded values and to leave open whether a date is correct. [`analysis/date_patterns.py`](../analysis/date_patterns.py) counts the patterns for a German picture report, which stays in the researcher's vault. The graph reads "um 1900" with the same begin and end as "1900" and keeps the difference only as a qualifier, so a view that draws spans alone shows both alike. The researcher wants a further development of the cube that shows the form of each date. A proposal is in preparation.
+
 ### 2026-12-22 Date ranges that describe a person
 
 The researcher asked for every form of the date fields and what each can mean. The [tests](data.md#what-the-dates-refer-to) show that a property such as `created` does not settle the meaning of its value. More than half of the Albertina ranges with a known maker end in the maker's death year. At MAK the label of the maker names a role that the pipeline leaves unread. Two extensions follow for the model, both open. A span needs a basis (dated object, life of the maker, estimate), and a range needs a kind (duration or uncertainty).
