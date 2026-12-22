@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-12
+updated: 2026-12-22
 generated-with: Claude Code (Opus 5.5), backend operator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
@@ -238,6 +238,25 @@ Run `python -m analysis.academy_dates` on the matching S3 sample and graph. The 
 All 7,259 records with an interval use the graph role `creation`. Of the others, 338 are marked undated by the institution, five lack a date and 15 are classified as unreadable. The last group includes all six records with two roles. In `bff0a72d-f79e-498e-b020-d946de030371` the source distinguishes “Aufnahme: 1881 - 1919” and “Original: um 1650”. The graph supplies no interval. This case separates loss of a distinction in a query from absence of a source date. The result describes this build and this collection.
 
 Two Wien Museum reproductions show why field order alone cannot identify the original. In object 517782 the year of the watercolour in the title matches `created` (1896), while `date` reads “um 1900”. In object 972676 the title dates the plan to 1898/99, matching `date` (1898–1899), while `created` reads “um 2000”. The graph assigns both fields to `creation` and chooses `created` in both cases. These purposively chosen examples test a generalisation. The date of the reproduced item still needs catalogue review.
+
+### Who fixes the meaning of a date or a place
+
+A date on the time axis combines a year with an event. The year comes from the catalogue in every case. The event comes from the property where the catalogue uses `created` or `issued`, from the wording where the date string names it ("Drucklegung: 1599"), and from the pipeline where the property leaves it open (`dc:date`, `coverage`). Catalogue here means the record as the Kulturpool export delivers it. The export does not show whether an institution or the mapping to EDM chose the property.
+
+| Primary dates in S3, 8 December 2026 | Records | Share of dated records |
+|---|---:|---:|
+| Event named by the property | 309,304 | 48.9% |
+| Event named in the wording | 8,338 | 1.3% |
+| Event assigned by the pipeline | 314,350 | 49.7% |
+| All dated records | 631,992 | 100% |
+
+The split runs between providers. For every provider except the Albertina, the Wienbibliothek and the Wien Museum, all primary dates fall into a single class. The pipeline assigns the event for all dated records of OÖ Landes-Kultur (collecting) and MAK (creation, from `coverage`) and for 101,716 of 105,825 at the Wien Museum (creation, from `date`). An assignment by the pipeline can be correct. The count says where the evidence for it has to be sought.
+
+A rule interpreted the year itself in 143,281 of the dated records, for example a hedge, a century or a bracketed date. The other 488,711 write out a year, a range of years or a calendar date.
+
+Of 338,851 place statements, 91,777 name the current location. Among the remaining 247,074 the wording fixes the role in 2,772, a provider rule assigns publication in 130,616, and the role stays open in 113,686. The [value-level comparison](../analysis/value-selection-2026-12-12.md) adds that 37,556 of these 247,074 statements carry one usable identifier at their own value.
+
+Run `python -X utf8 -m analysis.who_says_what --check` on the S3 graph. The check looks up each counted date string in the raw field it names. All 631,992 were found. The classification of properties follows [their EDM meaning](#fields-read-against-their-edm-meaning) and is a decision of this analysis.
 
 ### Dates in descriptions
 

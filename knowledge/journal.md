@@ -32,6 +32,10 @@ related: [project, specification, plan, data-model, operators]
 
 ## Entries
 
+### 2026-12-22 Count who fixes the meaning of dates and places
+
+The researcher set the paper on how metadata are modelled, normalised and enriched and on the uncertainty this involves. The new [count](data.md#who-fixes-the-meaning-of-a-date-or-a-place) separates the source of a year from the source of the event it dates. The graph field `kp:origin` cannot show this, because it holds one origin for the whole span. A display that separates both needs the event source as its own field. The planned analyses and views are in `knowledge/outline-2026-12-22.md` of the paper repository.
+
 ### 2026-12-21 Regional cube based on the early English edition
 
 - The researcher chose the early English interface as the reference for the new local main edition. [Design](../site/DESIGN.md#local-retrospective). The mobile layout keeps the results below the cube. Wider screens keep a selected object beside it.
