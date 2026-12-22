@@ -101,8 +101,13 @@ function step(part) {
 const largest = (counts) => counts.indexOf(Math.max(...counts));
 
 /** Name the columns of a view and the column of one house. */
-export function columnsOf({ asked, check }, formCount) {
-  if (!asked.length) return { keys: [0, 1, 2, 3, 4].map((n) => `answers.${n}`), at: (house) => QUESTIONS.filter((_, i) => share(house, [i]) >= HALF).length };
+export function columnsOf({ asked, check }, formCount, houses) {
+  if (!asked.length) {
+    const answered = (house) => QUESTIONS.filter((_, i) => share(house, [i]) >= HALF).length;
+    // "0 houses" beside a share of objects reads as a contradiction, so an empty first column is left out.
+    const first = houses.some((house) => !answered(house)) ? 0 : 1;
+    return { keys: [0, 1, 2, 3, 4].slice(first).map((n) => `answers.${n}`), at: (house) => answered(house) - first, first };
+  }
   const steps = [0, 1, 2, 3, 4, 5].map((n) => `steps.${n}`);
   if (asked.length > 1 || check === "there") return { keys: steps, at: (house) => step(share(house, asked)) };
   const answer = (house) => house.answers[QUESTIONS[asked[0]]];

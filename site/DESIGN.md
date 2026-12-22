@@ -1,6 +1,6 @@
 # Site design
 
-Space Time ([Kulturpool](https://kulturpool.at/)) Cube lets a researcher choose museum objects, examine their catalogue records and trace them across space and time. Collections, Explore, Map and Space-time cube are the four workspace entries. The local full OPEN workspace and the published historical pilot have different data and interfaces. [Project decisions](../knowledge/plan.md#decisions) and [release evidence](../knowledge/testing.md#collection-workspace).
+Space Time ([Kulturpool](https://kulturpool.at/)) Cube lets a researcher choose museum objects, examine their catalogue records and trace them across space and time. Collections, Explore, Map, Space-time cube and Provenance follow a chosen set of openly licensed objects. Institutions compares all institutions of the export by the way they describe their objects. The local full OPEN workspace and the published historical pilot have different data and interfaces. [Project decisions](../knowledge/plan.md#decisions) and [release evidence](../knowledge/testing.md#collection-workspace).
 
 ## Local retrospective
 
@@ -268,9 +268,9 @@ The coordinating session took these decisions on the human operator's instructio
 - The reason for an unresolved place, once stage 4 writes it into the graph ([plan](../knowledge/plan.md#display-and-provenance)).
 - A treemap that groups collections by institution type or region, if the human operator wants neighbourhoods to mean something; today position follows size only.
 
-## Houses
+## Institutions
 
-[`site/houses/`](houses/index.html) shows how all institutions of the export say what, who, where and when. It stands on its own and is not linked from the workspace navigation. English is the default, `?lang=de` shows German. The human operator commissioned it on 22 December 2026, after asking to think the concept through again, and has not yet accepted it. The rules behind the counts are in the [field use analysis](../knowledge/field-use-analysis.md).
+The view Institutions (`?view=institutions`, code in [`site/houses/`](houses/index.js)) shows how all institutions of the export say what, who, where and when. It is the last entry of the workspace navigation and the second button on Home, because it was added after the hackathon and counts all institutions and not a chosen set. English is the default, `lang=de` shows German for this view alone. The human operator commissioned it on 22 December 2026, after asking to think the concept through again, and has not yet accepted it. Code and knowledge documents call an institution a house. The rules behind the counts are in the [field use analysis](../knowledge/field-use-analysis.md).
 
 - Question: which questions do the houses answer for their objects, and what can be asked across all of them?
 - One figure on every level: a square is a house and all its objects. A filled height is a share of these objects. The large square in the panel is the same figure with words and serves as the legend.
@@ -285,35 +285,25 @@ The coordinating session took these decisions on the human operator's instructio
 - Shared routes: houses can reach Kulturpool through one delivery route and share a system or a mapping. The panel says how many others are delivered together with the chosen house, so that a shared habit is not blamed on one house. The figure itself does not show it.
 - Panel: one house with shares, an example per form that links to its record, the fields used and the most frequent values. For When the most frequent ranges are strokes on one axis.
 - Not drawn: the number of objects of a house as size. A square per size would show three houses and dust.
-- Data: `data.json` and `houses.csv` are versioned snapshots of the export of 8 December 2026. The page stops when the counts of a house do not add up.
-
+- Way into the cube: the panel ends with a link that opens the objects of the house in the space-time cube. It names the number the cube really draws, which `scripts/count-cube.mjs` writes into the catalogue with the rules of the workspace. A house without a drawable object gets a sentence with the reason and no link.
+- First column: the overview leaves out the column for no answered question while it is empty. "0 houses" above a share of all objects read as a contradiction.
+- Address: `ask`, `check`, `show`, `house` and `lang`, so that Back and a copied link restore the picture.
+- Data: `data.json` and `houses.csv` are versioned snapshots of the export of 8 December 2026. The view stops when the counts of a house do not add up.
 - Phone: the filter by kind of house is hidden to save a row. The parameter `show` still works there. The squares are too small to aim at, so the list of houses opens a house.
 
 Reading tests: on 22 December 2026 two agents without knowledge of the project read screenshots in the role of a museum employee. They stand in for no person. The first gave the expected answers for the overview and for place with date. It misread the percentage under the columns, which was then the share of objects held by the houses of that column, and it found no explanation of what a place can mean. The percentage, the headings and the explanations were changed after this. The second reader gave the expected answers to all five questions, but had to work out from the sums that the percentages refer to all objects. The labels now say "institutions" and "of all objects", and linking has three plain columns instead of steps. These last changes have not been read by a third reader. Remaining objections: the overview is dense at first sight, the squares on a phone are small, the names of the data fields are technical, and "who" does not say by itself that it means makers.
 
+A third agent read screenshots of the merged tool on the same day. It named both parts of the tool, the share with place and date, and what MAK states about its places. It did not recognise the name Metadata, stumbled over the column with 0 houses and did not see why the cube stays empty for a house with places and dates. The view is now called Institutions, the column is gone, Home offers both parts as buttons, and the sentence names the missing coordinates. These changes have not been read again. Its remaining objections are the many small bars in the overview, the technical field names, the change of language between the navigation and this view, and that nothing says a square can be opened.
+
 Alternatives considered: a matrix of houses and questions (precise, but 178 rows and no picture), a treemap by objects (three houses fill the area), one chart per question (no view of an object as a whole).
 
-## Date shapes
+### Feedback on this view
 
-[`site/date-shapes/`](date-shapes/index.html) shows how each collection writes its dates. It stands on its own, reads its own export and is not linked from the workspace navigation. English is the default, `?lang=de` shows German, because the human operator presents it to Austrian museums. The human operator commissioned the view on 22 December 2026 and has not yet accepted it. "Datumsformen" and "Date shapes" are proposed titles.
+The first two items concern Date shapes, a page of 22 December 2026 that drew each date range as a circle above its middle. This view replaced it, and the page is only in the Git history (`99655c4`).
 
-- Question: in which forms do the collections record dates, and which pattern does each collection have? The view describes recorded values and makes no claim that a date is correct.
-- One picture per form: the key of the share bar is the navigation. Each choice shows one form with one sentence computed from the counts and the collections ordered by their share of that form. "Alle Formen zusammen" keeps the joined picture of the first version.
-- Ranges: the triangular model places a range above its middle, as high as it is long ([Qiang et al. 2012](https://doi.org/10.1179/1743277412Y.0000000008)). Both years count, so 1701–1800 is 100 years long. The large circles are labelled directly. The labels are buttons and the keyboard route to the circles.
-- Years: a bar per year. For "um", years ending in 0 are dark, because the sentence compares their share with that of years without "um".
-- Counting: every object counts once, in one of six disjoint forms. The page checks that the forms add up to the objects of each collection and stops otherwise. A note under each picture states what is not drawn. Over all collections the picture of the ranges starts at 100 objects per range, because thousands of rarer ones read as dust. A single collection shows all of its ranges.
-- Scales: the large picture counts objects. The small ones measure by the holding of their collection and are comparable with each other. Their bars are decades.
-- Opening: ranges with 1701–1800 as the example, because several collections write it and their wordings differ ("1701-1800", "18. Jh."). The most frequent range, 1770–1801, comes almost entirely from one holding.
-- Data: `data.json` is a versioned snapshot of the S3 export of 8 December 2026, so that the page opens without a build. It contains counts of dates by collection and up to three wordings per date.
-
-Reading tests of 22 December 2026 with LLM agents that saw only screenshots. Their questions had answers counted beforehand. The first version answered all six, but the human operator felt overwhelmed by it. The density check had missed this, because it counts text and boxes and not the marks of a drawing. On the second version one agent answered all seven questions, another called the page calm and the pale dots dust. The dots were removed from the overview and the reference of the percentages was named afterwards. The last wording has not been read by a fresh agent, and no people have been asked.
-
-### Feedback on date shapes
-
-- 2026-12-22, on the second version: "Das mit den Dreiecken verstehe ich noch nicht ganz, mit den großen Kugeln." Rule: none (a figure that needs a model to be read). Status: superseded by [Houses](#houses), which draws ranges as strokes on a time axis. The page itself is unchanged.
-
-- 2026-12-22, on the first version: "Das ist schon mal cool. Ich glaube, das geht auf jeden Fall in die richtige Richtung. Im ersten Moment fühle ich mich ein bisschen erschlagen." Addressed by one picture per form, awaiting review.
-- 2026-12-22, commission of the second version: "was könen wir grudnsätzlich vereifnachen udn es besser machen! wie das design und UI optimeiren? mach das sauber!" Addressed as above, awaiting review.
+- 2026-12-22, on its first version: "Das ist schon mal cool. Ich glaube, das geht auf jeden Fall in die richtige Richtung. Im ersten Moment fühle ich mich ein bisschen erschlagen." Status: superseded. The view shows one question at a time after the first picture.
+- 2026-12-22, on its second version: "Das mit den Dreiecken verstehe ich noch nicht ganz, mit den großen Kugeln." Rule: none (a figure that needs a model to be read). Status: superseded. Ranges are strokes on a time axis.
+- 2026-12-22, commission of the merged tool: "dann wollen wir alels zu einem tool zusammen fhren. was sieh tman in dem tool alels also den alten sapce tiem cube weil das habe ich ja beim hackerthn gemacht udn dann quasi wo ich nach dem hackerthon nochmal stärker in dei daten bin eine weiter ansicht oder ?" Status: implemented, awaiting review.
 
 ## Operator feedback
 

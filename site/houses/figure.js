@@ -59,11 +59,14 @@ export function createFigure(svg, houses) {
   function draw(shown, columns, view, selected) {
     const width = svg.parentElement.clientWidth;
     const narrow = width < 560;
-    const height = narrow ? 330 : Math.max(380, Math.min(innerHeight - 312, 620));
+    const height = narrow ? 330 : Math.max(380, Math.min(innerHeight - 384, 620));
     svg.setAttribute("width", width);
-    svg.setAttribute("height", height);
     visible = shown;
     plan = layout(shown, columns, width, height - 3, narrow ? 34 : 56);
+    // The figure begins with its tallest column. Room above it would only push the figure down.
+    const spare = Math.min(...[...plan.places.values()].map((place) => place.y)) - 3;
+    for (const place of plan.places.values()) place.y -= spare;
+    svg.setAttribute("height", height - spare);
     for (const house of houses) {
       const part = squares.get(house.id);
       const place = plan.places.get(house.id);

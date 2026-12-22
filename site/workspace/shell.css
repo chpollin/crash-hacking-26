@@ -3,6 +3,8 @@
     grid-row: 1 / -1;
     display: grid;
     grid-template-rows: auto auto minmax(0, 1fr);
+    /* Keeps the page as wide as a phone when the navigation row is wider and scrolls. */
+    grid-template-columns: minmax(0, 1fr);
     min-inline-size: 0;
     min-block-size: 0;
   }
@@ -164,7 +166,7 @@
 
     #workspace-home img { inline-size: 1.75rem; }
 
-    /* Five views keep one row on a phone; the row scrolls instead of wrapping a view alone. */
+    /* The views keep one row on a phone; the row scrolls instead of wrapping a view alone. */
     .workspace-nav {
       order: 1;
       inline-size: 100%;

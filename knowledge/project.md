@@ -24,7 +24,7 @@ related: [plan, specification, data, operators, pipeline, data-model, cube-refer
 
 Space Time ([Kulturpool](https://kulturpool.at/)) Cube is the name of the whole tool, a static web application that consists of a knowledge graph built from the Kulturpool records and several views on that graph. The tool serves the exploration of the Kulturpool records by place and time. It shows what the records hold when they are arranged in this way, what has to be added to bring records of different institutions into one view, and which values the institutions supplied and which a rule or an LLM (Large Language Model) added. The graph is one JSON-LD graph in which each statement records its source field, wording, producer and status ([data-model.md](data-model.md)). The views are Map, Space-time cube and Explore, opened from Home and Collections; the space-time cube is the main view, with geography on its floor and time on its vertical axis. What the tool must do is the [specification](specification.md).
 
-Since 22 December 2026 the project also studies the metadata themselves. It asks how the institutions describe their objects and what can be asked across all of them ([field use analysis](field-use-analysis.md)). The result is a view of its own, [Houses](../site/DESIGN.md#houses), which shows what a cube of place and time leaves out.
+Since 22 December 2026 the project also studies the metadata themselves. It asks how the institutions describe their objects and what can be asked across all of them ([field use analysis](field-use-analysis.md)). The result is a further view of the same tool, [Institutions](../site/DESIGN.md#institutions), which shows what a cube of place and time leaves out.
 
 ## Context
 

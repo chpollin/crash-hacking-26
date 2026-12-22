@@ -110,10 +110,23 @@ function frequent(t, num, house, top) {
   );
 }
 
-export function renderPanel(container, { t, num, percent, house, view, forms }) {
+/**
+ * The way into the space-time cube. It holds only the openly licensed objects of a house and
+ * draws those with coordinates and a year. An empty cube is said here and not found by a click.
+ */
+function cubeLink(t, num, house, inCube, openCube) {
+  if (!house.id) return null;
+  if (!inCube) return h("p", { class: "hint", text: t.noCube });
+  if (inCube.drawn === 0) return h("p", { class: "hint", text: t.emptyCube });
+  const { href, open } = openCube(house.id);
+  return h("a", { class: "to-cube", href, onclick: open, text: inCube.drawn ? t.cube(num(inCube.drawn)) : t.cubeOpen });
+}
+
+export function renderPanel(container, { t, num, percent, house, view, forms, inCube, openCube }) {
   const { asked, check } = view;
   const width = Math.min(container.clientWidth, 320);
   const count = h("p", { class: "hint", text: t.objects(num(house.n)) + (house.companions ? t.companions(house.companions) : "") });
+  const way = cubeLink(t, num, house, inCube, openCube);
   if (asked.length !== 1) {
     const shown = asked.length ? asked : [0, 1, 2, 3];
     const both = asked.length > 1 ? h("p", { class: "both" }, h("span", { class: "n", text: percent(share(house, asked)) }), ` ${t.jointly[asked.length === 2 ? 0 : 1]}`) : null;
@@ -126,7 +139,7 @@ export function renderPanel(container, { t, num, percent, house, view, forms }) 
     list.style.gridTemplateColumns = `repeat(${shown.length}, minmax(0, 1fr))`;
     const box = h("div", { class: "wide" }, large(house, view, width, 150), list);
     box.style.inlineSize = `${width}px`;
-    container.replaceChildren(...[count, both, box].filter(Boolean));
+    container.replaceChildren(...[count, both, box, way].filter(Boolean));
     return;
   }
   const key = QUESTIONS[asked[0]];
@@ -136,5 +149,6 @@ export function renderPanel(container, { t, num, percent, house, view, forms }) 
   if (answer.fields.length) parts.push(h("p", { class: "hint", text: t.field(answer.fields.map(([name, n]) => `${name} (${percent(n / house.n)})`).join(", ")) }));
   if (check === "form" && answer.ranges?.length) parts.push(strokes(t, num, answer.ranges));
   else if (answer.states[FILLED] && answer.top.length) parts.push(frequent(t, num, house, answer.top));
+  if (way) parts.push(way);
   container.replaceChildren(...parts);
 }

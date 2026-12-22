@@ -15,6 +15,7 @@ const loadViews = {
   cube: () => import("./geography.js").then(module => module.renderGeography),
   explore: () => import("./explorer.js").then(module => module.renderExplorer),
   ledger: () => Promise.all([import("./ledger.js"), import("./ledger-model.js")]),
+  institutions: () => import("../houses/index.js"),
 };
 
 const element = id => document.getElementById("workspace-" + id);
@@ -210,7 +211,11 @@ export function startWorkspace(catalog) {
     const viewingBasket = route.view === "explore" && route.mode === "basket";
     for (const [view, link] of navigation) {
       link.href = routeQuery(navigationRoute(view));
-      if (view === route.view && !viewingBasket) link.setAttribute("aria-current", "page");
+      if (view === route.view && !viewingBasket) {
+        link.setAttribute("aria-current", "page");
+        // On a phone the row of views scrolls and the open view may lie outside.
+        link.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
       else link.removeAttribute("aria-current");
     }
     home.href = routeQuery(navigationRoute("home"));
@@ -328,6 +333,14 @@ export function startWorkspace(catalog) {
         report("The selected collections could not be loaded.", () => commit(work, view));
       }
     }
+  }
+
+  /** The objects of one house in the cube, with every place role as when it opens from Collections. */
+  function houseCube(id) {
+    return {
+      ...readRoute(""), view: "cube", work: { ...emptyWork(), collections: { [id]: null } },
+      geographyProposals: true, unknownPlaceProposals: true,
+    };
   }
 
   function searchTarget(view, record) {
@@ -472,7 +485,9 @@ export function startWorkspace(catalog) {
         main.replaceChildren(container);
         const browse = h("a", { href: navigation.get("collections").href,
           text: "Browse collections", onclick: event => handleLink(event, () => go("collections")) });
-        renderHome(container, catalog, browse);
+        const compare = h("a", { href: navigation.get("institutions").href,
+          text: "Compare institutions", onclick: event => handleLink(event, () => go("institutions")) });
+        renderHome(container, catalog, browse, compare);
         const examples = container.querySelector(".ws-home-examples");
         if (!examples) return;
         const lastExample = history.state?.homeExample;
@@ -509,6 +524,33 @@ export function startWorkspace(catalog) {
             rememberRoute(true);
           },
           openInExplore: id => commit({ ...emptyWork(), collections: { [id]: null } }, "explore"),
+        });
+        return;
+      }
+      if (view === "institutions") {
+        const { loadHouses, renderHouses } = await loadViews.institutions();
+        const page = await loadHouses();
+        if (signal.aborted) return;
+        main.replaceChildren(container);
+        await renderHouses({
+          container, page, address: snapshot.institutions ?? {}, signal,
+          setAddress: institutions => {
+            route = { ...route, institutions };
+            rememberRoute(true);
+          },
+          languageLink: institutions => ({
+            href: routeQuery({ ...route, institutions }),
+            open: event => handleLink(event, () => {
+              route = { ...route, institutions };
+              rememberRoute(true);
+              render(true);
+            }),
+          }),
+          cube: new Map(catalog.collections.map(({ id, cube }) => [id, { drawn: cube }])),
+          openCube: id => {
+            const target = houseCube(id);
+            return { href: routeQuery(target), open: event => handleLink(event, () => go("cube", "all", target)) };
+          },
         });
         return;
       }

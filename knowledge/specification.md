@@ -40,7 +40,7 @@ The [collection workspace decision](plan.md#display-and-design) governs the curr
 - **FR-10 Compare collections.** In Explore, two named collections share a decade axis and count or percentage scale. Activating a populated decade opens the matching collection and period. The two series are distinguishable by name and shape as well as by accent. Missing dates and places remain in the breakdown.
 - **FR-11 Collection workspace.** Collections opens one applied set of Kulturpool IDs across Map, Space-time cube and Explore. A shared key must occur in every selected collection subset under the active evidence rules. Geographic marks open their exact record IDs in Explore, and basket membership survives a change of working set. [Workspace design](../site/DESIGN.md#collection-workspace), [acceptance cases](testing.md#collection-workspace).
 
-- **FR-12 Compare institutions.** A view shows every institution of the export at once and answers for each whether its records say what, who, where and when, how they write it, whether they state what is meant and whether it is linked. Several questions can be combined to see the records that answer all of them. Each figure gives institutions and records. (Proposal, agent, 2026-12-22.) [Rules](field-use-analysis.md), [design](../site/DESIGN.md#houses).
+- **FR-12 Compare institutions.** A view shows every institution of the export at once and answers for each whether its records say what, who, where and when, how they write it, whether they state what is meant and whether it is linked. Several questions can be combined to see the records that answer all of them. Each figure gives institutions and records. (Proposal, agent, 2026-12-22.) [Rules](field-use-analysis.md), [design](../site/DESIGN.md#institutions).
 
 ### Non-functional requirements
 
@@ -213,8 +213,7 @@ The table below records the earlier S2 pilot and its planned extensions.
 | Detail panel | provenance, source and licence of a record | record, statements | built; relations not yet shown |
 | LLM Lab | benchmark runs, single cases and the judges' verdicts | run and judgement files of [benchmark.md](benchmark.md#run-files) | planned (LAB-01) |
 | Categorial cube | all records by category over time | collection, `dcType`, subject | object-type cube in the local workspace (US-07) |
-| Houses (`site/houses/`) | how all institutions answer what, who, where and when | `site/houses/data.json`, all records | built, stands on its own, awaiting review |
-| Date shapes (`site/date-shapes/`) | how each collection writes its dates | `site/date-shapes/data.json`, S3 | built, stands on its own; its picture of the ranges was not understood ([feedback](../site/DESIGN.md#feedback-on-date-shapes)) |
+| Institutions (`site/houses/`) | how all institutions answer what, who, where and when | `site/houses/data.json`, all records | built, part of the workspace, awaiting review |
 | Relational cube | persons and correspondence over time | relations | retired as a cube grouping (plan.md › Cube grouping); correspondence roles remain a separate export (US-08) |
 
 The [site design](../site/DESIGN.md) describes current view and export behavior. The historical frontend handover is in [mission control](../mission-control/handover/).

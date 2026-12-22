@@ -8,11 +8,14 @@ export const views = [
   ["map", "Map"],
   ["cube", "Space-time cube"],
   ["ledger", "Provenance"],
+  ["institutions", "Institutions"],
 ];
 
 const timeAliases = new Set(["time", "timeline", "time-view", "zeit", "zeitansicht", "zeitleiste"]);
 const searchKeys = ["q", "searchMode", "searchCollection", "searchType", "searchDate", "searchFrom", "searchTo", "searchSort", "scope", "record", "searchPlaceRole", "proposalField", "proposalMethod"];
 const workspaceKeys = new Set(["view", "work", "mode", "case", "station", "from", "to", "von", "bis", "unknownPlaceProposals", "geoRole", "geoProposals", "cubeFrom", "cubeTo", "hideCubeCollection", "cubeFloor", "cubeUnplaced", "cubeWriter", "ledgerForm", "ledgerRows", "ledgerState", "ledgerCell", ...searchKeys]);
+// The Institutions view checks these values against its own data (site/houses/index.js).
+const institutionKeys = ["lang", "ask", "check", "show", "house"];
 const searchTargets = ["explore", "map", "cube"];
 const itineraryStations = new Set(itinerary.stations.map(({ id }) => id));
 
@@ -179,6 +182,7 @@ export function readRoute(query, state = {}) {
       highlight: params.get("ledgerState") || null,
       cell: params.get("ledgerCell") || null,
     } : null,
+    institutions: view === "institutions" ? Object.fromEntries(institutionKeys.map(key => [key, params.get(key) || null])) : null,
   };
 }
 
@@ -235,6 +239,11 @@ export function routeQuery(route) {
   if (route.view === "ledger" && route.ledger) {
     for (const [key, value] of [["ledgerForm", route.ledger.form], ["ledgerState", route.ledger.highlight], ["ledgerCell", route.ledger.cell]]) {
       if (value) params.set(key, value);
+    }
+  }
+  if (route.view === "institutions") {
+    for (const key of institutionKeys) {
+      if (route.institutions?.[key]) params.set(key, route.institutions[key]);
     }
   }
   return "?" + params;

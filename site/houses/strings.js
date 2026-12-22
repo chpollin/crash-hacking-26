@@ -4,7 +4,6 @@ export const STRINGS = {
     locale: "en",
     other: ["Deutsch", "de"],
     title: (n) => `How ${n} institutions describe their objects in Kulturpool`,
-    failed: "The data could not be loaded. Reload the page to try again.",
     kind: "Show",
     everyKind: "All institutions",
     house: "Institution",
@@ -13,7 +12,7 @@ export const STRINGS = {
     and: " and ",
     checks: { there: "Is there an answer?", form: "How is it written?", meaning: "Is its meaning stated?", link: "Is it linked?" },
     question: {
-      open: (part, n) => `${part} answer ${["none", "one", "two", "three", "all four"][n]}${n === 4 ? "" : " of the four"} questions for most of their objects`,
+      open: (part, n) => `${part} mostly answer ${["none", "one", "two", "three", "all four"][n]}${n === 4 ? "" : " of the four"} questions`,
       there: (name, share) => `${name}: ${share} of the objects have an answer`,
       form: (name, part, form) => (form ? `${name}: ${form} is the most frequent form at ${part}` : `${name}: ${part} have no answer`),
       meaning: (name, share) => `${name}: for ${share ?? "nearly all"} of the answers it is not stated what is meant`,
@@ -22,7 +21,7 @@ export const STRINGS = {
     },
     part: (n, all) => `${n} of ${all} institutions`,
     hint: {
-      open: "Each square is an institution. Its four bars show how many of its objects have an answer. Choose questions above, or a square to open it.",
+      open: "Each square is an institution. Its four bars show how many of its objects have an answer.",
       there: "Each square is an institution, filled as far as its objects have an answer.",
       form: "Each square is an institution. The shades show how its answers are written, with examples in the panel.",
       meaning: {
@@ -47,6 +46,10 @@ export const STRINGS = {
     objectsShort: "objects",
     objects: (n) => `${n} objects`,
     companions: (n) => `, delivered together with ${n} other ${n === 1 ? "institution" : "institutions"}`,
+    cube: (n) => `Show ${n} of them in the space-time cube`,
+    cubeOpen: "Show this institution in the space-time cube",
+    emptyCube: "The space-time cube shows none of them yet. It needs coordinates, which the current build does not have for these places.",
+    noCube: "None of them is in the space-time cube, which holds only objects marked CC0 or public domain.",
     states: ["has an answer", "says it is unknown", "says something else", "empty"],
     aside: { where: "only says where it is kept today", what: "only says something else", who: "only says something else", when: "only names a period" },
     meanings: ["in the field name", "in the wording", "not stated"],
@@ -62,13 +65,12 @@ export const STRINGS = {
     ranges: "Most frequent ranges",
     quote: ["“", "”"],
     source: "Counted in the Kulturpool export of 8 December 2026. The view shows what arrives at Kulturpool, not what an institution knows.",
-    table: "All counts as a table (CSV)",
+    table: "All counts as a table",
   },
   de: {
     locale: "de-AT",
     other: ["English", "en"],
     title: (n) => `Wie ${n} Häuser ihre Objekte in Kulturpool beschreiben`,
-    failed: "Die Daten konnten nicht geladen werden. Bitte die Seite neu laden.",
     kind: "Zeige",
     everyKind: "Alle Häuser",
     house: "Haus",
@@ -77,7 +79,7 @@ export const STRINGS = {
     and: " und ",
     checks: { there: "Steht etwas da?", form: "Wie ist es geschrieben?", meaning: "Ist gesagt, was gemeint ist?", link: "Ist es verknüpft?" },
     question: {
-      open: (part, n) => `${part} beantworten bei den meisten Objekten ${["keine der vier", "eine der vier", "zwei der vier", "drei der vier", "alle vier"][n]} Fragen`,
+      open: (part, n) => `${part} beantworten meist ${["keine der vier", "eine der vier", "zwei der vier", "drei der vier", "alle vier"][n]} Fragen`,
       there: (name, share) => `${name}: ${share} der Objekte haben eine Angabe`,
       form: (name, part, form) => (form ? `${name}: ${form} ist bei ${part} die häufigste Form` : `${name}: ${part} haben keine Angabe`),
       meaning: (name, share) => `${name}: Bei ${share ? `${share} der` : "fast allen"} Angaben ist nicht gesagt, was gemeint ist`,
@@ -86,7 +88,7 @@ export const STRINGS = {
     },
     part: (n, all) => `${n} von ${all} Häusern`,
     hint: {
-      open: "Jedes Quadrat ist ein Haus. Seine vier Balken zeigen, wie viele seiner Objekte eine Angabe haben. Oben Fragen wählen, ein Quadrat öffnet das Haus.",
+      open: "Jedes Quadrat ist ein Haus. Seine vier Balken zeigen, wie viele seiner Objekte eine Angabe haben.",
       there: "Jedes Quadrat ist ein Haus, so weit gefüllt, wie seine Objekte eine Angabe haben.",
       form: "Jedes Quadrat ist ein Haus. Die Farbstufen zeigen, wie seine Angaben geschrieben sind, mit Beispielen beim einzelnen Haus.",
       meaning: {
@@ -111,6 +113,10 @@ export const STRINGS = {
     objectsShort: "Objekte",
     objects: (n) => `${n} Objekte`,
     companions: (n) => `, gemeinsam mit ${n} ${n === 1 ? "anderen Haus" : "anderen Häusern"} geliefert`,
+    cube: (n) => `${n} davon im Space Time Cube zeigen`,
+    cubeOpen: "Dieses Haus im Space Time Cube zeigen",
+    emptyCube: "Der Space Time Cube zeigt davon noch keines. Er braucht Koordinaten, und die fehlen im jetzigen Datenstand für diese Orte.",
+    noCube: "Keines davon ist im Space Time Cube, denn er enthält nur gemeinfreie und mit CC0 freigegebene Objekte.",
     states: ["hat eine Angabe", "sagt, es ist unbekannt", "sagt etwas anderes", "leer"],
     aside: { where: "sagt nur, wo es heute liegt", what: "sagt nur etwas anderes", who: "sagt nur etwas anderes", when: "nennt nur eine Epoche" },
     meanings: ["im Feldnamen", "im Wortlaut", "nicht gesagt"],
@@ -126,6 +132,6 @@ export const STRINGS = {
     ranges: "Häufigste Zeiträume",
     quote: ["„", "“"],
     source: "Gezählt im Kulturpool-Export vom 8. Dezember 2026. Die Ansicht zeigt, was bei Kulturpool ankommt, und nicht, was ein Haus weiß.",
-    table: "Alle Zahlen als Tabelle (CSV)",
+    table: "Alle Zahlen als Tabelle",
   },
 };

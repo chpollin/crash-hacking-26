@@ -25,15 +25,16 @@ function hackathonCredit() {
     ", the Cultural Heritage Advanced Search Hackathon in Graz, 30 November–1 December 2026.");
 }
 
-function renderHomeIntro(container, browse, cubeHref) {
+function renderHomeIntro(container, browse, cubeHref, compare) {
   const { figure } = charlemagneCube();
   const primary = cubeHref ? link(cubeHref, "Open the space-time cube") : browse;
   primary.classList.add("ws-home-browse");
+  compare.classList.add("ws-home-compare");
   container.append(h("header", { class: "ws-home-intro" },
     h("div", { class: "ws-about-opening" },
       h("h2", { id: "workspace-about-title" }, "Space Time ", h("a", { class: "brand-kulturpool", href: "https://kulturpool.at/" }, "(Kulturpool)"), " Cube"),
-      h("p", { class: "ws-about-lede", text: "Search Kulturpool’s museum and archive catalogues for objects, then follow their recorded places and dates." }),
-      h("p", { class: "ws-about-docs" }, primary, cubeHref && browse)),
+      h("p", { class: "ws-about-lede", text: "Search Kulturpool’s museum and archive catalogues for objects, then follow their recorded places and dates. Or compare how the institutions describe their objects." }),
+      h("p", { class: "ws-about-docs" }, primary, compare, cubeHref && browse)),
     figure));
 }
 
@@ -43,6 +44,7 @@ function aboutOverview(catalog, institutionCount) {
         h("h2", { id: "about-method", text: "How it was made" }),
         hackathonCredit(),
         h("p", { text: "A human operator directed frontier AI agents in Claude Code and Codex to analyse the records, build the prototype and test it." }),
+        h("p", { text: "The Institutions view was added after the hackathon. It counts how all institutions describe their objects, including those without an open licence, in the Kulturpool export of 8 December 2026." }),
         h("p", { text: "For the Trust track, we kept original catalogue wording and showed sources and rights on each object card. AI-generated claims remain proposals until a person confirms them." }),
         h("p", { class: "ws-about-docs" }, link(repository + "#readme", "Project README"),
           link(repository + "/tree/main/knowledge", "Method documentation"))),
@@ -68,9 +70,9 @@ function aboutCredits() {
         link("https://www.naturalearthdata.com/about/terms-of-use/", "Natural Earth"), "."));
 }
 
-export function renderHome(container, catalog, browse) {
+export function renderHome(container, catalog, browse, compare) {
   const entry = homeExample(catalog);
-  renderHomeIntro(container, browse, entry?.href);
+  renderHomeIntro(container, browse, entry?.href, compare);
   if (entry) {
     const example = h("a", { href: entry.href, "aria-labelledby": "vienna-example", "aria-describedby": "vienna-description" },
       h("strong", { id: "vienna-example", text: entry.title }),

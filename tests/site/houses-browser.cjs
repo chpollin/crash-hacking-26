@@ -1,13 +1,14 @@
 /**
- * Drives site/houses with pointer and keyboard. Expected values are recounted here from
+ * Drives the Institutions view (site/houses) in the workspace with pointer and keyboard. Expected values are recounted here from
  * data.json, without the code of the page. Needs Playwright (NODE_PATH) and an installed Chrome.
- * Usage: node tests/site/houses-browser.cjs http://127.0.0.1:18777/houses/
+ * Serve a build with scripts/preview_local.py, because the view links into its cube.
+ * Usage: node tests/site/houses-browser.cjs http://127.0.0.1:5198/
  */
 const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
-const U = process.argv[2];
-if (!U) throw new Error("Pass the address of the served houses folder");
+const U = new URL("?view=institutions", process.argv[2]).href;
+if (!process.argv[2]) throw new Error("Pass the address of the served workspace");
 const H = JSON.parse(fs.readFileSync(path.join(__dirname, "../../site/houses/data.json"), "utf8")).houses;
 const N = H.reduce((s, h) => s + h.n, 0);
 const both = (h, mask) => h.combos.reduce((s, n, k) => ((k & mask) === mask ? s + n : s), 0);
@@ -27,17 +28,17 @@ const ok = (name, pass, got) => {
   const counts = async () => (await p.locator("#columns .count").allInnerTexts()).map(Number);
   const press = (name) => p.locator("#key button", { hasText: name }).click();
   const same = (a, c) => JSON.stringify(a) === JSON.stringify(c);
-  await p.goto(U + "?lang=de");
+  await p.goto(U + "&lang=de");
   await ready();
   const answered = [0, 0, 0, 0, 0];
   for (const h of H) answered[[1, 2, 4, 8].filter((m) => both(h, m) * 2 >= h.n).length] += 1;
-  ok("columns by answered questions", same(await counts(), answered), await counts());
+  ok("columns by answered questions", same(await counts(), answered.filter((n, k) => k || n)), await counts());
   ok("every house is drawn", (await p.locator(".square:not(.away)").count()) === H.length + 1 || (await p.locator("#figure .square:not(.away)").count()) === H.length, "");
   const by = [0, 0, 0, 0, 0];
   for (const h of H) h.combos.forEach((n, k) => { by[k.toString(2).replaceAll("0", "").length] += n; });
   const shares = (await p.locator("#columns .of").allInnerTexts()).map((s) => parseInt(s, 10));
-  ok("objects by answered questions", same(shares, by.map((n) => Math.round((n / N) * 100))), shares);
-  ok("heading names the largest column", (await text("#question")) === `${answered[2]} von 178 Häusern beantworten bei den meisten Objekten zwei der vier Fragen`, await text("#question"));
+  ok("objects by answered questions", same(shares, by.map((n) => Math.round((n / N) * 100)).slice(answered[0] ? 0 : 1)), shares);
+  ok("heading names the largest column", (await text("#question")) === `${answered[2]} von 178 Häusern beantworten meist zwei der vier Fragen`, await text("#question"));
   await press("Wo");
   await press("Wann");
   await settle();
@@ -55,8 +56,9 @@ const ok = (name, pass, got) => {
   ok("objects whose place is unexplained", (await p.locator("#columns .of").nth(1).innerText()).startsWith(`${Math.round((open / N) * 100)}\u202f%`), await p.locator("#columns").innerText());
   const placed = H.reduce((n, h) => n + h.answers.where.states[0], 0);
   ok("heading gives the unexplained places", (await text("#question")) === `Wo: Bei ${Math.round((open / placed) * 100)}\u202f% der Angaben ist nicht gesagt, was gemeint ist`, await text("#question"));
-  await p.goto(`${U}?lang=de&house=museum-horn`);
+  await p.goto(`${U}&lang=de&house=museum-horn`);
   await settle();
+  await ready();
   ok("shared route is named", (await text("#panel")).includes("gemeinsam mit 49 anderen Häusern geliefert"), await text("#panel"));
   await p.goBack();
   await settle();
@@ -109,14 +111,40 @@ const ok = (name, pass, got) => {
   ok("reduced motion", (await still.locator(".square").first().evaluate((e) => getComputedStyle(e).transitionDuration)) === "0s", "");
   await still.route("**/data.json", (route) => route.abort());
   await still.reload();
-  await still.waitForFunction(() => document.getElementById("question").textContent);
-  ok("failed load is said", (await still.locator("#question").innerText()).startsWith("The data could not"), "");
+  ok("failed load is said", (await still.getByRole("alert").innerText()) === "Institutions could not be loaded.", "");
+  await still.unroute("**/data.json");
+  await still.getByRole("button", { name: "Retry" }).click();
+  await still.waitForSelector("[data-ready]");
+  ok("retry loads it", (await still.locator("#columns .count").count()) === 4, "");
+
+  const w3 = await b.newPage({ viewport: { width: 1280, height: 800 } });
+  await w3.goto(U);
+  await w3.waitForSelector("[data-ready]");
+  const { collections } = await w3.evaluate(() => fetch("data/workspace.json").then((r) => r.json()));
+  const wayOf = async (id) => { await w3.locator("#house").selectOption(id); return w3.locator("#panel > :last-child").innerText(); };
+  const drawn = collections.filter((c) => c.cube).sort((x, z) => x.count - z.count)[0];
+  const empty = collections.find((c) => c.cube === 0);
+  const closed = H.find((h) => !collections.some((c) => c.id === h.id));
+  if (empty) ok("empty cube is announced", (await wayOf(empty.id)).includes("shows none of them yet"), await wayOf(empty.id));
+  ok("house without open objects", (await wayOf(closed.id)).startsWith("None of them is in the space-time cube"), await wayOf(closed.id));
+  ok("cube names its objects", (await wayOf(drawn.id)) === `Show ${drawn.cube.toLocaleString("en")} of them in the space-time cube`, await wayOf(drawn.id));
+  await w3.locator(".to-cube").click();
+  await w3.waitForSelector(".wg-coverage", { state: "attached" });
+  const said = await w3.locator(".wg-stage").innerText();
+  ok("cube draws as many as announced", said.includes(`${drawn.cube.toLocaleString("en")} of ${drawn.count.toLocaleString("en")}`), said.slice(0, 300));
+  await w3.goBack();
+  await w3.waitForSelector("[data-ready]");
+  ok("back returns to the house", (await w3.locator("#house").inputValue()) === drawn.id, w3.url());
+  await w3.getByRole("link", { name: "Home" }).click();
+  await w3.getByRole("link", { name: "Compare institutions" }).click();
+  await w3.waitForSelector("[data-ready]");
+  ok("home leads to the view", w3.url().includes("view=institutions"), w3.url());
 
   const phone = await b.newPage({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
-  for (const q of ["", "&ask=when&check=form", "&ask=who&check=form", "&ask=where,when"]) {
-    await phone.goto(`${U}?lang=de${q}`);
+  for (const q of ["", "&ask=when&check=form", "&ask=who&check=form", "&ask=where-when"]) {
+    await phone.goto(`${U}&lang=de${q}`);
     await phone.waitForSelector("[data-ready]");
-    const w = await phone.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    const w = await phone.evaluate(() => { const pane = document.querySelector(".workspace-main"); return [Math.max(pane.scrollWidth, document.querySelector(".houses").getBoundingClientRect().right), innerWidth]; });
     ok(`phone fits ${q || "start"}`, w[0] <= w[1], w);
   }
   await b.close();

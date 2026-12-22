@@ -50,6 +50,16 @@
     margin-block-start: 1.25rem;
   }
 
+  .ws-home-compare {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    padding-inline: .85rem;
+    border: 1px solid var(--accent-text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
   .ws-home-browse {
     display: inline-flex;
     align-items: center;

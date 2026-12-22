@@ -1,6 +1,7 @@
 import { cp, mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { countCube } from "./count-cube.mjs";
 import { indexWorkspaceProposals } from "./index-workspace-proposals.mjs";
 
 // Usage: node scripts/prepare-pages-release.mjs DATA_DIRECTORY DESTINATION [HTTPS_DATA_ROOT]
@@ -31,16 +32,19 @@ function collect(value) {
 collect(catalogue);
 if (!paths.size) throw new Error("The catalogue references no workspace shards");
 for (const name of paths) await stat(path.join(data, name));
+const pilot = await readdir(path.join(site, "data")).catch(() => {
+  throw new Error("Missing site/data. Build the S2 pilot data first (knowledge/pipeline.md)");
+});
 await mkdir(destination);
 const pages = path.join(destination, "pages");
 const releaseData = path.join(destination, "data", catalogue.buildVersion);
 await mkdir(pages);
 await mkdir(path.join(releaseData, "workspace"), { recursive: true });
-for (const name of ["assets", "explore", "fonts", "geo", "itinerary", "ohne-ort", "shared", "vendor", "without-place", "workspace", "main.js", "legacy.js"]) {
+for (const name of ["assets", "explore", "fonts", "geo", "houses", "itinerary", "shared", "vendor", "workspace", "main.js", "legacy.js"]) {
   await cp(path.join(site, name), path.join(pages, name), { recursive: true });
 }
 // Legacy deep links continue to read the pilot's small local data bundle.
-for (const name of await readdir(path.join(site, "data"))) {
+for (const name of pilot) {
   if (name !== "workspace" && name !== "workspace.json") {
     await cp(path.join(site, "data", name), path.join(pages, "data", name), { recursive: true });
   }
@@ -58,4 +62,5 @@ await cp(catalogueFile, path.join(releaseData, "workspace.json"));
 if (catalogue.collections.some(collection => !collection.proposalIndex)) {
   await indexWorkspaceProposals(releaseData);
 }
+if (catalogue.collections.some(collection => collection.cube === undefined)) await countCube(releaseData);
 console.log(`Prepared ${pages} and ${releaseData} (${paths.size} shards). Data URL: ${root}`);
