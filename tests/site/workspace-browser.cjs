@@ -779,7 +779,7 @@ async function checkRealCatalogue(page, local, release, count, labelCount) {
   const albertina = collection(page, "albertina");
   await albertina.waitFor();
   // The export of 8 December 2026 holds one collection more than the one before it.
-  const holdings = release === "s2" ? 35 : 36;
+  const holdings = 36;
   assert.equal(await page.locator(".collection-row").count(), holdings);
   assert.equal(await page.locator(".collection-row .collection-website[href]").count(), holdings);
   const website = collection(page, "graz-museum").getByRole("link", { name: /Visit Graz Museum/ });

@@ -22,7 +22,7 @@ The working preview uses full OPEN build `22fa4ac4305126b9c6c6ec56` with 770,175
 | Basket export | “Download basket (3) as CSV” gives the total that will be exported. A test filters three saved IDs to one visible row, downloads the CSV and checks the contents including all three IDs. [Basket regression](../tests/site/workspace-explorer-browser.cjs) |
 | Empty workspace | Map and Cube direct the reader to choose collections. The empty Basket names Explore, Map and the space-time cube as places to save objects and offers Open Explore. [Workspace regression](../tests/site/workspace-browser.cjs), [Basket regression](../tests/site/workspace-explorer-browser.cjs) |
 
-The 1848 publication-place example contains 2,656 search results. The publication layer plots 2,530 of those records at 39 places. Wien and Prag share eight catalogue records. [Map and itinerary regression](../tests/site/itinerary-browser.cjs)
+The 1848 publication-place example contains 2,656 search results. In build `22fa4ac4305126b9c6c6ec56` the publication layer plots 2,530 of those records at 39 places. Wien and Prag share eight catalogue records. [Map and itinerary regression](../tests/site/itinerary-browser.cjs)
 
 ## Plan for the integrated local release
 

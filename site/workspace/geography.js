@@ -8,7 +8,7 @@ import { clamp, CUBE_CAMERA, DEG, getBasemap, paintGeographyFrame, pickGeography
   from "./geography-canvas.js";
 import { resolveGeographyOptions } from "./geography-options.js";
 import { button, cameraControls, placeLegend, tool } from "./geography-controls.js";
-import { addSourceLines } from "./geography-evidence.js";
+import { addSourceLines, statedBy } from "./geography-evidence.js";
 import { cubeDecadeOverview, geographyGroups, placeRoleSegments, proposedPlaceEvidence, sharedPlaceRecords } from "./geography-model.js";
 import { cubeFloorControl, renderCategoryCube } from "./category-cube.js";
 import { createCubePreviews } from "./cube-previews.js";
@@ -450,12 +450,11 @@ export function renderGeography(ctx) {
   function openSingleObject(row, group, part, selection, claims, close, connections) {
     const institution = collectionName(row.collectionId);
     const role = group.unknownProposal ? UNEXPLAINED_PLACE : [...new Set(claims.map(claim => placeRoleName(claim.role)))].join(", ");
-    const provenance = [...new Set(claims.map(claim => originName(claim.origin)))].join(", ");
     const imageSlot = h("div", { class: "wg-single-preview", hidden: true });
     const bookmark = bookmarkButton({ ...ctx, ids: [row.id],
       onChange: saved => { status.textContent = saved ? "Saved" : "Removed from saved"; } });
     const entire = places.get(placeKey(group));
-    const evidence = h("p", { class: "wg-source-summary", text: `${role}. ${group.unknownProposal ? UNCHECKED : provenance}` });
+    const evidence = h("p", { class: "wg-source-summary", text: group.unknownProposal ? `${role}. ${UNCHECKED}` : `${role}, ${statedBy(claims)}` });
     const methods = [...new Set(claims.flatMap(proposalMethods))];
     focus.replaceChildren(
       h("div", { class: "wg-focus-head" }, h("h2", { id: "wg-focus-title", text: row.title || "Untitled object" }), close),

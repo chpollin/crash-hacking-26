@@ -1,14 +1,23 @@
 import { h } from "../shared/dom.js";
-import { originName, placeRoleName } from "./labels.js";
+import { placeRoleName } from "./labels.js";
+
+const STATED_BY = {
+  institution: "stated by the institution",
+  authority: "from an authority record",
+  rule: "added by a rule",
+  llm: "added by a language model (LLM)",
+};
+
+export function statedBy(claims) {
+  return [...new Set(claims.map((claim) => STATED_BY[claim.origin] ?? "source not recorded"))].join(" and ");
+}
 
 export function addSourceLines(container, claims) {
-  const origins = new Set();
   const statements = new Set();
   const identities = new Set();
   const reviews = new Set();
   const coordinates = new Set();
   for (const claim of claims) {
-    origins.add(originName(claim.origin));
     statements.add(claim.status ?? "Unknown");
     identities.add(claim.identityStatus ?? "Unknown");
     reviews.add(claim.review === true ? "Verified by a person" : "No recorded human verification");
@@ -24,5 +33,5 @@ export function addSourceLines(container, claims) {
     h("dt", { text: label }), h("dd", { text: [...values].join(", ") }),
   ])));
   const roles = [...new Set(claims.map((claim) => placeRoleName(claim.role)))];
-  return `${roles.join(", ")} (${[...origins].map((origin) => origin.toLowerCase()).join(", ")} evidence)`;
+  return `${roles.join(", ")}, ${statedBy(claims)}`;
 }

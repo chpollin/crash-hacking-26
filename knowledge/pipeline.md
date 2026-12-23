@@ -113,6 +113,10 @@ python site/build_explore_records.py --graph data/graph/S2 --out site/data --ful
 python site/build_model_records.py --graph data/graph/S2 --out site/data --pilot pipeline/frozen/deepseek-s2-pilot --pilot pipeline/frozen/deepseek-s2-extension
 ```
 
+Stages 1 to 4 come first, with `python -m pipeline.run --source S2 --stage normalise,places,time,reconcile --offline`. They read `data/samples/S2.jsonl` and the response headers of the export under the name `data/raw/records_export_full.headers.txt`. The current download keeps these headers as `export.headers.txt`, so they need a copy under the older name.
+
+The expanded site needs the complete authority cache in `data/spacetime/cache/`. A trial on 23 December 2026 in a separate clone had only part of it. The build then refused the qualified institutional names with "no authority coordinates for 'kp:place/gnd-4004168-2'". Without `reconciliation-expansion.json` all steps ran in a few minutes and without a web request, but many places had no coordinates. Such an export starts the site and does not reproduce the published S2 site. Keep it outside `site/data` of this checkout, because tests that find an export there compare it with the published figures.
+
 ### Package the public workspace for two hosts
 
 For local acceptance, package the full workspace into a new output directory, serve that directory on loopback and open [the packaged workspace](http://127.0.0.1:8852/pages/).
