@@ -1,6 +1,7 @@
 import { h, icon, installTips, updateTip } from "../shared/dom.js";
 import { createRepository } from "./data.js";
 import { unclassifiedType } from "./labels.js";
+import { exampleCollection } from "./presentation-examples.js";
 import { createSelectionIndex, defaultsToAllGeographicPlaces, evaluateSelection, intersectsTime } from "./selection.js";
 import { emptyWork, geographyRouteOptions, readRoute, routeQuery, usesItinerary, usesSearchScope, views } from "./routes.js";
 
@@ -337,6 +338,13 @@ export function startWorkspace(catalog) {
     }
   }
 
+  /** Map and Cube open with an example while nothing is chosen. The route keeps no trace of it, so it never becomes a selection. */
+  function withExample(state) {
+    const id = ["map", "cube"].includes(state.view) && !state.caseStudy && !state.searchScope
+      && !selectedIds(state.work).length && exampleCollection(catalog);
+    return id ? { ...state, example: true, work: { ...state.work, collections: { [id]: null } } } : state;
+  }
+
   /** The objects of one house in the cube, with every place role as when it opens from Collections. */
   function houseCube(id) {
     return {
@@ -466,7 +474,7 @@ export function startWorkspace(catalog) {
     controller = new AbortController();
     const { signal } = controller;
     updateNavigation();
-    const snapshot = route;
+    const snapshot = withExample(route);
     const { view, mode, from, to, searchScope, searchPlaceRole, record } = snapshot;
     const queryPanel = showsQuery(snapshot);
     const collectionSearch = usesCollectionSearch(snapshot);
@@ -485,11 +493,7 @@ export function startWorkspace(catalog) {
         const { renderHome } = await import("./about.js");
         if (signal.aborted) return;
         main.replaceChildren(container);
-        const browse = h("a", { href: navigation.get("collections").href,
-          text: "Browse collections", onclick: event => handleLink(event, () => go("collections")) });
-        const compare = h("a", { href: navigation.get("institutions").href,
-          text: "Compare institutions", onclick: event => handleLink(event, () => go("institutions")) });
-        renderHome(container, catalog, browse, compare);
+        renderHome(container, catalog);
         return;
       }
       if (view === "institutions") {
@@ -618,7 +622,8 @@ export function startWorkspace(catalog) {
         container, catalog, work, previousView: snapshot.previousView, view,
         from: resultsScope ? null : from, to: resultsScope ? null : to,
         mode: mode === "focus" && !focus ? "all" : mode, signal,
-        searchScope: resultsScope, selectionLabel: selectionLabel(snapshot, catalog, resultsScope), searchBackLink, record,
+        searchScope: resultsScope, selectionLabel: (snapshot.example ? "Example: " : "") + selectionLabel(snapshot, catalog, resultsScope),
+        example: snapshot.example, searchBackLink, record,
         index, result, objects, focus, basket, basketObjects, commit, setFocus,
         onDraftChange: draft => {
           if (signal.aborted) return;
@@ -655,7 +660,7 @@ export function startWorkspace(catalog) {
           const matching = clampFocus(next, result.ids);
           if (!signal.aborted && matching) {
             const record = matching.ids.length === 1 && matching.ids[0] === next.recordId ? next.recordId : null;
-            go("explore", "focus", { focus: matching, record });
+            go("explore", "focus", { focus: matching, record, ...(snapshot.example && { work: snapshot.work }) });
           }
         },
         showExplorer: (mode = "all") => go("explore", mode),
@@ -713,8 +718,9 @@ export function startWorkspace(catalog) {
       allowedIds: collectionSearch ? result.ids : undefined,
       searchScopeLabel: collectionSearch ? "Search these objects" : undefined,
       scopeSummary: collectionSearch && collectionIds.length
-        ? `Within ${collectionName || "selected collections"}` : !collectionSearch ? "All collections" : null,
+        ? `Within ${collectionName || `${collectionIds.length} selected collections`}` : !collectionSearch ? "All collections" : null,
       scopeLink: collectionSearch || collectionIds.length ? scopeLink : null,
+      allCollectionsLabel: collectionSearch && collectionIds.length ? collectionName || "All selected" : "All",
       workingObjects: collectionSearch ? objects : undefined,
       restoreSearchPosition: position => {
         if (!signal.aborted) restoreSearchPosition(region, position);

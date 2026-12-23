@@ -25,11 +25,7 @@ async function status(page, text) {
 }
 
 async function checkPresentationLinks(page) {
-  await open(page, { view: "home" });
-  const cube = page.getByRole("link", { name: "Open the space-time cube", exact: true });
-  await cube.waitFor();
-  const homeLink = new URL(await cube.getAttribute("href"), origin);
-  await page.goto(homeLink.href);
+  await open(page, { view: "cube", work: JSON.stringify({ collections: { "wienbibliothek-im-rathaus": null } }) });
   // The counts depend on the coordinates of the served build, so they are read from its catalogue.
   const catalogue = await (await page.request.get(new URL("data/workspace.json", origin).href)).json();
   const { cube: drawn } = catalogue.collections.find(({ id }) => id === "wienbibliothek-im-rathaus");

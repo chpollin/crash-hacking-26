@@ -6,14 +6,14 @@ export const vienna1848Href = "?" + new URLSearchParams({
 });
 
 /**
- * The cube that Home opens: the Wienbibliothek, whose places cluster in Vienna, or the collection
- * with the most objects to draw where this build has no coordinates for it. Null without any.
- * `cube` is written by scripts/count-cube.mjs. An export without these counts opens the Wienbibliothek.
+ * The collection that Map and Cube show while nothing is chosen. The Volkskundemuseum has objects in many
+ * places and loads in a fraction of the time the larger Wienbibliothek needs. A build without coordinates
+ * for it takes the collection with the most objects to draw. Null without any, then both views stay empty.
+ * `cube` is written by scripts/count-cube.mjs.
  */
-export function homeCubeHref(catalog) {
+export function exampleCollection(catalog) {
   if (catalog.testData) return null;
-  const chosen = catalog.collections.find(({ id }) => id === library);
+  const chosen = catalog.collections.find(({ id }) => id === "volkskundemuseum-wien");
   const largest = catalog.collections.toSorted((a, b) => (b.cube ?? 0) - (a.cube ?? 0))[0];
-  const target = chosen && (chosen.cube ?? 1) ? chosen : largest?.cube ? largest : null;
-  return target && "?" + new URLSearchParams(cubeOf(target.id));
+  return chosen?.cube ? chosen.id : largest?.cube ? largest.id : null;
 }

@@ -313,6 +313,50 @@ async function checkHighlightsAndMode(page, origin) {
   await page.locator(".ws-search-mode").getByText("Full text", { exact: true }).waitFor();
 }
 
+/** Map and Cube open with a named example, which gives way to every selection and never becomes one itself. */
+async function checkExample(page, origin) {
+  const scope = page.locator(".wg-scope strong");
+  const views = page.getByRole("navigation", { name: "Views" });
+  for (const view of ["map", "cube"]) {
+    await open(page, origin, { view });
+    await scope.getByText("Example: Volkskundemuseum Wien", { exact: true }).waitFor();
+    assert.equal(location(page).has("work"), false);
+  }
+  assert.equal(await page.locator("#wg-floor").inputValue(), "places");
+  await views.getByRole("link", { name: "Explore", exact: true }).click();
+  await page.locator(".ws-search-label").getByText("All collections", { exact: true }).waitFor();
+  await page.goBack();
+  await page.getByRole("button", { name: "Choose collections" }).click();
+  await page.locator('[data-key="selection-graz-museum"]').check();
+  assert.equal(await page.locator(".collection-page input:checked[data-key^=selection]").count(), 1);
+  await page.locator('[data-key="collection-open-cube"]').click();
+  await scope.getByText("Graz Museum", { exact: true }).waitFor();
+  await views.getByRole("link", { name: "Map", exact: true }).click();
+  await page.waitForURL(url => url.searchParams.get("view") === "map");
+  await scope.getByText("Graz Museum", { exact: true }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Choose collections" }).count(), 0);
+  await open(page, origin, { view: "map" });
+  await page.locator(".wg-legend summary").first().click();
+  await page.getByRole("button", { name: "Unplotted objects" }).click();
+  await page.locator(".ws-explorer tr[data-record-id]").first().waitFor();
+}
+
+/** A record of the Keltenmuseum supplies its year twice and its creator with and without years. */
+async function checkRepeatedValues(page, origin) {
+  await open(page, origin, { view: "explore", scope: "search", q: "Großscheiblhuberhaus",
+    record: "ac642c75-6798-45e0-99cd-7f06daece183" });
+  const card = page.locator(".ws-object-card");
+  await card.waitFor();
+  const lines = (await card.innerText()).split("\n").map(line => line.trim());
+  assert.equal(lines.filter(line => line === "1894").length, 1, lines.join(" | "));
+  assert.ok(lines.includes("Also recorded as Period"));
+  assert.ok(lines.includes("Saline Hallein (k.k. Verwaltung): 1816 - 1918"));
+  assert.ok(lines.includes("This tool has no type for “Historisches Artefakt”."));
+  assert.deepEqual(await card.locator(".ws-object-links a").allInnerTexts(),
+    ["Kulturpool record", "Original record (sammlung-online.keltenmuseum.at)", "Evidence (JSON)"]);
+  assert.equal(await page.locator(".ws-column-type").count(), 0);
+}
+
 async function checkSearch(page, origin, release, setFailure) {
   const full = release === "S3";
   const expectedCount = full ? 51 : 1;
@@ -349,7 +393,7 @@ async function checkSearch(page, origin, release, setFailure) {
     await facts.getByRole("link", { name: "CC0 1.0", exact: true }).waitFor();
     assert.equal((await facts.innerText()).split("\n").filter(value => value === "1510").length, 1);
     await facts.getByText("Catalogue date", { exact: true }).waitFor();
-    await facts.getByText("Creation role assigned by rule", { exact: true }).waitFor();
+    await facts.getByText("Read as creation date by a rule of this tool", { exact: true }).waitFor();
     await albertinaCard.getByRole("link", { name: "Image rights: Public Domain Mark" }).waitFor();
     assert.equal(await albertinaCard.locator("details").count(), 0);
     await albertina.locator(".ws-search-record").press("Enter");
@@ -371,7 +415,7 @@ async function checkSearch(page, origin, release, setFailure) {
     await summary.getByText("Inventory number", { exact: true }).waitFor();
     assert.equal(await summary.getByText("AÖMV/15932", { exact: true }).count(), 1);
     assert.equal(await summary.getByText("Current location", { exact: true }).count(), 0);
-    assert.equal(await art.getByRole("link", { name: "Open original record" }).count(), 1);
+    assert.equal(await art.getByRole("link", { name: /^Original record/ }).count(), 1);
     const date = summary.locator(".ws-field-note").filter({ hasText: "Catalogue wording" });
     await date.waitFor();
     assert.match(await date.innerText(), /2\. Hälfte 18\. Jh\./);
@@ -438,10 +482,10 @@ async function checkSearch(page, origin, release, setFailure) {
     assert.equal(location(page).get("cubeFloor"), "auto");
     await open(page, origin, { view: "home" });
     assert.equal(await page.getByRole("link", { name: /Swoboda/ }).count(), 0);
-    await page.getByRole("link", { name: "Open the space-time cube", exact: true }).click();
-    await page.locator("#wg-floor").waitFor();
-    assert.equal(await page.locator("#wg-floor").inputValue(), "places");
-    assert.deepEqual(JSON.parse(location(page).get("work")).collections, { "wienbibliothek-im-rathaus": null });
+    await page.getByRole("link", { name: "Klimt", exact: true }).click();
+    await page.waitForURL(url => url.searchParams.get("q") === "Klimt");
+    await rows(page).first().waitFor();
+    await checkExample(page, origin);
     // Keep checking the earlier search example through its deep link.
     await open(page, origin, { view: "cube", scope: "search", q: "Weltausstellung", cubeFloor: "types" });
     await page.locator("#wg-floor").waitFor();
@@ -449,6 +493,7 @@ async function checkSearch(page, origin, release, setFailure) {
     assert.equal(location(page).get("q"), "Weltausstellung");
     await checkGlobalReset(page, origin);
     await checkHighlightsAndMode(page, origin);
+    await checkRepeatedValues(page, origin);
   }
   await open(page, origin, { view: "search", q: "zzqqxxnonexistent" });
   await page.getByText(/No results for/).waitFor();
@@ -514,7 +559,7 @@ async function examine(browser, { origin, release, data }) {
       await selection.waitFor({ state: "detached" });
       await page.locator("#workspace-home").click();
       await page.locator(".ws-home-footer").waitFor();
-      assert.equal(await page.getByRole("link", { name: "Open the space-time cube", exact: true }).count(), 1);
+      assert.equal(await page.locator(".ws-home-examples a").count(), 3);
       assert.equal(await page.locator("#workspace-main").evaluate(main => main.scrollWidth), 360);
       await page.screenshot({ path: path.join(output, "s3-home-mobile.png") });
       await page.setViewportSize({ width: 1280, height: 800 });

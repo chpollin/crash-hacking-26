@@ -196,7 +196,7 @@ const ok = (name, pass, got) => {
     ok("back returns to the house", (await w3.locator("#house").inputValue()) === drawn.id, w3.url());
   } else console.log("skip  this build draws no house that names place and time");
   await w3.getByRole("link", { name: "Home" }).click();
-  await w3.getByRole("link", { name: "Compare institutions" }).click();
+  await w3.getByRole("link", { name: "Institutions", exact: true }).click();
   await w3.waitForSelector("[data-ready]");
   ok("home leads to the view", w3.url().includes("view=institutions"), w3.url());
   await w3.getByRole("link", { name: "Home" }).click();

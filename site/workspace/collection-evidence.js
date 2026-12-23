@@ -1,6 +1,5 @@
 import { h, num, safeUrl } from "../shared/dom.js";
 import { dateRoles, personRoles, placeRoles, roleLabel } from "./labels.js";
-import { collectionPart } from "./selection.js";
 import { keyedButton, restoreFocus } from "./collection-controls.js";
 
 const connectionRoles = { person: personRoles, place: placeRoles, period: dateRoles };
@@ -21,7 +20,7 @@ function evidenceText(claim, catalog, kind) {
     .filter(Boolean).join(" / ");
 }
 
-export function createCollectionEvidence({ root, catalog, names, labels, loadIndex, lookup, loadDetail, typesFor }) {
+export function createCollectionEvidence({ root, catalog, names, labels, lookup, loadDetail }) {
   let active;
   const trigger = key => [...root.querySelectorAll("button[data-key]")].find(node => node.dataset.key === key);
   const expanded = key => String(active?.opener === key);
@@ -63,52 +62,6 @@ export function createCollectionEvidence({ root, catalog, names, labels, loadInd
   function objectSource(detail, title) {
     const href = safeUrl(detail?.sourceUrl ?? detail?.kulturpoolUrl ?? detail?.source ?? detail?.url);
     return href ? h("a", { href, text: detail.title ?? title }) : h("span", { text: title });
-  }
-
-  function evidenceSource(id, row, detail, sourceField, value) {
-    return h("div", { class: "collection-example" },
-      h("p", { class: "collection-muted", text: sourceField ?? "" }),
-      h("p", { text: value }),
-      objectSource(detail, row?.title ?? id));
-  }
-
-  function showField(host, opener, row, field, stats, total, selected, activeIndex) {
-    const resolvedLabel = {
-      date: "with a normalized date",
-      objectType: "with a normalized type",
-    }[field.id] ?? "with a resolved entity";
-    const source = h("div", {},
-      h("p", { text: `Role / ${roleLabel(field.id === "date" ? dateRoles : connectionRoles[field.id] ?? placeRoles, field.role)}` }),
-      h("p", { text: `Source fields / ${(field.sources ?? []).join(", ")}` }),
-      h("p", { text: `${num(stats.present)} / ${num(total)} objects with a value, ${num(stats.resolved)} ${resolvedLabel}` }));
-    if (!stats.present) return show(host, opener, field.label, source);
-    const example = stats.example;
-    const output = h("div", { "aria-live": "polite", text: "Loading an original value…" });
-    source.append(output);
-    if (!show(host, opener, field.label, source)) return;
-    async function load() {
-      try {
-        let object = example?.id && (activeIndex?.objects.get(example.id) ?? (await lookup?.([example.id]))?.[0]);
-        if (!object) {
-          const usedIndex = activeIndex ?? await loadIndex([row.id]);
-          const ids = selected ?? collectionPart(usedIndex, row.id, typesFor(row.id));
-          const id = [...ids].find(id => usedIndex.objects.get(id)?.fields.includes(field.id));
-          object = usedIndex.objects.get(id);
-        }
-        const detail = await loadDetail(object);
-        const original = detail.fieldExamples?.[field.id] ?? example;
-        if (!output.isConnected) return;
-        const sourceField = original?.sourceField ?? field.sources?.find(key => detail.originalFields?.[key] != null);
-        const raw = original?.value ?? detail.originalFields?.[sourceField];
-        const value = Array.isArray(raw) ? raw[0] : raw;
-        const display = typeof value === "string" ? value : value == null ? "Original value unavailable" : JSON.stringify(value);
-        output.replaceChildren(evidenceSource(object.id, object, detail, sourceField, display));
-      } catch {
-        if (output.isConnected) output.replaceChildren("The original value could not be loaded.",
-          keyedButton("retry-field", "Retry", load));
-      }
-    }
-    load();
   }
 
   function showKey(host, opener, descriptor, loaded, kind) {
@@ -157,5 +110,5 @@ export function createCollectionEvidence({ root, catalog, names, labels, loadInd
     show(host, opener, labels.get(descriptor.id) ?? descriptor.label, content);
   }
 
-  return { anchor, clear, expanded, showField, showKey };
+  return { anchor, clear, expanded, showKey };
 }

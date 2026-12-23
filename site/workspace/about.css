@@ -22,10 +22,10 @@
 
   .ws-home-intro .karl-cube { grid-area: cube; }
 
-  .ws-home-intro .ws-about-docs {
-    align-items: center;
-    row-gap: .5rem;
-    margin-block-start: 1.25rem;
+  .ws-home-examples {
+    margin-block-start: .75rem;
+    color: var(--muted);
+    line-height: 1.75;
   }
 
   .ws-home-search {

@@ -39,14 +39,6 @@ export function glyphFor(type) {
   return glyph;
 }
 
-export function objectShare(count, total) {
-  if (!total) return "—";
-  const percent = Math.round(count / total * 100);
-  if (percent === 0 && count > 0) return "<1%";
-  if (percent === 100 && count < total) return ">99%";
-  return `${percent}%`;
-}
-
 export function typeFigure({ row, collectionTypes, selected, change }) {
   return h("ul", { class: "collection-types", role: "list" }, collectionTypes.map(type => {
     const count = row.typeCounts[type.id];

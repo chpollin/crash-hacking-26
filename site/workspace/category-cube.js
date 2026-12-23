@@ -37,7 +37,8 @@ export function renderCategoryCube(ctx) {
   const undated = model.undated.size > 0 && h("button", {type: "button", class: "wg-undated",
     text: `${num(model.undated.size)} undated`,
     onclick: () => ctx.openFocus({ ids: [...model.undated], label: "Undated", view: "cube" })});
-  const coverage = h("div", { class: "wg-scope metadata-row" }, h("strong", { text: scope }), count, undated);
+  const coverage = h("div", { class: "wg-scope metadata-row" }, h("strong", { text: scope }), count, undated,
+    ctx.example && h("button", { type: "button", class: "text-btn", text: "Choose collections", onclick: () => ctx.showCollections() }));
 
   const selectType = h("select", { id: "wg-category-type", "aria-labelledby": "wg-category-type-label", onchange: () => { updatePeriods(); if (active) inspectGroup(); } },
     model.cells.map(cell => h("option", { value: cell.type, text: `${label(cell.type)} (${num(cell.visible.size)})` })));

@@ -1,4 +1,3 @@
-import { homeCubeHref } from "./presentation-examples.js";
 import { h, num } from "../shared/dom.js";
 import { charlemagneCube } from "./charlemagne-cube.js";
 
@@ -25,7 +24,11 @@ function hackathonCredit() {
     ", the Cultural Heritage Advanced Search Hackathon in Graz, 30 November–1 December 2026.");
 }
 
-function renderHomeIntro(container, browse, cubeHref, compare) {
+// A place, a word from titles and a person.
+const examples = ["Graz", "letter", "Klimt"];
+const searchHref = q => "?" + new URLSearchParams({ view: "explore", scope: "search", q });
+
+function renderHomeIntro(container) {
   const { figure } = charlemagneCube();
   container.append(h("header", { class: "ws-home-intro" },
     h("div", { class: "ws-about-opening" },
@@ -35,9 +38,9 @@ function renderHomeIntro(container, browse, cubeHref, compare) {
       h("form", { class: "ws-home-search", role: "search" },
         h("input", { type: "hidden", name: "view", value: "explore" }),
         h("input", { type: "hidden", name: "scope", value: "search" }),
-        h("input", { type: "search", name: "q", required: true, "aria-label": "Search objects", placeholder: "Graz, letter, Klimt" }),
+        h("input", { type: "search", name: "q", required: true, "aria-label": "Search objects", placeholder: "Name, place or subject" }),
         h("button", { type: "submit", text: "Search" })),
-      h("p", { class: "ws-about-docs" }, cubeHref && link(cubeHref, "Open the space-time cube"), compare, browse)),
+      h("p", { class: "ws-home-examples" }, "For example ", examples.flatMap((query, i) => [i ? ", " : "", link(searchHref(query), query)]))),
     figure));
 }
 
@@ -47,8 +50,7 @@ function aboutOverview(catalog, institutionCount) {
         h("h2", { id: "about-method", text: "How it was made" }),
         hackathonCredit(),
         h("p", { text: "A human operator directed frontier AI agents in Claude Code and Codex to analyse the records, build the prototype and test it." }),
-        h("p", { text: "The Institutions view was added after the hackathon. It counts how all institutions describe their objects, including those without an open licence, in the Kulturpool export of 8 December 2026." }),
-        h("p", { text: "For the Trust track, we kept original catalogue wording and showed sources and rights on each object card. AI-generated claims remain proposals until a person confirms them." }),
+        h("p", { text: "AI-generated claims remain proposals until a person confirms them." }),
         h("p", { class: "ws-about-docs" }, link(repository + "#readme", "Project README"),
           link(repository + "/tree/main/knowledge", "Method documentation"))),
       h("section", { "aria-labelledby": "about-data" },
@@ -73,8 +75,8 @@ function aboutCredits() {
         link("https://www.naturalearthdata.com/about/terms-of-use/", "Natural Earth"), "."));
 }
 
-export function renderHome(container, catalog, browse, compare) {
-  renderHomeIntro(container, browse, homeCubeHref(catalog), compare);
+export function renderHome(container, catalog) {
+  renderHomeIntro(container);
   const institutions = new Set(catalog.collections.map(({ institution, name }) => institution || name).filter(Boolean));
   container.append(h("footer", { class: "ws-home-footer" }, aboutOverview(catalog, institutions.size), aboutCredits()));
 }

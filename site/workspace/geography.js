@@ -786,9 +786,10 @@ export function renderGeography(ctx) {
   const scope = h("div", { class: "wg-scope metadata-row" },
     h("strong", { text: eventLayer?.scope ?? scopeName }),
     eventLayer ? h("p", { class: "wg-coverage", text: `${eventLayer.year}, Regesta Imperii` }) : coverage,
-    lacking.length > 0 && h("p", { class: "wg-lacking", text: `The others lack ${lacking.join(" or ")}.` }));
-  const { roleLegend, unknownRoleNote, toggleProposals } = placeLegend({
-    options, pinnedRole, fixedRole, availableRoles, proposals, isCube,
+    lacking.length > 0 && h("p", { class: "wg-lacking", text: `The others lack ${lacking.join(" or ")}.` }),
+    ctx.example && h("button", { type: "button", class: "text-btn", text: "Choose collections", onclick: () => ctx.showCollections() }));
+  const { roleLegend, toggleProposals } = placeLegend({
+    options, pinnedRole, fixedRole, availableRoles, proposals,
     hasSelection: result.ids.size > 0, change: ctx.changeGeographyOptions, swatch,
   });
   const yearField = (label, value) => h("input", { type: "number", step: 1, "aria-label": label, value: value ?? "" });
@@ -823,7 +824,6 @@ export function renderGeography(ctx) {
       legend.open = false;
       openPlaceList(legend.querySelector("summary"));
     }),
-    isCube && unknownRoleNote,
     reasons.length > 0 && h("ul", { class: "wg-exclusions" }, reasons.map(text => h("li", { text }))),
     excluded > 0 && groups.length > 0 && button("Unplotted objects", missing),
   ].filter(Boolean));

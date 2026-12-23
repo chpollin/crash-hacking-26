@@ -165,8 +165,7 @@
     color: var(--accent-text);
   }
 
-  .collection-type-picker,
-  .collection-coverage {
+  .collection-type-picker {
     min-inline-size: 0;
     margin: 0;
     padding: 0;
@@ -225,7 +224,8 @@
     color: var(--ground);
     font-weight: 650;
   }
-  .collection-type-option:has(input:checked) :is(svg, .num) { color: inherit; }
+  /* The type colour of the sign is set inline and would vanish on the filled button. */
+  .collection-type-option:has(input:checked) :is(svg, .num) { color: inherit !important; }
   .collection-type-option:has(input:focus-visible) {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
@@ -260,20 +260,6 @@
     white-space: nowrap;
   }
 
-  .collection-coverage h3.collection-field-heading {
-    margin: 0 0 .25rem;
-    color: var(--muted);
-    font-size: var(--step--1);
-    font-weight: 500;
-  }
-
-  .collection-fields {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-    gap: .1rem var(--space-3);
-  }
-  .collection-fields li { min-inline-size: 0; }
-
   .collection-shared-keys {
     display: grid;
     gap: .3rem;
@@ -286,35 +272,6 @@
     align-items: center;
     gap: .2rem .4rem;
     padding-block: .25rem;
-  }
-
-  .collection-fields button {
-    display: flex;
-    width: 100%;
-    justify-content: space-between;
-    text-align: start;
-    font-size: var(--step--1);
-    align-items: center;
-    gap: var(--space-1);
-    min-block-size: 1.5rem;
-    border: 0;
-    padding: 0;
-    background: transparent;
-    color: var(--ink);
-  }
-  .collection-fields button > span:first-child { overflow-wrap: anywhere; }
-  .collection-field-value { flex: none; }
-  .collection-fields .collection-field-secondary button {
-    color: var(--muted);
-  }
-
-  .collection-fields button:enabled:is(:hover, :focus-visible, [aria-expanded="true"]) {
-    color: var(--accent-text);
-  }
-
-  .collection-fields button[aria-expanded="true"] .collection-field-value {
-    text-decoration: underline;
-    text-underline-offset: .15em;
   }
 
   .collection-evidence-heading {
@@ -398,15 +355,13 @@
     grid-row: span 2;
   }
 
-  .collection-evidence li,
-  .collection-example {
+  .collection-evidence li {
     margin-block-end: .8rem;
   }
 
   @media (pointer: coarse) {
     .collection-add,
-    .collection-type-option,
-    .collection-fields button {
+    .collection-type-option {
       min-block-size: 2rem;
     }
   }

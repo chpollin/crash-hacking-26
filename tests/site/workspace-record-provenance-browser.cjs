@@ -54,7 +54,7 @@ async function examine(page, width) {
   const { card: cadastre } = await openRecord(page, kulm);
   const summary = cadastre.locator(".ws-object-summary");
   await summary.getByText("Catalogue date", { exact: true }).waitFor();
-  await summary.getByText("Creation role assigned by rule", { exact: true }).waitFor();
+  await summary.getByText("Read as creation date by a rule of this tool", { exact: true }).waitFor();
   assert.equal((await summary.innerText()).split("\n").filter(value => value === "1822").length, 1);
   await summary.getByText(/1822.?1828/).first().waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

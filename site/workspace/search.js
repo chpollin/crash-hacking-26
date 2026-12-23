@@ -37,7 +37,7 @@ const modeIcon = variants => variants
 export function renderSearch({
   container, catalog, signal, search, setSearch, openSearchResults, searchResultUrl,
   searchPosition, restoreSearchPosition, record: initialRecord,
-  basket, mark, unmark, openRecord, clearRecord, lookup, loadDetail, allowedIds, searchScopeLabel, scopeSummary, scopeLink,
+  basket, mark, unmark, openRecord, clearRecord, lookup, loadDetail, allowedIds, allCollectionsLabel = "All", searchScopeLabel, scopeSummary, scopeLink,
   workingObjects,
 }) {
   let state = { ...defaults, ...search };
@@ -92,7 +92,7 @@ export function renderSearch({
   }
   showDating(state.from != null || state.to != null ? "range" : state.date);
   const refinement = h("div", { class: "ws-search-refine", hidden: true },
-    selectField("collection", "Collection", [["", "All"], ...institutions], state.collection, refine),
+    selectField("collection", "Collection", [["", allCollectionsLabel], ...institutions], state.collection, refine),
     selectField("type", "Object type", [["", "All"], ...types.map(row => [row.id, row.label])], state.type, refine),
     h("div", { class: "ws-search-date-field" }, h("span", { text: "Dating" }), dating));
   const yearRange = h("div", { class: "ws-search-years", hidden: state.from == null && state.to == null }, from.label, to.label);
@@ -159,7 +159,7 @@ export function renderSearch({
     const defaultOrder = state.query ? "Relevance" : "Default title order";
     return h("div", { class: "ws-search-columns" },
       sortHeading(group, "title", "Title", [["title", "Title A–Z", "↑"], ["", defaultOrder]]),
-      h("span", { class: "ws-column-type", text: "Type" }),
+      showsTypes(group) && h("span", { class: "ws-column-type", text: "Type" }),
       sortHeading(group, "date", "Dating", [["oldest", "Oldest first", "↑"], ["newest", "Newest first", "↓"], ["", defaultOrder]]),
       h("span", { class: "ws-column-basket", text: "Basket" }));
   }
@@ -393,7 +393,12 @@ export function renderSearch({
     return h("button", { ...attrs, type: "button" }, children);
   }
 
-  function resultRow(record) {
+  /** A group in which this tool classified nothing needs no column of empty signs. */
+  function showsTypes(group) {
+    return group.records.some(({ types: ids }) => ids.some(id => id !== unclassifiedType.id));
+  }
+
+  function resultRow(record, typed) {
     const title = record.title || "Untitled object";
     const titleMatches = record.match?.field === 1 && record.match.text === title;
     const excerpt = record.match && searchExcerpt(record.match, titleMatches);
@@ -418,7 +423,7 @@ export function renderSearch({
       h("div", { class: "ws-search-record-line" },
         link("explore", title, record, [icon("chevron"),
           h("span", {}, titleExcerpt ? highlighted(titleExcerpt) : title)]),
-        h("span", { class: "ws-search-types" }, typeLabels),
+        typed && h("span", { class: "ws-search-types" }, typeLabels),
         h("span", { class: "ws-search-year", text: record.time ? yearText(record.time) : "Undated" }),
         basket && save),
       showExcerpt && h("p", { class: "ws-search-excerpt" },
@@ -476,13 +481,13 @@ export function renderSearch({
       const group = groups.get(record.collectionId);
       if (!group.list) {
         group.list = h("ul", { role: "list", "aria-label": group.name });
-        results.append(h("section", { class: "ws-search-group", "data-collection": record.collectionId },
+        results.append(h("section", { class: showsTypes(group) ? "ws-search-group" : "ws-search-group ws-search-untyped", "data-collection": record.collectionId },
           state.collection !== group.id && h("h2", {}, group.name, groups.size > 1 &&
             h("span", { class: "num", "data-tip": "Results in this collection" }, num(group.records.length),
               h("span", { class: "visually-hidden", text: group.records.length === 1 ? " result" : " results" }))),
           groupHeadings(group), group.list));
       }
-      const row = resultRow(record);
+      const row = resultRow(record, showsTypes(group));
       visibleRows.set(record.id, row);
       group.list.append(row);
       return row;
@@ -512,7 +517,8 @@ export function renderSearch({
         const count = facets?.[select.name].get(option.value);
         option.textContent = count && option.value !== selected
           ? `${option.dataset.label} (${num(count)})` : option.dataset.label;
-        return !option.value || option.value === selected || count > 0;
+        // A selection of one collection is already named by the first option.
+        return !option.value || option.value === selected || (count > 0 && option.dataset.label !== options[0].dataset.label);
       }));
       select.value = selected || "";
     }

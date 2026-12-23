@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-22
+updated: 2026-12-23
 generated-with: Claude Code (Opus 5.5), research coordinator; revised with Claude Fable 5.2
 method:
   name: Promptotyping
@@ -45,6 +45,16 @@ related: [project, specification, plan, data-model, operators]
 ## Entries
 
 The full wording of condensed entries stands in the [archive](journal-archive.md).
+
+### 2026-12-23 Home, Explore, Map, Cube and Collections refined
+
+- Trigger: the human operator likes Home and Explore and wants both only slightly improved, and agreed to an example in Map and Cube and to shorter collection cards. All of it came by way of the coordinating session, which proposed the single points. [Feedback](../site/DESIGN.md#operator-feedback-1).
+- Changed: Home offers three example searches in place of links that repeat the navigation. The object card shows equal values once and puts the reading of the tool below the metadata. Map and Cube open with the Volkskundemuseum Wien as a named example. A collection card counts the records that can be shown by place and time.
+- Found: of 12,572 sampled details, 1,383 repeat the same date in several fields and 1,028 name a creator with and without years. The original links often lead to portals such as noemuseen.at, so the link names its host.
+- Rejected: the Wienbibliothek as example, because it takes about three times as long to load ([measurement](testing.md#example-collection)). The catalogue's own type word in the result rows, because the search index lacks it and loading it per row costs several megabytes. It can enter with the next data build.
+- Corrected: in the cube an arrow for places outside the map covered the title of the time axis, and on a phone the wrapped controls shrank the drawing. The note on places of unknown role stood only in Options.
+- Open: a fresh reader understood Home and Explore. In the cube they could not explain Proposed evidence, the arrows with numbers, Place and date groups, or the size of the points.
+- Evidence: `tests/site/search-browser.cjs`. The updated `tests/site/workspace-browser.cjs` could not run, because its sample export is absent.
 
 ### 2026-12-23 Provenance removed and Institutions with less text
 

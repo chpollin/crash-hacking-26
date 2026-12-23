@@ -6,7 +6,7 @@ project:
 status: draft
 language: en
 created: 2026-11-30
-updated: 2026-12-22
+updated: 2026-12-23
 method:
   name: Promptotyping
   url: https://dhcraft.org/Promptotyping/
@@ -204,9 +204,22 @@ Run `node tests/site/proposal-filter-browser.cjs http://127.0.0.1:8849/` against
 
 ### Presentation link regression
 
-The [same browser suite](../tests/site/proposal-filter-browser.cjs) asserts that Home links to the cube and that the link opens the Wienbibliothek geographic cube. In data build `22fa4ac4305126b9c6c6ec56` it held 90,211 of 166,012 objects. It also opens the separate Vienna 1848 link, checks 3,027 plotted objects, switches to Map, reloads, visits Explore and returns through browser history. The geographic filters remain in the URL while Explore shows the collection's full record set. [Link definitions](../site/workspace/presentation-examples.js), [interpretation and counts](data.md#vienna-publication-places-18401855).
+The [same browser suite](../tests/site/proposal-filter-browser.cjs) opens the geographic cube of the Wienbibliothek and compares its count with the catalogue. In data build `22fa4ac4305126b9c6c6ec56` it held 90,211 of 166,012 objects. It also opens the separate Vienna 1848 link, checks 3,027 plotted objects, switches to Map, reloads, visits Explore and returns through browser history. The geographic filters remain in the URL while Explore shows the collection's full record set. [Link definitions](../site/workspace/presentation-examples.js), [interpretation and counts](data.md#vienna-publication-places-18401855).
 
 The regular exporter produced the same proposal rows as the earlier index generator for Albertina (8,816 rows), Internationale Gustav Mahler Gesellschaft (113) and Wienbibliothek im Rathaus (88,891). The comparison covered all detail pages for those three collections in the presentation build.
+
+### Example collection
+
+Map and Cube open with an example while nothing is selected. The [search suite](../tests/site/search-browser.cjs) checks that the example is named, that it leaves address, Explore and Collections untouched, that a selection takes its place and that the unplotted objects of the example open in Explore.
+
+The collection was chosen by the time from opening the cube to its count, once per collection on 23 December 2026 with build `33da7d99374a9805d9390283`. The connection was simulated with 20 Mbit/s and gzip, the phone with a processor slowed by a factor of four.
+
+| Collection | Objects in the cube | Desktop | Phone |
+|---|---:|---:|---:|
+| Wienbibliothek im Rathaus | 87,612 of 166,012 | 5.5 s | 8.9 s |
+| Volkskundemuseum Wien | 6,850 of 19,126 | 1.9 s | 3.0 s |
+| Sigmund Freud Museum, Dokumentarchiv | 3,675 of 5,697 | 1.4 s | 1.5 s |
+| Internationale Gustav Mahler Gesellschaft | 1,531 of 1,752 | 1.4 s | 1.5 s |
 
 ### Local workspace export size
 

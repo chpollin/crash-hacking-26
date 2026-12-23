@@ -217,7 +217,7 @@
 
   .ws-object-summary {
     display: grid;
-    grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
+    grid-template-columns: 8.5rem minmax(0, 1fr);
     gap: var(--space-1) var(--space-3);
   }
 
@@ -244,13 +244,12 @@
   .ws-object-metadata { min-inline-size: 0; }
   .ws-object-fields {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
     gap: var(--space-4);
-    max-inline-size: 88rem;
+    max-inline-size: 48rem;
   }
   .ws-object-fields section { min-inline-size: 0; overflow-wrap: anywhere; }
   .ws-object-fields h3 { margin: 0 0 var(--space-2); font-size: 1rem; }
-  .ws-interpretation dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-3); margin: 0; }
+  .ws-interpretation dl { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: var(--space-2) var(--space-3); margin: 0; }
   .ws-interpretation dt span { display: inline-flex; align-items: center; gap: .35rem; }
   .ws-interpretation dd { margin: 0; }
   .ws-claim-list { margin: 0; padding: 0; list-style: none; }

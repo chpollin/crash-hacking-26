@@ -252,10 +252,6 @@ async function checkQuantities(card, expected) {
   })).sort((a, b) => a.type.localeCompare(b.type)));
   assert.doesNotMatch(await rows.allInnerTexts().then(texts => texts.join(" ")), /%/);
 }
-async function dismiss(page, opener) {
-  await page.keyboard.press("Escape");
-  await page.waitForFunction(expected => document.activeElement?.dataset.key === expected, opener);
-}
 
 async function checkCollections(page, local) {
   await page.goto(local.url + "/?view=collections");
@@ -266,30 +262,12 @@ async function checkCollections(page, local) {
   const selection = key(a, "selection-A");
   assert.equal(await selection.isChecked(), false);
   assert.deepEqual(dataPaths(local), ["/data/workspace.json"]);
-  await key(a, "field-A-depicted").waitFor();
-  const placeCoverage = key(a, "field-A-place");
-  const idleColor = await placeCoverage.evaluate(button => getComputedStyle(button).color);
-  await placeCoverage.hover();
-  await page.getByRole("tooltip").filter({ hasText: /^Place, 2 \/ 3$/ }).waitFor();
-  const hoverColor = await placeCoverage.evaluate(button => getComputedStyle(button).color);
-  assert.notEqual(hoverColor, idleColor);
-  await placeCoverage.press("Escape");
-  await page.getByRole("tooltip").waitFor({ state: "hidden" });
-  const depictedCoverage = key(a, "field-A-depicted");
-  await placeCoverage.focus();
-  await page.keyboard.press("Tab");
-  assert.equal(await depictedCoverage.evaluate(node => document.activeElement === node), true);
-  await page.getByRole("tooltip").filter({ hasText: /^Depicted place, 1 \/ 3$/ }).waitFor();
-  assert.equal(await depictedCoverage.evaluate(button => getComputedStyle(button).color), hoverColor);
-  await page.keyboard.press("Escape");
-  await page.getByRole("tooltip").waitFor({ state: "hidden" });
   await key(a, "type-A-photo").waitFor();
   await checkQuantities(a, { photo: 2, letter: 1 });
   await checkQuantities(collection(page, "B"), { photo: 2, letter: 0 });
   const empty = collection(page, "D");
   assert.match(await empty.locator(".collection-object-count").innerText(), /0 objects/);
   await checkQuantities(empty, {});
-  await empty.locator(".collection-fields li").first().getByText("—", { exact: true }).waitFor();
   assert.equal(await page.locator('[data-key^="whole-"]').count(), 0);
   assert.equal(await a.locator("input:checked").count(), 0);
   assert.equal(await page.getByRole("dialog").count(), 0);
@@ -316,31 +294,9 @@ async function checkCollections(page, local) {
   assert.equal(await photo.isChecked(), true);
   assert.equal(await page.getByRole("searchbox", { name: "Filter by institution" }).count(), 0);
   assert.equal(await page.getByRole("heading", { name: "Collections", exact: true }).count(), 0);
-  for (const [field, percentage] of [["place", "100%"], ["date", "50%"], ["depicted", "50%"]]) {
-    const row = key(a, "field-A-" + field);
-    await row.getByText(percentage, { exact: true }).waitFor();
-  }
   await checkQuantities(a, { photo: 2, letter: 1 });
   await screenshot(page, "fixture-collection-details");
   assert.equal(dataPaths(local).some(path => /detail|[BC]-index/.test(path)), false);
-  await key(a, "field-A-depicted").press("Enter");
-  const field = a.locator(".collection-inline-evidence");
-  await field.getByText("1 / 2 objects with a value, 1 with a resolved entity").waitFor();
-  await field.getByText("Graz", { exact: true }).waitFor();
-  assert.equal(await field.getByRole("link", { name: "A1" }).getAttribute("href"), "https://example.invalid/A1");
-  assert.equal(dataPaths(local).filter(path => path === "/data/A-detail.json").length, 1);
-  const article = await a.elementHandle();
-  const openedEvidence = await field.elementHandle();
-  const otherCollection = key(page, "selection-C");
-  await otherCollection.evaluate(input => input.click());
-  await page.waitForFunction(() => !document.querySelector('[data-key="collection-open-full"]').disabled);
-  assert.equal(await article.evaluate(node => node === document.querySelector('[data-collection="A"]')), true);
-  assert.equal(await openedEvidence.evaluate(node => node.isConnected && node.contains(document.activeElement)), true);
-  await otherCollection.evaluate(input => input.click());
-  assert.equal(await openedEvidence.evaluate(node => node.isConnected && node.contains(document.activeElement)), true);
-  await screenshot(page, "fixture-collection-field");
-  await dismiss(page, "field-A-depicted");
-  await field.waitFor({ state: "hidden" });
   await key(page, "connection-toggle").press("Enter");
   await key(page, "connection-kind").selectOption("place");
   local.blocked.add("/data/B-index.json");
@@ -553,7 +509,7 @@ async function checkSelection(page, local, full) {
   await retry.waitFor();
   local.blocked.clear();
   await retry.press("Enter");
-  await dialog.getByRole("link", { name: "Open original record", exact: true }).waitFor();
+  await dialog.getByRole("link", { name: /^Original record/ }).waitFor();
   await page.keyboard.press("Escape");
   assert.equal(await a1Title.evaluate(node => node === document.activeElement), true);
   const search = page.getByRole("combobox", { name: "Search these objects" });
@@ -782,7 +738,7 @@ async function checkRealCatalogue(page, local, release, count, labelCount) {
   assert.match(await countNode.innerText(), new RegExp("\\b" + count + "\\b"));
   assert.match(await countNode.innerText(), labelCount);
 
-  await key(albertina, "field-albertina-date").waitFor();
+  await albertina.waitFor();
   assert.deepEqual(local.requests.filter(item => item.path.startsWith("/data/")).map(item => item.path),
     ["/data/workspace.json"]);
   for (const width of [1280, 1440, 1920]) {
@@ -815,34 +771,16 @@ async function checkRealCatalogue(page, local, release, count, labelCount) {
     ? { drawing: 102, photo: 11, print: 42, undetermined: 145 }
     : { book: 33, drawing: 42128, painting: 6, photo: 5338, print: 19808, undetermined: 70434 };
   await checkQuantities(albertina, expectedTypes);
-  const expectedDate = release === "s2" ? "261 / 300" : "117,772 / 137,747";
-  const date = key(albertina, "field-albertina-date");
-  assert.deepEqual(await albertina.locator(".collection-fields button > span:first-child").allTextContents(),
-    ["Date", "Place", "Depicted place", "Person", "Catalogue type supplied"]);
-  assert.equal(await albertina.locator(".collection-fields button").count(), 5);
+  assert.equal(await albertina.locator(".collection-identity p").count(), 2);
   await page.setViewportSize({ width: 360, height: 740 });
-  assert.equal(await albertina.locator(".collection-fields").evaluate(list => list.scrollWidth <= list.clientWidth), true);
+  assert.equal(await albertina.evaluate(card => card.scrollWidth <= card.clientWidth), true);
   if (release === "s3") {
     await albertina.scrollIntoViewIfNeeded();
     await screenshot(page, "s3-collections-360");
   }
   await page.setViewportSize({ width: 1440, height: 900 });
-  assert.equal(await date.locator(".collection-field-value").innerText(), release === "s2" ? "87%" : "85%");
-  assert.ok((await key(albertina, "field-albertina-date").getAttribute("aria-label")).includes(expectedDate));
-  const recordedRow = albertina.locator(".collection-fields li").filter({ has: key(page, "field-albertina-objectType") });
-  await recordedRow.getByRole("button", { name: /Catalogue type supplied/ }).waitFor();
-  await recordedRow.getByText("100%", { exact: true }).waitFor();
-  const small = collection(page, "austrian-centre-for-digital-humanities");
-  await small.locator(".collection-fields li").filter({ has: key(page, "field-austrian-centre-for-digital-humanities-objectType") }).getByText("100%", { exact: true }).waitFor();
   assert.equal(await page.locator(".collection-page [aria-haspopup=dialog]").count(), 0);
   assert.deepEqual(dataPaths(local), ["/data/workspace.json"]);
-  const recordedKey = "field-austrian-centre-for-digital-humanities-objectType";
-  await key(small, recordedKey).press("Enter");
-  const source = small.locator(".collection-inline-evidence");
-  await source.getByText("5 / 5 objects with a value, 0 with a normalized type", { exact: true }).waitFor();
-  await source.getByText("edm:type", { exact: true }).waitFor();
-  await source.getByText("TEXT", { exact: true }).waitFor();
-  await dismiss(page, recordedKey);
 }
 async function measureS3(page, local, dataRoot) {
   const manifest = JSON.parse(await fs.readFile(path.join(dataRoot, "workspace.json"), "utf8"));

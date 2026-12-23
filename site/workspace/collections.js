@@ -4,7 +4,7 @@ import { institutionWebsites } from "./institution-websites.js";
 import { candidateSelection, collectionPart, defaultsToAllGeographicPlaces, evaluateSelection, fieldProfile, geographyCoverage } from "./selection.js";
 import { checkbox, countOf, keyedButton, restoreFocus, selectControl } from "./collection-controls.js";
 import { createCollectionEvidence } from "./collection-evidence.js";
-import { objectShare, typeFigure } from "./collection-type-figure.js";
+import { typeFigure } from "./collection-type-figure.js";
 import { candidatePreview, participantCounts } from "./collection-candidates.js";
 
 const CONNECTIONS = [
@@ -54,7 +54,7 @@ export function renderCollections({ container, catalog, work, index,
   const criterion = () => draft.connection ?? { kind: "type" };
 
   const stale = current => signal?.aborted || current !== revision;
-  const evidence = createCollectionEvidence({ root: body, catalog, names, labels, loadIndex, lookup, loadDetail, typesFor });
+  const evidence = createCollectionEvidence({ root: body, catalog, names, labels, lookup, loadDetail });
   catalogue.append(rows.length ? grid : h("p", { role: "status", text: "This data release has no collections." }));
   body.append(catalogue);
   container.replaceChildren(body);
@@ -116,7 +116,6 @@ export function renderCollections({ container, catalog, work, index,
   }
 
   function setTypes(id, types) {
-    evidence.clear({ host: `field-panel-${id}` });
     change(() => {
       if (types?.length === 0) delete draft.collections[id];
       else draft.collections[id] = types;
@@ -346,38 +345,11 @@ export function renderCollections({ container, catalog, work, index,
     return { included, types, state, profile };
   }
 
-  function fieldCoverage(row, data) {
-    const { id } = row;
-    const { included, types, profile } = data;
-    const count = types ? profile?.total : row.count;
-    const host = `field-panel-${id}`;
-    function coverageRow(fieldId, label, present, open) {
-      const opener = `field-${id}-${fieldId}`;
-      const description = count == null ? `${label}, coverage unavailable` : `${label}, ${num(present)} / ${num(count)}`;
-      const content = [
-        h("span", { text: label }),
-        h("span", { class: "collection-field-value num", "aria-hidden": "true", text: objectShare(present, count) }),
-      ];
-      return h("li", { class: ["objectType", "person"].includes(fieldId) ? "collection-field-secondary" : null },
-        keyedButton(opener, content, () => open(opener),
-          { disabled: count == null, "aria-controls": host, "aria-expanded": evidence.expanded(opener),
-            "aria-label": description, "data-tip": description }));
-    }
-    const fields = catalog.fields.map(source => {
-      const field = source.id === "objectType" ? { ...source, label: "Catalogue type supplied" } : source;
-      const stats = (profile?.fields ?? row.profile)[field.id] ?? { present: 0, resolved: 0 };
-      return coverageRow(field.id, field.label, stats.present, opener => {
-        const availableIndex = exact?.collections.has(id) ? exact : previews.get(id)?.index;
-        const ids = resultForAll()?.parts.get(id);
-        evidence.showField(host, opener, row, field, stats, count, ids, availableIndex);
-      });
-    });
-    return h("section", { class: "collection-coverage", "aria-label": "Catalogue field coverage" },
-      h("h3", { class: "collection-field-heading", text: types ? "Fields in selected records" : "Catalogue fields" }),
-      h("ul", { class: "collection-fields", role: "list" }, fields),
-      count == null && included && error
-        ? h("p", { class: "collection-muted", text: "Field coverage could not be loaded." }) : null,
-      evidence.anchor(host));
+  /** How many objects have both a place with coordinates and a year. How each field is filled stands in Institutions. */
+  function spaceTimeCount(row) {
+    if (!Number.isInteger(row.cube)) return null;
+    return h("p", { class: "collection-muted", text: row.cube
+      ? `${num(row.cube)} can be shown by place and time` : "None can be shown by place and time" });
   }
 
   function drawRow(row, data) {
@@ -418,9 +390,8 @@ export function renderCollections({ container, catalog, work, index,
           "data-key": `website-${id}`,
           "aria-label": websiteLabel, "data-tip": websiteLabel }, icon("external", 16)),
         row.institution && row.institution !== row.name && h("p", { class: "collection-muted", text: row.institution }),
-        objectCount),
+        objectCount, spaceTimeCount(row)),
       editTypes(row),
-      fieldCoverage(row, data),
       !included && candidate(row, state));
   }
 
@@ -488,7 +459,6 @@ export function renderCollections({ container, catalog, work, index,
         valid && plottedCoverage({ ...draft, scope: "full" }, currentResult, true),
         keyedButton("collection-clear", "Clear selection", () => {
           change(() => {
-            for (const id of selectedIds) evidence.clear({ host: `field-panel-${id}` });
             draft.collections = {};
             draft.connection = null;
             showComparison = false;

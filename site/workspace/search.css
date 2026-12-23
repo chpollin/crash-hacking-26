@@ -102,6 +102,10 @@
     align-items: baseline;
     gap: var(--space-2);
   }
+
+  .ws-search-untyped :is(.ws-search-record-line, .ws-search-columns) {
+    grid-template-columns: minmax(0, 1fr) 6rem 4rem;
+  }
 }
 
 @layer components {
@@ -309,7 +313,7 @@
   }
 
   .ws-search-result {
-    padding-block: var(--space-2);
+    padding-block: .125rem;
     overflow-wrap: anywhere;
   }
 
@@ -410,6 +414,7 @@
     .ws-search-record-line { grid-template-columns: 1fr auto auto; }
     .ws-search-record { grid-column: 1 / -1; }
     .ws-search-columns { grid-template-columns: minmax(0, 1fr) auto; }
+    .ws-search-untyped :is(.ws-search-record-line, .ws-search-columns) { grid-template-columns: minmax(0, 1fr) auto; }
     .ws-column-type, .ws-column-basket { display: none; }
   }
 }

@@ -11,7 +11,7 @@ export function tool(name, label, action) {
 }
 
 export function placeLegend({
-  options, pinnedRole, fixedRole, availableRoles, proposals, isCube, hasSelection, change, swatch,
+  options, pinnedRole, fixedRole, availableRoles, proposals, hasSelection, change, swatch,
 }) {
   const { roles, includeProposed } = options;
   const toggleRole = role => {
@@ -34,8 +34,8 @@ export function placeLegend({
       swatch(role), h("span", { text: role === "unknown" ? "Unknown place role" : placeRoles[role] }))),
     (includeProposed || options.unknownPlaceProposals) && h("span", { class: "wg-proposals-active" },
       h("span", { class: "wg-proposal-key", "aria-hidden": "true" }), "Proposed evidence"),
-    !isCube && unknownRoleNote);
-  return { roleLegend, unknownRoleNote, toggleProposals };
+    unknownRoleNote);
+  return { roleLegend, toggleProposals };
 }
 
 export function cameraControls({ isCube, perspectives, change, europeButton, worldButton }) {

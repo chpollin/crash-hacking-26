@@ -103,7 +103,7 @@ async function main() {
     await page.getByRole("searchbox").fill("Graz");
     assert.deepEqual(await row.evaluateAll((rows) => rows.map((r) => r.dataset.recordId)), ["33"]);
     await page.getByRole("button", { name: "Object 33", exact: true }).click();
-    await page.getByRole("link", { name: "Open original record" }).waitFor();
+    await page.getByRole("link", { name: /^Original record/ }).waitFor();
     assert.equal(await page.locator(".ws-object-metadata details[open]").count(), 0);
     assert.deepEqual(await page.locator('tr[data-record-id="33"] + tr .ws-source-types li').allTextContents(),
       ["Fotografie", "Unmapped"]);
@@ -122,12 +122,12 @@ async function main() {
     for (const [id, allowed] of [[0, true], [1, true], [2, false], [3, true], [4, false]]) {
       await page.getByRole("button", { name: `Object ${id}`, exact: true }).click();
       const dialog = page.locator(".ws-explorer-detail");
-      await dialog.getByRole("link", { name: "Open original record" }).waitFor();
+      await dialog.getByRole("link", { name: /^Original record/ }).waitFor();
       assert.equal(await dialog.locator("img").count(), Number(allowed));
       if (allowed) {
-        assert.equal(await dialog.locator("figcaption").getByRole("link", { name: "Open original record" })
+        assert.equal(await dialog.locator("figcaption").getByRole("link", { name: /^Original record/ })
           .getAttribute("href"), "https://example.com/object");
-        assert.equal(await dialog.getByRole("link", { name: "Open original record" }).count(), 1);
+        assert.equal(await dialog.getByRole("link", { name: /^Original record/ }).count(), 1);
         assert.equal(await dialog.getByRole("link", { name: "Image rights" }).count(), 1);
       }
       await page.keyboard.press("Escape");
@@ -137,7 +137,7 @@ async function main() {
     await page.getByText("Image could not be loaded.").waitFor();
     assert.equal(await page.locator(".ws-image-unavailable").count(), 1);
     await page.getByRole("link", { name: "Image rights" }).waitFor();
-    await page.getByRole("link", { name: "Open original record" }).waitFor();
+    await page.getByRole("link", { name: /^Original record/ }).waitFor();
     await page.getByRole("button", { name: "Save to basket: Object 5" }).click();
     await page.getByRole("button", { name: "Remove from basket: Object 5" }).click();
     const disclosure = page.getByRole("button", { name: "Object 5", exact: true });
@@ -149,7 +149,7 @@ async function main() {
     await page.getByRole("button", { name: "Basket", exact: true }).click();
     assert.equal(await page.locator(".ws-explorer-status").textContent(), "3 saved objects, 2 collections");
     await page.getByRole("button", { name: "Object 33", exact: true }).press("Enter");
-    await page.getByRole("link", { name: "Open original record" }).waitFor();
+    await page.getByRole("link", { name: /^Original record/ }).waitFor();
     await page.keyboard.press("Escape");
     assert.equal(await page.locator(":focus").textContent(), "Object 33");
     await page.getByRole("searchbox").fill("Object 33");
