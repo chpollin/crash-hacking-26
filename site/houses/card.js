@@ -38,17 +38,19 @@ function line(t, key, value, state, asked, choose, result) {
   );
 }
 
-/** The card: picture, title and one line per question. The last line asks for what the space-time cube needs. */
+/** The card: picture, title and one line per question. A last line says that the object has what the space-time cube needs. */
 export function card(t, house, asked, choose, results = []) {
   const object = house.typical;
   const [, , where, when] = object.values;
   // Quotation marks say that a value is the wording of the catalogue.
-  const quoted = (value) => (value === null ? t.missing : t.quote[0] + cut(value) + t.quote[1]);
+  const quoted = (value, key) => (value === null ? t.missing[key] : t.quote[0] + cut(value) + t.quote[1]);
   const forCube = where && when ? "both" : where ? "time" : when ? "place" : "none";
+  // A missing place or time is said above already. The line then stays only while its question is open.
+  const cube = (forCube === "both" || asked === "where-when") && line(t, "where-when", t.cubeLine[forCube], forCube === "both" ? "" : "missing", asked, choose, results[4]);
   return [
     picture(t, house.name, object),
     h("h3", {}, h("a", { href: recordUrl(object.id), target: "_blank", rel: "noopener", text: cut(object.title) })),
-    h("ul", { class: "lines" }, [...QUESTIONS.map((key, i) => line(t, key, quoted(object.values[i]), object.values[i] === null ? "empty" : "", asked, choose, results[i])), line(t, "where-when", t.cubeLine[forCube], forCube === "both" ? "" : "missing", asked, choose, results[4])]),
+    h("ul", { class: "lines" }, [...QUESTIONS.map((key, i) => line(t, key, quoted(object.values[i], key), object.values[i] === null ? "missing" : "", asked, choose, results[i])), cube].filter(Boolean)),
   ];
 }
 

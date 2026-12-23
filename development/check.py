@@ -104,8 +104,6 @@ def check(base: str) -> None:
 
         page.goto("/collections/?view=collections")
         expect(page.locator("body")).to_contain_text("Albertina")
-        page.goto("/collections/?view=ledger")
-        expect(page.locator("body")).to_contain_text("Mosaic")
         if page.locator('#versions option[value="/offline/"]').count():
             page.goto("/offline/?view=cube&open=geonames-2761367")
             expect(page.locator("#drawer")).to_contain_text("Wien", timeout=25000)

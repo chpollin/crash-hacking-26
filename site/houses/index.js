@@ -4,14 +4,12 @@ import { resultsOf, usable } from "./becomes.js";
 import { card, cubeLink, whyNoCube } from "./card.js";
 import { details } from "./details.js";
 import { createFigure } from "./figure.js";
-import { ASKS, CHECKS, QUESTIONS, bySize, columnsOf, joint, share, sumOf } from "./model.js";
+import { ASKS, CHECKS, NO_FIELD, QUESTIONS, bySize, columnsOf, joint, share, sumOf, withoutEmpty } from "./model.js";
 import { STRINGS } from "./strings.js";
 
 /** The first picture: an object with an image, a maker and a year, and without a place. */
 const FIRST = { house: "albertina", asked: "where" };
 const LANGUAGE = "institutions-language";
-/** How many of the largest houses are named below a column. More columns leave room for fewer. */
-const named = (columns) => Math.max(1, Math.min(3, 7 - columns));
 
 let loaded = null;
 
@@ -85,7 +83,7 @@ function skeleton(t) {
  * Mount the view. `address` holds the raw values of the URL, `setAddress` receives them after
  * each change and `languageLink` gives the way to the same picture in the other language. `cube`
  * holds the houses with openly licensed objects and how many of these the space-time cube draws,
- * `openCube` shows them. `processing` gives the counts of Provenance by house and the processed
+ * `openCube` shows them. `processing` gives the counts of the processing by house and the processed
  * record of an object, or is missing in a build without these counts.
  */
 export async function renderHouses({ container, page, address, setAddress, languageLink, cube, openCube, processing, signal }) {
@@ -105,7 +103,6 @@ export async function renderHouses({ container, page, address, setAddress, langu
   const largestFirst = bySize(houses);
   let state = readState();
   let columns = null;
-  let drawn = null;
   let rows = null;
   let results = [];
   let notice = null;
@@ -162,9 +159,9 @@ export async function renderHouses({ container, page, address, setAddress, langu
   function infoText() {
     const { check } = view();
     const inCube = state.asked === "where-when" && [t.hint.cube, whyNoCube(t, houseNow(), state.asked, cube.get(state.house))];
-    if (check === "becomes") return [t.hint.becomes(num(rows?.size ?? 0)), state.asked === "where" && t.hint.map].filter(Boolean).join(" ");
-    const word = check === "meaning" ? t.hint.meaning[state.asked] : check === "link" && t.hint.link;
-    return [inCube, word, state.asked.startsWith("where") && t.place, t.portal].flat().filter(Boolean).join(" ");
+    if (check === "becomes") return [t.hint.square, t.hint.becomes(num(rows?.size ?? 0)), t.hint.nearly, state.asked === "where" && t.hint.map].filter(Boolean).join(" ");
+    const word = { there: t.hint.nearly, form: t.hint.form, meaning: t.hint.meaning[state.asked], link: t.hint.link }[check];
+    return [t.hint.square, inCube, word, state.asked.startsWith("where") && t.place, t.portal].flat().filter(Boolean).join(" ");
   }
 
   const sum = (members) => members.reduce((n, list) => n + list.length, 0);
@@ -178,47 +175,33 @@ export async function renderHouses({ container, page, address, setAddress, langu
       const part = usable(rows.get(house.id), state.asked);
       return `${house.name}: ${t.usable(t.shareOf(t.noun[state.asked], part ? percent(part) : null, num(sizeOf(house)), sizeOf(house) === 1))}`;
     }
-    if (view().check !== "there") return `${house.name}: ${columnName(columns.keys[columns.at(house)])}`;
+    if (view().check !== "there") return `${house.name}: ${columnName(columns.keys[columns.at(house)])}, ${t.objects(num(house.n), house.n === 1)}`;
     const part = share(house, view().asked);
     return `${house.name}: ${t.shareOf(t.noun[state.asked], part ? percent(part) : null, num(house.n), house.n === 1)}`;
   }
 
+  /** Soft hyphens for the narrow columns of a phone, because browsers hyphenate German only in part. */
+  const breakable = (text) => t.breaks.reduce((all, word) => all.replace(word.replaceAll("|", ""), word.replaceAll("|", "\u00ad")), text);
+
   /** Name of a column by its key, such as "steps.3", "form.0" or "none". */
   function columnName(key) {
     const [group, at] = key.split(".");
-    if (group === "none") return t.columns.none;
+    if (group === "none") return t.none[state.asked];
     return group === "form" ? forms[state.asked][at] : t.columns[group][at];
-  }
-
-  /** What stands behind a column of meaning. The words alone were not understood. */
-  function explained(key) {
-    const [group, at] = key.split(".");
-    return group === "meaning" && h("span", { class: "why", text: t.explain[state.asked][at] });
-  }
-
-  /** The largest houses of a column by name, and the chosen house in its column. A click opens one. */
-  function namesOf(members, count) {
-    const chosen = members.find((house) => house.id === state.house);
-    const shown = members.slice(0, count);
-    if (chosen && !shown.includes(chosen)) shown.splice(count - 1, 1, chosen);
-    return h("ul", { class: "named" }, shown.map((house) => h("li", {}, h("button", { type: "button", "data-key": house.id, "aria-pressed": String(house === chosen), onclick: () => change({ house: house.id }) }, house.name, " ", h("span", { class: "n", text: t.objects(num(sizeOf(house))) })))));
-  }
-
-  function renderColumns(members) {
-    replaceKeepingFocus($("columns"), columns.keys.map((key, c) => h("li", {}, h("span", { class: "count n", text: num(members[c].length) }), h("span", { class: "unit", text: ` ${t.unit(members[c].length)}` }), h("span", { class: "label", text: columnName(key) }), explained(key), namesOf(members[c], view().check === "becomes" ? 2 : named(columns.keys.length)))));
   }
 
   function renderFigure() {
     columns = columnsOf(view(), page.forms[state.asked]?.length, (house) => usable(rows.get(house.id), state.asked));
     const shown = view().check === "becomes" ? largestFirst.filter((house) => rows.has(house.id)).toSorted((a, b) => sizeOf(b) - sizeOf(a)) : largestFirst;
+    if (view().check === "form") columns = withoutEmpty(columns, shown);
     const { members, between } = figure.draw(shown, columns, state.house, view().check !== "form");
     $("question").textContent = wording(members);
-    drawn = members;
     root.style.setProperty("--asked", state.asked === "where-when" ? "color-mix(in oklab, var(--ask-where), var(--ask-when))" : `var(--ask-${state.asked})`);
     const list = $("columns");
     list.style.gridTemplateColumns = `repeat(${columns.keys.length}, minmax(0, 1fr))`;
     list.style.columnGap = `${between}px`;
-    renderColumns(members);
+    // One number and one short line. The unit stands once and is repeated for a screen reader only.
+    list.replaceChildren(...columns.keys.map((key, c) => h("li", {}, h("span", { class: "count n", text: num(members[c].length) }), h("span", { class: c ? "visually-hidden" : "unit", text: ` ${t.unit(members[c].length)}` }), h("span", { class: "label", text: breakable(key.startsWith("meaning.") ? t.said[state.asked][key.split(".")[1]] : columnName(key)) }))));
     $("described").textContent = answerOf(houseNow());
   }
 
@@ -232,8 +215,9 @@ export async function renderHouses({ container, page, address, setAddress, langu
     $("checks").hidden = checksOf(state.asked).length < 2;
     replaceKeepingFocus($("checks"), checksOf(state.asked).map((key) => h("button", { type: "button", "data-key": key, "aria-pressed": String(key === check), onclick: () => change({ check: key }), text: t.checks[key] })));
     $("about").textContent = t.asks[state.asked][check];
-    // This check leaves most houses out, so the page says so where the squares are.
-    $("counted").textContent = check === "becomes" ? t.counted(num(rows.size)) : "";
+    // Processing leaves most houses out, and the place has no field that says what it means. Both
+    // explain the columns, so they stand where the squares are.
+    $("counted").textContent = check === "becomes" ? t.counted(num(rows.size)) : check === "meaning" && NO_FIELD.has(state.asked) ? t.noField : "";
     $("info-text").textContent = infoText();
     const parts = details(t, { num, percent }, house, view(), forms, rows?.get(house.id)).filter(Boolean);
     if (notice) parts.push(h("p", { class: "hint", text: notice }));
@@ -273,7 +257,6 @@ export async function renderHouses({ container, page, address, setAddress, langu
     if (other) renderFigure();
     else {
       figure.select(state.house);
-      renderColumns(drawn);
       $("described").textContent = answerOf(houseNow());
     }
   }

@@ -2,7 +2,7 @@
 import { h } from "../shared/dom.js";
 import { cut, recordUrl } from "./card.js";
 import { statesOf } from "./becomes.js";
-import { FILLED, QUESTIONS } from "./model.js";
+import { FILLED, NO_FIELD, QUESTIONS } from "./model.js";
 
 /** A value as it stands in the catalogue, linked to its record in Kulturpool. */
 function quote(t, [, value, title, id]) {
@@ -53,11 +53,12 @@ export function details(t, { num, percent }, house, { asked, check }, forms, row
   const key = QUESTIONS[asked[0]];
   if (check === "becomes") return [row && shares(t, percent, { n: row.count }, statesOf(t, row, key).map(({ label, n, made }) => [label, n, null, !made]))];
   const answer = house.answers[key];
-  const without = [t.columns.none, house.n - answer.states[FILLED]];
-  if (check === "link") return [shares(t, percent, house, [[t.link[0], answer.linked], [t.link[1], answer.states[FILLED] - answer.linked], without])];
+  // Hollow like the square of a house without an answer.
+  const without = [t.none[key], house.n - answer.states[FILLED], null, true];
+  if (check === "link") return [shares(t, percent, house, [[t.link[0], answer.linked], [t.link[1], answer.states[FILLED] - answer.linked], without].filter(([, n]) => n))];
   if (check === "meaning") {
     const fields = answer.fields.map(([name, n]) => `${name} (${percent(n / house.n)})`).join(", ");
-    return [shares(t, percent, house, [...answer.meanings.map((n, k) => [t.columns.meaning[k], n]), without]), fields && h("p", { class: "hint", text: t.field(fields) })];
+    return [shares(t, percent, house, [...answer.meanings.map((n, k) => [t.columns.meaning[k], n]).slice(NO_FIELD.has(key) ? 1 : 0), without].filter(([, n]) => n)), fields && h("p", { class: "hint", text: t.field(fields) })];
   }
   return [
     shares(t, percent, house, [...forms[key].map((form, k) => [form, answer.forms[k], answer.examples[k]]), without].filter(([, n]) => n)),

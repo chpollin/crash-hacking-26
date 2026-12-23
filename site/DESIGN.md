@@ -4,7 +4,7 @@ Space Time ([Kulturpool](https://kulturpool.at/)) Cube lets a researcher choose 
 
 ## Local retrospective
 
-The [local builder](../development/build.py) produces the retrospective outside the public site. The German and English prototypes use the published pilot records. The version menu preserves a selected record where both editions understand its placement. The combined cube and the published pilot share the full query. The December collections, the provenance mosaic, the Basel example and the offline geographic subset have separate selections.
+The [local builder](../development/build.py) produces the retrospective outside the public site. The German and English prototypes use the published pilot records. The version menu preserves a selected record where both editions understand its placement. The combined cube and the published pilot share the full query. The December collections, the Basel example and the offline geographic subset have separate selections.
 
 The regional edition opens on Central Europe with the full time range. Europe widens the extent and Home restores the regional window. The previous combined edition opens on Europe and limits the cube to dates from 1400. Use Defaults to restore the initial settings of the selected cube.
 
@@ -172,26 +172,15 @@ The build writes the catalogue after the shards. The browser checks the build ve
 
 ## Provenance view
 
-Workspace view Provenance (working name in the paper: Herkunftsbuch, provenance ledger). The first form, a table of bars, was planned and built on 9 December 2026. The same evening the human operator asked for a picture with less text, and the view now opens as a mosaic with the table as its fallback ([testing](../knowledge/testing.md#provenance-view)). The counting contract below is unchanged.
+The human operator had the view Provenance removed on 23 December 2026, relayed by the coordinating session: "das kann mal ganjz weg. das verstehe ich gar nicht udn schaut nicht gut aus". It showed the counts below as four mosaics with textures for the states and a table as fallback. `65e9596` is the last commit that contains it, with its full design in this section. An address with `view=ledger` opens Institutions.
 
-### Reader, question and name
+The counts stay. The question Processing of [Institutions](#institutions) reads them, and [data.md](../knowledge/data.md#provenance-shares-in-the-workspace) explains how they differ from the data profile. This section holds what they count. The heading keeps its name because `site/workspace_ledger.py` cites it, and a change to that file would change the build version.
 
-- Readers: someone checking how far the workspace rests on the sources, including readers of the paper, and curators ([personas](../knowledge/specification.md#epics-and-user-stories)).
-- Tasks: see at a glance which collections supplied their values and which needed a rule or an LLM (Large Language Model); compare one collection across date, place, person and object type; look up the counts, producers and reasons of one collection in one column; open a collection's objects in Explore.
-- Question: which share of date, place, person and object type did the institutions supply themselves, and what did a rule or an LLM have to add so that the objects of many institutions stand in one view?
-- Navigation label "Provenance", page title "Provenance of values by collection". "Ledger" and "Mosaic" are working names; "Ledger" stays out of the interface (yardstick rule 34), and "Mosaic" names only the form switch.
-
-### Direction of the human operator, 9 December 2026
-
-On the first build of the view the human operator said: "Das ist irgendwie interessant vom Stil her, ist mir aber auch zu textlastig, aber das hat was Interessantes. Das können wir irgendwie weiterdenken." On the table view of the sister project the same day: "das ist keine echte Info-Vis, viel zu viel Text. Ich will so was Cooles wie den Cube." In the coordinating session's reading, what he liked is the texture language for the origin of a value. The direction agreed with him through the coordinating session is decided: the view becomes a picture first, each collection an area sized by its objects and filled with the textures of its states, four such mosaics side by side for the four columns with identical collection positions, almost no text on screen, the legend as the filter, figures only in one detail, and the table kept as fallback and lookup. The refinements under the next headings are the building session's own and stand open to his review.
-
-On 22 December 2026 the human operator said of the mosaics, relayed by the coordinating session: "das sit wirklich perfekt? ich fiden nicht! das mus soptimeri twerde." Status: open. A concept comes first, and the view stays as it is until the operator has chosen a direction.
+Three observations from its readers stay useful. Seven textures at once were not understood without the legend. "Unreadable" misled, because most of these values are legible and only their link or class is missing, so the words on screen became "not assigned". A missing field and a field in which the source states "unknown" were confused.
 
 ### Counting unit and states
 
-The word on screen for the state Unreadable is "Not assigned" since 22 December 2026. Most values in this state are given and legible, and only their link or their class is missing. The identifier `unreadable` stays in data and addresses.
-
-The unit is the catalogue object (Kulturpool ID). Each object receives exactly one state per column. Several values of one object are resolved by a fixed precedence: Supplied, Normalised, Rule, LLM, Unreadable, Absent, None. An object therefore counts at the strongest value through which it enters the shared view, the states are disjoint, and every cell sums to the collection's object count (composition mode, rule 38). Areas, bars and legend show the states in the order Supplied, Normalised, Unreadable, Rule, LLM, Absent, None.
+The unit is the catalogue object (Kulturpool ID). Each object receives exactly one state per column. Several values of one object are resolved by a fixed precedence: Supplied, Normalised, Rule, LLM, Unreadable, Absent, None. An object therefore counts at the strongest value through which it enters the shared view, the states are disjoint, and every cell sums to the collection's object count (composition mode, rule 38).
 
 | Column | Supplied | Normalised | Unreadable or unresolved | Rule | LLM | Absent (source states none) | None (no field) |
 |---|---|---|---|---|---|---|---|
@@ -200,102 +189,40 @@ The unit is the catalogue object (Kulturpool ID). Each object receives exactly o
 | Person | claim with asserted authority identity | claim whose identity link is proposed | name without authority identity | statement with origin `rule` | statement with LLM origin | every `creator` and `contributor` value a placeholder | no person field |
 | Object type | none, see decision 7 | mapped by a rule of `site/workspace_types.json` | `dc:type` value no rule maps | the `hasType` pilot, not integrated | none produced | every `dc:type` value a placeholder | only the EDM category or nothing |
 
-Absent for place and person needs the source records and the raw sample, because placeholders never become statements. A workspace build without `--source-records` and `--raw-sample` therefore publishes no aggregate, and the view is omitted.
-
-### The seven state styles
-
-One drawing per state, defined once and used by the legend, the mosaic, the table bars and the detail. Tokens in `site/shared/tokens.css` (`--state-*`), fills in `site/shared/states.css`, patterns and the swatch in `site/shared/state-marks.js`. A legend swatch is the same drawing as the area it names, framed like a tile; the browser check compares their computed fills.
-
-| State | Word on screen | Full wording (tooltip, about panel, table text) | Mark |
-|---|---|---|---|
-| Supplied | Supplied | Supplied by the institution | solid `--state-supplied` (ink) |
-| Normalised | Normalised | Supplied, normalised by a rule | ink with 45° hatching in `--state-hatch` (dark hatch) |
-| Unreadable | Not assigned | Supplied, not linked or assigned by this tool | ink dot raster on the ground |
-| Rule | By rule | Added by a rule (proposal) | 45° hatching in `--state-hatch` on the ground (light hatch) |
-| LLM | By LLM | Added by an LLM (proposal) | solid `--state-llm` (orange) |
-| Absent | Stated none | The source states none | `--state-absent` grey with fine horizontal ground rules |
-| None | No field | No field for this value | empty ground inside the frame |
-
-The frame (`--state-frame`, 3.7:1 on the ground) marks one collection's objects, so an empty area inside it reads as "no field". Two findings of fresh readers shaped the styles. The first form drew Unreadable as a dot raster with an outline and No field as a dotted outline, which a reader could not tell apart at small size; No field is now the empty frame and Unreadable the only dotted fill. In greyscale the solid LLM orange and a solid grey for Stated none differed only by lightness; Stated none now carries horizontal rules. The solids form a lightness ladder (ink, LLM, Stated none, ground) with at least 1.6:1 between neighbours, which `tests/site/test_palette.py` checks; `--state-hatch` (2.8:1) never stands without its hatching. Meaning never rests on colour alone.
-
-### Mosaic
-
-- Four panels in the order Date, Place, Person, Object type, each headed by its column word. In each panel every collection is one area of a squarified treemap; the layout is computed once and shared, so a collection stands at the same place in all four panels. Areas follow the object count. A collection smaller than 36 square pixels is raised to that size so it stays visible and selectable; the other areas shrink by the same small amount. No collection is pooled into a rest.
-- Inside an area the states stand as horizontal bands from top to bottom in the state order, in every area alike, so bands compare across areas. A second fresh reader found mixed band directions hard to compare.
-- Collection names stand only in the first panel and only where at least ten characters fit; otherwise the name appears in the tooltip on hover and in the detail. Each area's position identifies the collection in the other panels.
-- On screen: the title, the fixture notice when the build carries the test marker ("Fixture build, not the holding"), the form switch Mosaic or Table, an info button, the legend, the four column words, and names in large areas. The explanatory sentence, the full state wordings and the link "How these shares differ from the data profile" to [data.md](../knowledge/data.md#provenance-shares-in-the-workspace) sit in the info panel.
-- Legend: seven toggles, each swatch with its word and the full wording as tooltip. Choosing one fades every other state to 7 % in all panels and outlines the chosen state's bands in ink, which keeps even No field visible.
-- Selecting an area (click, or Enter on the active area) outlines the collection in burgundy in all four panels, thicker in the chosen column, and opens one detail below the picture. A column word opens the detail of all collections in that column.
-- Detail: the collection name, the column and its object count, then per state the swatch, the word, the object count, the share, the producers with their object counts ("read by", "normalised by" or "added by" according to the state; an object with two producers counts for both) and the reasons (one per object). Actions: "Open the N objects in Explore", which commits the collection as working set, and "Counts (JSON)". All collections carry no Explore action.
-- Keyboard: the mosaic is one listbox with one tab stop. Its options are the column words and the areas. Arrow keys move to the nearest area in their direction within a panel; at a panel's edge left and right continue with the same collection in the next panel, and up reaches the column word. Home and End reach the largest and the smallest collection. Enter or Space opens the detail, Escape closes it and returns to the area. The active collection is outlined in all panels while the mosaic has focus.
-- Layout: four panels in one row from 48 rem, two by two below. The panel height follows the viewport (`clamp(13rem, 100dvh − 16.5rem, 36rem)`; two by two `clamp(9rem, 52vw, 20rem)`).
-
-### Table
-
-The table is the fallback and the lookup, and the recommended path for a screen reader, reached by the form switch. It lists every collection by size with its object count and one bar per column in the same state styles, and All collections in the footer. The table has the grid role; cells take a roving tab stop, arrow keys move, Enter opens the detail row under the row and Escape closes it. Each cell carries the state counts as hidden text. The table scrolls in its own container with the collection names sticky; no text overlaps from 320 px and at 200 % zoom. The share chips inside the bars were removed; shares stand in the detail. The mosaic's options carry the same counts in their accessible names.
-
-### Address
-
-`view=ledger`, `ledgerForm=table` for the table, `ledgerState=<state>` for the highlighted state and `ledgerCell=<collectionId>.<column>` or `ledgerCell=all.<column>` for the open detail. The earlier `ledgerRows=all` opens the table, which now lists every collection. Every figure of the paper keeps a stable address.
-
-### Data contract, budgets and accessibility
-
-- `workspace/ledger-<hash>.json`, content-addressed like every shard and named in the catalogue under `ledger`: `{buildVersion, schemaVersion, unit: "object", columns, states, precedence, rows: [{collectionId, count, cells, producers, reasons}], total}`. The state function and the accumulator live in `site/workspace_ledger.py`. The index tuple stays `tuple-v1`.
-- Budgets: title, notice, form switch and info button in one row, the legend in a second; density profile `work`; at 1280 px at most two layout rows before the figure, the figure begins by 220 px and uses at least 90 % of the width; at 360 px at most three rows before the figure and the figure begins by 360 px.
-- Shown: names, the counts and shares in the detail, and the producer identifiers there. Evidence only: build version, file paths and statement IDs, reachable through "Counts (JSON)".
-- Left out: time distribution, image rights, relations, benchmark judgements, the status `confirmed` (no stage sets it; it becomes its own state when it appears) and the material outside the OPEN holding.
-- Drawing: inline SVG with shared pattern definitions. With the 36 collections of the OPEN holding the four panels hold about 400 shapes, and a redraw takes about 10 ms in local Chromium. Rendering libraries were weighed and not needed (journal entry of 9 December).
-
-### State styles in the space-time cube (proposal)
-
-The cube draws geographic groups on a 2D canvas (`site/workspace/geography-canvas.js`) with its own projection; no 3D library is involved. A group already distinguishes recorded from proposed evidence by a dashed outline, and `site/shared/dom.js` holds the origin glyphs of the research figures. The seven states could become point styles there:
-
-| State | Point style |
-|---|---|
-| Supplied | filled ink disc |
-| Normalised | filled disc with an inner ring in `--state-hatch` |
-| Unreadable | not drawn (no coordinate or no usable date); counted in the cube's unplaced remainder |
-| Rule | hollow disc with a solid `--state-hatch` ring |
-| LLM | filled `--state-llm` disc with a dashed outline |
-| Absent, None | not drawn; counted with the records without place or date |
-
-The step is not built. A cube mark is a group of records whose place and date may come from different states, so a mark would need either one style per group (its weakest state, as `kp:placementOrigin` does for placements) or a split mark. The client index does not yet carry the state per record and column; the state function runs only in `site/workspace_ledger.py`. The step therefore needs a per-record state shard (the open extension below) and a decision by the human operator whether the cube should show the origin of the place, of the date or of both. The colours and tokens are ready to be read with `token("--state-*")`.
+Absent for place and person needs the source records and the raw sample, because placeholders never become statements. A workspace build without `--source-records` and `--raw-sample` therefore publishes no aggregate, and Processing is left out.
 
 ### Decisions of the coordinating session, 9 December 2026
 
-The coordinating session took these decisions on the human operator's instruction to decide what it can decide itself. They are not decisions of the human operator and stand outside the [decision register](../knowledge/plan.md#decisions); the human operator can overrule each of them.
+The coordinating session took these decisions on the human operator's instruction to decide what it can decide itself. They are not decisions of the human operator and stand outside the [decision register](../knowledge/plan.md#decisions); the human operator can overrule each of them. Two further ones concerned the removed view alone.
 
-1. A plain year or ISO date read by a rule without interpretation counts as Supplied; every other rule-read span as "Supplied, normalised by a rule". This is a setting, and the view's linked explanation says so.
+1. A plain year or ISO date read by a rule without interpretation counts as Supplied; every other rule-read span as "Supplied, normalised by a rule". This is a setting.
 2. The current location is not a place of the object and stays out of the Place column.
 3. Every object counts once per column at its strongest value, in the fixed precedence above.
-4. The thirty smaller collections form one rest row by default; all rows can be shown. Superseded by the human operator's direction of 9 December: no collection is pooled.
-5. Kulturpool's own derived date (`dateMin`) is not shown as a producer, because the pipeline does not carry it. Open extension.
-6. Provenance enters the header navigation.
-7. Object type has no Supplied state; the workspace's type mapping counts as normalised by a rule.
-8. `depicted-only` and open-bounded dates count as unreadable or unresolved, with the reason in the detail row.
+4. Kulturpool's own derived date (`dateMin`) is not counted as a producer, because the pipeline does not carry it.
+5. Object type has no Supplied state; the workspace's type mapping counts as normalised by a rule.
+6. `depicted-only` and open-bounded dates count as unreadable or unresolved, with the reason in the aggregate.
 
-### Open extensions
+### Data contract
 
-- A state shard per collection (four characters per object in index order) for exact drill-downs from a single area into Explore and for the cube point styles.
-- Kulturpool's derived date as a producer of its own, once the pipeline carries it as a span (decision 5).
-- The reason for an unresolved place, once stage 4 writes it into the graph ([plan](../knowledge/plan.md#display-and-provenance)).
-- A treemap that groups collections by institution type or region, if the human operator wants neighbourhoods to mean something; today position follows size only.
+`workspace/ledger-<hash>.json`, content-addressed like every shard and named in the catalogue under `ledger`: `{buildVersion, schemaVersion, unit: "object", columns, states, precedence, rows: [{collectionId, count, cells, producers, reasons}], total}`. The state function and the accumulator live in `site/workspace_ledger.py`, `site/workspace/ledger-model.js` checks the file when the view loads it. The index tuple stays `tuple-v1`. The status `confirmed` is not counted, because no stage sets it.
+
+Open extensions are a state per object in the index, Kulturpool's derived date as a producer of its own, and the reason for an unresolved place, once stage 4 writes it into the graph ([plan](../knowledge/plan.md#display-and-provenance)).
 
 ## Institutions
 
 The view Institutions (`?view=institutions`, code in [`site/houses/`](houses/index.js)) shows how all institutions of the export say what, who, where and when. It is the last entry of the workspace navigation and the second button on Home, because it was added after the hackathon and counts all institutions and not a chosen set. The language follows the address, then the last choice, then the browser, and holds for this view alone. The human operator commissioned it on 22 December 2026, after asking to think the concept through again, and has not yet accepted it. Code and knowledge documents call an institution a house. The rules behind the counts are in the [field use analysis](../knowledge/field-use-analysis.md).
 
 - Question: what does a catalogue say of one object, and in how many houses is it the same?
-- Entry: one real object with its picture, its title and five lines, namely What, Who, Where, When, and For the cube, which says whether the object has the place and the time the space-time cube needs. A line shows the wording of the catalogue in quotation marks, or "not in Kulturpool" in a white box with an outline, drawn like the square of a house without an answer. A click on a line puts that question to all houses. The first object is a print of the Albertina with a kind, a maker and a year and without a place, so the reader sees a missing answer before any figure.
+- Entry: one real object with its picture, its title and four lines, namely Kind, Person, Place and Time. A line shows the wording of the catalogue in quotation marks, or "Kulturpool names none" in grey. This wording names the portal, so it accuses no institution, and it does not say that the object lies outside Kulturpool. A fifth line, For the cube, appears when the object has the place and the time the space-time cube needs, and stays while its question is open. For any other object it would only repeat the missing place or time. A click on a line puts that question to all houses. The first object is a print of the Albertina with a kind, a maker and a year and without a place, so the reader sees a missing answer before any figure.
 - Example of a house: `analysis/house_typical.py` picks for each house an object with its most frequent combination of answers. Among these it prefers one with a picture that may be shown, a short title and short values. The object stands for the usual record and is no judgement of the collection.
 - Pictures: only a digital object of type image with one free rights statement, or with CC BY and a named credit. The museum serves the picture itself, and the name of the house and the licence stand below it. CC BY shows the credit in its own wording. Hosts that refuse the embedding of their pictures are respected, so Wien Museum and Belvedere show none.
-- Figure: a square is a house. The column tells for how many of its objects the house answers. The four steps are none, less than half, half or more, and nearly all, which begins at 95%. The largest houses stand at the foot of a column and are named below it with their number of objects, because a square alone hides that one house gives a single object and another hundreds of thousands. A click on a name opens the house. The chosen house is named in its column with a small ring, and on the phone it is the only name there. Hollow squares have no answer, and the shade darkens with the step. The same holds for meaning and linking. The forms are kinds and have one shade. One hue belongs to one question.
-- Text: the surface names things and explains nothing. The human operator marked every explaining sentence for removal on 22 December 2026. The heading and a description of the chosen house remain for screen readers. The name and share of a house stand in the tooltip of its square. What a reader needs to judge the counts, namely which place is meant, that today's location does not count and that institutions can know more than Kulturpool shows, stands behind the one info icon beside the name of the question. Both open on hover, keyboard focus and tap.
+- Figure: a square is a house. The column tells for how many of its objects the house answers. The four steps are never, under half, half or more, and nearly always, which begins at 95%. Below a column stand only the number of houses and one short line. The larger house stands first and lowest. The chosen house has a ring, and a line leads from it to its name below the squares, where the name covers no other house. The name and the number of objects of every other house appear on pointing, with the arrow keys and on tap. Hollow squares have no answer, and the shade darkens with the step. The same holds for meaning and linking. The forms are kinds and have one shade, and a form that is the most frequent of no house has no column. One hue belongs to one question.
+- Text: the surface names things and explains nothing. The human operator marked every explaining sentence for removal on 22 December 2026. The heading and a description of the chosen house remain for screen readers. The name and share of a house stand in the tooltip of its square. What a reader needs to judge the counts, namely what a square is, where nearly always begins, which place is meant, that today's location does not count and that institutions can know more than Kulturpool shows, stands behind the one info icon beside the name of the question. Both open on hover, keyboard focus and tap.
 - Line and figure: the ground of the chosen line runs across the gap into the ground of the figure, so the figure reads as the answer to the line. On the phone the same colour has to do this alone.
-- Closer look: the heading above the figure is the question the figure answers, such as "Is a place given?". The tabs below it (Given, Form, Meaning, Link) change that question, namely whether something is given, how exact or in which form it is given, whether its meaning is stated and whether it is linked. What has no check of meaning, because no rule decides it. For the cube has no closer look. The details of the chosen house follow only for these checks.
+- Closer look: the heading above the figure is the question the figure answers, such as "How often is a place given?". Never, under half and nearly always answer it, so the columns need no further words. The tabs below it (Given, Form, Meaning, Link) change that question, namely whether something is given, how exact or in which form it is given, whether its meaning is stated and whether it is linked. What has no check of meaning, because no rule decides it. For the cube has no closer look. The details of the chosen house follow only for these checks.
 - Shared routes: houses can reach Kulturpool through one delivery route and share a system or a mapping. The details say how many others are delivered together with the chosen house, so that a shared habit is not blamed on one house. The figure itself does not show it.
-- Meaning: the columns show the same value in each form, only “Wien”, “Entwurf: Wien” and “Herstellungsort: Wien”. Words such as “stated by the field” were not understood.
-- Variant, not decided: the fifth tab, Processing, shows what the processing made of the values. After an arrow each line of the example names the result, filled where this tool can use it and hollow where not, for example „Graz“ and "not yet on the map". The figure then holds only the houses with objects marked CC0 or public domain, which a line above it says with their number, and counts for how many of these objects the value is used, with the counts of the [Provenance view](#provenance-view). For the place the tab appears once one house has at least half of its objects in the cube. In a build with hardly any coordinates every house would stay empty, which would describe the build and not the houses. The code is `site/houses/becomes.js`. It stands beside Provenance, which keeps its mosaic, its place in the navigation and its address, until the human operator has decided. The rule that gives a year its role is visible in the example ("1882–1888, creation") and not in the counts, which call such a date supplied.
+- Meaning: the columns answer the question above them with an example, 'no, such as “Wien”' and 'yes, such as “Entwurf: Wien”'. The words "in the wording" alone were not understood by a reader and stay in the details of the chosen house. For the place there is no column for a field of its own. By Kulturpool's guide the place field holds the place an object shows or treats, and no field exists for the place of making ([data](../knowledge/data.md#fields-read-against-their-edm-meaning)). `analysis/house_where.py` therefore never counts such a field, and the column was empty by definition and said nothing about the houses. One sentence above the squares says this instead.
+- Processing: the fifth tab shows what the processing made of the values. After an arrow each line of the example names the result, on a tinted ground where this tool can use it and plain grey where not, for example „Graz“ and "not yet on the map". The figure then holds only the houses with objects marked CC0 or public domain, which a line above it says with their number, and counts for how many of these objects the value is used, with the counts of the [Provenance view](#provenance-view). For the place the tab appears once one house has at least half of its objects in the cube. In a build with hardly any coordinates every house would stay empty, which would describe the build and not the houses. The code is `site/houses/becomes.js`. It stood beside the view Provenance until that was removed. The rule that gives a year its role is visible in the example ("1882–1888, creation") and not in the counts, which call such a date supplied.
 - Movement: each house keeps its element and moves to its new column, so a chosen house can be followed. Reduced motion switches this off.
 - Way into the cube: it stands only under For the cube. It names the number the cube really draws, which `scripts/count-cube.mjs` writes into the catalogue with the rules of the workspace. A house without a drawable object gets a sentence with the reason and no link.
 - Language: the workspace navigation is German while this view is read in German. The choice survives a visit to another view.
@@ -319,9 +246,13 @@ The first two items concern Date shapes, a page of 22 December 2026 that drew ea
 - 2026-12-22, on the start of the view, relayed by the coordinating session: "das ist zu viel text oder? udn ich kenen mich ehrlich egsagt ncith wirjklich aus". Status: superseded by the version that begins with one object.
 - 2026-12-22, on the version that begins with one object, relayed by the coordinating session: "das is tbesser. aber kann dan das noch optimerien?" Status: implemented, awaiting review. The largest houses are named, the closer look stands above the figure, the last line says what the cube needs, the sentence that repeated the heading is gone, and the language stays chosen.
 - 2026-12-22, on a screenshot of the view with the explaining texts marked in yellow, relayed by the coordinating session: "alles was gelb markiert ist kann weg oder in icon ode rtool tips! udn inegsamt besser ind das ui integriert werden. wo sit das bei andern auch so? udn warum?" Rule: 25 (sentences below a figure). Status: implemented, awaiting review. Readers without knowledge of the project then missed a heading that says what is shown.
+- 2026-12-23, relayed by the coordinating session, on the names and figures below the columns: "so viele text unte den quadraten oder ?" Rule: 25 (sentences below a figure). Status: implemented, awaiting review. Number and one short line remain, everything else answers on pointing.
+- 2026-12-23, relayed by the coordinating session, a cropped picture of the line "Wo: nicht in Kulturpool" without words. The coordinating session read it as an objection to the wording and the frame. Status: implemented by its proposal, awaiting review.
+- 2026-12-23, relayed by the coordinating session, on the column for a field of its own under Place, Meaning: "warum guitb es heir 0 häußer ?" Rule: none (a column that is empty by definition). Status: implemented, awaiting review. Forms that lead in no house lost their column for the same reason.
 
 ## Operator feedback
 
+- 2026-12-23, on Provenance, relayed by the coordinating session: "das kann mal ganjz weg. das verstehe ich gar nicht udn schaut nicht gut aus". On 22 December on the same view: "das sit wirklich perfekt? ich fiden nicht! das mus soptimeri twerde." Status: the view is removed.
 - 2026-11-30, “auch heir stären die gränen kreise”. Map and cube now draw groups on one count scale and expose provenance through Filters and record details. Checked on desktop and phone in `2856b49`.
 - 2026-11-30, “das ist doch keine infovis.” The collection overview now compares periods across institutions. The paired view shows aligned decade distributions, with unknown dates and places counted separately. Each non-empty period opens its records.
 
@@ -329,8 +260,8 @@ The first two items concern Date shapes, a page of 22 December 2026 that drew ea
 
 Feedback of the human operator on this interface; the decisions it led to are in the register (see above). Rule numbers refer to "Messbare Gestaltungsregeln" of the vault yardstick "UI-Praxis für agentisch erzeugte Frontends".
 
-- 2026-12-09, Provenance view, verbatim via coordinator: "Das ist irgendwie interessant vom Stil her, ist mir aber auch zu textlastig, aber das hat was Interessantes. Das können wir irgendwie weiterdenken." Rules: 7 (one number per screen, legend in the control), 38 (composition). Status: fixed in the mosaic commit of 9 December (picture first, figures only in the detail, legend as filter); open for his screen review.
-- 2026-12-09, on the sister project's table view, verbatim via coordinator: "das ist keine echte Info-Vis, viel zu viel Text. Ich will so was Cooles wie den Cube." Rule: 42 (overviews the tasks need). Status: carried into the Provenance mosaic; the cube point styles are proposed, not built ([Provenance view](#state-styles-in-the-space-time-cube-proposal)).
+- 2026-12-09, Provenance view, verbatim via coordinator: "Das ist irgendwie interessant vom Stil her, ist mir aber auch zu textlastig, aber das hat was Interessantes. Das können wir irgendwie weiterdenken." Rules: 7 (one number per screen, legend in the control), 38 (composition). Status: superseded, the view is removed.
+- 2026-12-09, on the sister project's table view, verbatim via coordinator: "das ist keine echte Info-Vis, viel zu viel Text. Ich will so was Cooles wie den Cube." Rule: 42 (overviews the tasks need). Status: superseded, the view is removed.
 - 2026-11-30, paraphrase via coordinator: "ich will zuerst ein sehr gutes Design und UI haben. Ohne Text. Nur die Strukturen und Farben und Fonts." Rule: none. Status: fixed in 46db0a6 (three text-free variants).
 - 2026-11-30, paraphrase via coordinator: "B mit C-Elementen". Rules 39 (representations as a switch of one object) and 42 (each dimension as a linked overview). Status: fixed in 85ef88a.
 - 2026-11-30, paraphrase via coordinator: remove the subtitle "Offen lizenzierte Objekte nach Ort und Zeit." and the footer line from the main view; the credits move into an info panel opened from an info icon in the header. Rule: none. Status: fixed in 0b3e7f4 (info button and native dialog).

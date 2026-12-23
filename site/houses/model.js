@@ -8,6 +8,11 @@ export const QUESTIONS = ["what", "who", "where", "when"];
 export const ASKS = { what: [0], who: [1], where: [2], when: [3], "where-when": [2, 3] };
 export const CHECKS = ["there", "form", "meaning", "link", "becomes"];
 export const FILLED = 0;
+/**
+ * No field of Kulturpool says what a place stands for (analysis/house_where.py), so for the place a
+ * column of houses with a field of its own would be empty by definition and say nothing about them.
+ */
+export const NO_FIELD = new Set(["where"]);
 const HALF = 0.5;
 const NEARLY_ALL = 0.95;
 
@@ -39,13 +44,23 @@ export function columnsOf({ asked, check }, formCount, part) {
   if (check === "link") return { keys: ["none", "link.0", "link.1", "link.2"], at: without((a) => (a.linked === a.states[FILLED] ? 2 : Math.min(a.linked, 1))) };
   // The most specific form stands on the right, so the order of the data is reversed.
   const last = check === "form" ? formCount - 1 : 2;
+  const first = check === "meaning" && NO_FIELD.has(QUESTIONS[asked[0]]) ? 1 : 0;
   return {
-    keys: ["none", ...Array.from({ length: last + 1 }, (_, k) => `${check}.${last - k}`)],
+    keys: ["none", ...Array.from({ length: last + 1 - first }, (_, k) => `${check}.${last - k}`)],
     at: without((a) => last - largest(check === "form" ? a.forms : a.meanings)),
   };
 }
 
-/** Inside a column the larger house stands first and lowest, because the names below tell the largest. */
+/**
+ * Forms are kinds and no steps. One that is the most frequent form of no house gets no column, because
+ * a column of 0 houses reads as a finding about the houses.
+ */
+export function withoutEmpty({ keys, at }, houses) {
+  const used = [...new Set(houses.map(at))].sort((a, b) => a - b);
+  return { keys: used.map((c) => keys[c]), at: (house) => used.indexOf(at(house)) };
+}
+
+/** Inside a column the larger house stands first and lowest. */
 export const bySize = (houses) => houses.toSorted((a, b) => b.n - a.n);
 
 /**

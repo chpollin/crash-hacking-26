@@ -8,12 +8,13 @@ export const views = [
   ["explore", "Explore", "Erkunden"],
   ["map", "Map", "Karte"],
   ["cube", "Space-time cube", "Space Time Cube"],
-  ["ledger", "Provenance", "Herkunft"],
   ["institutions", "Institutions", "Häuser"],
 ];
 
 const timeAliases = new Set(["time", "timeline", "time-view", "zeit", "zeitansicht", "zeitleiste"]);
 const searchKeys = ["q", "searchMode", "searchCollection", "searchType", "searchDate", "searchFrom", "searchTo", "searchSort", "scope", "record", "searchPlaceRole", "proposalField", "proposalMethod"];
+// The keys beginning with ledger belong to a view removed in December 2026. Its addresses lead to
+// Institutions, whose question Processing shows the same counts.
 const workspaceKeys = new Set(["view", "work", "mode", "case", "station", "from", "to", "von", "bis", "unknownPlaceProposals", "geoRole", "geoProposals", "cubeFrom", "cubeTo", "hideCubeCollection", "cubeFloor", "cubeUnplaced", "cubeWriter", "ledgerForm", "ledgerRows", "ledgerState", "ledgerCell", ...searchKeys]);
 // The Institutions view checks these values against its own data (site/houses/index.js).
 const institutionKeys = ["lang", "ask", "check", "house"];
@@ -111,6 +112,7 @@ function canonicalView(view) {
   if (view === "home" || view === "about") return "home";
   if (view === "search" || view === "explorer") return "explore";
   if (timeAliases.has(view)) return "cube";
+  if (view === "ledger") return "institutions";
   return views.some(([key]) => key === view) ? view : null;
 }
 
@@ -178,13 +180,6 @@ export function readRoute(query, state = {}) {
     searchPlaceRole: searchScope && validSearchPlaceRole
       ? searchPlaceRole : DEFAULT_PLACE_ROLE,
     record: view === "explore" && explicitMode !== "basket" ? params.get("record") : null,
-    // The Provenance view validates the state and cell against the aggregate it loads. An
-    // earlier `ledgerRows=all` still opens the table, which now lists every collection.
-    ledger: view === "ledger" ? {
-      form: params.get("ledgerForm") === "table" || params.get("ledgerRows") === "all" ? "table" : null,
-      highlight: params.get("ledgerState") || null,
-      cell: params.get("ledgerCell") || null,
-    } : null,
     institutions: view === "institutions" ? Object.fromEntries(institutionKeys.map(key => [key, params.get(key) || null])) : null,
   };
 }
@@ -239,11 +234,6 @@ export function routeQuery(route) {
     params.set("scope", "collections");
   }
   if (route.view === "explore" && route.mode !== "basket" && route.record) params.set("record", route.record);
-  if (route.view === "ledger" && route.ledger) {
-    for (const [key, value] of [["ledgerForm", route.ledger.form], ["ledgerState", route.ledger.highlight], ["ledgerCell", route.ledger.cell]]) {
-      if (value) params.set(key, value);
-    }
-  }
   if (route.view === "institutions") {
     for (const key of institutionKeys) {
       if (route.institutions?.[key]) params.set(key, route.institutions[key]);

@@ -163,24 +163,6 @@ def test_licence_steps_are_distinct() -> None:
     )
 
 
-def test_provenance_hatching_stays_visible_on_both_grounds() -> None:
-    # site/DESIGN.md#provenance-view: normalised is --rule hatching on --inst, a rule proposal
-    # the same hatching on white; both pairs keep the stripes visible.
+def test_the_outline_of_records_without_a_place_stands_out_from_its_fill() -> None:
     t = tokens()
-    assert contrast(t["rule"], t["inst"]) >= 3.0
-    assert contrast(t["rule"], t["ground"]) >= 2.5
     assert contrast(t["noplace-line"], t["noplace-fill"]) >= 1.8
-
-
-def test_provenance_state_solids_form_a_greyscale_ladder() -> None:
-    # site/DESIGN.md#provenance-view: the solid fills of the seven states (supplied ink, LLM,
-    # stated none, no field on the ground) stay apart by lightness alone, as in a greyscale print;
-    # the frame that marks a collection reaches 3:1 on the ground.
-    raw = tokens()
-    t = {k: raw[v[6:-1]] if v.startswith("var(--") else v for k, v in raw.items()}
-    ladder = [t["state-supplied"], t["state-llm"], t["state-absent"], t["ground"]]
-    lums = [lum(h) for h in ladder]
-    assert lums == sorted(lums), lums
-    for darker, lighter in itertools.pairwise(ladder):
-        assert contrast(darker, lighter) >= 1.6, (darker, lighter)
-    assert contrast(t["state-frame"], t["ground"]) >= 3.0

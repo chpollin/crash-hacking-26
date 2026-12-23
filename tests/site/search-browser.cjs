@@ -49,9 +49,7 @@ async function workspaceManifest(page) {
 }
 
 async function checkNavigation(page) {
-  const expected = ["Collections", "Explore", "Map", "Space-time cube"];
-  if ((await workspaceManifest(page)).ledger) expected.push("Provenance");
-  expected.push("Institutions");
+  const expected = ["Collections", "Explore", "Map", "Space-time cube", "Institutions"];
   const links = page.getByRole("navigation", { name: "Views" }).getByRole("link");
   assert.deepEqual(await links.allTextContents(), expected);
 }

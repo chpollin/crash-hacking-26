@@ -147,17 +147,8 @@
       color: var(--muted);
       font-style: italic;
     }
-    /* A field without an entry looks like the square of a house without one, white with an outline. */
-    .value.empty {
-      justify-self: start;
-      padding-inline: var(--space-2);
-      color: var(--muted);
-      background: var(--ground);
-      border: 1px solid var(--muted);
-      border-radius: 2px;
-    }
 
-    /* What the tool made of a value: filled where it can use it, hollow like the empty square where not. */
+    /* What the tool made of a value: on a tinted ground where it can use it, plain and grey where not. */
     .result {
       grid-column: 2;
       display: flex;
@@ -168,16 +159,11 @@
     .result::before {
       content: "→" / "";
     }
-    .result > :last-child {
-      padding-inline: var(--space-2);
-      border: 1px solid var(--muted);
-      border-radius: 2px;
-      background: var(--ground);
-    }
     .result.made > :last-child {
+      padding-inline: var(--space-2);
+      border-radius: 2px;
       color: var(--ink);
       background: color-mix(in oklab, var(--asked) 22%, var(--ground));
-      border-color: transparent;
     }
 
     #figure {
@@ -213,6 +199,16 @@
       rx: 3px;
       pointer-events: none;
     }
+    .leader {
+      fill: var(--ink);
+      pointer-events: none;
+    }
+    .chosen {
+      fill: var(--ink);
+      font-size: var(--step--1);
+      font-weight: 650;
+      pointer-events: none;
+    }
     .away {
       opacity: 0;
     }
@@ -227,46 +223,17 @@
     }
     .columns .label {
       display: block;
-    }
-    .columns .why {
-      display: block;
-    }
-    .named {
-      display: grid;
-      gap: var(--space-1);
-      margin-block-start: var(--space-2);
-      font-size: var(--step--1);
-    }
-    .named button {
-      padding: 0;
-      text-align: start;
-      cursor: pointer;
-      background: none;
-      border: 0;
-    }
-    .named button:hover {
-      text-decoration: underline;
-    }
-    .named button[aria-pressed="true"] {
-      font-weight: 650;
-    }
-    .named button[aria-pressed="true"]::before {
-      content: "";
-      display: inline-block;
-      inline-size: 0.625rem;
-      block-size: 0.625rem;
-      margin-inline-end: var(--space-1);
-      border: 2px solid var(--ink);
-      border-radius: 2px;
+      hyphens: manual;
+      overflow-wrap: anywhere;
     }
     .head {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       gap: var(--space-1);
     }
     .info {
       display: grid;
+      flex: none;
       place-content: center;
       inline-size: 1.75rem;
       block-size: 1.75rem;
@@ -275,10 +242,6 @@
       cursor: help;
       background: none;
       border: 0;
-    }
-    .named .n {
-      display: block;
-      color: var(--muted);
     }
     #counted {
       margin-block-start: var(--space-2);
@@ -337,12 +300,10 @@
     .rows :is(.track, .quote) {
       grid-column: 1 / -1;
     }
-    .why,
     .quote,
     .axis {
       font-size: var(--step--1);
     }
-    .why,
     .axis {
       color: var(--muted);
     }
@@ -378,9 +339,10 @@
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      &[data-ready] :is(.square, .ring) {
+      &[data-ready] :is(.square, .ring, .leader, .chosen) {
         transition:
           transform 700ms cubic-bezier(0.3, 0, 0.1, 1),
+          height 700ms cubic-bezier(0.3, 0, 0.1, 1),
           fill 300ms,
           opacity 200ms;
       }
@@ -412,9 +374,8 @@
       .columns {
         font-size: var(--step--1);
       }
-      /* The columns are too narrow for all names here. The chosen house keeps its own. */
-      .named li:not(:has([aria-pressed="true"])) {
-        display: none;
+      .about {
+        font-size: 1.0625rem;
       }
       .checks button {
         padding-inline: var(--space-1);

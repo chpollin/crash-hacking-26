@@ -116,7 +116,7 @@ test("search links restore a record or place role without widening the result se
 });
 
 test("the navigation exposes one Explore view and earlier links keep their distinct contexts", () => {
-  assert.deepEqual(views.map(([view]) => view), ["collections", "explore", "map", "cube", "ledger", "institutions"]);
+  assert.deepEqual(views.map(([view]) => view), ["collections", "explore", "map", "cube", "institutions"]);
   const global = readRoute("?view=search&q=Vienna");
   assert.equal(routeQuery(global), "?view=explore&q=Vienna&scope=search");
   const working = readRoute("?view=explorer&q=Vienna&record=ab123", { previousView: "explorer" });
@@ -127,6 +127,15 @@ test("the navigation exposes one Explore view and earlier links keep their disti
   const focused = readRoute("?view=explorer&mode=focus", { focus });
   assert.equal(routeQuery(focused), "?view=explore&mode=focus&scope=collections");
   assert.deepEqual(readRoute(routeQuery(focused), { focus }), focused);
+});
+
+test("addresses of the removed Provenance view lead to Institutions without their own parameters", () => {
+  for (const query of ["?view=ledger", "?view=ledger&ledgerForm=table&ledgerState=llm&ledgerCell=albertina.place", "?view=ledger&ledgerRows=all"]) {
+    assert.equal(usesLegacyRoute(query), false);
+    const route = readRoute(query);
+    assert.equal(route.view, "institutions");
+    assert.equal(routeQuery(route), "?view=institutions");
+  }
 });
 
 test("work searches preserve every selected collection and facet through Explore, Map and Cube", () => {

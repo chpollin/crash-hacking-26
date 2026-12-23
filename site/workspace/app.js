@@ -16,7 +16,6 @@ const loadViews = {
   map: () => import("./geography.js").then(module => module.renderGeography),
   cube: () => import("./geography.js").then(module => module.renderGeography),
   explore: () => import("./explorer.js").then(module => module.renderExplorer),
-  ledger: () => Promise.all([import("./ledger.js"), import("./ledger-model.js")]),
   institutions: () => import("../houses/index.js"),
 };
 
@@ -122,9 +121,7 @@ export function startWorkspace(catalog) {
   const message = element("message");
   const basket = readBasket(report);
 
-  // Capability check: a build without source joins publishes no provenance counts, so the
-  // view leaves the navigation instead of offering a dead page.
-  const navigation = new Map(views.filter(([view]) => view !== "ledger" || catalog.ledger).map(([view, label]) => [view,
+  const navigation = new Map(views.map(([view, label]) => [view,
     h("a", { text: label, onclick: event => handleLink(event, () => {
       const { work } = navigationRoute(view);
       if (work !== route.work && selectedIds(work).length) commit(work, view);
@@ -495,24 +492,6 @@ export function startWorkspace(catalog) {
         renderHome(container, catalog, browse, compare);
         return;
       }
-      if (view === "ledger") {
-        if (!catalog.ledger) {
-          main.replaceChildren(h("p", { class: "workspace-notice", text: "Provenance counts are not part of this build." }));
-          return;
-        }
-        const [[{ renderLedger }, { checkAggregate }], aggregate] = await Promise.all([loadViews.ledger(), repository.loadLedger()]);
-        if (signal.aborted) return;
-        main.replaceChildren(container);
-        cleanup = renderLedger({
-          container, catalog, aggregate: checkAggregate(aggregate, catalog), state: snapshot.ledger ?? {},
-          setState: ledger => {
-            route = { ...route, ledger };
-            rememberRoute(true);
-          },
-          openInExplore: id => commit({ ...emptyWork(), collections: { [id]: null } }, "explore"),
-        });
-        return;
-      }
       if (view === "institutions") {
         const { loadHouses, renderHouses } = await loadViews.institutions();
         const page = await loadHouses();
@@ -534,9 +513,10 @@ export function startWorkspace(catalog) {
             }),
           }),
           cube: new Map(catalog.collections.map(({ id, cube, count }) => [id, { drawn: cube, count }])),
+          // A build without source joins publishes no such counts, so the view leaves the question out.
           processing: catalog.ledger && {
             rows: async () => {
-              const [[, { checkAggregate }], aggregate] = await Promise.all([loadViews.ledger(), repository.loadLedger()]);
+              const [{ checkAggregate }, aggregate] = await Promise.all([import("./ledger-model.js"), repository.loadLedger()]);
               return new Map(checkAggregate(aggregate, catalog).rows.map(row => [row.collectionId, row]));
             },
             record: async id => {
@@ -696,8 +676,7 @@ export function startWorkspace(catalog) {
       }
       if (view === "collections" && location.hash === COLLECTION_ANCHOR) container.focus({ preventScroll: true });
     } catch {
-      const failed = view === "ledger" ? "The provenance counts could not be loaded." : label + " could not be loaded.";
-      if (!signal.aborted) failure(main, failed, () => render(true));
+      if (!signal.aborted) failure(main, label + " could not be loaded.", () => render(true));
     }
   }
 

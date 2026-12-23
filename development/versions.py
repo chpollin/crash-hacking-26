@@ -17,7 +17,6 @@ NAV = """
     <option value="/published/">3 Published pilot</option>
     <option value="/combined/">Previous combined cube</option>
     <option value="/collections/">4 Collections</option>
-    <option value="/collections/?view=ledger">5 Provenance</option>
     <option value="/basel/">Basel experiment</option>
   </select>
   <button type="button">Open</button>
@@ -72,7 +71,6 @@ SCRIPT = """
 const nav = document.getElementById("versions");
 const select = nav.querySelector("select");
 const path = location.pathname.replace(/index[.]html$/, "");
-const ledger = "/collections/?view=ledger";
 const pilots = ["/", "/published/", "/combined/"];
 const cubes = [...pilots, "/first/", "/early/"];
 const defaults = document.getElementById("version-defaults");
@@ -86,8 +84,7 @@ let pending = false;
 select.addEventListener("input", () => { pending = true; });
 function sync() {
   if (pending) return;
-  const view = new URLSearchParams(location.search).get("view");
-  select.value = path === "/collections/" && view === "ledger" ? ledger : path;
+  select.value = path;
   const label = select.selectedOptions[0].textContent;
   document.title = label === title ? title : label + " | " + title;
 }

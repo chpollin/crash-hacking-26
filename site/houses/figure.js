@@ -1,6 +1,8 @@
 /** Draws each house as one square. A square keeps its element, so it can be followed as it moves. */
 import { layout } from "./model.js";
 
+/** Room below the squares for the name of the chosen house. */
+const FOOT = 26;
 const NS = "http://www.w3.org/2000/svg";
 function make(tag, attrs = {}, ...children) {
   const el = document.createElementNS(NS, tag);
@@ -12,8 +14,13 @@ function make(tag, attrs = {}, ...children) {
 export function createFigure(svg, houses) {
   const squares = new Map(houses.map((house) => [house.id, make("rect", { class: "square" })]));
   const ring = make("rect", { class: "ring" });
-  svg.replaceChildren(...squares.values(), ring);
+  // The name stands below the squares and a line leads to it, so it covers no other house.
+  const leader = make("rect", { class: "leader", width: 2 });
+  const label = make("text", { class: "chosen", "aria-hidden": "true" });
+  const names = new Map(houses.map((house) => [house.id, house.name]));
+  svg.replaceChildren(...squares.values(), leader, ring, label);
   let plan = null;
+  let ground = 0;
   let visible = [];
 
   /**
@@ -30,7 +37,8 @@ export function createFigure(svg, houses) {
     // The figure begins with its tallest column. Room above it would only push the figure down.
     const spare = Math.min(...[...plan.places.values()].map((place) => place.y)) - 3;
     for (const place of plan.places.values()) place.y -= spare;
-    svg.setAttribute("height", height - spare);
+    ground = height - spare - 3;
+    svg.setAttribute("height", ground + FOOT);
     for (const house of houses) {
       const square = squares.get(house.id);
       const place = plan.places.get(house.id);
@@ -47,10 +55,18 @@ export function createFigure(svg, houses) {
 
   function select(id) {
     const place = plan.places.get(id);
-    ring.classList.toggle("away", !place);
+    for (const mark of [ring, leader, label]) mark.classList.toggle("away", !place);
     if (!place) return;
     ring.style.transform = `translate(${place.x - 2}px, ${place.y - 2}px)`;
     ring.style.width = ring.style.height = `${plan.size + 4}px`;
+    const below = place.y + plan.size + 2;
+    leader.style.transform = `translate(${place.x + plan.size / 2 - 1}px, ${below}px)`;
+    leader.style.height = `${ground + 8 - below}px`;
+    const width = Number(svg.getAttribute("width"));
+    const name = names.get(id);
+    label.textContent = name;
+    for (let end = name.length; label.getComputedTextLength() > width && end > 1; ) label.textContent = `${name.slice(0, (end -= 1)).trimEnd()}…`;
+    label.style.transform = `translate(${Math.max(0, Math.min(place.x, width - label.getComputedTextLength()))}px, ${ground + 22}px)`;
   }
 
   /** Mark the square under the pointer, so it answers before it is clicked. */

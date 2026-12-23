@@ -7,7 +7,7 @@
  */
 import { QUESTIONS } from "./model.js";
 
-/** The columns of the published counts of Provenance, by question. */
+/** The columns of the published counts (site/workspace_ledger.py), by question. */
 const COLUMN = { what: "objectType", who: "person", where: "place", when: "date" };
 /** The states a value can be in, in the order of these counts. The first two can be used. */
 const USABLE = 2;
