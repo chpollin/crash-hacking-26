@@ -7,8 +7,8 @@ import { createFigure } from "./figure.js";
 import { ASKS, CHECKS, NO_FIELD, QUESTIONS, bySize, columnsOf, joint, share, sumOf, withoutEmpty } from "./model.js";
 import { STRINGS } from "./strings.js";
 
-/** The first picture: an object with an image, a maker and a year, and without a place. */
-const FIRST = { house: "albertina", asked: "where" };
+/** The first picture: an object with an image that answers all four questions, from the house that Map and Cube show as example. */
+const FIRST = { house: "volkskundemuseum-wien", asked: "where" };
 const LANGUAGE = "institutions-language";
 
 let loaded = null;
@@ -213,7 +213,7 @@ export async function renderHouses({ container, page, address, setAddress, langu
     $("way").replaceChildren(...[cubeLink(t, num, house, state.asked, cube.get(house.id), openCube)].filter(Boolean));
     const { check } = view();
     $("checks").hidden = checksOf(state.asked).length < 2;
-    replaceKeepingFocus($("checks"), checksOf(state.asked).map((key) => h("button", { type: "button", "data-key": key, "aria-pressed": String(key === check), onclick: () => change({ check: key }), text: t.checks[key] })));
+    replaceKeepingFocus($("checks"), checksOf(state.asked).map((key) => h("button", { type: "button", "data-key": key, "aria-pressed": String(key === check), onclick: () => change({ check: key }), text: t.checks[key][state.asked] ?? t.checks[key] })));
     $("about").textContent = t.asks[state.asked][check];
     // Processing leaves most houses out, and the place has no field that says what it means. Both
     // explain the columns, so they stand where the squares are.
@@ -337,7 +337,8 @@ export async function renderHouses({ container, page, address, setAddress, langu
   $("title").textContent = t.title(num(houses.length));
   const byName = houses.toSorted((a, b) => a.name.localeCompare(b.name, "de"));
   $("house").replaceChildren(...byName.map((house) => h("option", { value: house.id, text: house.name })));
-  $("source").replaceChildren(t.source, " ", h("a", { href: new URL("houses.csv", import.meta.url).href, download: "", text: t.table }));
+  const total = houses.reduce((n, house) => n + house.n, 0);
+  $("source").replaceChildren(t.source(num(total), num(houses.length), num(cube.size)), " ", h("a", { href: new URL("houses.csv", import.meta.url).href, download: "", text: t.table }));
   await document.fonts.ready;
   if (signal.aborted) return;
   if (view().check === "becomes") {

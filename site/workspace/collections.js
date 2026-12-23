@@ -219,7 +219,8 @@ export function renderCollections({ container, catalog, work, index,
     const id = row.id;
     const types = typesFor(id);
     const categories = typesByRow.get(id);
-    if (!categories.length) return null;
+    // One type that says nothing is no choice. It stays only while the selection depends on it.
+    if (types === null && categories.every(type => type.id === unclassifiedType.id)) return null;
     const selected = own(draft.collections, id) ? types ?? categories.map(type => type.id) : [];
     return h("fieldset", { class: "collection-type-picker" },
       h("legend", { class: "visually-hidden", text: "Object types" }),

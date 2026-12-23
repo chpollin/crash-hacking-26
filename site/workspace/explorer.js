@@ -25,7 +25,7 @@ function downloadBasket(rows, typeName) {
     return `"${text.replaceAll('"', '""')}"`;
   }).join(",")).join("\r\n") + "\r\n";
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  const link = h("a", { href: url, download: "kulturpool-basket.csv" });
+  const link = h("a", { href: url, download: "kulturpool-saved.csv" });
   document.body.append(link);
   link.click();
   link.remove();
@@ -204,7 +204,7 @@ export function renderExplorer(ctx) {
       const count = new Set(saved.map(row => row.collectionId).filter(Boolean)).size;
       const total = basket.size;
       status.hidden = !total;
-      download.textContent = `Download basket (${total.toLocaleString("en")}) as CSV`;
+      download.textContent = `Download saved objects (${total.toLocaleString("en")}) as CSV`;
       status.textContent = `${total.toLocaleString("en")} saved ${total === 1 ? "object" : "objects"}, ${count.toLocaleString("en")} ${count === 1 ? "collection" : "collections"}`
         + (matches.length === total ? "" : ` (${matches.length.toLocaleString("en")} shown)`);
       download.hidden = controls.hidden = filters.hidden = table.hidden = total === 0;
@@ -273,7 +273,7 @@ export function renderExplorer(ctx) {
     });
   }
 
-  const columns = ["Title", "Collection", "Object type", "Place and role", "Dating", "Basket"];
+  const columns = ["Title", "Collection", "Object type", "Place and role", "Dating", "Saved"];
   const filters = h("details", { class: "ws-explorer-filters" }, h("summary", { text: "Filters" }),
     h("div", { class: "ws-explorer-facets" }, facets.map((filter) => filter.node),
       h("fieldset", {}, h("legend", { text: "Dating" }), h("label", {}, "From year", from),
@@ -281,7 +281,7 @@ export function renderExplorer(ctx) {
   if (!ctx.hideQuery) controls.append(query);
   controls.append(sort);
   if (ctx.searchBackLink) controls.append(ctx.searchBackLink);
-  if (!inBasket) controls.append(button("Basket", () => ctx.showExplorer("basket")));
+  if (!inBasket) controls.append(button("Saved", () => ctx.showExplorer("basket")));
   if (mode === "focus") controls.append(button(ctx.searchScope ? "Show all search results" : "Show entire working set",
     () => ctx.showExplorer("all")));
   const reset = () => { page = 0; draw(); };
@@ -291,7 +291,7 @@ export function renderExplorer(ctx) {
   filters.addEventListener("input", reset);
   const table = h("table", {}, h("thead", {}, h("tr", {}, columns.map((name) => h("th", { scope: "col", text: name })))), body);
   const heading = inBasket && h("header", { class: "ws-basket-header" },
-    h("h1", { class: "visually-hidden", id: "ws-basket-heading", text: "Basket" }), status, download);
+    h("h1", { class: "visually-hidden", id: "ws-basket-heading", text: "Saved" }), status, download);
   container.replaceChildren(h("section", { class: "ws-explorer",
     "aria-label": inBasket ? null : "Object table", "aria-labelledby": inBasket ? "ws-basket-heading" : null },
     heading, inBasket && emptyBasket, controls, filters, !inBasket && status, table, paging));

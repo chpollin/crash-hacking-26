@@ -14,6 +14,8 @@ import { cubeFloorControl, renderCategoryCube } from "./category-cube.js";
 import { createCubePreviews } from "./cube-previews.js";
 
 const PAGE_SIZE = 24;
+// Most places of the example lie here. A few distant ones would make Fit selection wider than Europe.
+const CENTRAL_EUROPE = [5, 45, 20, 54.5];
 const roleName = role => roleLabel(placeRoles, role);
 const geographyRoleNames = { ...placeRoles, unknown: "Unknown place role" };
 const datingRoleName = role => roleLabel(dateRoles, role);
@@ -74,7 +76,7 @@ export function renderGeography(ctx) {
   const defaultCamera = isCube ? CUBE_CAMERA : START_CAMERA;
   const savedCamera = options.camera;
   const camera = { ...defaultCamera, ...savedCamera?.angles };
-  const startingWindow = eventLayer?.window ?? work.window ?? HOME_WINDOW;
+  const startingWindow = eventLayer?.window ?? work.window ?? (ctx.example && !isCube ? CENTRAL_EUROPE : HOME_WINDOW);
   let projection = createProjection(savedCamera?.window ?? startingWindow);
   const projected = groups.map(group => ({
     group, parts: [...(group.parts?.values() ?? [])].sort(collectionOrder).map(part => {
@@ -364,7 +366,7 @@ export function renderGeography(ctx) {
     const actions = h("div", { class: "wg-actions" },
       button("View objects", () => ctx.openFocus(selection)),
       bookmarkButton({ ...ctx, ids, onChange: saved => {
-        status.textContent = `${objectCount(ids.length)} ${saved ? "saved to" : "removed from"} basket`;
+        status.textContent = `${objectCount(ids.length)} ${saved ? "saved" : "removed from saved"}`;
       } }),
       (part || (isCube && group.key !== places.get(placeKey(group)).key)) &&
         button(`All objects in ${group.label}`, () => openGroup(places.get(placeKey(group)), null, opener)));
@@ -444,7 +446,7 @@ export function renderGeography(ctx) {
     const provenance = [...new Set(claims.map(claim => originName(claim.origin)))].join(", ");
     const imageSlot = h("div", { class: "wg-single-preview", hidden: true });
     const bookmark = bookmarkButton({ ...ctx, ids: [row.id],
-      onChange: saved => { status.textContent = saved ? "Saved to basket" : "Removed from basket"; } });
+      onChange: saved => { status.textContent = saved ? "Saved" : "Removed from saved"; } });
     const entire = places.get(placeKey(group));
     const evidence = h("p", { class: "wg-source-summary", text: `${role}, ${group.unknownProposal ? "Proposed match" : provenance}` });
     const methods = [...new Set(claims.flatMap(proposalMethods))];
@@ -863,7 +865,7 @@ export function renderGeography(ctx) {
     const evidence = [...groups[0].parts.values()].flatMap(part => part.claims).find(claim =>
       claim.producer?.startsWith("llm:") && claim.identity?.producer === "rule:gnd-unqualified-name" &&
       claim.identity.status === "proposed");
-    if (evidence) summary.append(button(`${evidence.label}: LLM proposal and GND match`,
+    if (evidence) summary.append(button(`${evidence.label}: proposal of a language model (LLM) and GND match`,
       event => openGroup(groups[0], null, event.currentTarget)));
   }
   const stage = h("section", { class: eventLayer ? "wg-stage wg-events" : "wg-stage", "aria-label": name }, summary, status, focus);

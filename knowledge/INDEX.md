@@ -70,7 +70,7 @@ The [Collections and Search plan](collections-search-plan.md) distinguishes work
 - To see how the recorded dates are written, read the [tests of what they refer to](data.md#what-the-dates-refer-to), then the view [Institutions](../site/DESIGN.md#institutions).
 - Rebuild the [published S2 demo](pipeline.md#rebuild-the-expanded-s2-site) from the frozen source and model runs. The [release record](journal.md#2026-11-30-publish-the-verified-s2-milestone) identifies the deployed revision.
 - Build the [local collection workspace](pipeline.md#build-the-collection-workspace) for S2 or S3. See the [workspace export](../site/DESIGN.md#workspace-export) and [acceptance checks](testing.md#collection-workspace).
-- To see what the processing made of the values of each collection, open Institutions in the workspace and choose Processing. The states behind it are described in the [site design](../site/DESIGN.md#provenance-view). Then read [how the shares differ from the data profile](data.md#provenance-shares-in-the-workspace) and [what is checked](testing.md#provenance-counts).
+- To see what the processing made of the values of each collection, open Institutions in the workspace and choose the last tab. The states behind it are described in the [site design](../site/DESIGN.md#provenance-view). Then read [how the shares differ from the data profile](data.md#provenance-shares-in-the-workspace) and [what is checked](testing.md#provenance-counts).
 - To understand a decision, read [plan.md](plan.md#decisions), then the journal entry of its date.
 
 ## Terms

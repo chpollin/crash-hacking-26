@@ -18,7 +18,7 @@ export function bookmarkButton({ ids, basket, mark, unmark, title, attributes = 
     const saved = savedCount === keys.length;
     const changed = saved ? savedCount : keys.length - savedCount;
     const quantity = keys.length > 1 ? ` ${num(changed)} ${changed === 1 ? "object" : "objects"}` : "";
-    const label = saved ? `Remove${quantity} from basket` : `Save${quantity} to basket`;
+    const label = saved ? `Remove${quantity} from saved` : `Save${quantity}`;
     control.disabled = !keys.length;
     control.setAttribute("aria-pressed", saved ? "true" : savedCount ? "mixed" : "false");
     control.setAttribute("aria-label", title ? `${label}: ${title}` : label);

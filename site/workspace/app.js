@@ -48,7 +48,7 @@ function readBasket(report) {
     }
     return new Set(saved);
   } catch {
-    report("The saved basket could not be read.");
+    report("The saved objects could not be read.");
     return new Set();
   }
 }
@@ -227,7 +227,8 @@ export function startWorkspace(catalog) {
     basketLink.href = routeQuery(navigationRoute("explore", "basket"));
     if (viewingBasket) basketLink.setAttribute("aria-current", "page");
     else basketLink.removeAttribute("aria-current");
-    const basketLabel = basket.size ? `Basket (${formatCount(basket.size)})` : "Basket";
+    const basketName = german ? "Gemerkt" : "Saved";
+    const basketLabel = basket.size ? `${basketName} (${formatCount(basket.size)})` : basketName;
     basketLink.replaceChildren(icon("bookmark", 20));
     if (basket.size) basketLink.append(h("span", { text: formatCount(basket.size), "aria-hidden": "true" }));
     basketLink.setAttribute("aria-label", basketLabel);
@@ -302,7 +303,7 @@ export function startWorkspace(catalog) {
       localStorage.setItem(BASKET_KEY, JSON.stringify([...basket]));
       report("");
     } catch {
-      report("The basket changed for this session. Browser storage could not save it for your next visit.");
+      report("The saved objects changed for this session. Browser storage could not keep them for your next visit.");
     }
   }
 
@@ -480,7 +481,7 @@ export function startWorkspace(catalog) {
     const collectionSearch = usesCollectionSearch(snapshot);
     const collectionTable = queryPanel && collectionSearch;
     const label = view === "home" ? "home" : viewLabels.get(view);
-    const pageName = mode === "basket" ? "Basket" : label;
+    const pageName = mode === "basket" ? "Saved" : label;
     document.title = view === "home" ? "Space Time (Kulturpool) Cube" : `${pageName} — Space Time (Kulturpool) Cube`;
     const container = h("div", { class: "workspace-page", "data-view": view });
     main.setAttribute("aria-label", pageName);

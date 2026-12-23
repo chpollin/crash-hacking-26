@@ -109,8 +109,8 @@ export function renderSearch({
     method.querySelector("select").value = state.proposalMethod || "";
     method.querySelector("select").disabled = !active;
     proposalSummary.textContent = active
-      ? `Values added by a rule or an LLM (${new Map(fieldChoices).get(state.proposalField)}, ${new Map(methodChoices).get(state.proposalMethod || "")})`
-      : "Values added by a rule or an LLM";
+      ? `Values added by a rule or a language model (LLM): ${new Map(fieldChoices).get(state.proposalField)}, ${new Map(methodChoices).get(state.proposalMethod || "")}`
+      : "Values added by a rule or a language model (LLM)";
   }
   const status = h("p", { class: "ws-search-status", role: "status" });
   let matches = [];
@@ -161,7 +161,7 @@ export function renderSearch({
       sortHeading(group, "title", "Title", [["title", "Title A–Z", "↑"], ["", defaultOrder]]),
       showsTypes(group) && h("span", { class: "ws-column-type", text: "Type" }),
       sortHeading(group, "date", "Dating", [["oldest", "Oldest first", "↑"], ["newest", "Newest first", "↓"], ["", defaultOrder]]),
-      h("span", { class: "ws-column-basket", text: "Basket" }));
+      h("span", { class: "ws-column-basket", text: "Saved" }));
   }
   const actions = h("div", { class: "ws-search-actions" });
   const results = h("div", { class: "ws-search-results", "aria-label": "Search results" });

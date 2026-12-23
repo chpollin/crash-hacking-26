@@ -17,7 +17,7 @@ export async function pictureCollection({ repository, basket, signal, updateBask
   const gallery = h("section", { class: "ws-picture-gallery" },
     h("h2", { text: "Collect pictures of Charlemagne" }),
     h("p", {}, available.size ? "Bookmark pictures to collect them across institutions. " : "No pictures from this selection are available in this catalogue. ",
-      h("a", { href: "?view=explore&mode=basket&scope=collections", text: "Open basket" })));
+      h("a", { href: "?view=explore&mode=basket&scope=collections", text: "Open saved objects" })));
   for (const [museum, pictures] of collections) {
     gallery.append(h("section", {}, h("h3", { text: museum }), h("ul", {}, pictures.map(work => {
       const save = bookmarkButton({ ids: [work.id], title: work.title, basket,

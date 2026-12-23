@@ -46,16 +46,17 @@ const ok = (name, pass, got) => {
   ok("heading names the largest column", (await text("#question")) === `${steps(4)[0]} von 178 Häusern nennen in Kulturpool nie einen Ort`, await text("#question"));
   ok("the visible heading asks the question", (await text("#about")) === "Wie oft ist ein Ort angegeben?", await text("#about"));
   const lines = await p.locator(".lines .value").allInnerTexts();
-  const first = house("albertina").typical.values.map((v) => (v === null ? "Kulturpool nennt keinen" : `„${v}“`));
-  ok("card shows the record and does not repeat the missing place", same(lines, first), lines);
-  ok("the labels of the lines", same(await p.locator(".lines .label").allInnerTexts(), ["Art", "Person", "Ort", "Zeit"]), "");
+  const first = house("volkskundemuseum").typical.values.map((v) => (v === null ? "Kulturpool nennt keinen" : `„${v}“`));
+  ok("the first object answers every question", same(lines, [...first, "Ort und Zeit angegeben"]) && !first.includes("Kulturpool nennt keinen"), lines);
+  ok("the labels of the lines", same(await p.locator(".lines .label").allInnerTexts(), ["Art", "Person", "Ort", "Zeit", "Für den Cube"]), "");
   ok("one short line below each number", same(await p.locator("#columns .label").allInnerTexts(), ["nie", "unter der Hälfte", "ab der Hälfte", "fast immer"]) && !(await p.locator("#columns button").count()), await text("#columns"));
   const nameAt = async () => p.evaluate(() => { const [ring, name] = [".ring", ".chosen"].map((s) => document.querySelector(s).getBoundingClientRect()); return { text: document.querySelector(".chosen").textContent, near: name.left <= ring.right && name.right >= ring.left && name.top >= ring.bottom - 4 }; });
-  ok("the chosen house is named at its square", same(await nameAt(), { text: "Albertina", near: true }), await nameAt());
-  ok("title leads to the record", (await p.locator("#card h3 a").getAttribute("href")) === `https://kulturpool.at/objekte/${house("albertina").typical.id}`, "");
+  ok("the chosen house is named at its square", same(await nameAt(), { text: "Volkskundemuseum Wien", near: true }), await nameAt());
+  ok("title leads to the record", (await p.locator("#card h3 a").getAttribute("href")) === `https://kulturpool.at/objekte/${house("volkskundemuseum").typical.id}`, "");
   ok("image that does not come is said", (await text("#card figure")).trim() === "Das Bild lädt nicht", await text("#card figure"));
   ok("navigation is German here", (await text("#workspace-nav")).includes("Sammlungen"), await text("#workspace-nav"));
   // The question of the cube has a line only where the object answers it.
+  await p.locator("#house").selectOption("albertina");
   ok("no line for the cube without a place", !(await p.locator('.lines [data-key="where-when"]').count()), "");
   const complete = H.find((h) => h.typical.values[2] !== null && h.typical.values[3] !== null);
   await p.locator("#house").selectOption(complete.id);
@@ -109,7 +110,7 @@ const ok = (name, pass, got) => {
   await p.mouse.move(5, 400);
   ok("the tip leaves with the pointer", !(await p.locator("#tip").isVisible()), "");
   await p.locator("#info").focus();
-  ok("focus on the icon tells the limits", (await text("#tip")).includes("Wo ein Objekt heute aufbewahrt wird, zählt nicht.") && (await text("#tip")).includes("Die Häuser können mehr wissen.") && (await text("#tip")).includes("beginnt bei 95"), await text("#tip"));
+  ok("focus on the icon tells the limits", (await text("#tip")).includes("Wo ein Objekt heute aufbewahrt wird, zählt nicht.") && (await text("#tip")).includes("Ob eine fehlende Angabe am Haus oder am Portal liegt, sagen die Daten nicht.") && (await text("#tip")).includes("beginnt bei 95"), await text("#tip"));
   await p.keyboard.press("Escape");
   ok("Escape closes the tip", !(await p.locator("#tip").isVisible()), "");
   const top = H.filter((h) => !both(h, 4)).sort((a, c) => c.n - a.n)[0];
@@ -154,7 +155,7 @@ const ok = (name, pass, got) => {
   for (const [ask, key] of [["who-where-when", "where-when"], ["what-who", "what"], ["nonsense", "where"]]) {
     await p.goto(`${U}&ask=${ask}&house=all&show=museum`);
     await ready();
-    ok(`older address ${ask}`, (await p.locator('.lines [aria-pressed="true"]').getAttribute("data-key")) === key && (await p.locator("#house").inputValue()) === "albertina", "");
+    ok(`older address ${ask}`, (await p.locator('.lines [aria-pressed="true"]').getAttribute("data-key")) === key && (await p.locator("#house").inputValue()) === "volkskundemuseum-wien", "");
   }
   ok("no errors", !errs.length, errs);
 
@@ -250,6 +251,10 @@ const ok = (name, pass, got) => {
   } else console.log("skip  this build has no counts for Processing");
   await phone.goto(`${U}&lang=de`);
   await phone.waitForSelector("[data-ready]");
+  for (const ask of ["what", "who", "where", "when"]) {
+    await phone.locator(`.lines [data-key="${ask}"]`).tap();
+    ok(`the tabs of ${ask} stay in one row`, await phone.locator("#checks").evaluate((e) => new Set([...e.children].map((tab) => tab.offsetTop)).size === 1), "");
+  }
   await phone.locator('.lines [data-key="who"]').tap();
   ok("phone shows the figure below a tapped line", await phone.locator("#figure").evaluate((e) => e.getBoundingClientRect().top < innerHeight - 60), "");
   await phone.locator("#info").tap();

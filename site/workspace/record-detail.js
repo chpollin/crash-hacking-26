@@ -272,7 +272,7 @@ export function detailNodes(detail, row, typeName, state) {
   const evidenceFile = h("a", {
     download: `${row.id}.json`,
     href: "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ ...detail, id: row.id }, null, 2)),
-    text: "Evidence (JSON)",
+    text: "Data file (JSON)",
   });
   return [h("div", { class: "ws-object-card" }, preview || imagePlaceholder(),
     h("div", { class: "ws-object-metadata" },

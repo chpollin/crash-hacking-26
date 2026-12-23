@@ -138,15 +138,15 @@ async function main() {
     assert.equal(await page.locator(".ws-image-unavailable").count(), 1);
     await page.getByRole("link", { name: "Image rights" }).waitFor();
     await page.getByRole("link", { name: /^Original record/ }).waitFor();
-    await page.getByRole("button", { name: "Save to basket: Object 5" }).click();
-    await page.getByRole("button", { name: "Remove from basket: Object 5" }).click();
+    await page.getByRole("button", { name: "Save: Object 5" }).click();
+    await page.getByRole("button", { name: "Remove from saved: Object 5" }).click();
     const disclosure = page.getByRole("button", { name: "Object 5", exact: true });
     assert.equal(await disclosure.getAttribute("aria-expanded"), "true");
     await disclosure.press("Enter");
     assert.equal(await disclosure.getAttribute("aria-expanded"), "false");
     assert.equal(await page.locator(".ws-explorer-detail").count(), 0);
     assert.equal(await page.locator(":focus").textContent(), "Object 5");
-    await page.getByRole("button", { name: "Basket", exact: true }).click();
+    await page.getByRole("button", { name: "Saved", exact: true }).click();
     assert.equal(await page.locator(".ws-explorer-status").textContent(), "3 saved objects, 2 collections");
     await page.getByRole("button", { name: "Object 33", exact: true }).press("Enter");
     await page.getByRole("link", { name: /^Original record/ }).waitFor();
@@ -155,9 +155,9 @@ async function main() {
     await page.getByRole("searchbox").fill("Object 33");
     assert.equal(await row.count(), 1);
     const [download] = await Promise.all([
-      page.waitForEvent("download"), page.getByRole("button", { name: "Download basket (3) as CSV" }).click(),
+      page.waitForEvent("download"), page.getByRole("button", { name: "Download saved objects (3) as CSV" }).click(),
     ]);
-    assert.equal(download.suggestedFilename(), "kulturpool-basket.csv");
+    assert.equal(download.suggestedFilename(), "kulturpool-saved.csv");
     assert.equal(await readFile(await download.path(), "utf8"), [
       '"Kulturpool ID","Title","Collection","Object type","Dating","Object link"',
       '"33","Object 33","Collection","Photo","1900–1902","https://kulturpool.at/objekte/33"',
@@ -166,10 +166,10 @@ async function main() {
       '',
     ].join("\r\n"));
     await page.getByRole("searchbox").clear();
-    await page.getByRole("button", { name: "Remove from basket: Object 33" }).press("Enter");
-    assert.match(await page.locator(":focus").getAttribute("aria-label"), /^Remove from basket: Öl/);
+    await page.getByRole("button", { name: "Remove from saved: Object 33" }).press("Enter");
+    assert.match(await page.locator(":focus").getAttribute("aria-label"), /^Remove from saved: Öl/);
     await page.keyboard.press("Enter");
-    assert.equal(await page.locator(":focus").getAttribute("aria-label"), "Remove from basket: retired/id");
+    assert.equal(await page.locator(":focus").getAttribute("aria-label"), "Remove from saved: retired/id");
     await page.getByText("Unavailable in this data release").waitFor();
     await page.keyboard.press("Enter");
     assert.equal(await row.count(), 0);

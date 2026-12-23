@@ -411,10 +411,16 @@
 
 @media (max-width: 39rem) {
   @layer layout {
-    .ws-search-record-line { grid-template-columns: 1fr auto auto; }
-    .ws-search-record { grid-column: 1 / -1; }
+    .ws-search-result { padding-block: var(--space-1); }
+    /* Year and types stand close below their title, the bookmark beside it. */
+    .ws-search .ws-search-record-line { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 0; }
+    .ws-search-record { grid-area: 1 / 1 / 2 / 3; }
+    .ws-search-types { grid-area: 2 / 1; }
+    .ws-search-record-line > .ws-search-save { grid-area: 1 / 3; }
+    .ws-search-year { grid-row: 2; }
+    .ws-search-types, .ws-search-untyped .ws-search-year { padding-inline-start: 1.25rem; }
     .ws-search-columns { grid-template-columns: minmax(0, 1fr) auto; }
-    .ws-search-untyped :is(.ws-search-record-line, .ws-search-columns) { grid-template-columns: minmax(0, 1fr) auto; }
+    .ws-search-untyped .ws-search-columns { grid-template-columns: minmax(0, 1fr) auto; }
     .ws-column-type, .ws-column-basket { display: none; }
   }
 }

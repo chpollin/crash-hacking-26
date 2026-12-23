@@ -261,7 +261,7 @@ The Wienbibliothek map plotted 92,488 of 166,012 objects under the roles and evi
 
 ## Provenance counts
 
-The counts were built on 9 December 2026 for the view Provenance, which was removed on 23 December ([site design](../site/DESIGN.md#provenance-view)). Processing in Institutions reads them now ([data](data.md#provenance-shares-in-the-workspace)). Every check below ran on the fixture build of the eleven real export lines in `tests/fixtures/pipeline/samples/S1-mini.jsonl`, run offline through all pipeline stages against the frozen authority cache (`tests/site/fixtures/make_ledger_fixture.py`). The [separate December S3 recount](journal.md#2026-12-09-count-the-provenance-view-over-the-open-holding) covered the OPEN selection without usable authority responses. The browser checks of the removed view stand in the version of this file in `65e9596`.
+The counts were built on 9 December 2026 for the view Provenance, which was removed on 23 December ([site design](../site/DESIGN.md#provenance-view)). The last tab of Institutions reads them now ([data](data.md#provenance-shares-in-the-workspace)). Every check below ran on the fixture build of the eleven real export lines in `tests/fixtures/pipeline/samples/S1-mini.jsonl`, run offline through all pipeline stages against the frozen authority cache (`tests/site/fixtures/make_ledger_fixture.py`). The [separate December S3 recount](journal.md#2026-12-09-count-the-provenance-view-over-the-open-holding) covered the OPEN selection without usable authority responses. The browser checks of the removed view stand in the version of this file in `65e9596`.
 
 What is guaranteed:
 

@@ -15,7 +15,7 @@ function dataRelease(catalog, institutionCount) {
   return h("p", { class: "ws-about-release" },
     h("strong", { text: scope + "." }),
     h("span", { text: `${num(count)} records from ${num(institutionCount)} holding institutions.` }),
-    date && Number.isFinite(date.getTime()) && [" Data as of ", h("time", { datetime: day, text: dateFormat.format(date) }), "."]);
+    date && Number.isFinite(date.getTime()) && [" Export retrieved on ", h("time", { datetime: day, text: dateFormat.format(date) }), "."]);
 }
 
 function hackathonCredit() {

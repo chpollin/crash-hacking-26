@@ -353,7 +353,7 @@ async function checkRepeatedValues(page, origin) {
   assert.ok(lines.includes("Saline Hallein (k.k. Verwaltung): 1816 - 1918"));
   assert.ok(lines.includes("This tool has no type for “Historisches Artefakt”."));
   assert.deepEqual(await card.locator(".ws-object-links a").allInnerTexts(),
-    ["Kulturpool record", "Original record (sammlung-online.keltenmuseum.at)", "Evidence (JSON)"]);
+    ["Kulturpool record", "Original record (sammlung-online.keltenmuseum.at)", "Data file (JSON)"]);
   assert.equal(await page.locator(".ws-column-type").count(), 0);
 }
 

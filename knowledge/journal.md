@@ -31,11 +31,11 @@ related: [project, specification, plan, data-model, operators]
 - Institutions: the human operator reviews the [view](../site/DESIGN.md#institutions), its name and the proposed stories [US-10 and US-11](specification.md#epic-6-how-institutions-describe). The researcher reviews which of the 178 houses count as museums ([unresolved points](field-use-analysis.md#unresolved)). No person has read the view yet.
 - Coordinates: map and cube now draw the December records whose places the published S2 site had already placed ([entry](#2026-12-22-fill-map-and-cube-without-a-lookup)). Frequent names such as Weimar, "Frankfurt, Main" and Döbling are still missing. A lookup at GND and GeoNames would add them and waits for the human operator's yes.
 - Browser tests: on 22 December 2026 `search-browser.cjs`, `proposal-filter-browser.cjs` and `houses-browser.cjs` passed on the build with coordinates. The search test had stopped at varying places while other programs kept the computer busy, so it probably depends on timing. `workspace-browser.cjs` passes its constructed selections and then needs the S2 export in `site/data`, which is absent here. Next step: build that export and run the rest.
-- Fresh readers have not seen Home, Map and Cube with the new data. For Institutions two readers were asked on 23 December ([entry](#2026-12-23-provenance-removed-and-institutions-with-less-text)). They understood the squares and not the tabs Form, Link and Processing.
+- Fresh readers have not seen Home, Map and Cube with the new data. For Institutions two readers were asked on 23 December ([entry](#2026-12-23-provenance-removed-and-institutions-with-less-text)). They understood the squares and not the tabs Form, Link and Processing. A third reader saw new names on the same day ([entry](#2026-12-23-institutions-with-the-same-example-and-plainer-names)).
 - Direction of the interface: three clickable drafts lie in the separate local repository `ui-entwuerfe`, folder `kulturpool`. The human operator called the one on space and time good and exciting, in which one drawing is map, cube or timeline. This is no commission to build it and no decision against the other two. Its numbers per place come from a provisional match and have to be replaced by those of this repository. Next step: their choice.
 - German throughout the interface: with `lang=de` only Institutions and the navigation are German. About 400 texts in some 60 modules would need a translation, and the browser tests address many of them by their English wording. This is an estimate from a search of the code.
 - Wording of roles: [CLAUDE.md](../CLAUDE.md) gives the approval of a new harvest to the orchestrator, [operators.md](operators.md#roles) gives it to the human operator. Proposal: name the human operator in both, for authority lookups as well. This changes a rule and waits for their yes.
-- Space on a phone: Home has 34 controls and the cube 20, more than the 15 of the density check. On Home they are the picture buttons of the image cube. This waits for the direction of the interface.
+- Density: three views exceed the limits of the density check and stay so for now. On a phone Home has 34 controls and the cube 19 instead of 15. On Home they are the picture buttons of the image cube. Collections has at the wide size 12 headings instead of 4, 73 text elements instead of 70 and 33 boxes instead of 8, and on a phone 5 headings instead of 3 and 12 boxes instead of 6. This waits for the direction of the interface.
 - Regional cube and retrospective: `development/` holds local editions of the cube, one of them chosen as the reference for the local main edition. How it relates to the cube of the workspace is undecided, and its introduction awaits review. [Entry](#2026-12-21-regional-cube-based-on-the-early-english-edition).
 - Dates in the graph name one origin for the whole span. Whether the source of the event becomes a field of its own is undecided, as is the basis of a span, stated or widened by a rule. MAK writes places into the labels of its makers, and no pipeline stage reads them.
 - Backend tasks that were never begun, among them shifted text offsets and joined rights addresses, are listed only in the [backend handover](../mission-control/handover/backend.md#open-not-begun). They have not been checked against the current code.
@@ -45,6 +45,15 @@ related: [project, specification, plan, data-model, operators]
 ## Entries
 
 The full wording of condensed entries stands in the [archive](journal-archive.md).
+
+### 2026-12-23 Institutions with the same example and plainer names
+
+- Trigger: points of the coordinating session on Institutions, Explore, Map and Collections. [Feedback](../site/DESIGN.md#operator-feedback-1).
+- Changed: Institutions opens with the Volkskundemuseum Wien, as Map and Cube do. Its tabs have new names, Basket is Saved, and Evidence (JSON) is Data file (JSON). On a phone the year stands close below its title. The example map starts with Central Europe. A card whose only type is Unclassified shows no types.
+- Found: the 178 institutions of one view and the 36 of the others come from one export, dated 8 December and retrieved on 9 December 2026. Institutions counts all objects, the other views those marked CC0 or public domain. Both views now say so.
+- Rejected: Fit selection as the first map, because a few places outside Europe make its window too wide.
+- Open: a fresh reader understood what is counted, which objects the other views show, and the tabs Angegeben, Genau and Normdatei. They were unsure of Erklärt and of Genutzt. Genutzt was then replaced for place and time by Karte and Zeitachse, which no reader has seen. They also asked what Wien means beside a picture of the Matterhorn, and what Für den Cube stands for.
+- Evidence: `tests/site/houses-browser.cjs`, `tests/site/search-browser.cjs`, `tests/site/proposal-filter-browser.cjs`.
 
 ### 2026-12-23 Home, Explore, Map, Cube and Collections refined
 

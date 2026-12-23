@@ -343,7 +343,7 @@ async function checkFailure(page, local) {
   await page.goto(workUrl(local.url, "map", { ...placed, scope: "shared" }));
   const retry = button(page, "Retry");
   await retry.waitFor();
-  assert.equal(await button(page, "Save to basket").count(), 0, "Incomplete selections cannot enter the basket");
+  assert.equal(await button(page, "Save").count(), 0, "Incomplete selections cannot enter the basket");
   assert.equal(await page.getByText(/No qualifying key/).count(), 0, "Failed lookup is not an empty intersection");
   await screenshot(page, "fixture-error");
   local.blocked.clear();
@@ -470,8 +470,8 @@ async function checkSelection(page, local, full) {
   await page.mouse.click(point.x, point.y);
   await button(focus, "View object").waitFor();
   await screenshot(page, "fixture-segment");
-  await button(focus, "Save to basket").press("Enter");
-  await button(focus, "Remove from basket").waitFor();
+  await button(focus, "Save").press("Enter");
+  await button(focus, "Remove from saved").waitFor();
   await button(focus, "View object").click();
   await ids(page, ["A1"]);
   await page.locator("#workspace-basket").click();
@@ -627,7 +627,7 @@ async function checkS3(page, local) {
   await key(page, "record-" + example).click();
   const detail = page.locator(".ws-explorer-detail");
   await detail.getByRole("heading", { name: "How this tool reads the record" }).waitFor();
-  const data = await detail.getByRole("link", { name: "Evidence (JSON)" }).getAttribute("href");
+  const data = await detail.getByRole("link", { name: "Data file (JSON)" }).getAttribute("href");
   const evidence = JSON.parse(decodeURIComponent(data.slice(data.indexOf(",") + 1)));
   assert.ok(evidence.places.some(place => place.ref === real.S3.statementRefs[example]));
   assert.equal(evidence.people?.length ?? 0, 0);
