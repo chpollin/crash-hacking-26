@@ -7,8 +7,9 @@ breaks a tie. The wordings are read with the rules of house_what, house_who, hou
 house_when, so the page never shows a value the counts do not know.
 
 Reads data/house-records/, data/house-fields/*.ids and, for the images, the export itself.
-Writes data/house-fields/typical.json, {house: {"id", "title", "values", "image", "records"}}.
-`values` holds one wording or null per question, `image` its address, rights and credit or
+Writes data/house-fields/typical.json, {house: {"id", "title", "values", "open", "image", "records"}}.
+`values` holds one wording or null per question, `open` names the questions whose value does not
+say what it stands for, by the rules of the counts, `image` its address, rights and credit or
 null, `records` the number of records with the same combination.
 
 Usage: python -X utf8 -m analysis.house_typical
@@ -144,6 +145,22 @@ def _values(house: str, cho: dict, mask: int, known: house_who.Words) -> list:
     return [value if mask >> bit & 1 else None for bit, value in enumerate(read)]
 
 
+def _open(house: str, cho: dict, values: list, known: house_who.Words) -> list[str]:
+    """The answered questions that the record leaves open, counted as in the three analyses."""
+    reading = house_when.read_record(slugify(house), house_when.dates_of(cho))[0]
+    times = [role.time for role in maker_roles(house, cho)]
+    left = {
+        "who": values[1] is not None
+        and house_who.read_record(cho, known)["meaning"] == "open",
+        "where": values[2] is not None
+        and not house_where.says_role(house_where.record_values(house, cho)),
+        "when": values[3] is not None
+        and reading.meaning == "open"
+        and not house_when.role_repeats(reading, times),
+    }
+    return [question for question, silent in left.items() if silent]
+
+
 def build() -> dict:
     masks = _masks()
     records = [row for part in map_parts(_outline) for row in part]
@@ -187,6 +204,7 @@ def build() -> dict:
             "id": name,
             "title": title,
             "values": values,
+            "open": _open(house, contents[name][0], values, known),
             "image": image,
             "records": combinations[house][mask],
         }

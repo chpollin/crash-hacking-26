@@ -52,6 +52,8 @@
 
   .ws-search-years input { inline-size: 7rem; }
 
+  .ws-search-filters { display: none; }
+
   .ws-search-proposals { grid-column: 1 / -1; }
   .ws-search-proposals summary {
     width: fit-content;
@@ -411,6 +413,26 @@
 
 @media (max-width: 39rem) {
   @layer layout {
+    /* A phone shows the search, the number of results and the results. The filters open on demand. */
+    .ws-search-form { grid-template-columns: max-content minmax(0, 1fr); align-items: center; }
+    .ws-search-form > * { grid-column: 1 / -1; }
+    .ws-search-form > .ws-search-filters {
+      display: block;
+      order: 1;
+      grid-column: 1;
+      min-block-size: 2.5rem;
+      padding-inline: var(--space-2);
+      border: 1px solid var(--muted);
+      border-radius: var(--radius);
+      background: var(--ground);
+      color: var(--ink);
+    }
+    .ws-search-filters[aria-expanded="true"] { border-color: var(--accent-text); color: var(--accent-text); }
+    .ws-search-form > .ws-search-count { order: 1; grid-column: 2; }
+    .ws-search-form > :is(.ws-search-refine, .ws-search-years, .ws-search-proposals) { order: 2; }
+    .ws-search-filters[aria-expanded="false"] ~ :is(.ws-search-refine, .ws-search-years, .ws-search-proposals) { display: none; }
+    .ws-search-refine { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ws-search-refine > :first-child { grid-column: 1 / -1; }
     .ws-search-result { padding-block: var(--space-1); }
     /* Year and types stand close below their title, the bookmark beside it. */
     .ws-search .ws-search-record-line { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 0; }

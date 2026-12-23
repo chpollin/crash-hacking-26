@@ -110,7 +110,7 @@ async function main() {
     await page.getByRole("heading", { name: "How this tool reads the record" }).waitFor();
     assert.equal(await page.locator(".ws-object-card details").count(), 0);
     assert.equal(await page.getByText("Unclassified", { exact: true }).count(), 0);
-    await page.locator(".ws-interpretation").getByText(/Gratz.*Proposed identity match/).waitFor();
+    await page.locator(".ws-interpretation").getByText(/Graz \(Depicted place\).*Proposed link/).waitFor();
     assert.equal(await page.locator(".ws-explorer-detail").locator("img").count(), 0);
     await page.keyboard.press("Escape");
     assert.equal(await page.getByRole("button", { name: "Object 33", exact: true }).evaluate((el) => el === document.activeElement), true);
@@ -125,8 +125,7 @@ async function main() {
       await dialog.getByRole("link", { name: /^Original record/ }).waitFor();
       assert.equal(await dialog.locator("img").count(), Number(allowed));
       if (allowed) {
-        assert.equal(await dialog.locator("figcaption").getByRole("link", { name: /^Original record/ })
-          .getAttribute("href"), "https://example.com/object");
+        assert.equal(await dialog.getByRole("link", { name: /^Original record/ }).getAttribute("href"), "https://example.com/object");
         assert.equal(await dialog.getByRole("link", { name: /^Original record/ }).count(), 1);
         assert.equal(await dialog.getByRole("link", { name: "Image rights" }).count(), 1);
       }

@@ -9,9 +9,10 @@ async function expectItinerary(page, view, station = null) {
   await page.waitForURL(url => url.searchParams.get("view") === view
     && url.searchParams.get("case") === "charlemagne"
     && url.searchParams.get("station") === station);
-  const navbar = page.getByRole("navigation", { name: "Views" });
-  await navbar.getByRole("link", { name: view === "cube" ? "Space-time cube" : "Map", exact: true })
-    .and(page.locator('[aria-current="page"]')).waitFor();
+  // On a phone the links stay in a closed menu.
+  const navbar = page.locator("#workspace-nav");
+  await navbar.getByRole("link", { name: view === "cube" ? "Space-time cube" : "Map", exact: true, includeHidden: true })
+    .and(page.locator('[aria-current="page"]')).waitFor({ state: "attached" });
   await page.locator(".wg-summary").getByText("Charlemagne’s journey to Rome", { exact: true }).waitFor();
   await page.locator(".wg-stage .wg-scene canvas").waitFor();
   await page.getByRole("group", { name: "Camera controls" }).waitFor();
@@ -58,8 +59,14 @@ async function checkItinerary(browser, viewport) {
     assert.equal(search.get("searchCollection"), "wienbibliothek-im-rathaus");
     assert.equal(search.get("searchFrom"), "1848");
     assert.equal(search.get("searchTo"), "1848");
-    const navbar = page.getByRole("navigation", { name: "Views" });
-    await navbar.getByRole("link", { name: "Space-time cube", exact: true }).click();
+    const navbar = page.locator("#workspace-nav");
+    // On a phone the views unfold from one button.
+    const goTo = async name => {
+      if (mobile) await page.getByRole("button", { name: /^Menu/ }).click();
+      await navbar.getByRole("link", { name, exact: true }).click();
+      assert.equal(await navbar.isVisible(), !mobile);
+    };
+    await goTo("Space-time cube");
     const scale = page.getByRole("complementary", { name: "Catalogue dates" });
     await scale.getByText("1848", { exact: true }).waitFor();
     assert.deepEqual(await scale.locator("li").allTextContents(), ["1848"]);
@@ -83,7 +90,7 @@ async function checkItinerary(browser, viewport) {
 
     await page.goto(new URL("?view=map&case=charlemagne", site).href);
     await expectItinerary(page, "map");
-    await navbar.getByRole("link", { name: "Space-time cube", exact: true }).click();
+    await goTo("Space-time cube");
     await expectItinerary(page, "cube");
     const detail = page.locator(".wg-focus");
     await detail.getByRole("heading", { name: "Imperial coronation", exact: true }).waitFor();
@@ -107,7 +114,7 @@ async function checkItinerary(browser, viewport) {
     const source = detail.getByRole("link", { name: /source/i });
     assert.match(decodeURIComponent(await source.getAttribute("href")), /369b/);
 
-    await navbar.getByRole("link", { name: "Map", exact: true }).click();
+    await goTo("Map");
     await expectItinerary(page, "map", "ravenna");
     assert.equal(await page.locator(".wg-time-axis").count(), 0);
     await detail.getByRole("heading", { name: "Stay in Ravenna", exact: true }).waitFor();
@@ -161,9 +168,9 @@ async function checkItinerary(browser, viewport) {
     await page.locator(".ws-search-result").first().waitFor();
     assert.equal(new URL(page.url()).searchParams.has("case"), false);
     await page.goto(new URL("?view=map&scope=search&q=Revolution&searchCollection=wienbibliothek-im-rathaus&searchFrom=1848&searchTo=1848&searchPlaceRole=publication", site).href);
-    await navbar.getByRole("link", { name: "Collections", exact: true }).click();
+    await goTo("Collections");
     await page.locator('[data-key="selection-' + collection + '"]').check();
-    const explore = navbar.getByRole("link", { name: "Explore", exact: true });
+    const explore = navbar.getByRole("link", { name: "Explore", exact: true, includeHidden: true });
     const href = new URL(await explore.getAttribute("href"), site);
     assert.equal(href.searchParams.get("scope"), "collections");
     assert.deepEqual(JSON.parse(href.searchParams.get("work")).collections, { [collection]: null });

@@ -314,6 +314,28 @@ async function checkHighlightsAndMode(page, origin) {
 }
 
 /** Map and Cube open with a named example, which gives way to every selection and never becomes one itself. */
+/** On a phone the filters wait behind one button, which says how many are set, and the first result is in sight. */
+async function checkPhoneFilters(page) {
+  const filters = page.getByRole("button", { name: /^Filters/ });
+  const type = page.locator('.ws-search-refine select[name="type"]');
+  await page.locator("#workspace-main").evaluate(main => { main.scrollTop = 0; });
+  assert.equal(await type.isVisible(), false);
+  const top = await page.locator(".ws-search-result").first().evaluate(row => row.getBoundingClientRect().top);
+  assert.ok(top < 500, "the first result starts at " + top);
+  assert.match(await filters.innerText(), /^Filters( \(\d\))?$/);
+  const before = Number((await filters.innerText()).match(/\d/)?.[0] ?? 0);
+  await filters.click();
+  assert.equal(await page.getByText("Values added by a rule or a language model (LLM)").isVisible(), true);
+  const chosen = await type.inputValue();
+  const other = await type.locator("option").evaluateAll((options, value) => options.map(option => option.value).find(option => option && option !== value), chosen);
+  await type.selectOption(other);
+  await page.getByRole("button", { name: `Filters, ${chosen ? before : before + 1} set` }).waitFor();
+  await type.selectOption(chosen);
+  await page.getByRole("button", { name: before ? `Filters, ${before} set` : "Filters", exact: true }).waitFor();
+  await filters.click();
+  assert.equal(await type.isVisible(), false);
+}
+
 async function checkExample(page, origin) {
   const scope = page.locator(".wg-scope strong");
   const views = page.getByRole("navigation", { name: "Views" });
@@ -456,6 +478,9 @@ async function checkSearch(page, origin, release, setFailure) {
     await artTitle.press("Enter");
     assert.equal(await artTitle.getAttribute("aria-expanded"), "false");
     assert.equal(await artTitle.evaluate(node => node === document.activeElement), true);
+    await page.setViewportSize({ width: 360, height: 740 });
+    await checkPhoneFilters(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
   }
 
   await input.fill("Carolus");

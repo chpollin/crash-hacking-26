@@ -147,6 +147,9 @@
       color: var(--muted);
       font-style: italic;
     }
+    .silent {
+      grid-column: 2;
+    }
 
     /* What the tool made of a value: on a tinted ground where it can use it, plain and grey where not. */
     .result {

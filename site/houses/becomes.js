@@ -1,8 +1,7 @@
 /**
  * What this tool made of the values of a typical object, read from its processed record.
  *
- * One result per question, in the order of QUESTIONS, and one for the cube, or null where the
- * record holds no value.
+ * One result per question, in the order of QUESTIONS, or null where the record holds no value.
  * `made` says whether the tool can use the value. Every result is a proposal of the tool.
  */
 import { QUESTIONS } from "./model.js";
@@ -36,13 +35,9 @@ const READ = {
 };
 
 export function resultsOf(t, record, values) {
-  const results = QUESTIONS.map((key, i) => {
+  return QUESTIONS.map((key, i) => {
     if (values[i] === null) return null;
     const text = READ[key](t, record, values[i]);
     return text ? { made: true, text } : { made: false, text: t.unused[key] };
   });
-  // The cube needs both, so a given place without coordinates is not enough.
-  const [, , where, when] = results;
-  const made = Boolean(where?.made && when?.made);
-  return [...results, where && when && { made, text: made ? t.inCube : t.unused.cube }];
 }

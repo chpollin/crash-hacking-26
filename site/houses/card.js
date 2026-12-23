@@ -24,7 +24,7 @@ function picture(t, name, { title, image }) {
   return h("figure", {}, img, h("figcaption", {}, `${t.image}${credit}, `, h("a", { href: safeUrl(image.rights), target: "_blank", rel: "noopener", text: licence(image.rights) })));
 }
 
-function line(t, key, value, state, asked, choose, result) {
+function line(t, key, value, state, asked, choose, result, silent) {
   return h(
     "li",
     {},
@@ -34,23 +34,28 @@ function line(t, key, value, state, asked, choose, result) {
       h("span", { class: "label", text: t.names[key] }),
       h("span", { class: `value ${state}`, text: value }),
       result && h("span", { class: result.made ? "result made" : "result" }, h("span", { class: "visually-hidden", text: `${t.becomes} ` }), h("span", { text: result.text })),
+      silent && h("span", { class: "silent", text: silent }),
     ),
   );
 }
 
-/** The card: picture, title and one line per question. A last line says that the object has what the space-time cube needs. */
-export function card(t, house, asked, choose, results = []) {
+/**
+ * The card: picture, title and one line per question. A last line says whether the space-time cube
+ * shows the object. `inCube` is a key of `cubeLine` for an object with place and time, null while unknown.
+ */
+export function card(t, house, { asked, check }, choose, results, inCube) {
   const object = house.typical;
   const [, , where, when] = object.values;
   // Quotation marks say that a value is the wording of the catalogue.
   const quoted = (value, key) => (value === null ? t.missing[key] : t.quote[0] + cut(value) + t.quote[1]);
-  const forCube = where && when ? "both" : where ? "time" : when ? "place" : "none";
+  const forCube = where && when ? inCube : where ? "time" : when ? "place" : "none";
   // A missing place or time is said above already. The line then stays only while its question is open.
-  const cube = (forCube === "both" || asked === "where-when") && line(t, "where-when", t.cubeLine[forCube], forCube === "both" ? "" : "missing", asked, choose, results[4]);
+  const cube = ((where && when) || asked === "where-when") && line(t, "where-when", t.cubeLine[forCube] ?? "…", forCube === "shown" ? "" : "missing", asked, choose);
+  const silent = (key) => key === asked && check === "meaning" && object.open.includes(key) && t.silent[key];
   return [
     picture(t, house.name, object),
     h("h3", {}, h("a", { href: recordUrl(object.id), target: "_blank", rel: "noopener", text: cut(object.title) })),
-    h("ul", { class: "lines" }, [...QUESTIONS.map((key, i) => line(t, key, quoted(object.values[i], key), object.values[i] === null ? "missing" : "", asked, choose, results[i])), cube].filter(Boolean)),
+    h("ul", { class: "lines" }, [...QUESTIONS.map((key, i) => line(t, key, quoted(object.values[i], key), object.values[i] === null ? "missing" : "", asked, choose, results[i], silent(key))), cube].filter(Boolean)),
   ];
 }
 

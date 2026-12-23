@@ -165,6 +165,7 @@ const ICONS = {
   home: "M4 11 12 4l8 7 M6 10v10h12V10",
   target: "M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M12 2v3 M12 19v3 M2 12h3 M19 12h3",
   close: "M6 6l12 12 M18 6 6 18",
+  menu: "M4 6h16 M4 12h16 M4 18h16",
   chevron: "M9 6l6 6-6 6",
   herkunft: "M12 3 3 8l9 5 9-5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5",
   bestand: "M4 21h16 M6 21V8l6-4 6 4v13 M10 21v-5h4v5",

@@ -107,6 +107,8 @@ export async function renderHouses({ container, page, address, setAddress, langu
   let results = [];
   let notice = null;
   let pending = null;
+  /** Per house whether the cube shows its object, a key of `cubeLine`, learnt when the house is opened. */
+  const inCube = new Map();
 
   const houseNow = () => houses.find((house) => house.id === state.house);
   /** The checks of a question. No rule decides what a type word means, so What has no check of meaning. */
@@ -208,8 +210,9 @@ export async function renderHouses({ container, page, address, setAddress, langu
   function renderHouse() {
     const house = houseNow();
     $("house").value = house.id;
+    learnCube(house);
     $("figure").setAttribute("aria-label", house.name);
-    replaceKeepingFocus($("card"), card(t, house, state.asked, (asked) => change({ asked }), results));
+    replaceKeepingFocus($("card"), card(t, house, { asked: state.asked, check: view().check }, (asked) => change({ asked }), results, inCube.get(house.id)));
     $("way").replaceChildren(...[cubeLink(t, num, house, state.asked, cube.get(house.id), openCube)].filter(Boolean));
     const { check } = view();
     $("checks").hidden = checksOf(state.asked).length < 2;
@@ -222,6 +225,29 @@ export async function renderHouses({ container, page, address, setAddress, langu
     const parts = details(t, { num, percent }, house, view(), forms, rows?.get(house.id)).filter(Boolean);
     if (notice) parts.push(h("p", { class: "hint", text: notice }));
     $("details").replaceChildren(...(parts.length ? [h("h3", { text: house.name }), ...parts, house.companions > 0 && h("p", { class: "hint", text: t.companions(house.companions) })].filter(Boolean) : []));
+  }
+
+  /** A given place and time do not suffice. The processed record says whether both can be drawn. */
+  async function learnCube(house) {
+    const { id, values } = house.typical;
+    if (inCube.has(house.id) || values[2] === null || values[3] === null) return;
+    const found = async () => {
+      if (!cube.has(house.id)) return "closed";
+      if (!processing) return "unknown";
+      const record = await processing.record(id);
+      if (!record) return "closed";
+      const [, , where, when] = resultsOf(t, record, values);
+      return where.made && when.made ? "shown" : "data";
+    };
+    inCube.set(house.id, await found().catch((error) => {
+      console.error(error);
+      return "unknown";
+    }));
+    if (signal.aborted || houseNow() !== house) return;
+    // Only this value changes. A new card would swallow a click that is just being made.
+    const value = $("card").querySelector('[data-key="where-when"] .value');
+    value.textContent = t.cubeLine[inCube.get(house.id)];
+    value.classList.toggle("missing", inCube.get(house.id) !== "shown");
   }
 
   /** The results a state needs before it is shown. Only the question after them has to load any. */

@@ -169,6 +169,14 @@ export function renderSearch({
   const reset = h("button", { class: "ws-search-reset", type: "button", text: "Reset", "aria-label": "Reset search",
     "data-search-key": "reset-search", hidden: true, onclick: () => resetSearch(true) });
   const searchMode = h("span", { class: "ws-search-mode", hidden: true });
+  // Only a phone shows this button. A wide screen has all filters in sight.
+  const filters = h("button", { class: "ws-search-filters", type: "button", "aria-expanded": "false", "data-search-key": "filters",
+    onclick: () => filters.setAttribute("aria-expanded", String(filters.getAttribute("aria-expanded") !== "true")) });
+  function showFilterCount() {
+    const count = [state.collection, state.type, state.date || state.from != null || state.to != null, state.proposalField].filter(Boolean).length;
+    filters.textContent = count ? `Filters (${count})` : "Filters";
+    filters.setAttribute("aria-label", count ? `Filters, ${count} set` : "Filters");
+  }
   const form = h("form", { class: "ws-search-form", role: "search", onsubmit: event => {
     event.preventDefault();
     submit();
@@ -179,7 +187,7 @@ export function renderSearch({
       h("label", { class: "visually-hidden", for: input.id, text: searchScopeLabel ?? "Search objects" }), input, listbox),
       h("div", { class: "ws-search-buttons" },
         h("button", { class: "ws-search-submit", type: "submit", text: "Find", "data-search-key": "submit" }), reset)),
-    refinement, yearRange, h("div", { class: "ws-search-count" }, status), proposals);
+    filters, refinement, yearRange, h("div", { class: "ws-search-count" }, status), proposals);
   container.append(h("section", { class: "ws-search", "aria-label": "Search objects" },
     form, actions, results, more));
 
@@ -551,6 +559,7 @@ export function renderSearch({
 
   async function run(position, recordId) {
     updateReset();
+    showFilterCount();
     request?.abort();
     request = new AbortController();
     const own = request.signal;

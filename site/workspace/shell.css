@@ -113,6 +113,8 @@
     background: var(--accent-text);
   }
 
+  .workspace-menu { display: none; }
+
   .workspace-tools .icon-btn,
   .workspace .info .close {
     inline-size: 2.75rem;
@@ -159,29 +161,31 @@
       padding-inline: var(--space-2);
     }
 
-    .workspace-head .brand {
-      flex: 1 1 0;
-      min-inline-size: 0;
-    }
 
     #workspace-home img { inline-size: 1.75rem; }
 
-    /* Two rows of three on a phone, so no view is cut off at the edge. */
+    /* The head takes one row. The views unfold below it. */
     .workspace-nav {
       order: 1;
       inline-size: 100%;
       display: grid;
-      grid-template-columns: repeat(3, auto);
-      justify-content: space-between;
       gap: 0;
     }
+
+    .workspace-menu[aria-expanded="false"] ~ .workspace-nav { display: none; }
   }
 
   @layer components {
-    .workspace-nav a {
-      min-block-size: 2.25rem;
+    .workspace-menu {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-block-size: 2.75rem;
       padding-inline: var(--space-2);
-      font-size: .875rem;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font-weight: 600;
     }
   }
 }

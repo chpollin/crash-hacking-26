@@ -30,6 +30,7 @@ export const institutionWebsites = new Map([
   ["schaubetrieb-ofenkachelmanufaktur-erndt", "https://www.erndt.at/"],
   ["sigmund-freud-museum-dokumentarchiv", "https://www.freud-museum.at/de/"],
   ["stadtmuseum-hollabrunn-alte-hofmuehle", "https://www.stadtmuseum-hollabrunn.at/"],
+  ["stift-klosterneuburg", "https://www.stift-klosterneuburg.at/"],
   ["universitaet-fuer-angewandte-kunst-wien", "https://www.dieangewandte.at/"],
   ["universitaet-wien", "https://www.univie.ac.at/"],
   ["volkskundemuseum-wien", "https://www.volkskundemuseum.at/"],

@@ -122,6 +122,7 @@ async function examine(page) {
   assert.match(await rome.innerText(), /LLM proposal/i);
   assert.match(await rome.innerText(), /GND name match/i);
   await page.setViewportSize({ width: 360, height: 740 });
+  await page.getByRole("button", { name: "Filters, 2 set" }).click();
   await openControls(page);
   assert.equal(await page.locator("#workspace-main").evaluate(main => main.scrollWidth <= main.clientWidth), true);
   await open(page, { scope: "search", proposalField: "any", proposalMethod: "both" });

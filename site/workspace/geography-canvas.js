@@ -7,6 +7,8 @@ export const CUBE_CAMERA = { ...START_CAMERA, yaw: -18 * DEG, pitch: 22 * DEG };
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 const DOT_FILL = 0.3;
+// Few dots hardly cover each other. Translucent they would only lose the colour of their role.
+const CLOUD = 100;
 
 const basemapRequests = new Map();
 export function getBasemap(world = false) {
@@ -296,6 +298,7 @@ export function paintGeographyFrame(paint, {
   const screen = [];
   let ruled = null;
   const timeBatch = new Map();
+  let drawnMarks = 0;
   const [west, , east] = projection.win;
   const center = (west + east) / 2;
   const sorted = [...spatial.values()].map((place) => {
@@ -350,12 +353,13 @@ export function paintGeographyFrame(paint, {
             const mark = { group, part, segment, role, proposed, roleCount: segment.ids?.size, radius,
               bottom: { ...bottom, x: bottom.x + shift }, top: { ...top, x: top.x + shift },
               continuesBefore: group.start < domain[0], continuesAfter: group.end > domain[1] };
+            drawnMarks += 1;
             addTimeMark(timeBatch, mark, color(role), Boolean(selected && matchesSegment(focused, segment)), Boolean(proposed), moving);
           });
         });
       }
     }
-    drawTimeMarks(paint, timeBatch, screen, moving, true);
+    drawTimeMarks(paint, timeBatch, screen, moving, drawnMarks > CLOUD);
     const activePlace = focused && sorted.find(place => place.placeId === focused.group.placeId);
     if (activePlace) {
       const { x, y } = project(activePlace.x, 0, activePlace.z);

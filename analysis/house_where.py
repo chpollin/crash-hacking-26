@@ -32,7 +32,7 @@ import re
 import sys
 import unicodedata
 from collections import Counter, defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from functools import cache, lru_cache, partial
@@ -506,6 +506,30 @@ def _kept(value: object) -> str | None:
     return "named" if named else "shelfmark"
 
 
+def record_values(house: str, cho: dict) -> list[Value]:
+    """All places of a record, from its place fields and beside its makers."""
+    placed = (
+        []
+        if slugify(house) in COVERAGE_NOT_PLACE
+        else [v for v in _values(cho, "coverage") if not coverage_is_date(v.label)]
+    )
+    made = [
+        Value(role.field, role.place, role=role.role)
+        for role in maker_roles(house, cho)
+        if role.place
+    ]
+    return _values(cho, "spatial") + placed + made
+
+
+def says_role(values: Iterable[Value]) -> bool:
+    """Whether one of the known places says what it stands for."""
+    return any(
+        value.role or ROLE_WORDING.search(value.label)
+        for value in values
+        if not is_unknown(value.label)
+    )
+
+
 def _collect(path: Path) -> dict[str, Tally]:
     tallies: dict[str, Tally] = defaultdict(Tally)
     for record in read_part(path):
@@ -513,21 +537,11 @@ def _collect(path: Path) -> dict[str, Tally]:
         tally = tallies[house]
         tally.n += 1
         coverage = _values(cho, "coverage")
-        placed = (
-            []
-            if slugify(house) in COVERAGE_NOT_PLACE
-            else [v for v in coverage if not coverage_is_date(v.label)]
-        )
         tally.persons += bool(coverage) and slugify(house) in COVERAGE_NOT_PLACE
         tally.dated += any(coverage_is_date(v.label) for v in coverage)
         kept = _kept(cho.get("currentLocation"))
         tally.kept[kept] += 1
-        made = [
-            Value(role.field, role.place, role=role.role)
-            for role in maker_roles(house, cho)
-            if role.place
-        ]
-        values = _values(cho, "spatial") + placed + made
+        values = record_values(house, cho)
         if not values and not kept:
             continue
         key = (
@@ -932,11 +946,7 @@ def _summary(
         }
         form = _finest(list(read_forms.values()))
         forms[form] += size
-        meanings[
-            "wording"
-            if any(value.role or ROLE_WORDING.search(value.label) for value in usable)
-            else "open"
-        ] += size
+        meanings["wording" if says_role(usable) else "open"] += size
         fields.update(dict.fromkeys({value.source for value in usable}, size))
         vocabulary = set().union(*(value.links for value in usable))
         linked.update(

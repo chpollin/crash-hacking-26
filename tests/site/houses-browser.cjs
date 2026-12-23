@@ -45,12 +45,15 @@ const ok = (name, pass, got) => {
   ok("start asks for the place", same(await counts(), steps(4)), await counts());
   ok("heading names the largest column", (await text("#question")) === `${steps(4)[0]} von 178 Häusern nennen in Kulturpool nie einen Ort`, await text("#question"));
   ok("the visible heading asks the question", (await text("#about")) === "Wie oft ist ein Ort angegeben?", await text("#about"));
+  await p.locator(".lines .value", { hasText: "ja, zu sehen" }).waitFor();
   const lines = await p.locator(".lines .value").allInnerTexts();
   const first = house("volkskundemuseum").typical.values.map((v) => (v === null ? "Kulturpool nennt keinen" : `„${v}“`));
-  ok("the first object answers every question", same(lines, [...first, "Ort und Zeit angegeben"]) && !first.includes("Kulturpool nennt keinen"), lines);
-  ok("the labels of the lines", same(await p.locator(".lines .label").allInnerTexts(), ["Art", "Person", "Ort", "Zeit", "Für den Cube"]), "");
+  ok("the first object answers every question", same(lines, [...first, "ja, zu sehen"]) && !first.includes("Kulturpool nennt keinen"), lines);
+  ok("the labels of the lines", same(await p.locator(".lines .label").allInnerTexts(), ["Art", "Person", "Ort", "Zeit", "Im Cube"]), "");
   ok("one short line below each number", same(await p.locator("#columns .label").allInnerTexts(), ["nie", "unter der Hälfte", "ab der Hälfte", "fast immer"]) && !(await p.locator("#columns button").count()), await text("#columns"));
   const nameAt = async () => p.evaluate(() => { const [ring, name] = [".ring", ".chosen"].map((s) => document.querySelector(s).getBoundingClientRect()); return { text: document.querySelector(".chosen").textContent, near: name.left <= ring.right && name.right >= ring.left && name.top >= ring.bottom - 4 }; });
+  // The name glides to its place when the page is laid out again, for example once the font has loaded.
+  await settle();
   ok("the chosen house is named at its square", same(await nameAt(), { text: "Volkskundemuseum Wien", near: true }), await nameAt());
   ok("title leads to the record", (await p.locator("#card h3 a").getAttribute("href")) === `https://kulturpool.at/objekte/${house("volkskundemuseum").typical.id}`, "");
   ok("image that does not come is said", (await text("#card figure")).trim() === "Das Bild lädt nicht", await text("#card figure"));
@@ -60,7 +63,7 @@ const ok = (name, pass, got) => {
   ok("no line for the cube without a place", !(await p.locator('.lines [data-key="where-when"]').count()), "");
   const complete = H.find((h) => h.typical.values[2] !== null && h.typical.values[3] !== null);
   await p.locator("#house").selectOption(complete.id);
-  ok("a line for the cube with place and time", (await p.locator('.lines [data-key="where-when"] .value').innerText()) === "Ort und Zeit angegeben", "");
+  ok("a line for the cube with place and time", /^(ja|nein), /.test(await p.locator('.lines [data-key="where-when"] .value', { hasText: /ja|nein/ }).innerText()), "");
   for (const [key, mask, word] of [["what", 1, "eine Objektart"], ["who", 2, "eine Person oder Firma"], ["when", 8, "eine Zeit"], ["where-when", 12, "Ort und Zeit zugleich"]]) {
     await press(key);
     await settle();
@@ -76,6 +79,11 @@ const ok = (name, pass, got) => {
   await p.locator("#checks [data-key=meaning]").click();
   ok("the question follows the tab", (await text("#about")) === "Ist gesagt, wofür der Ort steht?", await text("#about"));
   ok("focus stays on the check", await p.evaluate(() => document.activeElement.dataset.key === "meaning"), "");
+  // Said only of an object whose record leaves the question open.
+  const silence = async (id) => { await p.locator("#house").selectOption(id); return p.locator(".lines .silent").allInnerTexts(); };
+  const open3 = H.find((h) => h.typical.open.includes("where")), told = H.find((h) => h.typical.values[2] !== null && !h.typical.open.includes("where"));
+  ok("an unexplained place is said at the object", same(await silence(open3.id), ["Die Daten sagen nicht, wofür dieser Ort steht."]), open3.id);
+  ok("an explained place stays without the sentence", !told || same(await silence(told.id), []), told?.id);
   await settle();
   const silent = H.filter((h) => { const m = h.answers.where.meanings; return m[2] > 0 && m[2] === Math.max(...m); }).length;
   ok("places without a stated role, and no column for a field Kulturpool does not have", (await counts())[1] === silent && (await counts()).length === 3, await counts());
@@ -213,7 +221,9 @@ const ok = (name, pass, got) => {
     const width = await phone.evaluate(() => { const pane = document.querySelector(".workspace-main"); return [Math.max(pane.scrollWidth, document.querySelector(".houses").getBoundingClientRect().right), innerWidth]; });
     ok(`phone fits ${q || "start"}`, width[0] <= width[1], width);
     const drawn = await phone.locator("#figure").evaluate((e) => { const { width: w, height: t } = e.getBoundingClientRect(); return [w, t]; });
-    const cut = await phone.locator("#workspace-nav a").evaluateAll((links) => links.filter((link) => { const box = link.getBoundingClientRect(); return box.left < 0 || box.right > innerWidth; }).length);
+    await phone.locator("#workspace-menu").tap();
+    const cut = await phone.locator("#workspace-nav a").evaluateAll((links) => links.filter((link) => { const box = link.getBoundingClientRect(); return !box.width || box.left < 0 || box.right > innerWidth; }).length);
+    await phone.locator("#workspace-menu").tap();
     ok(`phone shows every view of the menu ${q || "start"}`, cut === 0, cut);
     ok(`phone draws the figure ${q || "start"}`, drawn[0] > 300 && drawn[1] > 100, drawn);
   }
@@ -221,7 +231,7 @@ const ok = (name, pass, got) => {
   await phone.waitForSelector("[data-ready]");
   if (await phone.locator('#checks [data-key="becomes"]').count()) {
     const results = await phone.locator(".lines .result > :last-child").allInnerTexts();
-    ok("the typical object shows what became of it", JSON.stringify(results) === JSON.stringify(["Fotografie", "noch nicht verknüpft", "auf der Karte", "1882–1888, Entstehung", "im Cube"]), results);
+    ok("the typical object shows what became of it", JSON.stringify(results) === JSON.stringify(["Fotografie", "noch nicht verknüpft", "auf der Karte", "1882–1888, Entstehung"]), results);
     const counted = (await phone.locator("#columns .count").allInnerTexts()).reduce((sum, n) => sum + Number(n), 0);
     ok("only processed houses are drawn", counted === (await phone.locator(".square:not(.away)").count()) && counted < H.length, counted);
     ok("the page says which houses are counted", (await phone.locator("#counted").innerText()).startsWith(`${counted} Häuser`), await phone.locator("#counted").innerText());

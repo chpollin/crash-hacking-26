@@ -118,6 +118,7 @@ export function startWorkspace(catalog) {
   const main = element("main");
   const home = element("home");
   const nav = element("nav");
+  const menu = element("menu");
   const basketLink = element("basket");
   const message = element("message");
   const basket = readBasket(report);
@@ -129,6 +130,16 @@ export function startWorkspace(catalog) {
       else go(view);
     }) })]));
   nav.replaceChildren(...navigation.values());
+  // On a phone one button stands for the row of views.
+  const openMenu = open => menu.setAttribute("aria-expanded", String(open));
+  menu.addEventListener("click", () => openMenu(menu.getAttribute("aria-expanded") !== "true"));
+  nav.addEventListener("click", () => openMenu(false));
+  main.addEventListener("pointerdown", () => openMenu(false));
+  nav.parentElement.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || menu.getAttribute("aria-expanded") !== "true") return;
+    openMenu(false);
+    menu.focus();
+  });
   basketLink.addEventListener("click", event => handleLink(event, () => go("explore", "basket")));
   home.addEventListener("click", event => handleLink(event, () => go("home")));
 
@@ -216,8 +227,6 @@ export function startWorkspace(catalog) {
       link.href = routeQuery(navigationRoute(view));
       if (view === route.view && !viewingBasket) {
         link.setAttribute("aria-current", "page");
-        // On a phone the row of views scrolls and the open view may lie outside.
-        link.scrollIntoView({ block: "nearest", inline: "nearest" });
       }
       else link.removeAttribute("aria-current");
     }
@@ -233,6 +242,9 @@ export function startWorkspace(catalog) {
     if (basket.size) basketLink.append(h("span", { text: formatCount(basket.size), "aria-hidden": "true" }));
     basketLink.setAttribute("aria-label", basketLabel);
     basketLink.dataset.tip = basketLabel;
+    const current = viewingBasket ? basketName : navigation.get(route.view)?.textContent;
+    menu.replaceChildren(icon("menu", 20), current ?? (german ? "Menü" : "Menu"));
+    menu.setAttribute("aria-label", [german ? "Menü" : "Menu", current].filter(Boolean).join(", "));
     updateTip(basketLink);
     basketLink.hidden = false;
   }
