@@ -1,5 +1,5 @@
 import { dateRoles, personRoles, placeRoles, unclassifiedType } from "./labels.js";
-import { h, icon, num } from "../shared/dom.js";
+import { fold, h, icon, num } from "../shared/dom.js";
 import { institutionWebsites } from "./institution-websites.js";
 import { candidateSelection, collectionPart, defaultsToAllGeographicPlaces, evaluateSelection, fieldProfile, geographyCoverage } from "./selection.js";
 import { checkbox, countOf, keyedButton, restoreFocus, selectControl } from "./collection-controls.js";
@@ -39,6 +39,13 @@ export function renderCollections({ container, catalog, work, index,
   const grid = h("div", { class: "collection-grid" });
   const catalogue = h("section", { class: "collection-catalog", "aria-label": "Collection catalogue" });
 
+  // The cards fill several screens. Finding one by name is the only filter this list needs.
+  const find = h("input", { type: "search", "data-key": "find-collection", oninput: showFound });
+  const none = h("p", { role: "status", hidden: true });
+  const guide = h("p", { class: "collection-guide", text: "Tick collections to see their objects in Explore, on the map and in the cube." });
+  const start = h("div", { class: "collection-start" },
+    h("label", {}, h("span", { text: "Find a collection" }), find), guide);
+
   let summary;
   const rows = [...catalog.collections].sort((a, b) => a.name.localeCompare(b.name, "en"));
   const rowsById = new Map(rows.map(row => [row.id, row]));
@@ -55,9 +62,22 @@ export function renderCollections({ container, catalog, work, index,
 
   const stale = current => signal?.aborted || current !== revision;
   const evidence = createCollectionEvidence({ root: body, catalog, names, labels, lookup, loadDetail });
+  if (rows.length) catalogue.append(start, none);
   catalogue.append(rows.length ? grid : h("p", { role: "status", text: "This data release has no collections." }));
   body.append(catalogue);
   container.replaceChildren(body);
+
+  function showFound() {
+    const query = fold(find.value.trim());
+    let found = 0;
+    for (const [id, { node }] of cards) {
+      const { name, institution } = rowsById.get(id);
+      node.hidden = Boolean(query) && !fold(`${name} ${institution ?? ""}`).includes(query);
+      if (!node.hidden) found += 1;
+    }
+    none.hidden = found > 0;
+    none.textContent = found ? "" : `No collection is called “${find.value.trim()}”.`;
+  }
 
   function clearConnectionEvidence() {
     evidence.clear({ host: "keys-panel-all" });
@@ -493,6 +513,7 @@ export function renderCollections({ container, catalog, work, index,
         cards.set(id, entry);
       }
     }
+    if (find.value) showFound();
   }
 
   function draw() {
@@ -507,6 +528,7 @@ export function renderCollections({ container, catalog, work, index,
     else if (nextSummary) body.insertBefore(nextSummary, catalogue);
     else summary?.remove();
     summary = nextSummary;
+    guide.hidden = hasWork();
     if (focus && document.activeElement !== active && !restoreFocus(body, focus) && focusedCard) {
       if (!restoreFocus(body, `connection-result-${focusedCard}`)) {
         restoreFocus(body, `coverage-title-${focusedCard}`);

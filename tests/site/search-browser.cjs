@@ -237,10 +237,10 @@ async function checkSelectedCollections(page, origin) {
   });
   const count = (await status(page).textContent()).split(" ")[0];
   await page.getByRole("navigation", { name: "Views" }).getByRole("link", { name: "Map", exact: true }).click();
-  await page.locator(".wg-coverage").filter({ hasText: "of " + count + " objects shown" }).waitFor();
+  await page.locator(".wg-coverage").filter({ hasText: "of " + count + " objects" }).waitFor();
   assert.equal(location(page).get("scope"), "work-search");
   await page.reload();
-  await page.locator(".wg-coverage").filter({ hasText: "of " + count + " objects shown" }).waitFor();
+  await page.locator(".wg-coverage").filter({ hasText: "of " + count + " objects" }).waitFor();
 }
 
 async function checkItineraryNavigation(page, origin) {
@@ -321,12 +321,38 @@ async function checkExample(page, origin) {
     await open(page, origin, { view });
     await scope.getByText("Example: Volkskundemuseum Wien", { exact: true }).waitFor();
     assert.equal(location(page).has("work"), false);
+    await page.getByRole("checkbox", { name: "Place mentioned, reason not given" }).waitFor();
+    await page.getByRole("button", { name: "Explain the marks" }).focus();
+    await page.getByRole("tooltip").filter({ hasText: "No person has confirmed it." }).waitFor();
+    // An arrow names places and leads to exactly these places.
+    const arrow = page.locator(".wg-offscreen button").first();
+    const places = Number((await arrow.innerText()).match(/ (\d+) more places?$/)[1]);
+    await arrow.click();
+    await page.locator(".wg-list-scope").getByText(/^Outside the picture, /).waitFor();
+    const named = await page.locator(".wg-rows > li > button").allInnerTexts();
+    assert.equal(new Set(named.map(name => name.replace(/( \([^()]*\))?, [\d,]+ objects?$/, ""))).size, places);
   }
+  assert.equal(await page.getByRole("button", { name: "Turn left" }).isVisible(), false);
+  await page.locator(".wg-orbit-tools summary").press("Enter");
+  await page.getByRole("button", { name: "Turn left" }).click();
   assert.equal(await page.locator("#wg-floor").inputValue(), "places");
   await views.getByRole("link", { name: "Explore", exact: true }).click();
   await page.locator(".ws-search-label").getByText("All collections", { exact: true }).waitFor();
   await page.goBack();
   await page.getByRole("button", { name: "Choose collections" }).click();
+  const find = page.getByRole("searchbox", { name: "Find a collection" });
+  await find.fill("GRAZ");
+  assert.deepEqual(await page.locator(".collection-row:visible h2").allInnerTexts(), ["Franziskanerkloster Graz", "Graz Museum"]);
+  await find.fill("no such name");
+  await page.getByText("No collection is called “no such name”.", { exact: true }).waitFor();
+  await find.fill("");
+  // The effect of a tick far down the list shows without scrolling.
+  await page.locator(".collection-row input[data-key^=selection]").last().check();
+  assert.equal(await page.locator('[data-key="collection-open-cube"]').evaluate(button => {
+    const { top, bottom } = button.getBoundingClientRect();
+    return top > 0 && bottom < innerHeight;
+  }), true);
+  await page.locator(".collection-row input[data-key^=selection]").last().uncheck();
   await page.locator('[data-key="selection-graz-museum"]').check();
   assert.equal(await page.locator(".collection-page input:checked[data-key^=selection]").count(), 1);
   await page.locator('[data-key="collection-open-cube"]').click();

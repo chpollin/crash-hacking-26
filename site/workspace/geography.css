@@ -34,8 +34,13 @@
     padding: 0;
   }
 
-  .wg-coverage,
-  .wg-lacking {
+  .wg-role {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .wg-coverage {
     color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
@@ -57,12 +62,42 @@
   }
 
   .wg-layers label,
-  .wg-role-legend label {
+  .wg-role-legend label,
+  .wg-key {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    cursor: pointer;
     font-size: var(--step--1);
+  }
+
+  .wg-layers label,
+  .wg-role-legend label {
+    cursor: pointer;
+  }
+
+  .wg-role-legend {
+    align-items: center;
+  }
+
+  /* Two dots of the drawing, a small and a large one. */
+  .wg-size-key {
+    inline-size: 1.6rem;
+    block-size: 1rem;
+    background:
+      radial-gradient(circle closest-side at 0.25rem 50%, var(--ink) 0.15rem, transparent 0.19rem),
+      radial-gradient(circle closest-side at 1.05rem 50%, var(--ink) 0.42rem, transparent 0.46rem);
+    opacity: 0.6;
+  }
+
+  .wg-stage .wg-info {
+    display: grid;
+    place-items: center;
+    min-inline-size: 1.75rem;
+    min-block-size: 1.75rem;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    color: var(--accent-text);
   }
 
   .wg-layer-count {
@@ -228,12 +263,14 @@
     overflow: hidden;
   }
 
+  /* The years stand at the axis the canvas draws, at every width. In a column of their own they missed it. */
   .wg-time-axis {
     grid-area: 1 / 1;
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    inline-size: 4.5rem;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
     padding-block: var(--space-2);
+    pointer-events: none;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
     font-size: var(--step--1);
@@ -241,50 +278,23 @@
 
   .wg-time-title {
     line-height: 1.15;
-    padding-inline-end: var(--space-2);
   }
 
   .wg-time-axis ol {
-    position: relative;
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
     list-style: none;
-    margin: var(--space-3) 0;
-    padding: 0 var(--space-2) 0 0;
-    border-inline-end: 1px solid var(--hairline);
-    text-align: end;
   }
 
   .wg-time-axis li {
     position: absolute;
-    inset-block-start: var(--wg-year-fraction);
-    inset-inline-end: var(--space-2);
-    transform: translateY(-50%);
-  }
-
-  @container (min-width: 39.01rem) {
-    .wg-time-axis {
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      inline-size: auto;
-      pointer-events: none;
-    }
-
-    .wg-time-axis ol {
-      position: absolute;
-      inset: 0;
-      padding: 0;
-      margin: 0;
-      border: 0;
-    }
-
-    .wg-time-axis li {
-      inset-inline-start: var(--wg-axis-x);
-      inset-inline-end: auto;
-      inset-block-start: var(--wg-axis-y);
-      transform: translate(-100%, -50%);
-      background: var(--ground);
-      padding-inline: 0.2em;
-    }
+    inset-inline-start: var(--wg-axis-x);
+    inset-block-start: var(--wg-axis-y);
+    transform: translate(-100%, -50%);
+    padding-inline: 0.2em;
+    background: var(--ground);
   }
 
   .wg-proposals-toggle,
@@ -301,14 +311,6 @@
   .wg-date-filter input {
     display: block;
     inline-size: 7ch;
-  }
-
-  .wg-proposals-active {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    color: var(--muted);
-    font-size: var(--step--1);
   }
 
   .wg-proposal-key {
@@ -374,10 +376,29 @@
   }
 
   .wg-perspectives,
-  .wg-orbit-tools {
+  .wg-button-group,
+  .wg-orbit-tools > div {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-1);
+  }
+
+  .wg-orbit-tools {
+    position: relative;
+  }
+
+  .wg-orbit-tools > div {
+    position: absolute;
+    z-index: 2;
+    inset-block-end: calc(100% + var(--space-1));
+    inset-inline-start: 0;
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    padding: var(--space-2);
+    background: var(--ground);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
   }
 
   .wg-focus {
@@ -498,7 +519,7 @@
     block-size: 0.75rem;
     flex: none;
     border: 1px solid var(--ink);
-    border-radius: 2px;
+    border-radius: 50%;
   }
 
   .wg-actions,
@@ -515,16 +536,16 @@
   }
 
   .wg-camera {
-    grid-area: 3 / 1;
-  }
-
-  .wg-fit {
-    grid-area: 3 / 2;
-    justify-self: start;
+    grid-area: 3 / 1 / 4 / 3;
+    gap: var(--space-1) var(--space-4);
   }
 
   .wg-camera button {
     min-inline-size: 2rem;
+  }
+
+  .wg-outside {
+    display: none;
   }
 
   .wg-list {
@@ -627,20 +648,36 @@
       column-gap: var(--space-2);
     }
 
-    .wg-time-axis {
-      inline-size: 3.5rem;
-    }
-
     .wg-camera {
       grid-area: 3 / 1 / 4 / -1;
     }
 
-    .wg-fit {
-      grid-area: 4 / 1;
+    .wg-offscreen {
+      display: none;
+    }
+
+    .wg-orbit-tools > div {
+      inset-inline: auto 0;
+    }
+
+    .wg-outside:not([hidden]) {
+      display: block;
+      grid-area: 4 / 1 / 5 / 3;
+      justify-self: start;
+    }
+
+    .wg-role {
+      gap: var(--space-1);
+      font-size: var(--step--1);
+    }
+
+    .wg-summary .wg-role select {
+      inline-size: 6.75rem;
+      padding-inline: var(--space-1);
     }
 
     .wg-list {
-      grid-area: 4 / 2 / 5 / -1;
+      grid-area: 4 / 3 / 5 / -1;
       justify-self: end;
     }
 

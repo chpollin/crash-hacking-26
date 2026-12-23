@@ -1,4 +1,4 @@
-import { dateRoles, originName, placeRoles, roleLabel, yearText } from "./labels.js";
+import { dateRoles, originName, placeRoleName, placeRoles, roleLabel, UNCHECKED, UNEXPLAINED_PLACE, yearText } from "./labels.js";
 import { fitCanvas, fold, h, num, token, years } from "../shared/dom.js";
 import { bookmarkButton } from "./bookmark.js";
 import { imagePlaceholder, proposalMethods, recordPreview } from "./record-detail.js";
@@ -16,8 +16,7 @@ import { createCubePreviews } from "./cube-previews.js";
 const PAGE_SIZE = 24;
 // Most places of the example lie here. A few distant ones would make Fit selection wider than Europe.
 const CENTRAL_EUROPE = [5, 45, 20, 54.5];
-const roleName = role => roleLabel(placeRoles, role);
-const geographyRoleNames = { ...placeRoles, unknown: "Unknown place role" };
+const geographyRoleNames = { ...placeRoles, unknown: UNEXPLAINED_PLACE };
 const datingRoleName = role => roleLabel(dateRoles, role);
 const collectionOrder = (a, b) => a.collectionId.localeCompare(b.collectionId);
 const WORLD_WINDOW = [-180, -90, 180, 90];
@@ -147,6 +146,7 @@ export function renderGeography(ctx) {
   let perspective = ["orbit", "top", "time"].includes(savedCamera?.perspective) ? savedCamera.perspective : "orbit";
   const usesDecades = () => Boolean(overview && perspective !== "top" && camera.zoom < 1.8);
   const visibleGroups = () => usesDecades() ? overview.groups : groups;
+  let ruledPlace = null;
   let tipGroup = null;
   let tipPart = null;
   let tipRole = null;
@@ -161,7 +161,7 @@ export function renderGeography(ctx) {
 
   function groupName(group) {
     if (eventLayer) return group.event ?? group.label;
-    return `${group.label}${spanText(group)}${group.unknownProposal ? ", Place proposal" : ""}`;
+    return `${group.label}${spanText(group)}`;
   }
 
   function markLabel(group, part = null) {
@@ -189,7 +189,7 @@ export function renderGeography(ctx) {
     screen = paintGeographyFrame(paint, {
       w, ht, projection, camera, isCube, domain, basemap, moving, spatial: decades ? overview.spatial : spatial, places,
       maxTotal: topView ? maxPlaceTotal : maxTotal, focused: highlight, color, topView, clipGeography: true,
-      connectionOverlay: focus.hidden ? null : connectionOverlay,
+      connectionOverlay: focus.hidden ? null : connectionOverlay, ruledPlace,
       eventLayer,
       timeAxis: ticks => {
         let next = ht - 12;
@@ -205,6 +205,13 @@ export function renderGeography(ctx) {
       },
     });
     previews?.update(screen, { w, ht, zoom: camera.zoom, moving: pointers.size > 0 || topView });
+  }
+
+  /** The years stand at the column one points at, because a scale at the edge of a tilted cube is read wrongly. */
+  function rule(placeId = null) {
+    if (!isCube || eventLayer || ruledPlace === placeId) return;
+    ruledPlace = placeId;
+    redraw();
   }
 
   function redraw() {
@@ -248,7 +255,7 @@ export function renderGeography(ctx) {
           : objectCount(group.ids.size) }),
         h("span", { text: role ? geographyRoleNames[role]
           : [...roles].map(value => geographyRoleNames[value] ?? value).join(", ") }),
-        (proposed ?? matchingParts.some(entry => entry.proposed)) && h("span", { text: "Proposed evidence" }),
+        (proposed ?? matchingParts.some(entry => entry.proposed)) && h("span", { text: UNCHECKED }),
         );
       }
     }
@@ -374,7 +381,7 @@ export function renderGeography(ctx) {
       h("div", { class: "wg-focus-head" }, h("h2", { id: "wg-focus-title", text: selection.label }), close),
       actions,
       h("p", { text: objectCount(ids.length) }), breakdown,
-      h("p", { class: "wg-source-summary", text: group.unknownProposal ? "Place role unknown" : sourceSummary }),
+      h("p", { class: "wg-source-summary", text: group.unknownProposal ? UNEXPLAINED_PLACE : sourceSummary }),
       h("details", {}, h("summary", { text: isCube ? "Place and date evidence" : "Place evidence" }), details),
       groupRecords(selection),
       ...(connections ? [connections] : []),
@@ -442,13 +449,13 @@ export function renderGeography(ctx) {
 
   function openSingleObject(row, group, part, selection, claims, close, connections) {
     const institution = collectionName(row.collectionId);
-    const role = group.unknownProposal ? "Place role unknown" : [...new Set(claims.map(claim => roleName(claim.role)))].join(", ");
+    const role = group.unknownProposal ? UNEXPLAINED_PLACE : [...new Set(claims.map(claim => placeRoleName(claim.role)))].join(", ");
     const provenance = [...new Set(claims.map(claim => originName(claim.origin)))].join(", ");
     const imageSlot = h("div", { class: "wg-single-preview", hidden: true });
     const bookmark = bookmarkButton({ ...ctx, ids: [row.id],
       onChange: saved => { status.textContent = saved ? "Saved" : "Removed from saved"; } });
     const entire = places.get(placeKey(group));
-    const evidence = h("p", { class: "wg-source-summary", text: `${role}, ${group.unknownProposal ? "Proposed match" : provenance}` });
+    const evidence = h("p", { class: "wg-source-summary", text: `${role}. ${group.unknownProposal ? UNCHECKED : provenance}` });
     const methods = [...new Set(claims.flatMap(proposalMethods))];
     focus.replaceChildren(
       h("div", { class: "wg-focus-head" }, h("h2", { id: "wg-focus-title", text: row.title || "Untitled object" }), close),
@@ -479,7 +486,7 @@ export function renderGeography(ctx) {
         ? "Dots mark recorded dates. Capped lines show possible date ranges. Dotted links show the order of places."
         : "Dotted links show the recorded order of places."
         : isCube ? "Dot size shows the object count. In dense views, nearby years at one place are grouped by decade. Zoom in for catalogue dates and image previews. Lines show catalogue date ranges. Arrows mark ranges extending beyond the selected years." : "Circle area shows object count per place. Small counts have a minimum visible size." }),
-      !eventLayer && !isCube && h("p", { text: "Counts include places outside the current view. Fit selection brings them into view." }),
+      !eventLayer && !isCube && h("p", { text: "Counts include places outside the current view. All places brings them into view." }),
       !eventLayer && h("ul", { class: "wg-breakdown", role: "list" }, [...counts].sort(([a], [b]) => collectionName(a).localeCompare(collectionName(b)))
         .map(([id, ids]) => h("li", {}, h("span", { text: collectionName(id) }), h("strong", { text: num(ids.size) })))),
       h("a", { href: "https://www.naturalearthdata.com/", text: "Basemap: Natural Earth" })),
@@ -497,9 +504,15 @@ export function renderGeography(ctx) {
     groupSearch.focus();
   });
   directionFilter.hidden = true;
+  // On a narrow screen one button stands for the arrows, which would cover the drawing.
+  const outside = button("", event => openPlaceList(event.currentTarget, "any"));
+  outside.className = "wg-outside";
+  const listScope = h("p", { class: "wg-list-scope", hidden: true });
+  const listTitle = () => `Points as a list (${num(visibleGroups().length)})`;
   let listTrigger;
   const groupList = h("details", { class: isCube ? "wg-list" : "wg-list wg-map-search" },
-    h("summary", { text: isCube ? `Place and date groups (${num(groups.length)})` : "Close place search" }),
+    h("summary", { text: isCube ? listTitle() : "Close place search" }),
+    listScope,
     directionFilter, groupSearch, groupRows, groupPager);
 
   function openPlaceList(trigger, direction = "") {
@@ -522,7 +535,7 @@ export function renderGeography(ctx) {
 
   function updateOffscreen() {
     if (eventLayer) {
-      offscreen.hidden = true;
+      offscreen.hidden = outside.hidden = true;
       return;
     }
     const markers = new Map();
@@ -539,11 +552,14 @@ export function renderGeography(ctx) {
       const marker = markers.get(direction);
       if (!marker) return [];
       const count = marker.places.size;
-      const description = `${label}: ${num(count)} ${count === 1 ? "place" : "places"}, ${objectCount(marker.ids.size)}`;
+      const amount = `${num(count)} ${count === 1 ? "place" : "places"}`;
+      const description = `${label}, outside the picture: ${amount}, ${objectCount(marker.ids.size)}. Opens a list.`;
       return h("button", { class: `wg-offscreen-${direction.toLowerCase()}`, "aria-label": description, "data-tip": description,
-        type: "button", text: `${arrow} ${num(count)}`, onclick: event => openPlaceList(event.currentTarget, direction) });
+        type: "button", text: `${arrow} ${num(count)} more ${count === 1 ? "place" : "places"}`, onclick: event => openPlaceList(event.currentTarget, direction) });
     }));
-    offscreen.hidden = !offscreen.childElementCount;
+    offscreen.hidden = outside.hidden = !offscreen.childElementCount;
+    const total = [...markers.values()].reduce((sum, marker) => sum + marker.places.size, 0);
+    outside.textContent = `${num(total)} ${total === 1 ? "place" : "places"} outside the picture`;
   }
 
   function loadRegionBasemap() {
@@ -576,8 +592,9 @@ export function renderGeography(ctx) {
   function renderGroupList(moveFocus) {
     const start = listPage * PAGE_SIZE;
     const query = fold(groupSearch.value.trim());
-    directionFilter.hidden = !listDirection;
-    const matches = visibleGroups().filter(group => (!listDirection || directionOf(group, listRegion) === listDirection)
+    directionFilter.hidden = listScope.hidden = !listDirection;
+    if (listDirection) listScope.textContent = `Outside the picture${listDirection === "any" ? "" : `, ${directions[listDirection][1].toLowerCase()}`}`;
+    const matches = visibleGroups().filter(group => (!listDirection || (listDirection === "any" ? directionOf(group, listRegion) : directionOf(group, listRegion) === listDirection))
       && (!query || fold(groupName(group)).includes(query)));
     const rows = matches.slice(start, start + PAGE_SIZE).map((group) => {
       const row = button(`${groupName(group)}, ${objectCount(group.ids.size)}`, (event) => openGroup(group, null, event.currentTarget));
@@ -651,7 +668,7 @@ export function renderGeography(ctx) {
     keyboardIndex = -1;
     listPage = 0;
     if (!isCube || eventLayer) return;
-    groupList.querySelector("summary").textContent = `Place and date groups (${num(visibleGroups().length)})`;
+    groupList.querySelector("summary").textContent = listTitle();
     if (groupList.open) renderGroupList(false);
     else groupRows.replaceChildren();
   }
@@ -672,7 +689,7 @@ export function renderGeography(ctx) {
     redraw();
   }
   const perspectives = isCube && h("div", { class: "wg-perspectives", role: "group", "aria-label": "Perspective" },
-    [["orbit", "3D"], ["top", "From above"], ["time", "Time axis"]].map(([view, label]) => {
+    [["orbit", "3D"], ["top", "From above"], ["time", "From the side"]].map(([view, label]) => {
       const control = button(label, () => setPerspective(view));
       perspectiveButtons.set(view, control);
       return control;
@@ -683,9 +700,8 @@ export function renderGeography(ctx) {
     europeButton.setAttribute("aria-pressed", String(projection.win.every((bound, i) => bound === HOME_WINDOW[i])));
     worldButton.setAttribute("aria-pressed", String(projection.win.every((bound, i) => bound === WORLD_WINDOW[i])));
   }
-  const cameraTools = cameraControls({ isCube, perspectives, change, europeButton, worldButton });
-  const fitButton = button("Fit selection", fit);
-  fitButton.className = "wg-fit";
+  const fitButton = groups.length > 0 && button("All places", fit);
+  const cameraTools = cameraControls({ isCube, perspectives, change, regions: [europeButton, worldButton, fitButton] });
 
   const pointers = new Map();
   let dragged = false;
@@ -727,6 +743,7 @@ export function renderGeography(ctx) {
     canvas.classList.toggle("wg-pointing", Boolean(mark));
     if (mark) showTip(mark.group, mark.part, event.offsetX, event.offsetY, mark);
     else hideTip();
+    rule(mark?.group.placeId);
   });
   canvas.addEventListener("pointerup", (event) => {
     if (!pointers.delete(event.pointerId) || pointers.size) return;
@@ -737,7 +754,7 @@ export function renderGeography(ctx) {
   canvas.addEventListener("pointercancel", (event) => {
     if (pointers.delete(event.pointerId) && !pointers.size) redraw();
   });
-  canvas.addEventListener("pointerleave", hideTip);
+  canvas.addEventListener("pointerleave", () => { hideTip(); rule(null); });
   canvas.addEventListener("wheel", (event) => {
     if (event.ctrlKey || event.metaKey) return;
     event.preventDefault();
@@ -781,18 +798,18 @@ export function renderGeography(ctx) {
   const outsideYears = dated.size - plottable.size;
   const needsYear = isCube || options.from != null || options.to != null;
   // Stated only where it is the whole reason, so neither with hidden collections nor with a year filter.
-  const lacking = !eventLayer && shown.size > 0 && shown.size === plottable.size && outsideYears === 0
+  const lacking = !eventLayer && shown.size > 0 && shown.size === plottable.size && (!needsYear || outsideYears === 0)
     ? [noPlace > 0 && "coordinates", needsYear && noTime > 0 && "a year"].filter(Boolean) : [];
-  const coverage = h("p", { class: "wg-coverage", text: `${num(shown.size)} of ${objectCount(result.ids.size)} shown` });
+  const coverage = h("p", { class: "wg-coverage", text: `${num(shown.size)} of ${objectCount(result.ids.size)} ${
+    lacking.length ? `have ${lacking.join(" and ")}` : "shown"}` });
   const scopeName = ctx.selectionLabel || ctx.searchLabel || "No collections selected";
   const scope = h("div", { class: "wg-scope metadata-row" },
     h("strong", { text: eventLayer?.scope ?? scopeName }),
     eventLayer ? h("p", { class: "wg-coverage", text: `${eventLayer.year}, Regesta Imperii` }) : coverage,
-    lacking.length > 0 && h("p", { class: "wg-lacking", text: `The others lack ${lacking.join(" or ")}.` }),
     ctx.example && h("button", { type: "button", class: "text-btn", text: "Choose collections", onclick: () => ctx.showCollections() }));
   const { roleLegend, toggleProposals } = placeLegend({
     options, pinnedRole, fixedRole, availableRoles, proposals,
-    hasSelection: result.ids.size > 0, change: ctx.changeGeographyOptions, swatch,
+    hasSelection: result.ids.size > 0, change: ctx.changeGeographyOptions, swatch, isCube,
   });
   const yearField = (label, value) => h("input", { type: "number", step: 1, "aria-label": label, value: value ?? "" });
   const fromYear = yearField("First year", requested.from ?? requested.searchFrom);
@@ -811,8 +828,8 @@ export function renderGeography(ctx) {
     h("button", { type: "submit", text: "Apply years" }),
     manualYears && button("Reset years", resetYears));
   const reasons = [
-    recordedUnknown?.size > 0 && `${objectCount(recordedUnknown.size)} mapped with a recorded place of unknown role`,
-    proposedUnknown?.size > 0 && `${objectCount(proposedUnknown.size)} mapped with a proposed place of unknown role`,
+    recordedUnknown?.size > 0 && `${objectCount(recordedUnknown.size)} shown at a place mentioned without a reason`,
+    proposedUnknown?.size > 0 && `${objectCount(proposedUnknown.size)} shown at a place mentioned without a reason, matched by this tool`,
     noPlace > 0 && `${objectCount(noPlace)} without coordinates`,
     needsYear && noTime > 0 && `${objectCount(noTime)} without a year`,
     outsideYears > 0 && `${objectCount(outsideYears)} outside the selected years`,
@@ -821,7 +838,7 @@ export function renderGeography(ctx) {
   if (!eventLayer) toolsBody.append(...[!fixedRole && h("label", { class: "wg-proposals-toggle" },
     h("input", { type: "checkbox", checked: includeProposed, onchange: () =>
       ctx.changeGeographyOptions({ geographyRoles: roles, geographyProposals: !includeProposed,
-        unknownPlaceProposals: options.unknownPlaceProposals }) }), "Include proposed roles and dates"),
+        unknownPlaceProposals: options.unknownPlaceProposals }) }), "Include roles and dates added by this tool"),
     !isCube && groups.length > 0 && button("Find a place", () => {
       legend.open = false;
       openPlaceList(legend.querySelector("summary"));
@@ -876,17 +893,13 @@ export function renderGeography(ctx) {
   const axis = isCube && domain && h("aside", { class: "wg-time-axis", "aria-label": eventLayer ? "Historical dates" : "Catalogue dates" },
       h("span", { class: "wg-time-title", text: eventLayer ? String(eventLayer.year) : "Catalogue years" }),
       h("ol", {}, [...(eventLayer?.ticks ?? ticksFor(domain))].reverse().map(year => {
-        const [first, last] = domain;
-        const position = first === last ? 50 : 100 * (last - year) / (last - first);
         const tick = h("li", { text: eventLayer ? eventLayer.dayLabel(year) : String(year) });
-        tick.style.setProperty("--wg-year-fraction", `${position}%`);
         axisLabels.set(year, tick);
         return tick;
       })));
   stage.append(h("div", { class: "wg-plot" }, chart, axis, offscreen), cameraTools);
   if (hasPlot) {
-    stage.append(fitButton);
-    if (!eventLayer) stage.append(groupList);
+    if (!eventLayer) stage.append(outside, groupList);
   }
   else {
     const unassigned = proposals.size;
@@ -894,14 +907,14 @@ export function renderGeography(ctx) {
       : isCube && dated.size ? "No objects fall within the selected years."
       : !result.ids.size ? ctx.searchScope ? "No objects match this search."
       : "Choose collections to see their objects here." : unassigned && !options.unknownPlaceProposals
-      ? `Place references for ${objectCount(unassigned)} have no assigned role.` : isCube
+      ? `${objectCount(unassigned)} mention a place without giving a reason.` : isCube
       ? "None of these objects has a year and a place with coordinates."
       : "None of these objects has a place with coordinates in the selected role.";
     stage.append(h("div", { class: "wg-empty" },
       h("p", { text: emptyText }),
       result.ids.size > 0 && !isCube && button("Open cube", ctx.showCube),
       result.ids.size > 0 && isCube && !plottable.size && button("Group by object type", () => ctx.changeGeographyOptions({ cubeFloor: "types" })),
-      unassigned > 0 && !options.unknownPlaceProposals && button("Show places of unknown role", toggleProposals),
+      unassigned > 0 && !options.unknownPlaceProposals && button("Show these places", toggleProposals),
       result.ids.size ? button("View objects", missing)
         : ctx.searchScope ? null : button("Choose collections", () => ctx.showCollections()),
     ));

@@ -687,23 +687,25 @@ async function checkDraftGeography(page, local) {
     const href = await target.getAttribute("href");
     await target.press("Enter");
     const coverage = page.locator(".wg-coverage");
+    // The words after the count name what the shown objects have in common.
+    const shownCount = async () => (await coverage.innerText()).replace(/ (shown|have .*)$/, "");
     await coverage.waitFor({ timeout: 60000 });
     assert.equal(page.url(), new URL(href, local.url).href);
     assert.equal(new URL(page.url()).searchParams.get("view"), view);
-    const unknownRole = page.getByRole("checkbox", { name: "Unknown place role" });
+    const unknownRole = page.getByRole("checkbox", { name: "Place mentioned, reason not given" });
     assert.equal(await unknownRole.isChecked(), true);
-    const defaultCoverage = (view === "map" ? "8,815" : "7,148") + " of 137,747 objects shown";
-    assert.equal(await coverage.innerText(), defaultCoverage);
+    const defaultCoverage = (view === "map" ? "8,815" : "7,148") + " of 137,747 objects";
+    assert.equal(await shownCount(), defaultCoverage);
     await unknownRole.uncheck();
     await coverage.waitFor({ timeout: 60000 });
     assert.equal(await unknownRole.isChecked(), false);
-    assert.equal(await coverage.innerText(), "0 of 137,747 objects shown");
+    assert.equal(await shownCount(), "0 of 137,747 objects");
     await page.reload();
     await coverage.waitFor({ timeout: 60000 });
     assert.equal(await unknownRole.isChecked(), false);
     await unknownRole.check();
     await coverage.waitFor({ timeout: 60000 });
-    assert.equal(await coverage.innerText(), defaultCoverage);
+    assert.equal(await shownCount(), defaultCoverage);
 
     await nav(page, "Collections").click();
     await key(page, "selection-albertina").uncheck();
@@ -718,11 +720,11 @@ async function checkDraftGeography(page, local) {
     assert.equal(work.placeRole, "current");
     assert.deepEqual(await page.getByRole("group", { name: "Place roles" }).locator("input:checked")
       .evaluateAll(inputs => inputs.map(input => input.dataset.geographyControl)), ["role-current"]);
-    const expected = (view === "map" ? 18 : 16) + " of 18 objects shown";
-    assert.equal(await coverage.innerText(), expected);
+    const expected = (view === "map" ? 18 : 16) + " of 18 objects";
+    assert.equal(await shownCount(), expected);
     await page.reload();
     await coverage.waitFor({ timeout: 60000 });
-    assert.equal(await coverage.innerText(), expected);
+    assert.equal(await shownCount(), expected);
   }
 }
 

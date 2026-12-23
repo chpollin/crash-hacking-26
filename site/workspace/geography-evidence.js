@@ -1,5 +1,5 @@
 import { h } from "../shared/dom.js";
-import { originName, placeRoles, roleLabel } from "./labels.js";
+import { originName, placeRoleName } from "./labels.js";
 
 export function addSourceLines(container, claims) {
   const origins = new Set();
@@ -23,6 +23,6 @@ export function addSourceLines(container, claims) {
   container.append(h("dl", { class: "wg-evidence" }, facts.flatMap(([label, values]) => [
     h("dt", { text: label }), h("dd", { text: [...values].join(", ") }),
   ])));
-  const roles = [...new Set(claims.map((claim) => roleLabel(placeRoles, claim.role)))];
+  const roles = [...new Set(claims.map((claim) => placeRoleName(claim.role)))];
   return `${roles.join(", ")} (${[...origins].map((origin) => origin.toLowerCase()).join(", ")} evidence)`;
 }

@@ -6,6 +6,8 @@ export const START_CAMERA = { yaw: 0, pitch: 90 * DEG, zoom: 1, panX: 0, panY: 0
 export const CUBE_CAMERA = { ...START_CAMERA, yaw: -18 * DEG, pitch: 22 * DEG };
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
+const DOT_FILL = 0.3;
+
 const basemapRequests = new Map();
 export function getBasemap(world = false) {
   const file = world ? "basemap-world.json" : "basemap.json";
@@ -234,23 +236,33 @@ function addTimeMark(batch, mark, color, selected, proposed, moving) {
   }
 }
 
-function drawTimeMarks(ctx, batch, screen, moving) {
+/** `dense` is for clouds of dots. Those behind show through, and around a chosen place the others step back. */
+function drawTimeMarks(ctx, batch, screen, moving, dense = false) {
   const ordered = [...batch.values()].sort((a, b) => Number(a.selected) - Number(b.selected));
+  const chosen = dense && ordered.some(({ selected }) => selected);
   for (const { dots, spans, marks, color, selected, proposed } of ordered) {
+    const strength = selected ? 1 : chosen ? 0.25 : 1;
     ctx.fillStyle = color;
     ctx.setLineDash(proposed ? [3, 2] : []);
     ctx.lineWidth = selected ? 2 : 1;
     ctx.strokeStyle = selected ? token("--focus") : color;
-    ctx.globalAlpha = selected ? 1 : 0.62;
+    ctx.globalAlpha = 0.62 * strength;
+    if (selected) ctx.globalAlpha = 1;
     ctx.stroke(spans);
-    ctx.globalAlpha = 1;
-    if (moving && proposed) ctx.globalAlpha = 0.7;
-    ctx.fill(dots);
-    ctx.globalAlpha = 1;
-    if (!moving) {
+    ctx.globalAlpha = (!dense ? 1 : selected ? 0.75 : DOT_FILL) * strength;
+    if (moving) ctx.fill(dots);
+    else {
+      for (const { group, top, radius } of marks) {
+        if (!group.decade && group.start !== group.end) continue;
+        ctx.beginPath();
+        ctx.arc(top.x, top.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = strength * (selected || !dense ? 1 : 0.8);
       ctx.strokeStyle = token(selected ? "--focus" : "--ink");
       ctx.stroke(dots);
     }
+    ctx.globalAlpha = 1;
     for (const mark of marks) screen.push(mark);
   }
   ctx.setLineDash([]);
@@ -258,7 +270,7 @@ function drawTimeMarks(ctx, batch, screen, moving) {
 
 export function paintGeographyFrame(paint, {
   w, ht, projection, camera, isCube, domain, basemap, moving, spatial, places, maxTotal, focused, color, timeAxis, topView,
-  clipGeography = false, connectionOverlay = null, eventLayer = null,
+  clipGeography = false, connectionOverlay = null, eventLayer = null, ruledPlace = null,
 }) {
   const volume = isCube && !topView;
   const singleYear = domain && domain[0] === domain[1];
@@ -282,6 +294,7 @@ export function paintGeographyFrame(paint, {
     plotBasemap(paint, project, projection, basemap, 180);
   }
   const screen = [];
+  let ruled = null;
   const timeBatch = new Map();
   const [west, , east] = projection.win;
   const center = (west + east) / 2;
@@ -342,7 +355,7 @@ export function paintGeographyFrame(paint, {
         });
       }
     }
-    drawTimeMarks(paint, timeBatch, screen, moving);
+    drawTimeMarks(paint, timeBatch, screen, moving, true);
     const activePlace = focused && sorted.find(place => place.placeId === focused.group.placeId);
     if (activePlace) {
       const { x, y } = project(activePlace.x, 0, activePlace.z);
@@ -352,12 +365,65 @@ export function paintGeographyFrame(paint, {
       paint.lineWidth = 2;
       paint.stroke();
     }
+    if (!moving && domain && chartHeight > 0) {
+      ruled = sorted.find(place => place.placeId === ruledPlace) ?? activePlace
+        ?? sorted.reduce((most, place) => !most || placeWeight(places.get(place.placeId)) > placeWeight(places.get(most.placeId)) ? place : most, null);
+    }
   } else {
     drawMapMarks(paint, project, sorted, maxTotal, focused, color, screen, w);
   }
-  if (volume) drawPlaceLabels(paint, project, sorted, places, w, ht);
+  if (volume) {
+    const scale = ruled && columnScale(year => project(ruled.x, heightFor(year), ruled.z), domain, w);
+    drawPlaceLabels(paint, project, sorted, places, w, ht, scale ? [scale.foot] : []);
+    if (scale) drawColumnYears(paint, scale, domain, places.get(ruled.placeId).label);
+  }
   else drawMapLabels(paint, project, sorted, places, screen, focused, w, ht);
   return screen;
+}
+
+/** Round years between the first and the last one, as close as their figures allow. */
+function columnTicks([first, last], length) {
+  const apart = years => length * years / (last - first);
+  const step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(years => apart(years) >= 26) ?? 2000;
+  const ticks = [first];
+  for (let year = (Math.floor(first / step) + 1) * step; year < last; year += step) {
+    if (apart(year - first) >= 20 && apart(last - year) >= 16) ticks.push(year);
+  }
+  return [...ticks, last];
+}
+
+function columnScale(at, domain, width) {
+  const low = at(domain[0]), high = at(domain[1]);
+  if (low.y - high.y < 60) return null;
+  const side = low.x < width - 80 ? 1 : -1;
+  const line = low.x + side * 18;
+  return { at, low, high, side, line, foot: { left: side > 0 ? line : line - 42, top: low.y - 7, width: 42 } };
+}
+
+/** A scale of years beside the column of one place, on the side with more room, headed by its name. */
+function drawColumnYears(paint, { at, low, high, side, line }, domain, name) {
+  paint.save();
+  paint.font = '600 12px "Inter", sans-serif';
+  paint.textBaseline = "middle";
+  paint.textAlign = side > 0 ? "left" : "right";
+  const stroke = token("--focus");
+  path(paint, [{ x: line, y: low.y }, { x: line, y: high.y }], { stroke, weight: 1.5 });
+  paint.fillStyle = token("--ink");
+  paint.lineJoin = "round";
+  // The ground around the letters keeps them readable without hiding the dots beside them.
+  const write = (text, x, y) => {
+    paint.strokeStyle = token("--ground");
+    paint.lineWidth = 4;
+    paint.strokeText(text, x, y);
+    paint.fillText(text, x, y);
+  };
+  for (const year of columnTicks(domain, low.y - high.y)) {
+    const { y } = at(year);
+    path(paint, [{ x: line, y }, { x: line + side * 5, y }], { stroke, weight: 1.5 });
+    write(String(year), line + side * 8, y);
+  }
+  write(name, line, high.y - 16);
+  paint.restore();
 }
 
 function drawEventLayer(paint, project, heightFor, projectedPlaces, places, journey, focused, volume, screen, width, height) {
@@ -491,14 +557,14 @@ function drawMapLabels(paint, project, projectedPlaces, places, marks, focused, 
 
 const placeWeight = place => place.ids?.size ?? place.events.length;
 
-function drawPlaceLabels(paint, project, projectedPlaces, places, width, height) {
+function drawPlaceLabels(paint, project, projectedPlaces, places, width, height, reserved = []) {
   const candidates = projectedPlaces.slice()
     .sort((a, b) => placeWeight(places.get(b.placeId)) - placeWeight(places.get(a.placeId)));
   paint.font = '500 12px "Inter", sans-serif';
   paint.textBaseline = "top";
   paint.textAlign = "left";
   paint.fillStyle = token("--ink");
-  const labels = [];
+  const labels = [...reserved];
   const limit = width < 480 ? 5 : 12;
   for (const { placeId, x, z } of candidates) {
     const point = project(x, 0, z);
@@ -511,7 +577,7 @@ function drawPlaceLabels(paint, project, projectedPlaces, places, width, height)
         label.left < left + labelWidth + 7 && left < label.left + label.width + 7)) continue;
     labels.push({ top, left, width: labelWidth });
     paint.fillText(text, left, top);
-    if (labels.length === limit) break;
+    if (labels.length === limit + reserved.length) break;
   }
 }
 

@@ -78,6 +78,31 @@
     gap: var(--space-4);
   }
 
+  .collection-row :is(input, a, button) { scroll-margin-block-start: 9rem; }
+
+  .collection-row[hidden] {
+    display: none;
+  }
+
+  .collection-start {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin-block-end: var(--space-3);
+  }
+
+  .collection-start label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .collection-start input {
+    inline-size: 14rem;
+    min-inline-size: 0;
+  }
+
   .collection-row {
     display: grid;
     align-content: start;
@@ -303,9 +328,17 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
-    margin-block-end: var(--space-4);
+    margin-block-end: var(--space-2);
+    padding-block: var(--space-2);
   }
 
+  /* The effect of a tick stays in sight, also for a card far down the list. */
+  .collection-footer:has(#collection-comparison[hidden]) {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: var(--ground);
+  }
 
   .collection-selection-heading {
     display: flex;
@@ -324,9 +357,21 @@
   }
 
   @container (width < 44rem) {
-    .collection-selected-names,
+    /* The bar stays in sight, so it holds only the selection and its actions here. */
     .collection-selection-heading .collection-view-coverage {
-      flex-basis: 100%;
+      display: none;
+    }
+
+    .collection-selection-heading {
+      column-gap: var(--space-1);
+    }
+
+    .collection-start label {
+      inline-size: 100%;
+    }
+
+    .collection-start input {
+      flex: 1;
     }
   }
 

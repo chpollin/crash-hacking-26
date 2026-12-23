@@ -402,6 +402,7 @@
   }
   .ui-tip {
     position: fixed;
+    white-space: pre-line;
     z-index: 20;
   }
   .tip-head {
